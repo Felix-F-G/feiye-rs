@@ -176,15 +176,17 @@ jobs:
         if: always()
         shell: pwsh
         run: |
-          $dirs = @("apps/desktop/src-tauri/target/release/bundle", "target/release/bundle") | Where-Object { Test-Path $_ }
-          $dir = if ($dirs) { $dirs[0] } else { "apps/desktop/src-tauri/target/release/bundle" }
-          if (Test-Path $dir) {
-            Get-ChildItem -Recurse -File $dir | ForEach-Object {
-              $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
+          # 注意（run 50785675332 实测 bug）：单元素管道结果在 PowerShell 里是 string，`$dirs[0]`
+          # 会取首字符 't' → 曾输出 `ARTIFACT_NONE t 不存在`。改用 Select-Object -First 1 取整串路径。
+          $bundleCandidates = @("apps/desktop/src-tauri/target/release/bundle", "target/release/bundle")
+          $bundleDir = $bundleCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if ($bundleDir -and (Test-Path -LiteralPath $bundleDir)) {
+            Get-ChildItem -LiteralPath $bundleDir -Recurse -File | ForEach-Object {
+              $hash = (Get-FileHash -LiteralPath $_.FullName -Algorithm SHA256).Hash
               Write-Host ("ARTIFACT {0} bytes={1} sha256={2}" -f $_.FullName, $_.Length, $hash)
             }
           } else {
-            Write-Host "ARTIFACT_NONE $dir 不存在（出包探针未产出）"
+            Write-Host "ARTIFACT_NONE apps/desktop/src-tauri/target/release/bundle 与 target/release/bundle 都不存在（出包探针未产出）"
           }
 
       - name: 留下探针产物（失败也收）

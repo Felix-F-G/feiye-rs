@@ -98,17 +98,30 @@
 |---|---|
 | `cargo check -p feiye-app --all-targets`（非门禁探针） | `TAURI_CHECK_EXIT=0`，57.72s |
 | `pnpm dlx @tauri-apps/cli@2.11.5 --version` | `TAURI_CLI_EXIT=0` |
-| `pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg` | `TAURI_BUILD_EXIT=0`；release 2m00s，bundle 2m143s（原文如此） |
-| 产物 1 | `target/release/bundle/macos/扉页.app/Contents/MacOS/Feiye`：14,187,248 B，SHA-256 `3ed647f7…` |
-| 产物 2 | `target/release/bundle/dmg/扉页_2.0.0-alpha.0_aarch64.dmg`：7,083,507 B，SHA-256 `26f0758a…` |
-| 结论 | macOS arm64 真壳可编译、可出 `.app` + `.dmg`（不签名不公证）；`mainBinaryName: Feiye` 生效（`Feiye` 可执行文件）；**非 ASCII `productName: 扉页` 产物名在 macOS 上正常** |
+| `pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg` | `TAURI_BUILD_EXIT=0`；release 2m00s，bundle 143s |
+| 产物 1 | `target/release/bundle/macos/扉页.app/Contents/MacOS/Feiye`：14,187,248 B，SHA-256 `3ed647f74690e1d9eafaa0a0eee093eb2505b4ae3198cda4871a16c526a0341d` |
+| 产物 2 | `target/release/bundle/dmg/扉页_2.0.0-alpha.0_aarch64.dmg`：7,083,507 B，SHA-256 `26f0758a0db96b2572572c3ec2a0a6c09c9cc4e5be83bf1d85bbf626d926c0bb` |
+| 结论 | macOS arm64 真壳可编译、可出 `.app` + `.dmg`（不签名不公证）；`mainBinaryName: Feiye` 生效（`Feiye` 可执行文件）；**非 ASCII `productName: 扉页` 产物名在 macOS 上正常**；`Info.plist` 1427 B、`icon.icns` 4411 B 均入包 |
 
-**Windows job**：首次 run 时仍在跑；读数待回填（见 §6.2）。**frontend job**：本次 run 状态待 Lead 回填（此前 push run 50772652348 为 vitest 286/286 通过后 1 个 jsdom/CM6 `getClientRects` unhandled error，非产品红，疑似基线 flaky）。
+**Windows job `156723131466`：success**（Tauri CLI `tauri-cli 2.11.5`）
 
-### 6.2 待回填 / 未验证
+| 步骤 | 读数 |
+|---|---|
+| `cargo check -p feiye-app --all-targets`（非门禁探针） | `TAURI_CHECK_EXIT=0`，219.2s |
+| `pnpm dlx @tauri-apps/cli@2.11.5 --version` | `TAURI_CLI_EXIT=0` |
+| `pnpm dlx @tauri-apps/cli@2.11.5 build --bundles nsis` | `TAURI_BUILD_EXIT=0`，411.7s；`Finished 1 bundle at: target/release/bundle/nsis/扉页_2.0.0-alpha.0_x64-setup.exe` |
+| 产物 | NSIS setup `target/release/bundle/nsis/扉页_2.0.0-alpha.0_x64-setup.exe`；artifact `feiye-windows-probe` zip 6,234,524 B（artifact id 17431871790）已上传 |
+| 结论 | Windows x64 真壳可编译、可出 NSIS 安装包（中文 `productName` 进文件名正常）；`mainBinaryName: Feiye` 的 Windows 可执行文件名待第 2 次 run 的 `ARTIFACT` 行确认 |
 
-- Windows runner：`TAURI_CHECK_EXIT` / `TAURI_BUILD_EXIT` / NSIS 产物名与字节/SHA-256、NSIS 下载、WebView2 bootstrapper、`mainBinaryName` 在 Windows 的产物名（`Feiye.exe`?）、中文 `productName` 进 NSIS 文件名是否 OK、文件关联 ProgID `HEHYMD.md`（M4 自写 NSIS 钩子）。
-- 第 2 次 run（含 `host_files_initial`/`host_files_set_dirty` 共 7 条 command）：待 Lead 推送 + dispatch 后回填；真壳加载 `dist` 后的真实 invoke 握手与窗口启动仍待 Windows/macOS 真机/runner（Pod 无 GUI）。
+**首跑 bug（已修）**：Windows「产物清单（大小 / SHA-256）」步骤输出 `ARTIFACT_NONE t 不存在`——PowerShell 单元素管道结果被当 string，`$dirs[0]` 取了首字符 `t`；已改 `$bundleCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1`（`$bundleDir`）并用 `-LiteralPath` 处理中文路径。因此首次 run **没拿到 setup.exe 的 bytes/SHA-256**（不编造），由第 2 次 run 的 `ARTIFACT` 行回填。`upload-artifact` 路径已含 `target/release/bundle/**`，首次 run 上传成功。
+
+**整 run 结论**：run `50785675332`（head `f7a1210`）5 个 job **全部 success**：rust-checks ✅、docs-checks ✅、frontend-checks ✅（此前 push run `50772652348` 为 vitest 286/286 文件通过后 1 个 jsdom/CM6 `getClientRects` unhandled error，属基线 flaky，非产品红）、package-windows ✅、package-macos ✅。
+
+### 6.2 第 2 次 run（7 条 command + 产物清单修复）/ 未验证
+
+- 第 2 次 run：`287b044`（7 条 command：补 `host_files_initial`/`host_files_set_dirty`）+ 本次产物清单修复 + `ac2a353` 等，待 Lead 推送 + `workflow_dispatch` 后回填 run id / 两 job 结论 / `TAURI_CHECK_EXIT`、`TAURI_BUILD_EXIT`、`ARTIFACT` 行（含 setup.exe 字节/SHA-256）。
+- 真壳加载 `dist` 后的真实 invoke 握手与窗口启动仍待 Windows/macOS 真机/runner（Pod 无 GUI；本轮只验证编译 + 出包，未跑窗口）。
+- 文件关联 ProgID `HEHYMD.md` / 右键菜单 / 覆盖升级 / test-docs 门 / 包身份四数：M4（R4-3/R4-5）自写 NSIS 钩子与门禁。
 - `cargo check` 非门禁：失败不拦 job；build 步骤是真实门禁（失败即红，不伪造绿）。
 
 ## 7. Windows/macOS 首次验证步骤（M1 用；当前未执行）
