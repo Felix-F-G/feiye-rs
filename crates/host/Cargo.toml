@@ -11,6 +11,6 @@ name = "fye_host"
 path = "src/lib.rs"
 
 [dependencies]
-serde.workspace = true
+regex = "1"
 serde_json.workspace = true
 thiserror.workspace = true

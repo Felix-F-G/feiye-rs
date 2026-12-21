@@ -1,0 +1,22 @@
+{
+  "name": "feiye",
+  "version": "2.0.0-alpha.0",
+  "private": true,
+  "type": "module",
+  "description": "扉页（Feiye）— Tauri 2 + React + TypeScript + CodeMirror 6 的 Markdown 编辑器（Rust 重构）",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.12.0",
+    "pnpm": ">=11"
+  },
+  "scripts": {
+    "check:tickets": "node scripts/check-tickets.mjs",
+    "test:scripts": "node --test scripts/check-tickets.test.mjs",
+    "check:rust": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
+    "check": "pnpm check:tickets && pnpm test:scripts",
+    "check:full": "pnpm check && pnpm check:rust"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3"
+  }
+}

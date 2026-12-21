@@ -1,0 +1,180 @@
+name: CI
+
+# 触发（R0-4 骨架；对齐 workflow-research §5.5 与旧仓 ci-restart-checklist 教训）：
+# - Linux 快检（rust fmt/clippy/test + tickets/scripts + 前端占位）常跑：push 任意分支 / PR / 手动；
+# - Windows/macOS 出包**只在 v* tag 或手动触发**跑（占位，M1/M4 接线；避免每个 PR 烧分钟）；
+# - 旧仓 2026-11-22「GitHub 暂停、改用 Gitee」与 CI 首跑未闭环（run 45017498176 等）已记：
+#   新仓首跑必须记录 run id、读数、失败原因，不能把「推上去」当「通过」。
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  rust-checks:
+    name: rust fmt · clippy · test（Linux 快检）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      # 不用第三方 toolchain action：ubuntu-latest 自带 rustup，rust-toolchain.toml 指定 stable + rustfmt/clippy。
+      - name: 确认 Rust 工具链（stable + rustfmt + clippy）
+        run: |
+          set -euo pipefail
+          rustup show active-toolchain
+          rustup component add rustfmt clippy
+          cargo --version
+          rustfmt --version
+          cargo clippy --version
+
+      - name: 缓存 cargo（registry / git / target）
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      # 门禁三条：0 收集即红由 cargo test 自身保证（workspace 至少 5 个 crate 有测试）。
+      - name: cargo fmt --all -- --check
+        run: cargo fmt --all -- --check
+
+      - name: cargo clippy --workspace --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: cargo test --workspace
+        run: cargo test --workspace
+
+      # 说明：Linux 只编 feiye-app 占位分支。tauri/tauri-build 按 target cfg(windows/macos) 门控
+      # （apps/desktop/src-tauri/Cargo.toml）；Tauri 真壳编译与运行待 Windows/macOS runner 验证（R1-10）。
+
+  docs-checks:
+    name: tickets · scripts（node，无依赖）
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: 票务门禁（Status/Blocked by/写区 + done 不留裸框）
+        run: node scripts/check-tickets.mjs
+      - name: check-tickets 回归样例
+        run: node --test scripts/check-tickets.test.mjs
+
+  frontend-checks:
+    name: frontend pnpm check（占位；R0-5/R1-9 接线）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      # 不传 with.version：pnpm 版本唯一真相是根 package.json 的 packageManager
+      # （旧仓 run 45017498176：两处都给版本号 → ERR_PNPM_BAD_PM_VERSION）。
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # 占位：前端依赖（packages/host、markdown-core、export 等）未迁入前没有 pnpm-lock.yaml，
+      # 不伪造 `pnpm install --frozen-lockfile` 绿；明确打印 PENDING。R0-5/R1-9 接线后
+      # 删掉这个分支，只留 `pnpm install --frozen-lockfile && pnpm check`（lint+typecheck+test+boundaries）。
+      - name: 前端门禁（占位）
+        run: |
+          if [ ! -f pnpm-lock.yaml ]; then
+            echo "FRONTEND_CHECK_PENDING 缺 pnpm-lock.yaml：前端依赖尚未迁入（R0-5/R1-9）；当前只跑无依赖的 pnpm check（tickets + scripts）"
+            pnpm check
+            exit 0
+          fi
+          pnpm install --frozen-lockfile
+          pnpm check
+
+  # ── 出包占位：只在 v* tag 或手动触发跑（里程碑出包由 Lead 打 tag / 手动触发）─────────────
+  package-windows:
+    name: Windows 出包（占位；仅 tag/手动）
+    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 确认 Rust 工具链
+        shell: pwsh
+        run: |
+          rustup show active-toolchain
+          rustup component add rustfmt clippy
+          cargo --version
+
+      - name: 缓存 cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      # 非门禁探针：M0 只在 Pod 上验证了 cargo fetch/metadata；真壳能否在 Windows runner 编译
+      # 待此步首次给出读数（失败不拦 M0 占位，但必须把输出与原因回填 R1-10）。
+      - name: Tauri 真壳编译探针（非门禁）
+        continue-on-error: true
+        shell: pwsh
+        run: |
+          Write-Host "TAURI_CHECK_PROBE windows: cargo check -p feiye-app --all-targets（非门禁，M0 未验证项）"
+          cargo check -p feiye-app --all-targets
+
+      - name: 出包占位（M1/M4 接线）
+        shell: pwsh
+        run: |
+          Write-Host "PACKAGE_PLACEHOLDER windows: Tauri 2 壳 / NSIS 出包链尚未接线（M1 R1-10 / M4 R4-3）。"
+          Write-Host "待接线：tauri build + NSIS/WiX + 文件关联/ProgID HEHYMD.md + 包身份四数 + test-docs 门；本 job 不产出安装包、不冒充通过。"
+
+  package-macos:
+    name: macOS 出包（占位；仅 tag/手动）
+    if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') }}
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: 确认 Rust 工具链
+        run: |
+          set -euo pipefail
+          rustup show active-toolchain
+          rustup component add rustfmt clippy
+          cargo --version
+
+      - name: 缓存 cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
+          restore-keys: ${{ runner.os }}-cargo-
+
+      # 非门禁探针：arm64 真壳编译待 macOS runner 首次读数（失败不拦 M0 占位，原因回填 R1-10）。
+      - name: Tauri 真壳编译探针（非门禁）
+        continue-on-error: true
+        run: |
+          echo "TAURI_CHECK_PROBE macos: cargo check -p feiye-app --all-targets（非门禁，M0 未验证项）"
+          cargo check -p feiye-app --all-targets
+
+      - name: 出包占位（M1/M4 接线）
+        run: |
+          echo "PACKAGE_PLACEHOLDER macos: Tauri 2 壳 / dmg+app 出包链尚未接线（M1 R1-10 / M4 R4-3）。"
+          echo "待接线：arm64 交叉/原生构建 + 不签名不公证（ADR-0027）+ 包身份四数 + test-docs 门；本 job 不产出安装包、不冒充通过。"

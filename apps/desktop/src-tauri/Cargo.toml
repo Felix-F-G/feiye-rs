@@ -10,12 +10,24 @@ publish.workspace = true
 name = "feiye_app"
 path = "src/lib.rs"
 
-# Tauri 2 依赖（M1 探针/骨架）：暂以注释记录，待 tauri 2.x 拉取验证后启用。
-# [dependencies]
-# tauri = { version = "2", features = [] }
-# tauri-build = { version = "2", features = [] }
+# Tauri 2 桌面壳（R0-4 启用；M0 只做骨架，M1 起接线窗口/命令/菜单/生命周期）。
+#
+# 构建门控：tauri / tauri-build 只对 Windows / macOS 目标启用。
+# - 产品目标平台是 Windows 11 x64（主）与 macOS arm64（次）；Linux 不做（AGENTS.md）。
+# - dsh Pod 无 webkit2gtk / pkg-config / GTK 且无 root，若在 Linux 上无条件编译 tauri，
+#   `cargo test --workspace` / `clippy` 在 Pod 与 ubuntu CI 都会因缺系统库而红；
+#   门控后 Linux 只编 src/lib.rs 的占位分支（不启动窗口），workspace 门禁可跑。
+# - `cargo fetch` / `cargo metadata` 仍解析并拉取 tauri 2 全量依赖（含 Linux 传递依赖）。
+# - 真壳编译与运行：待 Windows/macOS runner 验证（M1 出包占位接线时补读数）。
+[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
+tauri = { version = "2", features = [] }
+
+[target.'cfg(any(target_os = "windows", target_os = "macos"))'.build-dependencies]
+tauri-build = { version = "2", features = [] }
 
 [dependencies]
+serde.workspace = true
+serde_json.workspace = true
 fye-ipc = { path = "../../../crates/ipc" }
 fye-host = { path = "../../../crates/host" }
 fye-md-core = { path = "../../../crates/md-core" }

@@ -8,3 +8,10 @@ playwright-report/
 .DS_Store
 .env
 .env.*
+
+# 构建产物 / 生成物（不入库）
+apps/desktop/dist/
+apps/desktop/out/
+apps/desktop/src-tauri/gen/
+*.tsbuildinfo
+.vite/
