@@ -102,9 +102,14 @@
 | `tauri-build` | **2.8.1**（镜像最新） | 镜像 | 镜像 metadata 解析成功 | 同上合并探针（含 tauri-build 2.8.1）；直连离线解析报 `redox_users` 缺失 |
 
 > 说明：`tauri` 单独探针（`tauri = "2"`，镜像 metadata，240s 上限）在收尾时仍未返回，已停止；
-> 目前 tauri 2 的解析证据来自**合并探针**（ureq + reqwest 0.12 + tauri + tauri-build，437 包
+> 本探针的 tauri 2 解析证据来自**合并探针**（ureq + reqwest 0.12 + tauri + tauri-build，437 包
 > `Cargo.lock` 已落、含 tauri 2.13.1 / tauri-build 2.8.1 / reqwest 0.12.28、0.13.5，150s 超时前仍在下载）。
-> 工作区 `apps/desktop/src-tauri` 的 `Cargo.lock`（rust-host 落）为 tauri 2.11.6。
+> **交叉引用（rust-host R0-4 独立实测，USTC 镜像）**：`cargo metadata` 解析成功 —— tauri **2.11.6** /
+> tauri-build **2.6.3** / wry 0.55.1 / tao 0.35.3，工作区 `Cargo.lock` **425 包**（source 保持 canonical
+> crates.io）；全量 `cargo fetch` 按 lead 令停止（停时镜像 cache 248/425），未拉完、不声称完成。
+> 两处版本差异来自镜像索引快照/时间不同（本探针 05:1x 取到 2.13.1，rust-host 早先取到 2.11.6 并落工作区 lock）；
+> 以工作区 `Cargo.lock` 的 2.11.6 为当前锁定版本。`cargo fetch --offline` 在 index cache 不全时仍会报缺包，
+> 需加同样的 mirror `--config`（或在线）。
 
 要点：
 
