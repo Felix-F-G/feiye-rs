@@ -57,21 +57,52 @@
 | Tauri 窗口/安装包运行 | **待锋哥真机验证** | M1 起；Pod 无 GUI |
 | 菜单/打印/文件关联/单实例/同步 IPC | 未实现 | M1 探针 R1-3/R1-4/R1-5/R1-9；见 `docs/architecture/ipc-contract.md` §5/§10 |
 
-## 5. Windows/macOS 首次验证步骤（M1 用；当前未执行）
+## 5. M1 探针最小命令面（R1-3/R1-7，2026-12-21）
+
+真壳 `tauri_shell`（仅 Windows/macOS 编译）注册 5 条 command，实现落在跨平台的 `src/commands.rs`（Linux 单测可跑）；
+命令名/参数名/返回形状对齐 `crates/ipc` 与 `docs/architecture/ipc-contract.md`（Tauri 2 默认把形参 `snake_case` 映射为 JS `camelCase`）：
+
+| command | 入参（JS args） | 返回 | M1 实现 | 未接 / 后续 |
+|---|---|---|---|---|
+| `host_describe` | — | `HostInfo` | `{ name: 扉页, version: 2.0.0-alpha.0, platform: win32\|darwin }` | 旧 `host:describe` 同形 |
+| `host_files_read` | `{ path }` | `HostFileContent`（含 `mtimeMs`） | `fye_host::files::read_text`（UTF-8；非 UTF-8 报 `Unsupported`） | 编码/BOM/长路径 M4 |
+| `host_files_save` | `{ path?, suggestedName, text, expectedMtimeMs? }` | `HostSaveOutcome`（`saved`/`conflict`/`canceled`） | 有 `path`：`fye_host::files::save`（原子写 + mtime 冲突，冲突不写盘）；无 `path`：**明确 `Err`**（另存为对话框未接线，不假装取消/成功） | 另存为对话框 R1-2（`tauri-plugin-dialog`） |
+| `host_files_open` | `{ defaultDir? }` | `HostFileContent \| null` | **M1 探针最小语义**：未接对话框；`defaultDir` 指向已存在文件时直接读该文件，否则返回 `null`（等价取消） | 真「打开对话框」R1-2/R1-9 |
+| `host_settings_snapshot` | — | `string \| null` | 读 `%APPDATA%\HEHYMD\settings.json`（macOS `~/Library/Application Support/HEHYMD/settings.json`）原文；没有文件/读不到返回 `null` | 旧 sendSync 同步语义 R1-9 探针（初始化脚本/异步 seam） |
+
+- 注册清单常量 `commands::REGISTERED_COMMANDS` 与 `generate_handler!` 一一对应；Linux 单测断言 5 条都在 `fye_ipc::COMMANDS` 里。
+- 数据目录显式钉在 `HEHYMD`（不用 Tauri `app_data_dir()` 的 `com.hehymd.app`，对齐 AGENTS 不动标识）。
+- 未注册的 47 条 command / 18 条 event：R1-9 按契约表接线；菜单/窗口/单实例/打印/协议在 R1-3/R1-4/R1-5 探针后落。
+- `tauri.conf.json` 的 `beforeBuildCommand` 保持空：CI 的 `package-*` job 先 `pnpm install --frozen-lockfile && pnpm build:web` 出 `apps/desktop/dist`（`frontendDist: ../dist`），再 `tauri build`；不强制 runner 在 Tauri CLI 钩子里再跑 pnpm。
+
+## 6. CI runner 探针（R1-3/R1-7；`package-windows` / `package-macos`）
+
+- 触发：仅 `v*` tag 或 `workflow_dispatch`（手动）；push/PR 不跑（省分钟）。
+- 步骤：checkout → pnpm/node → Rust 工具链 → cargo 缓存 → `pnpm install --frozen-lockfile` → `pnpm build:web` →
+  **`cargo check -p feiye-app --all-targets`（非门禁，`continue-on-error`，退出码/耗时写日志 `TAURI_CHECK_EXIT=`）** →
+  **`pnpm dlx @tauri-apps/cli@2.11.5 build --bundles nsis`（Windows）/ `--bundles app,dmg`（macOS）**（真实门禁：失败即红，不伪造绿）→
+  产物清单（`ARTIFACT <path> bytes=… sha256=…`）+ `upload-artifact`（`feiye-windows-probe` / `feiye-macos-probe`，7 天）。
+- Tauri CLI 走 npm 预编译二进制（`@tauri-apps/cli@2.11.5`，对齐 tauri crate 2.11.x），不 `cargo install tauri-cli`（省 5–10 分钟源码编译）；未用 `cargo tauri build` 是因为 Pod 无 tauri-cli。
+- 并发：job env `CARGO_BUILD_JOBS: '2'`；job timeout 45 分钟（首跑冷缓存）。
+- 产物目录同时探测 `apps/desktop/src-tauri/target/release/bundle` 与工作区 `target/release/bundle`（workspace target 在仓根；以实际日志为准）。
+- 未验证项：`mainBinaryName: Feiye` 产物名、NSIS/WiX 下载、WebView2 bootstrapper、文件关联 ProgID、dmg 产出、mac runner 架构（`uname -m` 读数）；**首次 run 读数待回填**（Lead 推送 + dispatch 后记录 run id / job 结论 / 耗时 / 产物四数）。
+
+## 7. Windows/macOS 首次验证步骤（M1 用；当前未执行）
 
 ```powershell
 # Windows runner / 真机（需 Rust stable + WebView2；WebView2 运行时 Win11 内置）
-cargo metadata --format-version 1 --no-deps
+pnpm install --frozen-lockfile
+pnpm build:web
 cargo check -p feiye-app --all-targets
-# M1 接线后：
-# pnpm install --frozen-lockfile && pnpm --filter @md-studio/desktop build
-# pnpm tauri build  （或 cargo tauri build；产物 NSIS setup + test-docs，M4 完整出包链）
+pnpm dlx @tauri-apps/cli@2.11.5 build --bundles nsis   # 等价 cargo tauri build（NSIS 最小链）
 ```
 
 ```bash
 # macOS arm64
-cargo metadata --format-version 1 --no-deps
+pnpm install --frozen-lockfile
+pnpm build:web
 cargo check -p feiye-app --all-targets
+pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 ```
 
 > 首次读数（run id / 版本 / 失败原因）必须落 `docs/status/` 或 R1-10 票面，不能把「推上去」当「通过」。

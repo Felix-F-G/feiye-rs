@@ -9,6 +9,8 @@
 
 use serde::Serialize;
 
+pub mod commands;
+
 pub use fye_ipc::{COMMANDS, EVENTS};
 
 /// 应用发布产物的占位标识（不动标识，见 AGENTS.md）。
@@ -65,17 +67,68 @@ pub fn run_placeholder() {
     }
 }
 
+/// Tauri 2 真壳（仅 Windows/macOS 编译；Linux 占位分支不编 tauri）。
+///
+/// M1 探针（R1-3/R1-7）：注册 5 条最小 command（见 [`commands`]），其余 47 条 command 与 18 条
+/// event 待 R1-9 按 `docs/architecture/ipc-contract.md` 接线。命令名/参数名与 `fye_ipc` 契约一致：
+/// Tauri 2 默认把 Rust 形参 `snake_case` 映射为 JS `camelCase`（如 `expected_mtime_ms` → `expectedMtimeMs`）。
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 mod tauri_shell {
-    use super::descriptor;
+    use fye_ipc::files::FilesSaveInput;
+    use fye_ipc::types::{HostFileContent, HostInfo, HostSaveOutcome};
 
-    /// Tauri 2 真壳入口（M1 接线 `tauri::Builder`；M0 只保留最小 builder 以便 runner 验证编译）。
+    /// `host_describe`（旧 `host:describe`）。
+    #[tauri::command]
+    fn host_describe() -> HostInfo {
+        crate::commands::describe()
+    }
+
+    /// `host_files_open`（旧 `host:files:open`；M1 探针最小语义，见 [`crate::commands::files_open`]）。
+    #[tauri::command]
+    fn host_files_open(default_dir: Option<String>) -> Result<Option<HostFileContent>, String> {
+        crate::commands::files_open(default_dir.as_deref())
+    }
+
+    /// `host_files_read`（旧 `host:files:read`）。
+    #[tauri::command]
+    fn host_files_read(path: String) -> Result<HostFileContent, String> {
+        crate::commands::files_read(&path)
+    }
+
+    /// `host_files_save`（旧 `host:files:save`；参数对象 `{ path?, suggestedName, text, expectedMtimeMs? }`）。
+    #[tauri::command]
+    fn host_files_save(
+        path: Option<String>,
+        suggested_name: String,
+        text: String,
+        expected_mtime_ms: Option<f64>,
+    ) -> Result<HostSaveOutcome, String> {
+        crate::commands::files_save(&FilesSaveInput {
+            path,
+            suggested_name,
+            text,
+            expected_mtime_ms,
+        })
+    }
+
+    /// `host_settings_snapshot`（旧 `host:settings:snapshot`；M1 探针 R1-9 待验证同步注入方案）。
+    #[tauri::command]
+    fn host_settings_snapshot() -> Option<String> {
+        crate::commands::settings_snapshot()
+    }
+
+    /// Tauri 2 真壳入口：注册最小 command 并运行事件循环（M1 起接菜单/窗口/生命周期）。
     pub fn run() {
-        let _ = descriptor();
         tauri::Builder::default()
-            // M1：注册 `fye_ipc::COMMANDS` 对应的 command、菜单/窗口/生命周期事件。
-            .build(tauri::generate_context!())
-            .expect("error while building Feiye Tauri application");
+            .invoke_handler(tauri::generate_handler![
+                host_describe,
+                host_files_open,
+                host_files_read,
+                host_files_save,
+                host_settings_snapshot,
+            ])
+            .run(tauri::generate_context!())
+            .expect("error while running Feiye Tauri application");
     }
 }
 

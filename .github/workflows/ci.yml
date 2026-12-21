@@ -100,14 +100,25 @@ jobs:
       - name: 前端构建（apps/desktop → dist，供 Tauri frontendDist）
         run: pnpm build:web
 
-  # ── 出包占位：只在 v* tag 或手动触发跑（里程碑出包由 Lead 打 tag / 手动触发）─────────────
+  # ── 出包探针：只在 v* tag 或手动触发跑（M1 R1-3/R1-7 首次读数；M4 再接 WiX/ProgID/test-docs/包身份四数）──
+  # Tauri CLI 走 npm 预编译二进制 `pnpm dlx @tauri-apps/cli@2.11.5`（对齐 tauri crate 2.11.x；
+  # 不 `cargo install tauri-cli`，省 5–10 分钟源码编译）。`beforeBuildCommand` 留空：
+  # 由 job 先 `pnpm install --frozen-lockfile && pnpm build:web` 出 apps/desktop/dist（tauri.conf frontendDist=../dist）。
   package-windows:
-    name: Windows 出包（占位；仅 tag/手动）
+    name: Windows 真壳编译 + NSIS 出包探针（仅 tag/手动）
     if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') }}
     runs-on: windows-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: '2'
+      TAURI_CLI_VERSION: '2.11.5'
     steps:
       - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
       - name: 确认 Rust 工具链
         shell: pwsh
@@ -115,6 +126,7 @@ jobs:
           rustup show active-toolchain
           rustup component add rustfmt clippy
           cargo --version
+          rustc -vV
 
       - name: 缓存 cargo
         uses: actions/cache@v4
@@ -126,28 +138,81 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-
 
-      # 非门禁探针：M0 只在 Pod 上验证了 cargo fetch/metadata；真壳能否在 Windows runner 编译
-      # 待此步首次给出读数（失败不拦 M0 占位，但必须把输出与原因回填 R1-10）。
-      - name: Tauri 真壳编译探针（非门禁）
+      - name: 安装前端依赖（锁文件必须一致）
+        run: pnpm install --frozen-lockfile
+
+      - name: 构建前端（apps/desktop/dist，供 tauri frontendDist）
+        run: pnpm build:web
+
+      # 非门禁探针：先看真壳能否过 cargo check（失败也继续，由后面 build 步骤给最终结论；退出码写日志）。
+      - name: Tauri 真壳编译探针（cargo check，非门禁）
         continue-on-error: true
         shell: pwsh
         run: |
-          Write-Host "TAURI_CHECK_PROBE windows: cargo check -p feiye-app --all-targets（非门禁，M0 未验证项）"
+          Write-Host "TAURI_CHECK_PROBE windows: cargo check -p feiye-app --all-targets"
+          $sw = [System.Diagnostics.Stopwatch]::StartNew()
           cargo check -p feiye-app --all-targets
+          $code = $LASTEXITCODE
+          $sw.Stop()
+          Write-Host "TAURI_CHECK_EXIT=$code elapsed=$([math]::Round($sw.Elapsed.TotalSeconds,1))s"
+          exit $code
 
-      - name: 出包占位（M1/M4 接线）
+      # 出包探针（真实门禁：失败即红，不伪造绿）：NSIS 最小链。
+      - name: Tauri NSIS 出包探针（tauri build 等价）
         shell: pwsh
         run: |
-          Write-Host "PACKAGE_PLACEHOLDER windows: Tauri 2 壳 / NSIS 出包链尚未接线（M1 R1-10 / M4 R4-3）。"
-          Write-Host "待接线：tauri build + NSIS/WiX + 文件关联/ProgID HEHYMD.md + 包身份四数 + test-docs 门；本 job 不产出安装包、不冒充通过。"
+          $sw = [System.Diagnostics.Stopwatch]::StartNew()
+          pnpm dlx "@tauri-apps/cli@$env:TAURI_CLI_VERSION" --version
+          $cli = $LASTEXITCODE
+          Write-Host "TAURI_CLI_EXIT=$cli"
+          Set-Location apps/desktop
+          pnpm dlx "@tauri-apps/cli@$env:TAURI_CLI_VERSION" build --bundles nsis
+          $code = $LASTEXITCODE
+          $sw.Stop()
+          Write-Host "TAURI_BUILD_EXIT=$code elapsed=$([math]::Round($sw.Elapsed.TotalSeconds,1))s"
+          exit $code
+
+      - name: 产物清单（大小 / SHA-256）
+        if: always()
+        shell: pwsh
+        run: |
+          $dirs = @("apps/desktop/src-tauri/target/release/bundle", "target/release/bundle") | Where-Object { Test-Path $_ }
+          $dir = if ($dirs) { $dirs[0] } else { "apps/desktop/src-tauri/target/release/bundle" }
+          if (Test-Path $dir) {
+            Get-ChildItem -Recurse -File $dir | ForEach-Object {
+              $hash = (Get-FileHash $_.FullName -Algorithm SHA256).Hash
+              Write-Host ("ARTIFACT {0} bytes={1} sha256={2}" -f $_.FullName, $_.Length, $hash)
+            }
+          } else {
+            Write-Host "ARTIFACT_NONE $dir 不存在（出包探针未产出）"
+          }
+
+      - name: 留下探针产物（失败也收）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: feiye-windows-probe
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/**
+            target/release/bundle/**
+          if-no-files-found: ignore
+          retention-days: 7
 
   package-macos:
-    name: macOS 出包（占位；仅 tag/手动）
+    name: macOS 真壳编译 + app/dmg 出包探针（仅 tag/手动）
     if: ${{ github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v') }}
     runs-on: macos-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
+    env:
+      CARGO_BUILD_JOBS: '2'
+      TAURI_CLI_VERSION: '2.11.5'
     steps:
       - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
 
       - name: 确认 Rust 工具链
         run: |
@@ -155,6 +220,8 @@ jobs:
           rustup show active-toolchain
           rustup component add rustfmt clippy
           cargo --version
+          rustc -vV | grep -E '^(rustc|host):'
+          uname -m
 
       - name: 缓存 cargo
         uses: actions/cache@v4
@@ -166,14 +233,58 @@ jobs:
           key: ${{ runner.os }}-cargo-${{ hashFiles('Cargo.lock') }}
           restore-keys: ${{ runner.os }}-cargo-
 
-      # 非门禁探针：arm64 真壳编译待 macOS runner 首次读数（失败不拦 M0 占位，原因回填 R1-10）。
-      - name: Tauri 真壳编译探针（非门禁）
+      - name: 安装前端依赖（锁文件必须一致）
+        run: pnpm install --frozen-lockfile
+
+      - name: 构建前端（apps/desktop/dist，供 tauri frontendDist）
+        run: pnpm build:web
+
+      # 非门禁探针：arm64 真壳能否过 cargo check（失败也继续，由后面 build 步骤给最终结论）。
+      - name: Tauri 真壳编译探针（cargo check，非门禁）
         continue-on-error: true
         run: |
-          echo "TAURI_CHECK_PROBE macos: cargo check -p feiye-app --all-targets（非门禁，M0 未验证项）"
+          echo "TAURI_CHECK_PROBE macos: cargo check -p feiye-app --all-targets"
+          sw_start=$(date +%s)
+          set +e
           cargo check -p feiye-app --all-targets
+          code=$?
+          set -e
+          echo "TAURI_CHECK_EXIT=$code elapsed=$(( $(date +%s) - sw_start ))s"
+          exit $code
 
-      - name: 出包占位（M1/M4 接线）
+      # 出包探针（真实门禁：失败即红，不伪造绿）：app + dmg；不签名不公证（ADR-0027）。
+      - name: Tauri app/dmg 出包探针（tauri build 等价）
         run: |
-          echo "PACKAGE_PLACEHOLDER macos: Tauri 2 壳 / dmg+app 出包链尚未接线（M1 R1-10 / M4 R4-3）。"
-          echo "待接线：arm64 交叉/原生构建 + 不签名不公证（ADR-0027）+ 包身份四数 + test-docs 门；本 job 不产出安装包、不冒充通过。"
+          set -uo pipefail
+          sw_start=$(date +%s)
+          pnpm dlx "@tauri-apps/cli@${TAURI_CLI_VERSION}" --version
+          echo "TAURI_CLI_EXIT=$?"
+          cd apps/desktop
+          pnpm dlx "@tauri-apps/cli@${TAURI_CLI_VERSION}" build --bundles app,dmg
+          code=$?
+          echo "TAURI_BUILD_EXIT=$code elapsed=$(( $(date +%s) - sw_start ))s"
+          exit $code
+
+      - name: 产物清单（大小 / SHA-256）
+        if: always()
+        run: |
+          dir=apps/desktop/src-tauri/target/release/bundle
+          [ -d "$dir" ] || dir=target/release/bundle
+          if [ -d "$dir" ]; then
+            find "$dir" -type f -print0 | while IFS= read -r -d '' f; do
+              echo "ARTIFACT $f bytes=$(stat -f%z "$f") sha256=$(shasum -a 256 "$f" | awk '{print $1}')"
+            done
+          else
+            echo "ARTIFACT_NONE $dir 不存在（出包探针未产出）"
+          fi
+
+      - name: 留下探针产物（失败也收）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: feiye-macos-probe
+          path: |
+            apps/desktop/src-tauri/target/release/bundle/**
+            target/release/bundle/**
+          if-no-files-found: ignore
+          retention-days: 7

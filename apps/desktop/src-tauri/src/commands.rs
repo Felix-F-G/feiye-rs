@@ -1,0 +1,301 @@
+//! M1 最小 command 实现（R1-3/R1-7 真壳探针；逻辑跨平台可单测，真壳注册在 `lib.rs::tauri_shell`）。
+//!
+//! 已接 5 条（与 `crates/ipc` + `docs/architecture/ipc-contract.md` 同名同形）：
+//! - `host_describe`：`{ name: 扉页, version, platform }`（旧 `host:describe`）；
+//! - `host_files_read`：`fye_host::files::read_text` → `HostFileContent`（含 mtimeMs 基线）；
+//! - `host_files_save`：**已有路径**原地保存（`fye_host::files::save`：原子写 + mtime 冲突判定）→ `HostSaveOutcome`；
+//! - `host_files_open`：**M1 探针最小语义**（见下）；
+//! - `host_settings_snapshot`：读 `%APPDATA%\HEHYMD\settings.json`（macOS `~/Library/Application Support/HEHYMD/settings.json`）
+//!   原文（旧 `settings.snapshot()`；M1 探针 R1-9 的同步注入方案待定，这里只做 command 侧读文件）。
+//!
+//! 未接（后续票）：
+//! - 对话框：`host_files_open` 的「弹打开框」与 `host_files_save` 的「另存为」尚未接
+//!   `tauri-plugin-dialog`（R1-2/R1-9）。探针阶段 `host_files_open` 仅在 `defaultDir` 指向已存在文件时
+//!   直接读取该文件（便于真机/自动化冒烟），否则按取消返回 `None`；`host_files_save` 无 `path` 时
+//!   返回明确错误（不假装取消/成功）。
+//! - 其余 47 条 command 与 18 条 event 待 R1-9 按 `docs/architecture/ipc-contract.md` 接线。
+
+use fye_host::files::{self, SaveOutcome};
+use fye_host::settings::{JsonFileSettings, SettingsStore};
+use fye_ipc::files::FilesSaveInput;
+use fye_ipc::types::{HostFileContent, HostFileRef, HostInfo, HostSaveOutcome};
+use std::path::{Path, PathBuf};
+
+/// 产品显示名（旧 `PRODUCT_DISPLAY_NAME`；`host_describe.name`）。
+pub const PRODUCT_DISPLAY_NAME: &str = "扉页";
+
+/// 平台名（旧 preload `process.platform` 原值：`win32` / `darwin`；其它为 `linux`）。
+pub fn platform_name() -> &'static str {
+    if cfg!(target_os = "windows") {
+        "win32"
+    } else if cfg!(target_os = "macos") {
+        "darwin"
+    } else {
+        "linux"
+    }
+}
+
+/// `host_describe`：应用身份（旧 `host:describe` → `{ name, version, platform }`）。
+pub fn describe() -> HostInfo {
+    HostInfo {
+        name: PRODUCT_DISPLAY_NAME.to_string(),
+        version: crate::VERSION.to_string(),
+        platform: platform_name().to_string(),
+    }
+}
+
+/// 平台数据目录下的 `HEHYMD`（数据目录不改：Windows `%APPDATA%\HEHYMD`、
+/// macOS `~/Library/Application Support/HEHYMD`；Linux 非产品目标，返回 `None`）。
+pub fn app_data_dir() -> Option<PathBuf> {
+    if cfg!(target_os = "windows") {
+        std::env::var_os("APPDATA").map(|base| PathBuf::from(base).join("HEHYMD"))
+    } else if cfg!(target_os = "macos") {
+        std::env::var_os("HOME").map(|base| {
+            PathBuf::from(base)
+                .join("Library")
+                .join("Application Support")
+                .join("HEHYMD")
+        })
+    } else {
+        None
+    }
+}
+
+/// 设置文件路径（旧 `userData/settings.json`；`userData` 显式钉在 `HEHYMD`）。
+pub fn settings_path() -> Option<PathBuf> {
+    app_data_dir().map(|dir| dir.join("settings.json"))
+}
+
+fn file_name_of(path: &Path) -> String {
+    path.file_name()
+        .and_then(|name| name.to_str())
+        .map(str::to_string)
+        .unwrap_or_else(|| path.to_string_lossy().into_owned())
+}
+
+/// `host_files_read`：按路径读整份文档（UTF-8 + mtime 基线）。
+pub fn files_read(path: &str) -> Result<HostFileContent, String> {
+    let target = Path::new(path);
+    let file = files::read_text(target).map_err(|error| error.to_string())?;
+    Ok(HostFileContent {
+        name: file_name_of(target),
+        path: path.to_string(),
+        mtime_ms: Some(file.mtime_ms),
+        text: file.text,
+    })
+}
+
+/// `host_files_save`：已有路径 → 原子写 + mtime 冲突判定；无路径（另存为）→ 明确报错（对话框未接线）。
+///
+/// 返回值严格按 `HostSaveOutcome` 三态：`saved` / `conflict` / `canceled`；冲突不是异常。
+pub fn files_save(input: &FilesSaveInput) -> Result<HostSaveOutcome, String> {
+    let Some(target) = input.path.as_deref() else {
+        return Err(format!(
+            "host_files_save: 另存为对话框尚未接线（M1 探针只支持已有路径原地保存；suggestedName={}；R1-2 接 tauri-plugin-dialog）",
+            input.suggested_name
+        ));
+    };
+    let target_path = Path::new(target);
+    match files::save(target_path, &input.text, input.expected_mtime_ms)
+        .map_err(|error| error.to_string())?
+    {
+        SaveOutcome::Saved { mtime_ms } => Ok(HostSaveOutcome::Saved {
+            file: HostFileRef {
+                name: file_name_of(target_path),
+                path: target.to_string(),
+                mtime_ms: Some(mtime_ms),
+            },
+        }),
+        SaveOutcome::Conflict { disk_mtime_ms } => Ok(HostSaveOutcome::Conflict { disk_mtime_ms }),
+    }
+}
+
+/// `host_files_open`：**M1 探针最小语义**（未接对话框）。
+///
+/// `defaultDir` 指向已存在的文件时直接读取该文件并返回 `HostFileContent`（供真机/自动化冒烟）；
+/// 否则返回 `None`（等价用户取消）。真正的「弹打开对话框」在 R1-2/R1-9 接 `tauri-plugin-dialog` 后替换。
+pub fn files_open(default_dir: Option<&str>) -> Result<Option<HostFileContent>, String> {
+    let Some(candidate) = default_dir.map(Path::new).filter(|path| path.is_file()) else {
+        return Ok(None);
+    };
+    files_read(&candidate.to_string_lossy()).map(Some)
+}
+
+/// `host_settings_snapshot`（指定路径版；单测用）：读设置文件原文；没有文件/读不到返回 `None`。
+pub fn settings_snapshot_at(path: &Path) -> Option<String> {
+    JsonFileSettings::new(path).snapshot()
+}
+
+/// `host_settings_snapshot`：启动瞬间设置原文（旧同步快照；Tauri invoke 异步，M1 探针 R1-9 待验证同步注入方案）。
+pub fn settings_snapshot() -> Option<String> {
+    settings_path().and_then(|path| settings_snapshot_at(&path))
+}
+
+/// M1 探针已注册的 command 名（与 `lib.rs::tauri_shell` 的 `generate_handler!` 一一对应；
+/// Linux 单测核对它们在 `fye_ipc::COMMANDS` 里）。
+pub const REGISTERED_COMMANDS: &[&str] = &[
+    fye_ipc::commands::DESCRIBE,
+    fye_ipc::commands::files::OPEN,
+    fye_ipc::commands::files::READ,
+    fye_ipc::commands::files::SAVE,
+    fye_ipc::commands::settings::SNAPSHOT,
+];
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+    use std::sync::atomic::{AtomicU64, Ordering};
+
+    static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
+
+    struct TempDir {
+        path: PathBuf,
+    }
+
+    impl TempDir {
+        fn new(tag: &str) -> Self {
+            let path = std::env::temp_dir().join(format!(
+                "fye-app-{tag}-{}-{}",
+                std::process::id(),
+                NEXT_TEMP.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir_all(&path).expect("创建测试临时目录");
+            Self { path }
+        }
+
+        fn path(&self) -> &Path {
+            &self.path
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.path);
+        }
+    }
+
+    #[test]
+    fn describe_matches_old_host_info_shape() {
+        let info = describe();
+        assert_eq!(info.name, "扉页");
+        assert_eq!(info.version, "2.0.0-alpha.0");
+        assert_eq!(info.platform, platform_name());
+        assert!(["win32", "darwin", "linux"].contains(&info.platform.as_str()));
+    }
+
+    #[test]
+    fn registered_commands_are_contract_names() {
+        assert_eq!(REGISTERED_COMMANDS.len(), 5);
+        for name in REGISTERED_COMMANDS {
+            assert!(fye_ipc::is_command(name), "未登记的 command：{name}");
+        }
+        assert_eq!(
+            REGISTERED_COMMANDS,
+            &[
+                "host_describe",
+                "host_files_open",
+                "host_files_read",
+                "host_files_save",
+                "host_settings_snapshot",
+            ]
+        );
+    }
+
+    #[test]
+    fn read_then_save_roundtrips_and_reports_mtime() {
+        let dir = TempDir::new("read-save");
+        let path = dir.path().join("a.md");
+        fs::write(&path, "old").unwrap();
+        let read = files_read(path.to_str().unwrap()).unwrap();
+        assert_eq!(read.name, "a.md");
+        assert_eq!(read.text, "old");
+        assert!(read.mtime_ms.unwrap() > 0.0);
+
+        let saved = files_save(&FilesSaveInput {
+            path: Some(path.to_string_lossy().into_owned()),
+            suggested_name: "a.md".into(),
+            text: "new".into(),
+            expected_mtime_ms: read.mtime_ms,
+        })
+        .unwrap();
+        match saved {
+            HostSaveOutcome::Saved { file } => {
+                assert_eq!(file.name, "a.md");
+                assert_eq!(file.path, path.to_string_lossy());
+                assert!(file.mtime_ms.unwrap() >= read.mtime_ms.unwrap());
+            }
+            other => panic!("期望 Saved，得到 {other:?}"),
+        }
+        assert_eq!(files_read(path.to_str().unwrap()).unwrap().text, "new");
+    }
+
+    #[test]
+    fn save_conflict_does_not_touch_disk() {
+        let dir = TempDir::new("save-conflict");
+        let path = dir.path().join("a.md");
+        fs::write(&path, "disk").unwrap();
+        let outcome = files_save(&FilesSaveInput {
+            path: Some(path.to_string_lossy().into_owned()),
+            suggested_name: "a.md".into(),
+            text: "mine".into(),
+            expected_mtime_ms: Some(0.0),
+        })
+        .unwrap();
+        assert!(matches!(outcome, HostSaveOutcome::Conflict { .. }));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "disk");
+    }
+
+    #[test]
+    fn save_without_path_is_explicit_error_not_fake_cancel() {
+        let error = files_save(&FilesSaveInput {
+            path: None,
+            suggested_name: "未命名.md".into(),
+            text: "x".into(),
+            expected_mtime_ms: None,
+        })
+        .unwrap_err();
+        assert!(error.contains("另存为对话框尚未接线"), "{error}");
+    }
+
+    #[test]
+    fn open_minimal_semantics_reads_file_or_returns_none() {
+        let dir = TempDir::new("open");
+        let path = dir.path().join("a.md");
+        fs::write(&path, "hello").unwrap();
+        assert!(files_open(None).unwrap().is_none());
+        assert!(
+            files_open(Some(dir.path().to_str().unwrap()))
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            files_open(Some(dir.path().join("missing.md").to_str().unwrap()))
+                .unwrap()
+                .is_none()
+        );
+        let opened = files_open(Some(path.to_str().unwrap())).unwrap().unwrap();
+        assert_eq!(opened.name, "a.md");
+        assert_eq!(opened.text, "hello");
+    }
+
+    #[test]
+    fn settings_snapshot_reads_raw_or_none() {
+        let dir = TempDir::new("settings");
+        let path = dir.path().join("settings.json");
+        assert_eq!(settings_snapshot_at(&path), None);
+        fs::write(&path, r#"{"version":3}"#).unwrap();
+        assert_eq!(
+            settings_snapshot_at(&path).as_deref(),
+            Some(r#"{"version":3}"#)
+        );
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn app_data_dir_is_none_on_non_product_linux() {
+        assert!(app_data_dir().is_none());
+        assert!(settings_path().is_none());
+        assert!(settings_snapshot().is_none());
+    }
+}
