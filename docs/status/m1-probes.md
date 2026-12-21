@@ -3,7 +3,16 @@
 > 2026-12-21；run `50785675332`（workflow_dispatch，`rewrite` @ `f7a1210`，33 commits）**全部成功**。
 > 说明：本表只记「已跑到的读数」；未跑的探针标「未跑/待真机」，不伪造。
 
-## 1. CI 运行结果（run 50785675332 / 50790080104 / 50793609398）
+## 1. CI 运行结果（run 50785675332 / 50790080104 / 50793609398 / 50798974202）
+
+### run 50798974202（第四次，浏览器冒烟，`rewrite` @ `e475922`）
+
+| Job | 结果 | 关键读数 |
+|---|---|---|
+| browser smoke（Playwright headless，单 worker） | ✅ | `1 passed (5.1s)`（`tests/e2e/smoke.spec.ts`：`#root` 可见、`.cm-editor`/`.cm-content` 可见、`pageerror` 0、title 非空） |
+| frontend pnpm check | in_progress → 需复核（见下） |
+| rust fmt/clippy/test、tickets | ✅ | 166 passed；46 张 |
+| Windows/macOS 出包探针 | skipped（仅 tag/手动） | — |
 
 ### run 50793609398（第三次，dialog 插件，`rewrite` @ `48ab867`）**五 job 全 success**
 
