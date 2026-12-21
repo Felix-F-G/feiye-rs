@@ -1,0 +1,3091 @@
+:root {
+  /* 外壳 chrome 直接消费主题 token（ADR-0005）：暗色由 dark.css 覆盖 `--md-*` 自动生效，
+     这里不再写第二套暗色值。一律裸引用、零 fallback（Lead 2026-11-14 群内验收要求，
+     原话：「fallback 全清，一律裸引用……宁可令牌缺失当场显形，不要静默错色」）——主题 CSS
+     随包必载，令牌缺失宁可当场显形（白字白底也算信号），不要 fallback 静默渲出错色。
+     自定义属性在**使用处**替换，所以这里写 var(--md-bg) 也能跟上 [data-theme]。
+     M1-0：原 6 个手工别名（--bg/--bg-bar/--border/--ink/--ink-muted/--accent）已删，
+     消费处直连 `--md-*` / `--shell-*`（外壳令牌由 themes/src/tokens.ts 单源生成，ued.md §1）。 */
+  /* 只钉亮色：`light dark` 会让原生滚动条/输入框跟着系统走，与用户选的主题打架 */
+  color-scheme: light;
+  font-family: var(--shell-font-family);
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* ---- M1-0 外壳五态（ued.md §2）----
+   ② 按下 = 悬停加深一档：各控件 :active 在 hover 底色上 color-mix 再 +10%（逐控件写）。
+   ③ 禁用 = opacity 0.4、无 hover/按下反馈、占位保留：pointer-events:none 让反馈自然失效，
+      不改 display，布局不塌。④ 焦点 = 2px --shell-focus-ring 外圈 offset 1px（:where 零特异性，
+      不盖控件自己的 focus 规则）。①悬停只变色不变位：全文件 hover 无 transform，靠门禁 grep 守。 */
+button:disabled,
+.settings__choice:disabled {
+  opacity: 0.4;
+  pointer-events: none;
+  cursor: default;
+}
+
+:where(button, input, select, textarea):focus-visible {
+  outline: var(--shell-focus-ring);
+  outline-offset: 1px;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--md-bg);
+  color: var(--md-fg);
+}
+
+.app {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  /* M1-51 ⑥兜底：溢出菜单/量测行都是绝对定位，收起决策在任何瞬时帧都不给
+     整窗添滚动条——万一量测与布局有一帧赛输，裁在窗口边而不是撑出滚动条。 */
+  overflow: hidden;
+}
+
+.app__bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* M1-51：三层第 1 行标题行。高度单源 --shell-titlebar-height（shared/shell.ts，
+     main 侧 titleBarOverlay.height 同引一常量；WCO 原生窗口控制只与本行同高，
+     命令栏/状态栏不进 overlay、不铺 Mica）。padding-right 消费 M1-50 JS 量测注入
+     的 --shell-wco-inset-right：右侧虽零 DOM，但 .app__doc 的省略号止步点必须
+     落在 WCO 安全区内（m1-50 改写钉「header 内无文本节点越过安全区」）。浏览器腿
+     变量缺省或 0px → max 兜底 16px，与 M1-6 钉的 fallback 行为等价。 */
+  height: var(--shell-titlebar-height);
+  flex: none;
+  padding: 0 16px;
+  padding-right: max(16px, var(--shell-wco-inset-right, 0px));
+  border-bottom: 1px solid var(--shell-line, var(--md-divider));
+  background: var(--md-bg-subtle);
+  font-size: var(--shell-font-size-sm);
+  /* M1-51：drag 只在标题行——本行无任何可交互控件（右侧零 DOM，Chief 硬要求③），
+     图标与标题处按住即拖窗口；命令栏/状态栏不在 drag 区（原生默认 none）。 */
+  -webkit-app-region: drag;
+}
+
+/* M1-14 0.5.2：标题栏左上角应用图标。不加 no-drag（.app__bar 整条 drag，
+   图标处按住即拖窗口）；间距走 .app__bar 自带 gap，无独立 margin。 */
+.app__bar-icon {
+  flex: 0 0 auto;
+  display: block;
+  user-select: none;
+}
+
+/* ---- M1-157 顶栏单入口应用菜单（标题行左侧） ----
+   Chief #25126 ①：按钮落在 .app__bar 的 drag 区里，而 drag 区不把 click 交给
+   子元素——.appmenu 与 .appmenu__trigger／.appmenu__panel 全部显式 no-drag，
+   否则点不开、点不开就没法验收。按钮之外的标题区仍可拖窗口（wco-inset.ts 的
+   computeTitlebarDragSpans 只把按钮矩形从可拖区域里扣掉，其余照旧）。
+   观感走产品族 token：圆角 6px、hover 半透明底、面板同命令条一档阴影。 */
+.appmenu {
+  position: relative;
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  -webkit-app-region: no-drag;
+}
+
+.appmenu__trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: inherit;
+  cursor: default;
+  -webkit-app-region: no-drag;
+}
+
+.appmenu__trigger:hover,
+.appmenu__trigger[aria-expanded='true'] {
+  background: var(--md-bg-hover);
+  border-color: var(--md-border);
+}
+
+.appmenu__trigger:focus-visible {
+  outline: 2px solid var(--md-accent);
+  outline-offset: 1px;
+}
+
+.appmenu__trigger img {
+  display: block;
+  user-select: none;
+}
+
+/* M1-187①：满列（四组＋最近打开 10 条）约 1030–1090px 高，矮窗口下会被 `.app`
+   的 overflow: hidden 裁掉且滚不到——约束落在面板自己身上，`.app` 一个字节不动
+   （M1-51 ⑥兜底：整窗不给滚动条）。顶边留 36px 口径见 spec v2 §3.3：面板顶距视口
+   ＝(40−24)/2 + 24 + 4（M1-242 条 9：与设置面板统一成 --shell-space-1 一档），
+   再减标题栏高与 --shell-space-5(24px)，480 高窗得 416px（max-height 式子不含这个 4）。
+   `scrollbar-gutter: stable` 让出不出滚动条时正文宽度不跳，加速键列不抖。 */
+.appmenu__panel {
+  position: absolute;
+  top: calc(100% + var(--shell-space-1));
+  left: 0;
+  z-index: var(--shell-z-menu);
+  min-width: var(--shell-panel-width-sm);
+  max-width: calc(100vw - var(--shell-space-6));
+  max-height: calc(100vh - var(--shell-titlebar-height) - var(--shell-space-5));
+  padding: 8px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scroll-padding-block: 6px;
+  border: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: var(--shell-radius-lg);
+  background: var(--md-bg-raised);
+  color: var(--md-fg);
+  box-shadow: var(--shell-shadow-2);
+  font-size: var(--shell-font-size-sm);
+  -webkit-app-region: no-drag;
+}
+
+/* M1-187①：滚动条收窄自绘（spec v2.1 §2.6）——只走 ::-webkit-scrollbar 一条路：
+   Chromium 121+（Electron 45）一取到非 auto 的标准滚动条属性，整组伪元素即被忽略、
+   width: 8px 随平台走，故这里标准属性一条都不写（反例写法见 spec v2.1 §2.6）。
+   8px 轨道 + 2px 透明内缩＝视觉 4px 拇指，接近 Fluent overlay；拇指色用 --md-border
+   （过 3:1），不能用 --md-divider。
+   M1-188 起两处滚动容器（A 说明区／B 菜单面板）共用同一套（spec v3 §2.6 已合并）。
+   M1-242 条 16：覆盖扩到侧栏与设置面板——`.tree` 没有自己的 overflow，文件树随
+   `.app__sidebar` 一起滚，故侧栏这一条同时管住文件树；**编辑器本体（`.app__body`
+   一侧）今晚不动**（票面写明「单议」）。 */
+
+.appmenu__panel::-webkit-scrollbar,
+.about__release::-webkit-scrollbar,
+.app__sidebar::-webkit-scrollbar,
+.settings::-webkit-scrollbar {
+  width: 8px;
+}
+
+.appmenu__panel::-webkit-scrollbar-track,
+.about__release::-webkit-scrollbar-track,
+.app__sidebar::-webkit-scrollbar-track,
+.settings::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.appmenu__panel::-webkit-scrollbar-thumb,
+.about__release::-webkit-scrollbar-thumb,
+.app__sidebar::-webkit-scrollbar-thumb,
+.settings::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-border);
+  background-clip: content-box;
+}
+
+.appmenu__panel::-webkit-scrollbar-thumb:hover,
+.about__release::-webkit-scrollbar-thumb:hover,
+.app__sidebar::-webkit-scrollbar-thumb:hover,
+.settings::-webkit-scrollbar-thumb:hover {
+  background: var(--md-fg-muted);
+  background-clip: content-box;
+}
+
+.appmenu__group + .appmenu__group {
+  margin-top: 4px;
+}
+
+.appmenu__group-label {
+  padding: 4px 12px 2px;
+  color: var(--md-fg-muted);
+  font-size: 11px;
+  letter-spacing: 0.04em;
+}
+
+.appmenu__group-label--sub {
+  padding-left: 12px;
+}
+
+.appmenu__group-label--muted {
+  opacity: 0.5;
+}
+
+.appmenu__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--shell-hit-target-min);
+  padding: 5px 12px;
+  border: none;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+  -webkit-app-region: no-drag;
+}
+
+.appmenu__item:hover:not(:disabled),
+.appmenu__item:focus-visible {
+  background: var(--md-bg-hover);
+  outline: none;
+}
+
+.appmenu__item:disabled {
+  opacity: 0.45;
+}
+
+.appmenu__item--recent .appmenu__label {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.appmenu__label {
+  flex: 1 1 auto;
+}
+
+.appmenu__accel {
+  flex: 0 0 auto;
+  color: var(--md-fg-muted);
+  font-size: 11px;
+}
+
+.appmenu__check {
+  flex: 0 0 auto;
+  width: 12px;
+  text-align: center;
+}
+
+.appmenu__sep {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--md-divider);
+}
+
+/* ---- M1-157 关于弹窗；M1-188 补更新内容区与历史折叠（spec v3 §2.2–§2.8） ---- */
+.about__backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: var(--shell-z-about);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--md-scrim);
+}
+
+/* 纵向 flex 列：表头与页脚 flex: none，**只有说明区滚**（spec §2.1 落法）。
+   440 宽 − 48（左右 padding）− 8（滚动条槽）＝ 384px 正文宽，13px 汉字 ≈ 29 字/行；
+   最小窗高 480 → max-height 432px，边框吃在 432 以内（全局 box-sizing: border-box）。
+   overflow: hidden 把滚动条裁在圆角内，滚动只发生在子区。 */
+.about {
+  display: flex;
+  flex-direction: column;
+  width: 440px;
+  max-width: calc(100vw - var(--shell-space-6));
+  max-height: calc(100vh - var(--shell-space-7));
+  padding: var(--shell-space-4) var(--shell-space-5);
+  overflow: hidden;
+  border: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: var(--shell-radius-lg);
+  background: var(--md-bg-raised);
+  color: var(--md-fg);
+  box-shadow: var(--shell-shadow-2);
+  font-size: var(--shell-font-size-sm);
+  text-align: center;
+}
+
+.about__title {
+  margin: 0;
+  font-size: var(--shell-font-size-lg);
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--md-fg);
+}
+
+.about__tagline {
+  margin: var(--shell-space-1) 0 0;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+}
+
+.about__version {
+  margin: var(--shell-space-2) 0 0;
+  color: var(--md-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 版本号 → 1px 线 → 小标题：表头是「我是谁」，更新内容是「这次改了什么」，
+   两块性质不同，靠一道线切（spec §2.3 选项 A）。 */
+.about__rule {
+  flex: none;
+  height: 1px;
+  margin: var(--shell-space-4) 0 var(--shell-space-3);
+  background: var(--shell-line, var(--md-divider));
+}
+
+/* 说明区是唯一滚动容器：min-height: 0 必需——flex 子项默认 min-height: auto
+   会撑破父级，这是「加了 max-height 仍不滚」的常见坑（spec §2.1）。 */
+.about__release {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  text-align: left;
+}
+
+/* 说明区不在全局 :where(button, input, …) 名单里，键盘 Tab 进去默认只剩 Chromium
+   一圈黑框；折叠钮虽是 button、本可吃全局环，但贴着分隔线画会和说明区不同 offset。 */
+.about__release:focus-visible,
+.about__history-toggle:focus-visible {
+  outline: var(--shell-focus-ring);
+  outline-offset: 1px;
+}
+
+.about__release-title {
+  margin: 0 0 var(--shell-space-2);
+  font-size: var(--shell-font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--md-fg-muted);
+}
+
+/* 项目符号选 4px 圆点（`--md-divider` 是装饰支，不抢正文；`--md-border` 会变成一列黑点）。
+   纵向 calc(0.8em − 2px)：行高 1.6 时首行文字视觉中线在 0.8em，减半个点高即居中。 */
+.about__release-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.about__release-item {
+  position: relative;
+  padding-left: 16px;
+  color: var(--md-fg);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.about__release-item + .about__release-item {
+  margin-top: 6px;
+}
+
+.about__release-item::before {
+  content: '';
+  position: absolute;
+  left: 2px;
+  top: calc(0.8em - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--md-divider);
+}
+
+/* ---- M1-188 历史版本折叠（spec v3 §2.8）：长在说明区内部、跟着一起滚，不进页脚 ---- */
+.about__history-toggle {
+  display: flex;
+  align-items: center;
+  gap: var(--shell-space-2);
+  width: 100%;
+  min-height: var(--shell-hit-target-min);
+  margin-top: var(--shell-space-3);
+  padding: 0 var(--shell-space-2);
+  border: none;
+  border-top: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--md-fg-muted);
+  font: inherit;
+  font-size: var(--shell-font-size-xs);
+  text-align: left;
+  cursor: pointer;
+}
+
+.about__history-toggle:hover {
+  color: var(--md-fg);
+  background: var(--md-bg-hover);
+}
+
+.about__history-chevron {
+  flex: none;
+  transition: transform var(--shell-duration-fast) var(--shell-ease-standard);
+}
+
+.about__history-toggle[aria-expanded='true'] .about__history-chevron {
+  transform: rotate(90deg);
+}
+
+.about__history-count {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 不新增第二条滚动轴：展开只是让 .about__release 的 scrollHeight 变长。 */
+.about__history {
+  margin-top: var(--shell-space-1);
+}
+
+.about__history-entry {
+  margin-top: var(--shell-space-3);
+}
+
+.about__history-entry:first-child {
+  margin-top: 0;
+}
+
+.about__history-version {
+  margin: 0 0 var(--shell-space-2);
+  font-size: var(--shell-font-size-xs);
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--md-fg-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 页脚 flex: none 且不在滚动容器内 → 说明区滚到任何位置，关闭钮位置一像素不动；
+   版权行搬进页脚与按钮同行，省掉一整行（约 28px）给说明区（spec §2.5）。 */
+.about__footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--shell-space-3);
+  margin-top: var(--shell-space-4);
+  padding-top: var(--shell-space-3);
+  border-top: 1px solid var(--shell-line, var(--md-divider));
+}
+
+.about__copyright {
+  margin: 0;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-2xs);
+}
+
+.about__close {
+  flex: none;
+  min-width: 88px;
+  min-height: var(--shell-hit-target-min);
+  padding: 5px 16px;
+  border: 1px solid var(--md-border);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg-subtle);
+  color: inherit;
+  font: inherit;
+  cursor: default;
+}
+
+.about__close:hover {
+  background: var(--md-bg-hover);
+}
+
+/* 降低动效：面板出现动效见下方消费面（M1-167）；此处按 prefers-reduced-motion 归零，
+   含新引的 .settings/.gs-panel（M1-167：新元素补进同一个 @media，三行原样不动）。 */
+@media (prefers-reduced-motion: reduce) {
+  .appmenu__panel,
+  .appmenu__item,
+  .about {
+    transition: none !important;
+  }
+  .settings,
+  .gs-panel {
+    transition: none !important;
+  }
+  .app__sidebar-reveal-chip,
+  .about__history-chevron {
+    transition: none !important;
+  }
+}
+
+/* 面板出现与位移（M1-167／《设计规范 v0》§6 G2）：160ms 标准曲线，只动 opacity 与
+   transform——空间移动，不碰文字与布局（ued.md §1.6 动效红线）。悬停/按下保持瞬时：
+   `.appmenu__item` 不进来（菜单项悬停必须瞬时）。`@starting-style` 给条件挂载的元素
+   一个入场起点（React 挂载即首次样式计算，不需要 `allow-discrete`）；消失不做动画。
+   `.about` 按票面边界 5 不在本票；reduced-motion 归零见上一段。 */
+.appmenu__panel,
+.settings,
+.gs-panel {
+  transition:
+    opacity var(--shell-duration-normal) var(--shell-ease-standard),
+    transform var(--shell-duration-normal) var(--shell-ease-standard);
+}
+
+@starting-style {
+  .appmenu__panel,
+  .settings,
+  .gs-panel {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.app__title {
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.app__meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  /* M1-273：单行里允许收缩——flex 项默认 min-width:auto 会撑到内容宽，省略号不生效。 */
+  min-width: 0;
+  color: var(--md-fg-muted);
+  /* M1-51：整体迁入状态栏（footer 无 drag 区，M1-6 裁定③的 no-drag 声明随迁
+     退役）；「拖窗口不顺手选中状态字」的 user-select 保留。类名保留：
+     m0-acceptance / save-as / save-failure 等钉引用 .app__meta。 */
+  user-select: none;
+}
+
+.app__autosave {
+  color: var(--shell-accent);
+}
+
+/* M1-238：状态栏字数常驻。等宽数字——每停顿一次就可能换一位数，不用 tabular-nums
+   会让后面的状态字跟着左右跳。 */
+.app__word-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.app__retry {
+  border-color: var(--shell-accent);
+  color: var(--shell-accent);
+}
+
+/* M0-19：front matter YAML 错误的提示（与 .banner--warn 同色）。
+   状态栏是单行布局，长句靠省略号收，完整原因在 title 里。 */
+.app__frontmatter-warn {
+  color: var(--shell-warning);
+  max-inline-size: 40ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app__body {
+  flex: 1;
+  min-height: 0;
+  padding: 16px 24px;
+  overflow: auto;
+  /* M1-222：正文列自涂不透明 --md-bg。Mica 开着时 html[data-mica='on'] body 被置
+     透明（本文件 M1-6 段），正文列若不自涂，这圈 padding 就直露系统背板——浅色下
+     两侧成一条约 24px 的冷蓝带（实测 (238,244,249) 对正文 (250,249,247)）。
+     ued.md §4：Mica 只铺侧栏／顶栏／tabs 与窗口背景，绝不铺正文底。Mica 关时
+     body 本来就是同一 token，此值不产生视觉变化。 */
+  background: var(--md-bg);
+}
+
+.editor {
+  /* .app__body 是 flex 行：不给 flex：1 时本项按内容收缩，短文档（含表格）只占
+     一条窄列，长段落才撑满——同一份文档宽度随内容跳变。 */
+  flex: 1;
+  height: 100%;
+  min-height: 320px;
+  /* flex 项的 min-width 默认 auto：不钉 0 时，表格/图片这类不可断行内容会把整条链
+     （.editor → .cm-editor → .cm-content）撑到内容宽度，再被 .app__body 的 overflow:hidden
+     裁掉——宽表既不滚也看不全。钉 0 后由 .md-table--scroll 自己横滚（M0-15 验收第 5 条）。 */
+  min-width: 0;
+}
+
+.cm-editor {
+  height: 100%;
+  /* 字号来自设置（M0-8／M1-231）：`<html>` 内联写 --editor-font-size（不再写 `.app`），
+     这里只消费，不重算样式 */
+  font-size: var(--editor-font-size);
+  line-height: 1.7;
+}
+
+.cm-editor .cm-scroller {
+  font-family: 'JetBrains Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+}
+
+/* ---- M1-229：版心（正文列居中，宽度取 token） ----
+   值单源 --editor-measure（themes/src/tokens.ts:33/159/267 定义键，light.css:14／
+   dark.css:14 落值，亮暗同值 40em）。em 基＝`.cm-content` 自身 font-size，即
+   `--md-font-size`（editor-core `theme.ts` 的 `.cm-content` 块覆盖了从 `.cm-editor`
+   继承的 `--editor-font-size`）。默认 16px → 40em＝640px；M1-231 起设置面板的
+   「正文字号」同时写 `--md-font-size`，版心随字号等比缩放（20px → 800px），亮暗同值。
+   选择器不写裸 `.cm-content`：CM6 baseTheme 带出 `.ͼ .cm-content { margin: 0 }`
+   （@codemirror/view 6.x baseTheme，特异性 0,2,0），裸类 0,1,0 会让
+   `margin-inline: auto` 判负、只剩收窄不居中；这里抬到 0,3,0 压住它。
+   回退：两行一起删——只删 `max-width` 时没有可分配给 auto 外边距的余量，这行等于空转。 */
+.editor .cm-editor .cm-content {
+  max-width: var(--editor-measure);
+  margin-inline: auto;
+}
+
+.cm-editor.cm-focused {
+  outline: none;
+}
+
+/* ---- M0-40：空行垂直节奏（空行 27.2px → 12px，用户点的体验项） ----
+   token 单源 --md-blank-line-height 在 themes/tokens.ts（ADR-0005，12px 亮暗同值）。
+   只命中「整行只剩一个 <br>」的空行；排除代码块一族——cm-md-code-block 基类在
+   活动/非活动块与折叠围栏行上都挂（decorations.ts 产出），漏排会把代码块压扁。
+   表格行无需排除：GFM 空行断表，表格块结构上没有空行。 */
+.cm-line:not(.cm-md-code-block):has(> br:only-child) {
+  height: var(--md-blank-line-height);
+  line-height: var(--md-blank-line-height);
+}
+
+.app__doc {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+/* M1-0 收尾（Lead 2026-11-14 群内裁定，原话：「text-overflow: ellipsis + min-width: 0，顶栏标题和 tab 是同一个问题」）：
+   长文件名防爆——flex 项的自动最小尺寸会让 nowrap 文本撑穿容器，显式钉 0 后省略号才接得住。 */
+.app__title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app__dirty {
+  color: var(--shell-accent);
+  font-size: var(--shell-font-size-2xs);
+  line-height: 1;
+}
+
+/* ---- M1-51 三层第 2 行：命令栏（≈40px，no-drag，左对齐） ----
+   不铺 Mica、不透明 --md-bg-subtle（Chief 认口径②：亮暗两档 125% 下专门看与
+   标题行的分界线，显脏边回来找 Chief，不许自行调 Mica 或调色）。高度单源
+   --shell-command-bar-height（shared/shell.ts 注入，styles.css 只消费）。
+   左右内衬 m1-299 起也走变量：右＝阶梯 4 档（16px，与标题行/状态栏同线），
+   左＝--shell-command-padding-left（main.tsx 注入：win 16／mac 20，mac 让红绿灯）。
+   win 实测仍是 0 16px 0 16px，与 QA m1-301 基线逐值相同。 */
+.app__commandbar {
+  display: flex;
+  align-items: center;
+  height: var(--shell-command-bar-height);
+  flex: none;
+  padding: 0 var(--shell-space-4) 0 var(--shell-command-padding-left);
+  border-bottom: 1px solid var(--shell-line, var(--md-divider));
+  /* 外观 B 批（P1/B4）→ M1-221：三层第 2 层取 mid 档。原先三处各写一条
+     「subtle 与 bg 的 55% 混合」字面值，M1-221 按判据改判（两档差 ≥12/255）收成
+     外壳量 --shell-bg-mid（Widgets 落 themes：亮 #fefcf8／暗 #33322f）——它是外壳层
+     色，按 M1-0 两层模型不进 --md-* 文档组。三处（本块 / .tabs 第 2 层 /
+     .app__statusbar）必须同笔改，分开落会出现「命令栏变了、状态栏还是旧灰」。 */
+  background: var(--shell-bg-mid);
+  font-size: var(--shell-font-size-sm);
+}
+
+/* 按钮行：溢出决策（App.tsx recalcOverflow）量的是本条内容盒 clientWidth，
+   命令栏自身 padding 不进预算（纯函数 reservedWidth=0 的对应面）。 */
+.app__commands {
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: var(--shell-command-gap);
+}
+
+/* 命令栏按钮（M1-0 收尾沿革：按钮文字是 CJK，min-content 只有一个字宽，负自由
+   空间下 flex 会先压按钮断行——nowrap 钉住，挤压全部由溢出收起决策承接；
+   屏外量测行同款选择器命中，保证量到的自然宽与栏上一致）。
+   M1-170：内容改成「图标＋文字」横排（inline-flex＋4px 间距），8 颗一律如此
+   ——单形态，不做窄窗 icon-only（锋哥 2026-11-22 拍板「图标＋文字，别做成纯图标」，
+   Chief 2026-11-23 群令钉死）。盒子＝16(图标)＋4(间距)＋文字宽＋20(左右 padding)
+   ＋2(边框)；汉字 1em＝13px，于是「打开／保存／设置」＝68px、「选择文件夹」＝107px。
+   当前是 8 颗（M1-192 撤侧栏钮后 7 颗，M1-271 加「格式 ▾」回到 8 颗）：满排 763px，
+   544 档按可收序收到 3 颗（可见 5 颗＋「更多」42 ＝ 468 ≤ 512，余 44）。M1-271 另
+   把「更多」收成图标-only（76→42），浏览器腿里 export-pdf 缺席时是 7 颗／657px、
+   收 2 颗——两条读数都记在 services/overflow-menu.test.ts 的算式用例里。
+   padding 偏离设计稿：设计稿给 `4px 12px`，这里取 `4px 10px`（Chief 2026-11-23 群令
+   选项①）——544 最小窗宽下「5 颗＋更多」的余量在 M1-170 时代从 6px 提到 30px；
+   M1-226 caret 后实测余 11px（501／512），仍留正数。 */
+.app__commandbar button {
+  font: inherit;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 12px;
+  /* 外观 B 批（P2/B1＋B1b）：无框、无底色，栏上一排「文字」。
+     两处都不能写成 none／留空：① 边框留 1px 透明而不是 `border: none`——
+     recalcOverflow 按内容盒量宽，少 2px 会让 8 颗按钮的溢出收起点整体前移；
+     ② 底色改 transparent 而不是删声明——栏底已是 mid 档，按钮若仍吃
+     --md-bg 就是 8 个浅块／深块，B 稿的「栏上一排字」没落。 */
+  border: 1px solid transparent;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--md-fg);
+  cursor: pointer;
+}
+
+/* M1-170：图标几何见 `command-icons.tsx`（viewBox 0 0 16 16）；描边 1.6px 按
+   2026-11-27 观感拍板，覆盖 M1-170 票面「2px 像素对齐」硬下限（规格 v2 准）。
+   颜色走 currentColor——hover/active 只改 color，图标跟着变。 */
+.app__cmd-icon {
+  display: block;
+  flex: none;
+}
+
+/* M1-226：视图钮的 caret 是全栏唯一非 16px 档的图形——稿两份 CSS 拆着写：
+   `design-lab/look-dev-v1/index.html:79` `.caret{width:10px;height:10px;opacity:.65}`
+   与 `:99` `.cmd .caret{margin-left:1px}`。渲染尺寸由这里定，标签档在
+   `command-icons.tsx`（width/height attr 写 12）。
+   盒宽账（见 services/overflow-menu.test.ts）：栏 gap 4 + margin 1 + 宽 10 = +15px。 */
+.app__cmd-caret {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  opacity: 0.65;
+  margin-inline-start: 1px;
+}
+
+/* M1-170：组间 16px 空隙（Chief 拍板：分组用空隙、不要 1px 竖线）。
+   组内相邻两颗由 `.app__commands` 的 gap 计 8px，组首这颗再用 margin 补上差额
+   ——CSS 与 recalcOverflow 里 `SHELL_COMMAND_GROUP_GAP − SHELL_COMMAND_GAP`
+   是同一笔账（main.tsx 从 shared/shell.ts 注入两个变量）。 */
+.app__commands > [data-cmd-group-start] {
+  margin-inline-start: calc(var(--shell-command-group-gap) - var(--shell-command-gap));
+}
+
+/* 外观 B 批（P2/B2）：无边框后 hover 不能再靠描边——改浅底一档（mid 之上再深
+   一档 --md-bg-hover，亮 #eae7e0／暗 #2b2926），文字仍转 accent。 */
+.app__commandbar button:hover {
+  border-color: transparent;
+  background: var(--md-bg-hover);
+  color: var(--shell-accent);
+}
+
+/* 五态②：hover 一档浅底，按下再叠一层 accent 10% 底 */
+.app__commandbar button:active {
+  border-color: transparent;
+  color: var(--shell-accent);
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+}
+
+/* 「⋯ 更多」触发钮（Chief 认口径①：无收项时整颗不存在——挂载由 App 控制，
+   这里只管在场时的样式）。aria-expanded 开态给按下同款反馈。 */
+.app__more-wrap {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+}
+
+/* 外观 B 批（P2/B1c，IMPL-B 订 2）：选择器必须抬到 0-2-1 才压得住
+   `.app__commandbar button`（0-1-1）——原来的 `.app__more` 是 0-1-0，自始被压，
+   「栏上唯一带框的一颗」是从未生效的死 CSS；B1 把别的按钮变无框后，不抬这里
+   就等于把最后一个强调入口也抹平。抬后与 B2 的 `button:hover`（0-2-1）同权，
+   靠源序在后取胜，所以 hover／按下时 accent 描边仍然保住。 */
+.app__commandbar button.app__more {
+  border-color: var(--shell-accent);
+  color: var(--shell-accent);
+}
+
+.app__commandbar button.app__more:hover,
+.app__commandbar button.app__more[aria-expanded='true'] {
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+}
+
+/* 溢出菜单面板：只在 open 挂载（OverflowMenu 组件口径），锚在触发钮下方。
+   z-index 取 --shell-z-menu(30)：盖过 --shell-z-panel(20) 与 --shell-z-raise(1)。 */
+.app__overflow-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  z-index: var(--shell-z-menu);
+  min-width: 160px;
+  display: flex;
+  flex-direction: column;
+  padding: 4px;
+  border: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg-raised);
+  box-shadow: var(--shell-shadow-2);
+}
+
+/* 菜单项外观：同 specificity 后写覆盖 .app__commandbar button 的栏上款。 */
+.app__overflow-panel button {
+  width: 100%;
+  text-align: left;
+  padding: 8px 12px;
+  border: none;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+}
+
+/* 状态开关项（M1-94）的勾号槽：定宽占位，勾与不勾两种状态文案左缘对齐；
+   aria-hidden，不进可访问名——可访问名只有 label，开关状态走 aria-checked。 */
+.app__overflow-check {
+  display: inline-block;
+  width: 1em;
+  margin-right: 0.25em;
+  text-align: center;
+}
+
+.app__overflow-panel button:hover:not(:disabled) {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+}
+
+/* ---- M1-271「格式 ▾」面板（方向 B：两栏三段）----
+   几何照 Designer 实测（design-lab/commandbar-1.7/CMD-BAR-PLAN.md §5.2／§5.5）：
+   344＝1＋4＋166＋1＋167＋4＋1（边框 2、内距 8、两栏 333、分隔线 1）；行高 28
+   （padding 4/12、13px 字）；小标题高 22（11px 字）；
+   max-height 只在窗口高 480 时才滚。宽度与触发钮左缘的账：544 档钮左缘 184，
+   184＋344＝528，留 16px 窗口边距。z-index 同溢出菜单（--shell-z-menu 30）。
+   与「溢出菜单」的差别只有一处：行高 28 而非 35、两栏加 1px 分隔线——两栏是同组
+   的视觉排版，不是二级菜单（键法里没有 ←→ 跨列跳）。 */
+.app__format-panel {
+  position: absolute;
+  top: calc(100% + var(--shell-space-1));
+  left: 0;
+  z-index: var(--shell-z-menu);
+  width: 344px;
+  display: flex;
+  align-items: stretch;
+  max-height: calc(100vh - 96px);
+  overflow-y: auto;
+  padding: var(--shell-space-1);
+  border: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: var(--shell-radius-lg);
+  background: var(--md-bg-raised);
+  box-shadow: var(--shell-shadow-2);
+}
+
+/* 两栏宽 166／167＋1px 分隔线＝内容盒 334。
+   算式（border-box）：344 − 左右边框 2 − 左右内距 8 ＝ 334；334 − 分隔线 1 ＝ 333 ＝ 166＋167。
+   M1-271 补修：原写 167／168（合计 336）漏扣边框 2px，面板 scrollWidth 344 > clientWidth 342，
+   `overflow-y:auto` 把横轴算成 auto，于是常驻一条横向滚动条——两栏各减 1 正好装平。 */
+.app__format-col {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+}
+
+.app__format-col:first-child {
+  width: 166px;
+}
+
+.app__format-col:last-child {
+  width: 167px;
+}
+
+.app__format-divider {
+  flex: none;
+  width: 1px;
+  background: var(--shell-line, var(--md-divider));
+}
+
+/* 小节标题：视觉分隔，aria-hidden——不是 role=group、不进 Tab 序、不进可访问名。
+   垂直居中代替稿里的 padding-top 6px（阶梯无 6 档，等价观感且不动硬编码基线）。 */
+.app__format-heading {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  padding-inline: var(--shell-space-3);
+  font-size: var(--shell-font-size-2xs);
+  letter-spacing: 0.04em;
+  color: var(--md-fg-muted);
+}
+
+.app__format-section + .app__format-section {
+  margin-top: var(--shell-space-2);
+}
+
+/* 条目外观：同 specificity 后写，压过 `.app__commandbar button` 的栏上款。 */
+.app__format-panel button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--shell-space-2);
+  width: 100%;
+  height: 28px;
+  padding: var(--shell-space-1) var(--shell-space-3);
+  border: none;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  font-size: var(--shell-font-size-sm);
+  color: var(--md-fg);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.app__format-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 键位提示串＝commandByName(name).key 逐字（如 Ctrl-b），不做二次美化。 */
+.app__format-key {
+  flex: none;
+  font-size: var(--shell-font-size-2xs);
+  color: var(--md-fg-muted);
+}
+
+.app__format-panel button:hover:not(:disabled),
+.app__format-panel button:focus-visible {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+}
+
+/* 屏外量测行（App.tsx）：visibility:hidden——布局在位 rect 可量、不进可访问树、
+   不可 Tab；width:max-content 让 nowrap 按钮取自然宽，不被容器宽截断。 */
+.app__cmd-measure {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: max-content;
+  display: flex;
+  gap: var(--shell-command-gap);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ---- M1-51 三层第 3 行：状态栏（≈24px，窗口底部通栏，不铺 Mica） ----
+   字号 --shell-font-size-2xs（11px），底 --md-bg-subtle + 上边框 --md-border，
+   文字 --md-fg-muted（照 mock）。aria-live 在 footer 元素上（Chief 附加⑦）。 */
+.app__statusbar {
+  display: flex;
+  align-items: center;
+  height: var(--shell-status-bar-height);
+  flex: none;
+  /* 外观 B 批（P3/B8）：左右 12→16，与标题行 `:73`、命令栏 `:635` 的 16 对齐，
+     左端第一行字与上面两条栏起在同一条竖线上。右侧「重试保存」靠
+     `margin-left: auto`，不受影响。 */
+  padding: 0 16px;
+  border-top: 1px solid var(--shell-line, var(--md-divider));
+  /* 外观 B 批（P1/B6）→ M1-221：与 .app__commandbar、.tabs 第 2 层同一个 token
+     （--shell-bg-mid，档 2 实色）。 */
+  background: var(--shell-bg-mid);
+  font-size: var(--shell-font-size-2xs);
+  color: var(--md-fg-muted);
+}
+
+/* 重试保存钮靠右（mock 布局）：meta 撑满通栏行，margin-left:auto 才推得到右端；
+   状态文字仍靠左。 */
+.app__statusbar .app__meta {
+  flex: 1;
+}
+
+.app__statusbar .app__retry {
+  margin-left: auto;
+}
+
+/* ---- M1-273：状态栏右侧区（效率指南入口 ＋ 浮层） ----
+   单行布局里谁都不许多占：.app__meta 的 min-width:0 在它自己那条规则里；全行只有首段
+   「运行时 · 状态」可省略，字数要读得出、「重试保存」是按钮必须可点，两者顶住不被压。 */
+.app__status-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app__word-count,
+.app__retry {
+  flex: none;
+}
+
+/* 浮层的定位盒子：撑满状态栏行高（align-self:stretch），面板才有稳定的 bottom:100% 基准。 */
+.app__status-right {
+  position: relative;
+  display: flex;
+  align-items: center;
+  align-self: stretch;
+  margin-left: var(--shell-space-2);
+}
+
+/* 入口钮：纯文字（设计定稿实测 60×20）；hover 只加底色不做位移，状态栏高度不能变。 */
+.app__guide-entry {
+  flex: none;
+  height: 20px;
+  /* 6px 是设计定稿量出来的（60×20 与状态栏 16 右距一起定的），阶梯里没有 6 这一档；
+     改 4 会窄 4px，改 8 会挤掉右侧留白，故就地留一个字面值并计入条 17 基线。 */
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--md-fg-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.app__guide-entry:hover {
+  background: var(--md-bg-subtle);
+  color: var(--md-fg);
+}
+
+.app__guide-entry:focus-visible {
+  outline: 2px solid var(--shell-accent);
+  outline-offset: 1px;
+}
+
+/* 面板（GUIDE-PLAN 定稿尺寸：380 宽、标题 34／表头 22／小标题 20／行 26、列 150/118/1fr）。
+   z-index 必须给 --shell-z-menu：不给会被 .tabs(z:1) 压在浮层上，吃掉表头那行。
+   bottom:calc(100% + 8px)：面板底距状态栏顶 8px（盒子撑满行高，100% 即状态栏顶）。 */
+.guide {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + var(--shell-space-2));
+  z-index: var(--shell-z-menu);
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  max-height: calc(100vh - var(--shell-status-bar-height) - var(--shell-space-5));
+  border: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: var(--shell-radius-lg);
+  background: var(--md-bg-raised);
+  box-shadow: var(--shell-shadow-2);
+  color: var(--md-fg);
+}
+
+.guide__title {
+  display: flex;
+  flex: none;
+  align-items: center;
+  height: 34px;
+  padding: 0 var(--shell-space-3);
+  border-bottom: 1px solid var(--shell-line, var(--md-divider));
+  font-size: var(--shell-font-size-sm);
+  font-weight: 600;
+}
+
+/* 只有行区滚、表头常驻（40 行一屏也读得见表头）。左右 12、底 4 照设计定稿。 */
+.guide__scroll {
+  min-height: 0;
+  padding: 0 var(--shell-space-3) var(--shell-space-1);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+}
+
+.guide__table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--shell-font-size-xs);
+}
+
+.guide__table th,
+.guide__table td {
+  padding: 0;
+  text-align: left;
+  font-weight: 400;
+}
+
+.guide__table thead .guide__col {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  height: 22px;
+  background: var(--md-bg-raised);
+  border-bottom: 1px solid var(--shell-line, var(--md-divider));
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-2xs);
+}
+
+/* 三列 126／114／1fr（M1-273 追加修）：原 150／118／88 按内宽 356 算，漏了行区
+   `scrollbar-gutter: stable` 常驻 15px ＋ 表格边框 2px，第三列实得只剩 71，五级／六级
+   标题与 ```mermaid 围栏被省略号吃掉。按真界面实测收到 126／114，第三列 1fr 实得 99。 */
+.guide__table th:nth-child(1) {
+  width: 126px;
+}
+
+.guide__table th:nth-child(2) {
+  width: 114px;
+}
+
+/* 组小标题：每组首行 th(colgroup)，跨三列。 */
+.guide__table .guide__group {
+  height: 20px;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-2xs);
+  font-weight: 600;
+}
+
+.guide__row .guide__feature {
+  overflow: hidden;
+  height: 26px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.guide__key {
+  color: var(--md-fg);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* 无键位（—）：与真键位区分开，别让用户以为按「—」能出东西。 */
+.guide__key--none {
+  color: var(--md-fg-muted);
+}
+
+/* Markdown 列走等宽：`**文字**` 这种写法在比例字体里看着像乱码。 */
+.guide__markdown {
+  overflow: hidden;
+  color: var(--md-fg-muted);
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Cascadia Mono', monospace;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app__body {
+  position: relative;
+}
+
+/* ---- M0-7：标签栏 + 只读文件树 ---- */
+
+.app__main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+}
+
+.app__sidebar {
+  /* 宽度由内联 style 给（settings 里存的值），这里只管不随内容伸缩 */
+  position: relative;
+  flex: 0 0 auto;
+  min-width: 0;
+  /* 外观 B 批（P3/B7）：与正文之间不再画 1px 竖线，只留底色差。拖拽热区在
+     `.app__resizer`（absolute、right:0、6px 宽），不靠这条边框；全局
+     box-sizing: border-box，去掉 1px 只让内容盒宽 +1，栏外几何不变。 */
+  border-right: none;
+  background: var(--md-bg-subtle);
+  overflow: auto;
+  padding: 8px 0 16px;
+  font-size: var(--shell-font-size-sm);
+}
+
+/* ---- 1.4.0 卡片层（只邮件风） ----
+   原型 `design-lab/ui-themes-v3/index.html:376-385`：邮件风下侧栏与正文各自成卡
+   （`--shell-bg-mid` 底 + 圆角 + `--shell-shadow-3`），块间留缝；设置风原样平铺、
+   不加投影（本段不命中设置风）。四栏高由 `--shell-*-height` 单源给，本段不碰高度。
+
+   底色全部不透明：`.app__main` 自涂 `--md-bg` 兜住缝与卡片外留白，`Mica 只铺窗口
+   背景、不铺正文底`的口径（本文件 M1-6 段／M1-222）不变——Mica 开着时这圈留白是
+   实色页面底，不是系统背板。 */
+html[data-style='outlook'] .app__main {
+  /* 缝＝原型 `--x-seam`（邮件风 16px，设置风 0）。
+     `.app__main` 是侧栏与正文的 flex 行，padding 只收窄内框，栏高基线不动。 */
+  gap: 16px;
+  padding: 16px;
+  background: var(--md-bg);
+}
+
+html[data-style='outlook'] .app__sidebar {
+  /* 卡片底：暗色卡片风由 1.4.3 第二笔的 `--shell-card-bg` 给值（`#201f1d`，
+     与页面底只差 2.5 L*、靠阴影立起来），亮色／平铺风没有这个键，回落 `--shell-bg-mid`
+     ——逐值等于 1.4.0 起的外壳条底色。 */
+  background: var(--shell-card-bg, var(--shell-bg-mid));
+  border-radius: var(--shell-radius-lg);
+  box-shadow: var(--shell-shadow-3);
+}
+
+html[data-style='outlook'] .app__body {
+  background: var(--shell-card-bg, var(--shell-bg-mid));
+  border-radius: var(--shell-radius-lg);
+  box-shadow: var(--shell-shadow-3);
+  /* 正文卡内衬＝原型 `--x-doc-pad`（`ui-themes-v3/index.html:180`：44px 48px 96px，
+     上／左右／下）。卡片风正文要像一张纸：上留 44、左右 48、下留 96 给文末呼吸。
+     基础 `.app__body` 的 `16px 24px` 是平铺风的平直内衬，这里只覆盖卡片风，
+     不把那一组值复制第二遍；设置风不命中本选择器、逐值不变。 */
+  padding: 44px 48px 96px;
+}
+
+html[data-style='outlook'] .cm-editor {
+  /* 正文面跟着卡片走：`.cm-editor` 自涂 `--md-bg`（editor-core `theme.ts` 的 `&` 规则，
+     由 CM6 生成类选择器）。内衬只有 16／24 时它只是贴边一圈细框；内衬放大到
+     44／48／96 后，`--md-bg` 比卡底暗一档，会在卡里露出一块第二层板。原型 `.doc` 是
+     透明的、卡就是一整张纸（`ui-themes-v3/index.html:310`），所以这里把正文面改成
+     卡底色，卡内外同色。
+
+     1.4.3 第二笔起明暗都走这条：亮色卡底＝`--shell-bg-mid`（本键在亮色未定义，回落原值），
+     暗色卡底＝`--shell-card-bg #201f1d`，与侧栏卡／正文卡同色——暗色卡里那块 9.3 L* 的
+     暗板就此消失（现网卡 20.8 对板 9.3，差 11.5）。取值见
+     `design-lab/ui-themes-v3/NOTES-1.4.3-dark.md` §2.2。
+     改的是颜色、不是透明度：正文面仍是实色。 */
+  background: var(--shell-card-bg, var(--shell-bg-mid));
+}
+
+/* ---- 1.4.3 外壳两键已收口到 token 单源（M1-255 阶段二）----
+   亮色 2 键／暗色 7 键（含四档阴影）的取值单源在 `themes/src/tokens.ts` 的
+   `STYLE_MODE_TOKENS.outlook`，由 `themes/src/to-css.ts` 在 includeStyle 时生成到
+   light.css／dark.css 的交叉段（`html[data-style="outlook"]…`，与主题轴互斥）。
+   本文件不再自带这两段的颜色字面量；`scripts/check-styles-css-colors.mjs` 的第二类
+   豁免随两段同笔撤除，styles.css 回到「零私有色」口径。
+   消费处照旧带回落 `var(--shell-line, var(--md-divider))`／
+   `var(--shell-edge, var(--md-border))`／`var(--shell-card-bg, var(--shell-bg-mid))`，
+   平铺风与暗色缺键时逐值等于原 token（漏写回落会让线直接消失）。
+   `--md-active-line-bg` 自 M1-261 起是**运行时消费键**（外壳已挂 `highlightActiveLine`，
+   `theme.ts` 的 `.cm-activeLine`／`.cm-activeLineGutter` 真命中），不是「将来用的档」；
+   用户关掉设置里的「光标所在行显示淡底色」时装饰整个卸载。
+   取值出处：`design-lab/ui-themes-v3/NOTES-1.4.3.md` §2.2／§3 与 `NOTES-1.4.3-dark.md` §2。 */
+
+/* ---- M1-256：亮色卡片风把外观档延伸到设置面板／菜单弹层／对话框／关于页 ----
+   面线在各自规则里走 --shell-line 回落；控件描边走 --shell-edge。两键只在亮色
+   卡片段有键，平铺与暗色走回落逐值等于原 token——暗色归 M1-255，本票不碰暗色。
+   控件描边用 :not 避开 .settings__choice--on 的 accent 选中态。 */
+html[data-style='outlook']:not([data-theme='dark']) .settings__choice:not(.settings__choice--on),
+html[data-style='outlook']:not([data-theme='dark']) .settings__row input[type='number'],
+html[data-style='outlook']:not([data-theme='dark']) .about__close {
+  border-color: var(--shell-edge, var(--md-border));
+}
+
+/* ---- 1.4.2：卡片风下命令栏按钮与标签的外形（原型 ui-themes-v3/index.html:232／:387-405） ----
+   1.4.1 真机验收格 1 判「不对」的两处：卡片风下命令栏按钮没有圆角外形、选中标签
+   轮廓弧度不够。原型写了这两段（按钮 `--shell-radius-md` 圆角＋有底色有描边，
+   标签胶囊形＋选中加阴影），1.4.0 落卡片层时只落了 `.app__main`／`.app__sidebar`／
+   `.app__body`／`.cm-editor` 四条，这两段漏了。本段只补形状与描边：几何骨架、
+   DOM、文案一字不动；平铺风不命中本段，逐值不变。 */
+
+/* 命令栏按钮：从「栏上一排字」变成一颗颗有形的小块。
+   **只命中栏上直属的那颗钮**：溢出菜单面板挂在 `.app__more-wrap` 里，面板项是不带
+   `.app__more` 的 `button`，用后代选择器会把菜单项一起染成块、还压掉它自己的 hover
+   反馈（2026-11-30 Host 复核 #W268 实证：亮色菜单项底 250,249,247、圆角 12px，
+   暗色每项成深色块）——所以一律走 `.app__commands` 的两条子选择器，不碰面板。
+   **圆角单独一条、不带颜色**：`.app__more` 靠 accent 描边当栏内唯一强调入口，
+   下面那条若是同样写法又带 border-color，会把它压掉——所以底色与描边走
+   `:not(.app__more)`，圆角才作用于栏上全部按钮。 */
+html[data-style='outlook'] .app__commands > button,
+html[data-style='outlook'] .app__commands > .app__more-wrap > button {
+  border-radius: var(--shell-radius-md);
+}
+
+html[data-style='outlook'] .app__commands > button:not(.app__more),
+html[data-style='outlook'] .app__commands > .app__more-wrap > button:not(.app__more) {
+  background: var(--md-bg);
+  border-color: var(--shell-edge, var(--md-border));
+}
+
+/* hover 保持块状，只把描边挑到 accent 一档（原型 :392 用 45% 混色）；文字不转色
+   ——有框有底之后，再转色会和「更多」钮的唯一强调撞在一起。 */
+html[data-style='outlook'] .app__commands > button:not(.app__more):hover,
+html[data-style='outlook'] .app__commands > .app__more-wrap > button:not(.app__more):hover {
+  background: var(--md-bg);
+  border-color: color-mix(in srgb, var(--shell-accent) 45%, var(--shell-edge, var(--md-border)));
+  color: var(--md-fg);
+}
+
+/* 按下叠一档 accent 10% 底，与平铺风同一档反馈（原型未给 active，沿用既有手感）。 */
+html[data-style='outlook'] .app__commands > button:not(.app__more):active,
+html[data-style='outlook'] .app__commands > .app__more-wrap > button:not(.app__more):active {
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+}
+
+/* 标签：卡片风下是完整胶囊，选中那颗再浮起一档。
+   几何账（一像素都不许飘）：`.tabs` 内容盒 27px（34 − padding 3/4），tab 定高
+   `--shell-tabstrip-height − 6px` ＝ 28，加上下各 1px 边框后**内容盒仍是 26px**
+   （y 4..30，与 M1-249 校过的焦点环口径逐像素相同，`.tab__label` 的
+   align-self:stretch 取到的还是那 26）。所以定高与下边框必须同笔出现：只加边框
+   会把内容盒压成 25，环隙就没了。
+   **不改 `.tabs` 的 align-items**：stretch 才有上面这个内容盒对齐；改 center 会让
+   28px 的 tab 在 27px 的内容盒里上下各溢 0.5px。下边框只写宽度与样式、不写颜色
+   ——颜色留给 `.tab--active`，否则 0-2-1 会把它的描边色压成透明、胶囊变成开口。
+   **非选中那颗的下边必须显式透明**：`.tab` 基础声明是 `border: 1px solid
+   transparent; border-bottom: none`，`border-bottom: none` 把下边颜色重置成
+   currentColor；本段补上宽度与样式后，非选中标签会多出一条同文字色的底边
+   （2026-11-30 Host 复核 #W268 实证：亮 110,108,102／暗 151,148,141）。选中那颗的
+   描边色由 `.tab--active` 给，所以透明只写给 `:not(.tab--active)`。 */
+html[data-style='outlook'] .tab {
+  height: calc(var(--shell-tabstrip-height) - 6px);
+  border-bottom-width: 1px;
+  border-bottom-style: solid;
+  border-radius: var(--shell-radius-pill);
+}
+
+html[data-style='outlook'] .tab:not(.tab--active) {
+  border-bottom-color: transparent;
+}
+
+/* 选中态只补阴影：`.tabs` 的纵向剪影是焦点环让位声明，8px 模糊的上下两端被裁掉，
+   留下的是贴着条底的那圈投影——原型里那颗胶囊也是浮在条上的。 */
+html[data-style='outlook'] .tab--active {
+  box-shadow: var(--shell-shadow-1);
+}
+
+/* ---- M0-6：大纲侧栏 + 宽度拖拽 ---- */
+
+.app__resizer {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 6px;
+  cursor: col-resize;
+  touch-action: none;
+  background: transparent;
+}
+
+.app__resizer:hover,
+.app__resizer:focus-visible {
+  background: color-mix(in srgb, var(--shell-accent) 35%, transparent);
+}
+
+.app__resizer:focus-visible {
+  outline: var(--shell-focus-ring);
+  outline-offset: -2px;
+}
+
+.outline {
+  border-bottom: 1px solid var(--shell-line, var(--md-divider));
+  padding-bottom: 8px;
+  margin-bottom: 8px;
+}
+
+.outline__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 6px;
+  min-height: 42px;
+  position: sticky;
+  top: 0;
+  z-index: var(--shell-z-raise);
+  background: var(--md-bg-subtle);
+}
+
+.outline__title {
+  font-weight: 600;
+  margin-right: auto;
+}
+
+/* M1-192 §4.2：标题行常驻收起钮（`Ctrl+\` 的鼠标等价物）。32px 命中区走 token 单源，
+   透明底无边框；悬停/按下只换底与色，瞬时、不位移（ued.md §1.6）。 */
+.outline__collapse {
+  display: grid;
+  place-items: center;
+  width: var(--shell-hit-target-min);
+  height: var(--shell-hit-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--md-fg-muted);
+  cursor: pointer;
+}
+
+.outline__collapse:hover,
+.outline__collapse:active {
+  background: var(--md-bg-hover);
+  color: var(--md-fg);
+}
+
+.outline__count {
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-2xs);
+}
+
+.outline__tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.outline__node {
+  margin: 0;
+}
+
+.outline__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--shell-hit-target-min);
+  padding: 3px 8px;
+  border: none;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--md-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.outline__item:hover {
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+}
+
+/* 五态②：按下 = 悬停底色加深一档（+10%） */
+.outline__item:active {
+  background: color-mix(in srgb, var(--shell-accent) 20%, transparent);
+}
+
+.outline__item--current {
+  background: color-mix(in srgb, var(--shell-accent) 16%, transparent);
+  color: var(--shell-accent);
+  font-weight: 600;
+}
+
+.outline__item:focus-visible {
+  outline: var(--shell-focus-ring);
+  outline-offset: 1px;
+}
+
+.outline__empty {
+  margin: 6px 12px 8px;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+  line-height: 1.6;
+}
+
+/* M1-190 §1：文件区块头改 42px 单行（4+32+6，与 M1-192 大纲头等高）——
+   「文件」＋root **基名**（全路径进 title tooltip，Chief C 案）＋`files-new` 32×32。
+   原两行堆叠（标题＋全路径）纵向多吃一行，树区可视行数少一行。 */
+.app__sidebar-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 4px 8px 8px 12px;
+  border-bottom: 1px solid var(--shell-line, var(--md-divider));
+  margin-bottom: 6px;
+}
+
+.app__sidebar-title {
+  flex: 0 0 auto;
+  font-weight: 600;
+}
+
+.app__sidebar-root {
+  flex: 1 1 auto;
+  min-width: 0;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* `files-new`：32×32 透明底命中区，悬停／按下只换底与色、瞬时无位移——与大纲头的
+   收起钮（`.outline__collapse`）同一套口径，两个头的钮手感一致。 */
+.app__sidebar-new {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: var(--shell-hit-target-min);
+  height: var(--shell-hit-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--md-fg-muted);
+  cursor: pointer;
+}
+
+.app__sidebar-new:hover:not(:disabled),
+.app__sidebar-new:active:not(:disabled) {
+  background: var(--md-bg-hover);
+  color: var(--md-fg);
+}
+
+.app__sidebar-new:focus-visible {
+  outline: var(--shell-focus-ring);
+  outline-offset: -2px;
+}
+
+/* mutation 在飞（§6）：钮禁用而不是消失——消失会让头部的几何跳一下。 */
+.app__sidebar-new:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* m1-195 手动刷新钮：与 `files-new` 同尺寸、同手感（同头里两个钮不能各长一套）。
+   在飞时钮内换成 `.app__spinner`（Designer 稿 §5：同盒转圈、盒不变不跳位），
+   所以这里只写常态三面；样式写在本文件、不新增全局 token（`themes/**` 归 m1-229）。 */
+.app__sidebar-refresh {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: var(--shell-hit-target-min);
+  height: var(--shell-hit-target-min);
+  padding: 0;
+  border: 0;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--md-fg-muted);
+  cursor: pointer;
+}
+
+.app__sidebar-refresh:hover:not(:disabled),
+.app__sidebar-refresh:active:not(:disabled) {
+  background: var(--md-bg-hover);
+  color: var(--md-fg);
+}
+
+.app__sidebar-refresh:focus-visible {
+  outline: var(--shell-focus-ring);
+  outline-offset: -2px;
+}
+
+.app__sidebar-refresh:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+/* #W27 D2：在飞不是「不可用」——不压 45%（Designer 复核：压完 1.94:1／2.2–2.4:1，低于
+   3:1 非文本底线；常态 4.99:1）。写在 `:disabled` 之后：同特异性 0,2,0 靠顺序胜；
+   `pointer-events: none` 由全局 `button:disabled` 给，保留（在飞不可再点）。 */
+.app__sidebar-refresh[aria-busy='true'] {
+  opacity: 1;
+}
+
+/* #W27 D2：同盒同描边——在飞换成 `.app__spinner` 时不许 16→10→16 跳变，所以这颗钮里的
+   转圈改成与常态图标同盒 16×16、描边 1.6px。全局 `.app__spinner`（10px／2px）不动，
+   别处（侧栏「读取中…」）还在用。 */
+.app__sidebar-refresh .app__spinner {
+  width: 16px;
+  height: 16px;
+  border-width: 1.6px;
+}
+
+.app__hint {
+  margin: 8px 12px;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+  line-height: 1.6;
+}
+
+/* M1-169 U2：侧栏「文件」三态。加载态是唯一「动的」形状（转圈 + 「读取中…」），
+   空文件夹与未开文件夹都是静态句——三态不共用同一个省略号。 */
+.app__hint--busy {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.app__hint--idle {
+  margin: 8px 12px;
+}
+
+.app__hint-line {
+  margin: 0 0 8px;
+}
+
+/* M1-194：树被截断的常驻提示。渲染在树上方、随扫描结果重放（不是一次性 toast），
+   所以只给静态几何与颜色 token，不许有自身动画／定时器——「常驻」由 App 的重算保证。 */
+.app__tree-truncated {
+  margin: 8px 12px 0;
+  padding: 8px 8px;
+  border-left: 2px solid var(--shell-warning);
+  border-radius: var(--shell-radius-sm);
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+  line-height: 1.5;
+}
+
+.app__tree-truncated-title {
+  margin: 0 0 2px;
+  color: var(--shell-warning);
+  font-weight: 600;
+}
+
+.app__tree-truncated-line {
+  margin: 0;
+}
+
+/* M1-215 P7（B13）：「最近」块。几何照 `.tree__item`；缩进账＝`.app__sidebar`
+   左 0 + 这里 6px + 行内 6px = 文字 12px，与 `.app__sidebar-head` 和 `.tree`
+   同一条竖线。不新增 token。
+   D2（M1-215 批 2 复核返工）：块上距 10px——树末行贴分隔线时像树的一部分，
+   稿面 index.html:129 就是 10px。 */
+.app__recent {
+  border-top: 1px solid var(--shell-line, var(--md-divider));
+  margin-top: 10px;
+  padding: 8px 6px 0;
+}
+
+.app__recent-title {
+  padding: 0 6px 4px;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-2xs);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+}
+
+.app__recent-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: var(--shell-hit-target-min);
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--md-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app__recent-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* D4（M1-215 批 2 复核返工）：时间列降到 85% 不透明度——同一档灰在 12px 上
+   比文件名还抢眼，压一档才退成注脚；不新开 token、不改 `--md-fg-muted` 本身。 */
+.app__recent-when {
+  flex: none;
+  opacity: 0.85;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-2xs);
+}
+
+.app__recent-item:hover {
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+}
+
+.app__recent-item:active {
+  background: color-mix(in srgb, var(--shell-accent) 20%, transparent);
+}
+
+.app__recent-item:focus-visible {
+  outline: var(--shell-focus-ring);
+  outline-offset: -2px;
+}
+
+/* 加载指示器：纯 CSS 圆环，不引图标资源、不改 motion 偏好（e2e 会在
+   reduce 下取证「它确实在动」——真按 reduce 关掉动画，那条取证就成了假绿）。 */
+.app__spinner {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border: 2px solid color-mix(in srgb, var(--md-fg-muted) 30%, transparent);
+  border-top-color: var(--shell-accent);
+  border-radius: 50%;
+  animation: app-spin 0.9s linear infinite;
+}
+
+@keyframes app-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* M1-169 U1：空态（无标签 / 空白文档共用一块，两态文案与主按钮不同）。 */
+.app__empty {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 24px;
+  text-align: center;
+  color: var(--md-fg-muted);
+}
+
+/* 空白文档态：浮在编辑器上，但**不铺背景**——铺了就遮住光标与选区；
+   容器不收事件（只有按钮收），点空白处仍落到编辑器上，打字即消失。 */
+.app__empty--overlay {
+  position: absolute;
+  inset: 0;
+  /* 容器本身不进命中层，但也不许被 padding 挤成不可见：inset 已定尺寸。 */
+  pointer-events: none;
+  z-index: var(--shell-z-raise);
+}
+
+.app__empty--overlay button {
+  pointer-events: auto;
+}
+
+.app__empty-title {
+  margin: 0;
+  color: var(--md-fg);
+  font-size: var(--shell-font-size-lg);
+  font-weight: 600;
+}
+
+.app__empty-lead {
+  margin: 0;
+  max-width: 34em;
+  font-size: var(--shell-font-size-sm);
+  line-height: 1.7;
+}
+
+.app__empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+/* 主按钮：accent 描边 + accent 字 + 一档底色。不用实心 accent 填底——
+   实心要看 --md-bg 与 accent 的对比，而 accent 是主题可换值，两档底更稳。 */
+
+.app__empty-recent {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  margin-top: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app__empty-recent-title {
+  font-size: var(--shell-font-size-xs);
+  color: var(--md-fg-muted);
+  opacity: 0.8;
+}
+
+.app__empty-recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.app__empty button.app__empty-recent-item {
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--md-fg-muted);
+  max-width: 22em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app__empty button.app__empty-recent-item:hover {
+  border-color: transparent;
+  color: var(--shell-accent);
+  background: color-mix(in srgb, var(--shell-accent) 8%, transparent);
+}
+
+/* 1.5：空态与侧栏这三颗按钮，跟所在风格的工具栏同一套语言。
+   主按钮＝该屏唯一的下一步（侧栏「选择文件夹」）或最常走的下一步（打开文件／新建文档）；
+   次按钮＝空态里并行的另一条路（空文档那颗「选择文件夹」）。*/
+.app__empty button,
+.app__hint--idle > button.app__empty-primary {
+  font: inherit;
+  font-size: var(--shell-font-size-sm);
+  line-height: normal;
+  padding: 4px 12px;
+  border: 1px solid transparent;
+  cursor: pointer;
+}
+
+/* 平铺风：无框文字按钮，与命令栏同族 */
+html[data-style='settings'] .app__empty-primary {
+  border-color: transparent;
+  border-radius: var(--shell-radius-sm);
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+  color: var(--shell-accent);
+}
+html[data-style='settings'] .app__empty-primary:hover {
+  background: color-mix(in srgb, var(--shell-accent) 14%, transparent);
+}
+html[data-style='settings'] .app__empty-primary:active {
+  background: color-mix(in srgb, var(--shell-accent) 18%, transparent);
+}
+html[data-style='settings'] .app__empty-secondary {
+  border-color: transparent;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--md-fg);
+}
+html[data-style='settings'] .app__empty-secondary:hover {
+  background: var(--md-bg-hover);
+  color: var(--shell-accent);
+}
+html[data-style='settings'] .app__empty-secondary:active {
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+  color: var(--shell-accent);
+}
+
+/* 卡片风：有框的块，与卡片风命令栏同族 */
+html[data-style='outlook'] .app__empty-primary {
+  border-color: var(--shell-accent);
+  border-radius: var(--shell-radius-md);
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+  color: var(--shell-accent);
+}
+html[data-style='outlook'] .app__empty-primary:hover {
+  background: color-mix(in srgb, var(--shell-accent) 14%, transparent);
+}
+html[data-style='outlook'] .app__empty-primary:active {
+  background: color-mix(in srgb, var(--shell-accent) 18%, transparent);
+}
+html[data-style='outlook'] .app__empty-secondary {
+  border-color: var(--shell-edge, var(--md-border));
+  border-radius: var(--shell-radius-md);
+  background: var(--md-bg);
+  color: var(--md-fg);
+}
+html[data-style='outlook'] .app__empty-secondary:hover {
+  border-color: color-mix(in srgb, var(--shell-accent) 45%, var(--shell-edge, var(--md-border)));
+}
+html[data-style='outlook'] .app__empty-secondary:active {
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+}
+
+.tree {
+  list-style: none;
+  margin: 0;
+  padding: 0 6px;
+}
+
+.tree--nested {
+  padding-left: 14px;
+}
+
+.tree__item {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  min-height: var(--shell-hit-target-min);
+  padding: 2px 6px;
+  border: none;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--md-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tree__item:hover {
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+}
+
+/* 五态②：按下 = 悬停底色加深一档（+10%） */
+.tree__item:active {
+  background: color-mix(in srgb, var(--shell-accent) 20%, transparent);
+}
+
+.tree__arrow {
+  flex: 0 0 12px;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-2xs);
+  text-align: center;
+}
+
+.tree__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* M1-190 §1：行外套一层 `.tree__row`——就地输入把 button 换成 input 时行几何不跳
+   （button 与 input 高度、内边距一致，切换只换皮）。 */
+.tree__row {
+  display: flex;
+  align-items: stretch;
+}
+
+/* 焦点环：行内 offset 负值，环不吃相邻行的间距（与大纲行同口径）。 */
+.tree__item:focus-visible {
+  outline: var(--shell-focus-ring);
+  outline-offset: -2px;
+}
+
+/* 当前打开的文件：只换色与字重，不换底色——否则与 hover 抢同一层视觉。 */
+.tree__item[aria-current='true'] {
+  color: var(--shell-accent);
+  font-weight: 600;
+}
+
+/* 就地输入态：外层容器不再可点，内层 input 接管命中 */
+.tree__item--input {
+  cursor: default;
+}
+
+.tree__item--input:hover {
+  background: transparent;
+}
+
+.tree__input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 1px 4px;
+  border: 1px solid var(--shell-accent);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg);
+  color: var(--md-fg);
+  font: inherit;
+}
+
+.tree__input:focus-visible {
+  outline: var(--shell-focus-ring);
+  outline-offset: 1px;
+}
+
+/* 提交中（§2 单飞）：`readOnly`＋`aria-busy` 的那一帧视觉上退一档，明说「在飞」 */
+.tree__input:read-only {
+  opacity: 0.7;
+}
+
+/* 改名失败的提示行：`role="alert"`，同一时刻 ≤1（成功即随输入框一起消失） */
+.tree__error {
+  margin: 2px 6px 4px 22px;
+  color: var(--md-danger, var(--md-fg-muted));
+  font-size: var(--shell-font-size-2xs);
+  line-height: 1.5;
+}
+
+/* 空目录占位：muted 一行，**非按钮、不进 Tab 序**（§1） */
+.tree__empty {
+  padding: 2px 6px 2px 16px;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-2xs);
+}
+
+/* ---- M1-190：树右键菜单／`files-new` 下拉（指针定位）----
+   与 `.appmenu__panel` 同一档面板观感（阴影、圆角、底色），差别只有两处：
+   `position: fixed`（坐标是视口里的指针位置）与宽度自适应内容。 */
+.tree-menu {
+  position: fixed;
+  z-index: var(--shell-z-menu);
+  min-width: 168px;
+  max-width: calc(100vw - var(--shell-space-4, 16px));
+  padding: 4px;
+  border: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: var(--shell-radius-lg);
+  background: var(--md-bg-raised);
+  color: var(--md-fg);
+  box-shadow: var(--shell-shadow-2);
+  font-size: var(--shell-font-size-sm);
+}
+
+.tree-menu__item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 28px;
+  padding: 4px 12px;
+  border: none;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.tree-menu__item:hover:not(:disabled),
+.tree-menu__item:focus-visible {
+  background: var(--md-bg-hover);
+  outline: none;
+}
+
+.tree-menu__item:disabled {
+  opacity: 0.45;
+}
+
+.tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  /* 焦点环纵向让位（M1-0 缺陷修复，Lead 2026-11-14 群内裁定）：环 = offset 1px + 环身 2px，
+     上越出 tab 盒 2px、下越出 3px，而 overflow-x:auto 的滚动容器按 CSS 规则纵向必剪——
+     strip 盒纵向让位 3+4px、负 margin 抵消布局占位，tab/顶栏/正文几何与静息像素不变
+     （无头度量实证：四向设备像素环厚 4、隙 1-2，静息 diff=0）。底线与底色改双层背景
+     按原几何重画（线仍在原 border-bottom 位置），让位带透明露出顶栏/正文，与让位前同像素。 */
+  /* 绘制顺序（二次修复，Lead 2026-11-14 群内裁定）：让位带靠负 margin 抵消占位，相邻的
+     .app__sidebar（relative、不透明底）在 paint 阶段后画，盖住了越出 strip 的环下段
+     （真实 app hit-test 实证）。sidebar/body 均为 z:auto 定位元素，只有正 z-index 能压过，
+     取最小档 --shell-z-raise(1)；反向安全：更高的 --shell-z-panel(20) 仍盖 tab 条。 */
+  position: relative;
+  z-index: var(--shell-z-raise);
+  /* 标签条定高（M1-249）：四栏高按皮取值，高度由 main.tsx 按 `data-style` 注入的
+     `--shell-tabstrip-height` 给。**只加 height**：上面四条让位声明（padding、两条负
+     margin、position＋z-index）一字不动，让位带与绘制顺序仍按原几何生效。 */
+  height: var(--shell-tabstrip-height);
+  padding: 3px 8px 4px;
+  margin-top: -3px;
+  margin-bottom: -3px;
+  border-bottom: none;
+  /* 底色档（M1-221）：第 2 层实色走 --shell-bg-mid，与命令栏／状态栏同 token；
+     第 1 层 1px 分隔线与几何不动。 */
+  background:
+    linear-gradient(var(--shell-line, var(--md-divider)), var(--shell-line, var(--md-divider))) no-repeat left calc(100% - 3px) / 100% 1px,
+    linear-gradient(var(--shell-bg-mid), var(--shell-bg-mid))
+      no-repeat 0 3px / 100% calc(100% - 7px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  flex-wrap: nowrap;
+  scrollbar-width: thin;
+}
+
+.tab {
+  display: inline-flex;
+  align-items: center;
+  flex: 0 0 auto;
+  max-width: 220px;
+  border: 1px solid transparent;
+  border-bottom: none;
+  border-radius: var(--shell-radius-sm) var(--shell-radius-sm) 0 0;
+  color: var(--md-fg-muted);
+}
+
+.tab--active {
+  background: var(--md-bg);
+  border-color: var(--shell-edge, var(--md-border));
+  color: var(--md-fg);
+}
+
+.tab__label {
+  display: inline-flex;
+  align-items: center;
+  /* M1-249（Chief D-116 ①）：撑满 tab 内容盒，盒子高取整数 26，环隙才有 ≥1 设备像素。
+     tab 上边框占 1px → 内容盒 26；文字盒 25（奇）居中会留 1px 余量、落点在半像素
+     （实测 y=89.5），焦点环扫描起点压在环上→上环隙 0。align-self 只改盒子取高方式，
+     不动 padding，也不动四栏高。 */
+  align-self: stretch;
+  gap: 4px;
+  min-width: 0;
+  /* 上下 6→5px（M1-249，Designer v3「标签矮 2 DIP」的落地方式）：标签条定高后内容盒
+     变矮，探针实测 6px 在较矮那档让文字盒溢出 tab 内容盒 1px；5px 两档都容得下并留
+     余量。只动文字上下内边距，不改控件高与间距节律；焦点环读数见焦点圈那条用例。 */
+  padding: 5px 4px 5px 10px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--shell-font-size-sm);
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* tab 名包一层块级 .tab__name 承接省略号：flex 容器自身的 text-overflow 管不到
+   flex 项，裸文本在 .tab__label 里只会硬剪不出「…」（无头浏览器度量实证：包装前
+   名字盒撑到 342px 被 max-width 硬剪，包装后 172px 收进省略号）。完整名在 button title。 */
+.tab__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tab__dirty {
+  color: var(--shell-accent);
+  font-size: var(--shell-font-size-2xs);
+  line-height: 1;
+}
+
+/* M1-7：标签上「文件已不在磁盘上」徽标（验收5）。与脏点并排，警示色取 danger token。 */
+.tab__stale {
+  color: var(--md-danger, var(--md-fg-muted));
+  font-size: var(--shell-font-size-2xs);
+  line-height: 1;
+}
+
+.tab__close {
+  flex: 0 0 auto;
+  /* 命中区 ≥32px（ued.md §1.7）：本体 32px，负 margin 抵消布局占位（视觉占位仍 20×20） */
+  width: var(--shell-hit-target-min);
+  height: var(--shell-hit-target-min);
+  /* M1-168（U6 第 1 条）：**左边负 margin 归零**——原 `-4px` 抵掉的正是 `.tab__label`
+     的右 padding（`padding: 6px 4px 6px 10px`），于是 32px 命中区的左边界跟相邻
+     `.tab__dirty` 的右边界**零间隙贴合**（1440×900 实测：改前脏点右 165.00 / × 左 165.00，
+     改后 169.00 / 173.00，间隙 0→4px）。本体仍 32×32，ued.md §1.7 的命中区规则不缩，
+     只把「贴着别人」的那 4px 收回来；右边 `-4px` 保留，上下 `-6px` 不动。 */
+  margin: -6px -4px -6px 0;
+  border: none;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-md);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tab__close:hover {
+  background: color-mix(in srgb, var(--md-fg) 12%, transparent);
+  color: var(--md-fg);
+}
+
+/* 五态②：按下 = 悬停底色加深一档（+10%） */
+.tab__close:active {
+  background: color-mix(in srgb, var(--md-fg) 22%, transparent);
+  color: var(--md-fg);
+}
+
+.tabs__new {
+  flex: 0 0 auto;
+  align-self: center;
+  /* 命中区 ≥32px（ued.md §1.7）：本体 32px，负 margin 抵消占位（视觉占位仍 24×24） */
+  margin: -4px 0 -4px 4px;
+  width: var(--shell-hit-target-min);
+  height: var(--shell-hit-target-min);
+  border: 1px solid transparent;
+  border-radius: var(--shell-radius-sm);
+  background: transparent;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.tabs__new:hover {
+  border-color: var(--md-border);
+  color: var(--md-fg);
+}
+
+/* 五态②：按下 = 悬停描边 + 底色一档 */
+.tabs__new:active {
+  border-color: var(--md-border);
+  color: var(--md-fg);
+  background: color-mix(in srgb, var(--md-fg) 12%, transparent);
+}
+
+.app__body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  padding: 16px 24px;
+  overflow: hidden;
+}
+
+/* M1-192 §4.3：侧栏收起后的左缘叫回热区。24px 恰好吃掉 `.app__body` 的左内边距，
+   不压正文文字；芯片 20×44 左偏 2px，默认透明、悬停/键盘聚焦才显形，命中始终交给
+   父钮（`pointer-events: none`），避免「看得见点不到」的闪断。 */
+.app__sidebar-reveal {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+  z-index: var(--shell-z-control);
+}
+
+.app__sidebar-reveal-chip {
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 20px;
+  height: 44px;
+  transform: translateY(-50%);
+  /* M1-201：芯片内只有一枚 svg，两轴居心交给盒内对齐；框几何（含 M1-192 的
+     24px 热区与「命中交给父钮」）不动。 */
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--md-divider);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg);
+  box-shadow: var(--shell-shadow-1);
+  color: var(--md-fg-muted);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--shell-duration-fast) var(--shell-ease-standard);
+}
+
+.app__sidebar-reveal:hover .app__sidebar-reveal-chip,
+.app__sidebar-reveal:focus-visible .app__sidebar-reveal-chip {
+  opacity: 1;
+}
+
+/* ---- M0-8：恢复提示 / 设置告警 / 设置面板 ---------------------------------- */
+
+.banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--md-divider);
+  font-size: var(--shell-font-size-sm);
+}
+
+.banner--recover {
+  background: color-mix(in srgb, var(--shell-accent) 10%, var(--md-bg-subtle));
+}
+
+.banner--warn {
+  background: color-mix(in srgb, var(--shell-warning) 14%, var(--md-bg-subtle));
+}
+
+.banner__actions {
+  display: inline-flex;
+  gap: 8px;
+}
+
+.settings {
+  position: absolute;
+  /* M1-51 写死像素清账（Chief 硬要求②）：顶距不再写死，取「标题行 + 命令栏 + 弹出间隙 4px」；
+     命令栏上场后连命令栏高度一起消费——面板从命令栏下方弹出，改高度不再漂。
+     M1-202 条 1（P1）：顶距提成单源 --settings-top，max-height 由它反算，保证面板底边
+     距视口底 16px。改前 84 + (H − 60) = H + 24，长内容时面板恒越窗 24px、底部控件点不到。 */
+  --settings-top: calc(
+    var(--shell-titlebar-height) + var(--shell-command-bar-height) + var(--shell-space-1)
+  );
+  top: var(--settings-top);
+  right: 16px;
+  z-index: var(--shell-z-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: var(--shell-panel-width-md);
+  max-height: calc(100% - var(--settings-top) - 16px);
+  overflow: auto;
+  padding: 16px;
+  border: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: var(--shell-radius-lg);
+  background: var(--md-bg-raised);
+  box-shadow: var(--shell-shadow-2);
+  font-size: var(--shell-font-size-sm);
+}
+
+.settings__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.settings__title {
+  font-weight: 600;
+}
+
+.settings__close {
+  border: none;
+  background: none;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-lg);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.settings__group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.settings__label {
+  margin: 0;
+  color: var(--md-fg-muted);
+  /* M1-242 条 14：与树头／大纲头同族（13px/600、无字距）。原 12px/600/.04em 是全仓
+     唯一的「面板小标题更小更密」档；三处里两处已是 13px/600，故取「统一回 13px/600」，
+     只动这一处，不新增特殊档。 */
+  font-size: var(--shell-font-size-sm);
+  font-weight: 600;
+}
+
+.settings__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.settings__row--check {
+  align-items: flex-start;
+  line-height: 1.4;
+}
+
+.settings__choice {
+  min-height: var(--shell-hit-target-min);
+  padding: 4px 12px;
+  border: 1px solid var(--md-border);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg-subtle);
+  color: var(--md-fg);
+  cursor: pointer;
+}
+
+/* 外观两套皮：选项名 ＋ 一行小字说明（新用户读得懂），竖排靠左、命中区仍由
+   --shell-hit-target-min 兜住，两套皮同一套观感。 */
+.settings__choice--stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  text-align: left;
+}
+
+.settings__choice-hint {
+  font-size: var(--shell-font-size-xs);
+  color: var(--md-fg-muted);
+}
+
+.settings__choice--on .settings__choice-hint {
+  color: inherit;
+}
+
+.settings__choice--on {
+  border-color: var(--shell-accent);
+  color: var(--shell-accent);
+}
+
+/* 五态②：按下 = 悬停描边 + 底色一档 */
+.settings__choice:active {
+  background: color-mix(in srgb, var(--shell-accent) 10%, var(--md-bg-subtle));
+}
+
+.settings__row input[type='number'] {
+  width: 72px;
+  padding: 2px 8px;
+  border: 1px solid var(--md-border);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg);
+  color: var(--md-fg);
+}
+
+.settings__unit {
+  color: var(--md-fg-muted);
+}
+
+.settings__foot {
+  margin: 0;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+}
+
+/* ---- M1-270：产品内自检（设置第 6 组）------------------------------------
+   形只三块：按钮（复用 .settings__choice）、小字、结果区；读数用等宽字体方便逐位
+   核对，色只用令牌——判红/判绿不加底色，靠「红」「绿」状态字与读数说话，避免把
+   诊断面板做成告警条抢注意力。 */
+.settings__self-check {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+}
+
+.settings__self-check-hint {
+  margin: 0;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+  line-height: 1.4;
+}
+
+.settings__self-check-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--shell-font-size-xs);
+  line-height: 1.5;
+}
+
+.settings__self-check-name {
+  color: var(--md-fg-muted);
+}
+
+.settings__self-check-status.is-red {
+  color: var(--md-danger);
+  font-weight: 600;
+}
+
+.settings__self-check-status.is-green {
+  color: var(--shell-accent);
+  font-weight: 600;
+}
+
+.settings__self-check-status.is-grey,
+.settings__self-check-status.is-waiting {
+  color: var(--md-fg-muted);
+}
+
+.settings__self-check-status.is-running {
+  color: var(--md-fg);
+  font-weight: 600;
+}
+
+.settings__self-check-reading {
+  color: var(--md-fg);
+  font-family: var(--md-mono-font-family);
+  font-size: var(--shell-font-size-xs);
+}
+
+.settings__self-check-output {
+  margin: 4px 0 0;
+  padding: 8px 8px;
+  border: 1px solid var(--md-border);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg-subtle);
+  color: var(--md-fg);
+  font-family: var(--md-mono-font-family);
+  font-size: var(--shell-font-size-xs);
+  line-height: 1.5;
+  word-break: break-all;
+}
+
+.settings__self-check-output:empty {
+  display: none;
+}
+
+.settings__self-check-copy {
+  align-self: flex-start;
+  min-height: var(--shell-hit-target-min);
+  padding: 4px 12px;
+  border: 1px solid var(--md-border);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg-subtle);
+  color: var(--md-fg);
+  cursor: pointer;
+  font-size: var(--shell-font-size-xs);
+}
+
+/* ---- M1-3：查找/替换面板 ----------------------------------------------------
+   契约 v1/v1.1/v1.2（tests/e2e/find.spec.ts 头注是 DOM 真值）：类名、role=search、
+   aria 命名、计数 x/y、非法正则 .md-find-invalid 都被 e2e 冻结，改类名先改契约。
+   键位分层（Chief 2026-11-14 裁定①）：编辑器焦点域三键归 findExtension，面板焦点
+   域四键归 FindPanel keydown；滚动定位归 Core（revealCurrent）。本文件只管形。
+   令牌消费：色/字/圆角/阴影/间距全走 --shell-* / --md-* 裸引用零 fallback
+   （M1-0 口径）；top/right 偏移与输入框宽度是几何，按 .settings 先例允许裸 px。 */
+
+.md-find-panel {
+  position: absolute;
+  top: 8px;
+  right: 16px;
+  z-index: var(--shell-z-overlay);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--shell-space-2);
+  max-width: calc(100% - 32px);
+  padding: var(--shell-space-2) var(--shell-space-3);
+  border: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: var(--shell-radius-lg);
+  background: var(--md-bg-raised);
+  box-shadow: var(--shell-shadow-2);
+  font-size: var(--shell-font-size-sm);
+}
+
+.md-find-panel input[type='text'] {
+  width: 200px;
+  padding: var(--shell-space-1) var(--shell-space-2);
+  border: 1px solid var(--md-border);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg-subtle);
+  color: var(--md-fg);
+  font: inherit;
+}
+
+.md-find-panel button {
+  padding: var(--shell-space-1) var(--shell-space-2);
+  border: 1px solid var(--md-border);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg);
+  color: var(--md-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+/* 五态①②（ued.md §2）：悬停描边变色、按下再垫一档 accent 底；③禁用走文件头
+   全局 button:disabled（0 命中禁全部替换就吃它）；④焦点圈走全局 :where 规则——
+   面板控件不写任何 outline/opacity 覆盖，e2e 钉 Tab 后 outlineWidth=2px。 */
+.md-find-panel button:hover {
+  border-color: var(--shell-accent);
+  color: var(--shell-accent);
+}
+
+.md-find-panel button:active {
+  border-color: var(--shell-accent);
+  color: var(--shell-accent);
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+}
+
+/* 开关按下态：aria-pressed 属性直选（契约②不加态类名），口径同 .settings__choice--on */
+.md-find-panel button[aria-pressed='true'] {
+  border-color: var(--shell-accent);
+  color: var(--shell-accent);
+}
+
+.md-find-count {
+  min-width: 4ch;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+/* 契约④：非法正则只换计数提示色，面板不关不崩 */
+.md-find-panel.md-find-invalid .md-find-count {
+  color: var(--shell-warning);
+}
+
+/* 命中高亮（契约③，类名由 editor-core 装饰产出）：半透明 accent 底保证亮暗主题、
+   以及代码块/KaTeX/表格投影内都可读；当前命中加深一档 + 细描边。 */
+.md-find-hit {
+  background: color-mix(in srgb, var(--shell-accent) 25%, transparent);
+}
+
+.md-find-hit.md-find-current {
+  background: color-mix(in srgb, var(--shell-accent) 45%, transparent);
+  outline: 1px solid var(--shell-accent);
+}
+
+/* ---- M1-5：全局搜索面板 ----------------------------------------------------
+   DOM 契约冻结（docs/tickets/m1-5-global-search.md「冻结契约摘要」，e2e 真值
+   tests/e2e/global-search.spec.ts）：testid global-search-* 与 .gs-group[data-path] /
+   mark.gs-mark 都被 e2e 钉死，改先改契约。命中高亮 <mark class="gs-mark"> 不写任何
+   背景——免费继承 themes/base.css 的全局 mark 规则（--md-highlight-bg），与编辑态
+   同色零新令牌。令牌消费同 M1-0 口径：色/字/间距走 --shell-* / --md-* 裸引用；
+   面板内边距与行盒是几何，按 .md-find-panel 先例允许裸 px。 */
+
+.gs-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shell-space-2);
+  margin: var(--shell-space-2) 8px 0;
+  padding: var(--shell-space-2);
+  border: 1px solid var(--shell-line, var(--md-border));
+  border-radius: var(--shell-radius-lg);
+  background: var(--md-bg);
+  font-size: var(--shell-font-size-sm);
+}
+
+.gs-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gs-panel-title {
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+}
+
+.gs-close {
+  padding: 0 var(--shell-space-2);
+  border: none;
+  background: none;
+  color: var(--md-fg-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.gs-close:hover {
+  color: var(--md-fg);
+}
+
+.gs-input {
+  width: 100%;
+  padding: var(--shell-space-1) var(--shell-space-2);
+  border: 1px solid var(--md-border);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg-subtle);
+  color: var(--md-fg);
+  font: inherit;
+}
+
+.gs-opts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--shell-space-2);
+}
+
+.gs-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--shell-space-1);
+  color: var(--md-fg-muted);
+}
+
+.gs-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--shell-space-2);
+  min-height: 1.5em;
+}
+
+.gs-status {
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-cancel {
+  padding: 0 var(--shell-space-2);
+  border: 1px solid var(--md-border);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg);
+  color: var(--md-fg);
+  font: inherit;
+  cursor: pointer;
+}
+
+.gs-cancel:hover {
+  border-color: var(--shell-accent);
+  color: var(--shell-accent);
+}
+
+.gs-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shell-space-2);
+  min-height: 2em;
+}
+
+.gs-group {
+  display: flex;
+  flex-direction: column;
+}
+
+.gs-group-path {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--shell-space-2);
+  padding: var(--shell-space-1) 0;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+  word-break: break-all;
+}
+
+.gs-group-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.gs-hit {
+  display: flex;
+  align-items: baseline;
+  gap: var(--shell-space-2);
+  padding: var(--shell-space-1) var(--shell-space-2);
+  border: none;
+  border-radius: var(--shell-radius-sm);
+  background: none;
+  color: var(--md-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.gs-hit:hover {
+  background: color-mix(in srgb, var(--shell-accent) 10%, transparent);
+}
+
+.gs-hit-line {
+  flex: 0 0 auto;
+  min-width: 3ch;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.gs-hit-preview {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gs-empty,
+.gs-truncated {
+  margin: 0;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+}
+
+/* ---- M1-6 Mica 激活态（Widgets 契约）：main 侧 22H2+ 判定经一次性握手下发，
+   渲染层在首渲染前置 html[data-mica='on']（main.tsx）；浏览器 / pre-22H2 /
+   预览包无此属性，以下规则整体不生效 = 降级即现状。
+
+   M1-221（Chief 2026-11-27 定「Mica 下 chrome 走实色」）：本段原给
+   .app__sidebar 与 .tabs 第 2 层各涂一条 `--shell-mica-overlay`（--md-bg-subtle
+   62% 半透明）的覆盖规则，两条已整段删除——62% 半透明把档 1／档 2 的合成差压到
+   0.62 倍，算术上到不了判据的 ≥12/255（241→254 这对最多到 8.7）。删后两块回落
+   基础规则，Mica 组与亮／暗组同值、同实色：标题行 .app__bar 与侧栏
+   .app__sidebar 取 --md-bg-subtle，命令栏／标签条第 2 层／状态栏取
+   --shell-bg-mid。代价照实记：Mica 下 chrome 不再透出壁纸。
+
+   M1-115：.app__bar 早于本批退出半透明覆盖——WCO 按钮区底色走 main 上报的不透明
+   --md-bg-subtle（B 路，m1-6「有接缝即退 B 路」备案兑现），顶栏若仍涂半透明
+   叠加色即与按钮区不同一像素合成、恒差约 2 级（真机实测 RGB(34,34,32) vs
+   (36,35,32)，硬竖边 x=2388）。回落基础规则的不透明 --md-bg-subtle（.app__bar
+   规则块），与上报串同 tint 源。
+
+   正文不透明底由 .cm-editor 涂 var(--md-bg)（editor-core theme.ts:103），正文列
+   .app__body 亦自涂 var(--md-bg)（M1-222）：Mica 只铺侧栏／顶栏／tabs 与窗口
+   背景，绝不铺正文底；本段因此不给正文列任何叠加色，透明 body 之下由 .app__body
+   的实色兜住，不露系统背板。
+
+   `--shell-mica-overlay` token 本身保留在 themes（Widgets 定：只撤消费点、不删
+   token——删了要连带 tokens.test.ts 与 m1-6 spec 三处，跑批面白涨）。 */
+html[data-mica='on'] body {
+  background: transparent;
+}
+
+/* ---- M1-24 诊断兜底卡（ErrorBoundary）：这张卡出现时渲染层已经崩了，主题层
+   （light/dark 切换、token 供给）可能根本没跑起来，所以每个 var() 都带字面
+   回退值、不做主题联动——崩态优先保证可读可操作，不赌 token 还活着。
+   M1-165：回退值取 tokens.ts 同值（亮色档），仍全部保留、不删——不拆崩态保险；
+   token 真没跑起来时退回亮色档色值，可读性不打折。 */
+.diag-fallback {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 100vh;
+  padding: 32px;
+  background: var(--md-bg, #faf9f7);
+  color: var(--md-fg, #2b2a27);
+}
+
+.diag-fallback h1 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.diag-fallback__message {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--md-fg-muted, #6e6c66);
+  font-family: ui-monospace, SFMono-Regular, Consolas, 'Cascadia Mono', monospace;
+  font-size: 12px;
+}
+
+.diag-fallback__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.diag-fallback__actions button {
+  padding: 4px 16px;
+  border: 1px solid var(--md-border, #7a7566);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg-subtle, #f1efeb);
+  color: var(--md-fg, #2b2a27);
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.diag-fallback__actions button:hover {
+  border-color: var(--md-fg-muted, #6e6c66);
+}
+
+.diag-fallback__path {
+  margin: 0;
+  color: var(--md-fg-muted, #6e6c66);
+  font-size: var(--shell-font-size-xs, 12px);
+  user-select: text;
+}
+
+/*
+ * M1-152 关窗确认弹窗（自绘）。
+ * 遮罩取 --shell-z-dialog-scrim(50)：压在设置（--shell-z-panel 20）与菜单
+ * （--shell-z-menu 30）之上——关窗问话期间别的浮层不该抢焦点；也高于导航遮罩
+ * （--shell-z-scrim 40），「必须回答」的问话永远最后问完。零新依赖，颜色全走既有 token。
+ */
+.close-confirm-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--shell-z-dialog-scrim);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--md-scrim);
+}
+
+.close-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shell-space-2);
+  width: min(420px, calc(100% - 96px));
+  padding: var(--shell-space-3);
+  border: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: var(--shell-radius-lg);
+  background: var(--md-bg-raised);
+  box-shadow: var(--shell-shadow-2);
+  color: var(--md-fg);
+  font-size: var(--shell-font-size-sm);
+}
+
+.close-confirm__title {
+  margin: 0;
+  font-size: var(--shell-font-size-lg);
+  font-weight: 600;
+}
+
+.close-confirm__message {
+  margin: 0;
+  font-weight: 600;
+}
+
+.close-confirm__detail {
+  margin: 0;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+  line-height: 1.5;
+}
+
+.close-confirm--failed .close-confirm__message {
+  color: var(--md-danger, var(--md-fg));
+}
+
+.close-confirm__failures {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 12px;
+  max-height: 140px;
+  overflow: auto;
+  list-style: none;
+  border: 1px solid var(--md-border);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg-subtle);
+  font-size: var(--shell-font-size-xs);
+}
+
+.close-confirm__failure {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.close-confirm__failure-file {
+  font-weight: 600;
+}
+
+.close-confirm__failure-reason {
+  color: var(--md-fg-muted);
+}
+
+.close-confirm__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--shell-space-1);
+}
+
+.close-confirm__button {
+  min-height: var(--shell-hit-target-min);
+  padding: 0 var(--shell-space-2);
+  border: 1px solid var(--md-border);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg-subtle);
+  color: var(--md-fg);
+  font-size: var(--shell-font-size-sm);
+  cursor: pointer;
+}
+
+.close-confirm__button:hover:not(:disabled) {
+  border-color: var(--md-fg-muted);
+}
+
+.close-confirm__button:focus-visible {
+  outline: var(--shell-focus-ring);
+  outline-offset: 2px;
+}
+
+.close-confirm__button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* 危险动作只给文字/描边，不做实心红——误点的代价是丢内容，压权重不给它上主色 */
+.close-confirm__button--danger {
+  border-color: var(--md-danger, var(--md-border));
+  color: var(--md-danger, var(--md-fg));
+}
+
+.close-confirm__button--primary {
+  border-color: var(--shell-accent);
+  background: var(--shell-accent);
+  color: var(--md-bg);
+  font-weight: 600;
+}
+
+/*
+ * M1-233 Ctrl+P 快速打开面板。
+ * 遮罩取 --shell-z-scrim(40)：在设置（--shell-z-panel 20）与菜单（--shell-z-menu 30）
+ * 之上、关窗确认（--shell-z-dialog-scrim 50）之下——导航面板不该压住「保存/丢弃」
+ * 这类必须回答的问话。颜色全走既有 token，不新增色板值。
+ */
+.quick-open-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--shell-z-scrim);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 12vh;
+  background: var(--md-scrim);
+}
+
+.quick-open {
+  display: flex;
+  flex-direction: column;
+  gap: var(--shell-space-1);
+  width: min(620px, calc(100% - 96px));
+  padding: var(--shell-space-2);
+  border: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: var(--shell-radius-lg);
+  background: var(--md-bg-raised);
+  box-shadow: var(--shell-shadow-2);
+  color: var(--md-fg);
+  font-size: var(--shell-font-size-sm);
+}
+
+.quick-open__input {
+  min-height: var(--shell-hit-target-min);
+  padding: 0 var(--shell-space-2);
+  border: 1px solid var(--md-border);
+  border-radius: var(--shell-radius-sm);
+  background: var(--md-bg-subtle);
+  color: var(--md-fg);
+  font-size: var(--shell-font-size-sm);
+}
+
+.quick-open__input:focus-visible {
+  outline: var(--shell-focus-ring);
+  outline-offset: 1px;
+}
+
+.quick-open__note,
+.quick-open__empty {
+  margin: 0;
+  padding: var(--shell-space-1) var(--shell-space-2);
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+  line-height: 1.5;
+}
+
+.quick-open__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  max-height: min(52vh, 480px);
+  overflow: auto;
+  list-style: none;
+}
+
+.quick-open__item {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: var(--shell-space-2);
+  border-radius: var(--shell-radius-sm);
+  cursor: pointer;
+}
+
+.quick-open__item--active {
+  background: var(--md-bg-subtle);
+  outline: 1px solid var(--shell-accent);
+  outline-offset: -1px;
+}
+
+.quick-open__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.quick-open__path {
+  overflow: hidden;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==== m1-299 mac 版式（**平台轴**，与外观轴 data-style 正交） ====
+   载体是 `html[data-platform='mac']`，唯一写入点 `main.tsx`（首渲染前）。
+   win 是缺省：无桥（浏览器腿／预览包）与 win32 都不写 mac，本段一条都不命中，
+   QA m1-301 的 Windows 基线因此结构性逐值不变。本段只断言结构与几何
+   （宽/高/0 圆角/1px 边框/内衬/drag 区），颜色与圆角取值归 m1-300。
+
+   为什么整段放文件尾：`.app__main`／`.app__sidebar`／`.app__body` 的卡色、圆角、
+   阴影与 16px 缝来自 `html[data-style='outlook']` 段，同特异度（0,2,1）——
+   放在后面才能按平台覆盖；放前面会被卡片风原样盖回去。
+
+   为什么选择器都带 `html[data-platform=…]` 前缀：`.tabs`／`.tab__label` 的基础规则
+   必须**恰好一条**（`shell-metrics-styles.test.ts` 的声明侧断言），这里只加平台
+   前缀的第二条，不新增裸选择器。 */
+
+/* m1-306：`hiddenInset` 让内容盖到窗口最上沿 ⇒ `.app__bar` 就是系统标题行那**一行**，
+   左上角红黄绿灯由系统画在同一行里。只加左侧内衬，把应用图标与顶栏菜单按钮让到
+   灯组右边（灯组本身不自绘、位置也不调 `trafficLightPosition`，题面硬约束③）；
+   右侧仍是上面的 WCO 安全区规则（mac 无 WCO，max 兜底 16px），标题行高照旧取
+   `--shell-titlebar-height`（mac 44，判据 4 的 computed 腿认这个值）。
+   值只由间距阶梯拼出（48＋32＝80）：不新造阶梯外字面值，硬编码门不受影响。 */
+html[data-platform='mac'] .app__bar {
+  padding-left: calc(var(--shell-space-7) + var(--shell-space-6));
+}
+
+/* 去白卡（spec §2.2 ⑥ ④ 项）：mac 侧栏与正文之间只留一条 1px 竖线，不是两张卡。
+   缝（gap）与卡片外留白（padding）都归零，底色回到页面底——win 侧栏/正文的
+   16px 卡缝、16px 圆角、卡片阴影全部由 outlook 段给，本段不碰它们。 */
+html[data-platform='mac'] .app__main {
+  gap: 0;
+  padding: 0;
+  background: var(--md-bg);
+}
+
+html[data-platform='mac'] .app__sidebar {
+  /* 侧栏底＝页面次层色（不是卡片色）；竖线 1px 是 mac 唯一的分隔手段。
+     `--shell-line` 由 m1-300 落到 themes，未合并时回落 `--md-divider`（亮暗都有）。 */
+  background: var(--md-bg-subtle);
+  border-right: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html[data-platform='mac'] .app__body {
+  background: var(--md-bg);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 正文面跟页面底同色：outlook 段把 `.cm-editor` 涂成卡底（1.4.3 口径），mac 没有
+   卡，留着会在正文区里露出一块第二层板（与 1.4.3 修掉的暗板同型）。 */
+html[data-platform='mac'] .cm-editor {
+  background: var(--md-bg);
+}
+
+/* 整条命令栏可拖窗（mac 的原生感），栏内可交互元素让位。
+   win 侧栏上声明仍是 no-drag（标题行规则），本段不命中。
+   m1-306 起 mac 不再渲染命令栏（整排从 DOM 里摘掉），本段因此在 mac 上处于空转；
+   留着的理由：它与 `.app__bar` 的 drag 声明同族、是「栏面可拖」这一条的记录，
+   删掉省不下东西，却会让日后恢复栏面时漏掉手感。mac 的拖动区现由 `.app__bar` 承担。 */
+html[data-platform='mac'] .app__commandbar {
+  -webkit-app-region: drag;
+}
+
+html[data-platform='mac'] .app__commandbar button,
+html[data-platform='mac'] .app__commandbar a,
+html[data-platform='mac'] .app__commandbar input,
+html[data-platform='mac'] .app__commandbar select,
+html[data-platform='mac'] .app__commandbar textarea {
+  -webkit-app-region: no-drag;
+}
+
+/* 标签条 32 后 `.tab` 高＝32−6＝26，内容盒 24；基础内衬上下各 5px 只剩 14 给
+   文字（win 是 16），CJK 会顶出内容盒。只把上下内衬收到阶梯 1 档（4px），
+   文字盒回到 16，与 win 的手感一致；`.tab` 定高与 `.tabs` 四条让位一字不动。 */
+html[data-platform='mac'] .tab__label {
+  padding-block: var(--shell-space-1);
+}

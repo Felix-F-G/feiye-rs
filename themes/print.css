@@ -1,0 +1,46 @@
+/*
+ * 打印 / PDF 样式（M0-9；接口约定见 packages/export/DESIGN.md §5）。
+ *
+ * 只作用在 `.md-document`（导出页的文档根）与 `@page`，不碰编辑期外壳。
+ * 颜色全部沿用 token：打印时由导出模板内联 light 套，所以这里不需要另一套配色。
+ */
+
+@page {
+  margin: var(--md-print-margin, 20mm 18mm);
+}
+
+@media print {
+  .md-document {
+    /* 版心交给 @page，不再叠一层宽度限制 */
+    max-width: none;
+    font-size: var(--md-print-font-size, 11pt);
+    color: var(--md-fg, currentColor);
+    background: var(--md-bg, transparent);
+  }
+
+  /* 标题不与后文分页劈开 */
+  .md-document :is(h1, h2, h3, h4, h5, h6) {
+    break-after: avoid;
+    break-inside: avoid;
+  }
+
+  /* 不可分页的块：代码块、图表、公式、整张表的一行 */
+  .md-document :is(pre, .md-code-block, .md-diagram, .md-math--block, .md-table__row) {
+    break-inside: avoid;
+  }
+
+  /* 宽表/宽代码在纸上不横向溢出：让它自己缩 */
+  .md-document :is(.md-table--scroll, .md-code-block) {
+    overflow: visible;
+  }
+
+  /* 纸面上不显示下划线，链接靠颜色区分（与 Typora 打印一致） */
+  .md-document a {
+    text-decoration: none;
+  }
+
+  /* 图片不跨页断开 */
+  .md-document img {
+    break-inside: avoid;
+  }
+}

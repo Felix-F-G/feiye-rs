@@ -1,0 +1,6057 @@
+[
+  {
+    "name": "综合混排（标题/TOC/引用/列表/表格/公式/围栏/脚注/引用定义）",
+    "frames": [
+      {
+        "doc": "# 大标题\n\n引言段落，*强调*、**加粗**、`code`、[链接](https://a.example/x) 与脚注[^1]。\n\n## 小节\n\n[TOC]\n\n> 引用第一行\n> > 嵌套引用\n\n- 一\n- 二\n  - 二点一\n- [ ] 待办\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n$$\n\\frac{1}{2}\n$$\n\n```js\nconst a = 1\n```\n\nSetext 标题\n===\n\n收尾段落。\n\n[^1]: 定义 A\n\n[r]: https://ref.example",
+        "selection": [
+          {
+            "anchor": 0,
+            "head": 0
+          }
+        ],
+        "specs": [
+          {
+            "type": "line",
+            "from": 0,
+            "to": 5,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 12,
+            "to": 13
+          },
+          {
+            "type": "mark",
+            "from": 12,
+            "to": 16,
+            "className": "cm-md-em"
+          },
+          {
+            "type": "hide",
+            "from": 15,
+            "to": 16
+          },
+          {
+            "type": "hide",
+            "from": 17,
+            "to": 19
+          },
+          {
+            "type": "mark",
+            "from": 17,
+            "to": 23,
+            "className": "cm-md-strong"
+          },
+          {
+            "type": "hide",
+            "from": 21,
+            "to": 23
+          },
+          {
+            "type": "hide",
+            "from": 24,
+            "to": 25
+          },
+          {
+            "type": "mark",
+            "from": 24,
+            "to": 30,
+            "className": "cm-md-code-inline"
+          },
+          {
+            "type": "hide",
+            "from": 29,
+            "to": 30
+          },
+          {
+            "type": "hide",
+            "from": 31,
+            "to": 32
+          },
+          {
+            "type": "mark",
+            "from": 31,
+            "to": 56,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://a.example/x",
+              "title": "https://a.example/x"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 34,
+            "to": 35
+          },
+          {
+            "type": "hide",
+            "from": 35,
+            "to": 36
+          },
+          {
+            "type": "hide",
+            "from": 36,
+            "to": 55
+          },
+          {
+            "type": "hide",
+            "from": 55,
+            "to": 56
+          },
+          {
+            "type": "marker",
+            "from": 60,
+            "to": 64,
+            "marker": {
+              "kind": "footnote",
+              "text": "1",
+              "level": 1,
+              "sourceFrom": 60,
+              "sourceTo": 64
+            }
+          },
+          {
+            "type": "hide",
+            "from": 67,
+            "to": 70
+          },
+          {
+            "type": "line",
+            "from": 67,
+            "to": 72,
+            "className": "cm-md-h2"
+          },
+          {
+            "type": "toc",
+            "from": 74,
+            "to": 79,
+            "items": [
+              {
+                "level": 1,
+                "text": "大标题",
+                "from": 0
+              },
+              {
+                "level": 2,
+                "text": "小节",
+                "from": 67
+              },
+              {
+                "level": 1,
+                "text": "Setext 标题",
+                "from": 202
+              }
+            ]
+          },
+          {
+            "type": "line",
+            "from": 81,
+            "to": 88,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 81,
+            "to": 83,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 81,
+              "sourceTo": 83
+            }
+          },
+          {
+            "type": "line",
+            "from": 89,
+            "to": 97,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 89,
+            "to": 97,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 89,
+            "to": 91,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 89,
+              "sourceTo": 91
+            }
+          },
+          {
+            "type": "marker",
+            "from": 91,
+            "to": 93,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 91,
+              "sourceTo": 93
+            }
+          },
+          {
+            "type": "line",
+            "from": 99,
+            "to": 102,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 99,
+            "to": 100,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 99,
+              "sourceTo": 100
+            }
+          },
+          {
+            "type": "line",
+            "from": 103,
+            "to": 106,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 103,
+            "to": 104,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 103,
+              "sourceTo": 104
+            }
+          },
+          {
+            "type": "line",
+            "from": 107,
+            "to": 114,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 109,
+            "to": 110,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 109,
+              "sourceTo": 110
+            }
+          },
+          {
+            "type": "line",
+            "from": 115,
+            "to": 123,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 115,
+            "to": 116,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 115,
+              "sourceTo": 116
+            }
+          },
+          {
+            "type": "marker",
+            "from": 117,
+            "to": 120,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 117,
+              "sourceTo": 120,
+              "checked": false
+            }
+          },
+          {
+            "type": "widget",
+            "from": 125,
+            "to": 158,
+            "kind": "table",
+            "block": true,
+            "source": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+            "attrs": {
+              "align": [
+                null,
+                null
+              ],
+              "columns": 2
+            }
+          },
+          {
+            "type": "widget",
+            "from": 160,
+            "to": 177,
+            "kind": "math-block",
+            "block": true,
+            "source": "$$\n\\frac{1}{2}\n$$",
+            "attrs": {}
+          },
+          {
+            "type": "hide",
+            "from": 179,
+            "to": 184
+          },
+          {
+            "type": "line",
+            "from": 179,
+            "to": 184,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 185,
+            "to": 196,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 197,
+            "to": 200
+          },
+          {
+            "type": "line",
+            "from": 197,
+            "to": 200,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 202,
+            "to": 211,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 212,
+            "to": 215
+          },
+          {
+            "type": "line",
+            "from": 212,
+            "to": 215,
+            "className": "cm-md-setext-underline"
+          },
+          {
+            "type": "hide",
+            "from": 224,
+            "to": 234
+          },
+          {
+            "type": "line",
+            "from": 224,
+            "to": 234,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 236,
+            "to": 260
+          },
+          {
+            "type": "line",
+            "from": 236,
+            "to": 260,
+            "className": "cm-md-link-def--hidden"
+          }
+        ]
+      },
+      {
+        "doc": "# 大标题\n\n引言段落而，*强调*、**加粗**、`code`、[链接](https://a.example/x) 与脚注[^1]。\n\n## 小节\n\n[TOC]\n\n> 引用第一行\n> > 嵌套引用\n\n- 一\n- 二\n  - 二点一\n- [ ] 待办\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n$$\n\\frac{1}{2}\n$$\n\n```js\nconst a = 1\n```\n\nSetext 标题\n===\n\n收尾段落。\n\n[^1]: 定义 A\n\n[r]: https://ref.example",
+        "selection": [
+          {
+            "anchor": 12,
+            "head": 12
+          }
+        ],
+        "specs": [
+          {
+            "type": "hide",
+            "from": 0,
+            "to": 2
+          },
+          {
+            "type": "line",
+            "from": 0,
+            "to": 5,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 68,
+            "to": 71
+          },
+          {
+            "type": "line",
+            "from": 68,
+            "to": 73,
+            "className": "cm-md-h2"
+          },
+          {
+            "type": "toc",
+            "from": 75,
+            "to": 80,
+            "items": [
+              {
+                "level": 1,
+                "text": "大标题",
+                "from": 0
+              },
+              {
+                "level": 2,
+                "text": "小节",
+                "from": 68
+              },
+              {
+                "level": 1,
+                "text": "Setext 标题",
+                "from": 203
+              }
+            ]
+          },
+          {
+            "type": "line",
+            "from": 82,
+            "to": 89,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 82,
+            "to": 84,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 82,
+              "sourceTo": 84
+            }
+          },
+          {
+            "type": "line",
+            "from": 90,
+            "to": 98,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 90,
+            "to": 98,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 90,
+            "to": 92,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 90,
+              "sourceTo": 92
+            }
+          },
+          {
+            "type": "marker",
+            "from": 92,
+            "to": 94,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 92,
+              "sourceTo": 94
+            }
+          },
+          {
+            "type": "line",
+            "from": 100,
+            "to": 103,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 100,
+            "to": 101,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 100,
+              "sourceTo": 101
+            }
+          },
+          {
+            "type": "line",
+            "from": 104,
+            "to": 107,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 104,
+            "to": 105,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 104,
+              "sourceTo": 105
+            }
+          },
+          {
+            "type": "line",
+            "from": 108,
+            "to": 115,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 110,
+            "to": 111,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 110,
+              "sourceTo": 111
+            }
+          },
+          {
+            "type": "line",
+            "from": 116,
+            "to": 124,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 116,
+            "to": 117,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 116,
+              "sourceTo": 117
+            }
+          },
+          {
+            "type": "marker",
+            "from": 118,
+            "to": 121,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 118,
+              "sourceTo": 121,
+              "checked": false
+            }
+          },
+          {
+            "type": "widget",
+            "from": 126,
+            "to": 159,
+            "kind": "table",
+            "block": true,
+            "source": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+            "attrs": {
+              "align": [
+                null,
+                null
+              ],
+              "columns": 2
+            }
+          },
+          {
+            "type": "widget",
+            "from": 161,
+            "to": 178,
+            "kind": "math-block",
+            "block": true,
+            "source": "$$\n\\frac{1}{2}\n$$",
+            "attrs": {}
+          },
+          {
+            "type": "hide",
+            "from": 180,
+            "to": 185
+          },
+          {
+            "type": "line",
+            "from": 180,
+            "to": 185,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 186,
+            "to": 197,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 198,
+            "to": 201
+          },
+          {
+            "type": "line",
+            "from": 198,
+            "to": 201,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 203,
+            "to": 212,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 213,
+            "to": 216
+          },
+          {
+            "type": "line",
+            "from": 213,
+            "to": 216,
+            "className": "cm-md-setext-underline"
+          },
+          {
+            "type": "hide",
+            "from": 225,
+            "to": 235
+          },
+          {
+            "type": "line",
+            "from": 225,
+            "to": 235,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 237,
+            "to": 261
+          },
+          {
+            "type": "line",
+            "from": 237,
+            "to": 261,
+            "className": "cm-md-link-def--hidden"
+          }
+        ]
+      },
+      {
+        "doc": "# 大标题\n\n引言段落而且，*强调*、**加粗**、`code`、[链接](https://a.example/x) 与脚注[^1]。\n\n## 小节\n\n[TOC]\n\n> 引用第一行\n> > 嵌套引用\n\n- 一\n- 二\n  - 二点一\n- [ ] 待办\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n$$\n\\frac{1}{2}\n$$\n\n```js\nconst a = 1\n```\n\nSetext 标题\n===\n\n收尾段落。\n\n[^1]: 定义 A\n\n[r]: https://ref.example",
+        "selection": [
+          {
+            "anchor": 13,
+            "head": 13
+          }
+        ],
+        "specs": [
+          {
+            "type": "hide",
+            "from": 0,
+            "to": 2
+          },
+          {
+            "type": "line",
+            "from": 0,
+            "to": 5,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 69,
+            "to": 72
+          },
+          {
+            "type": "line",
+            "from": 69,
+            "to": 74,
+            "className": "cm-md-h2"
+          },
+          {
+            "type": "toc",
+            "from": 76,
+            "to": 81,
+            "items": [
+              {
+                "level": 1,
+                "text": "大标题",
+                "from": 0
+              },
+              {
+                "level": 2,
+                "text": "小节",
+                "from": 69
+              },
+              {
+                "level": 1,
+                "text": "Setext 标题",
+                "from": 204
+              }
+            ]
+          },
+          {
+            "type": "line",
+            "from": 83,
+            "to": 90,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 83,
+            "to": 85,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 83,
+              "sourceTo": 85
+            }
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 91,
+            "to": 93,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 91,
+              "sourceTo": 93
+            }
+          },
+          {
+            "type": "marker",
+            "from": 93,
+            "to": 95,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 93,
+              "sourceTo": 95
+            }
+          },
+          {
+            "type": "line",
+            "from": 101,
+            "to": 104,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 101,
+            "to": 102,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 101,
+              "sourceTo": 102
+            }
+          },
+          {
+            "type": "line",
+            "from": 105,
+            "to": 108,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 105,
+            "to": 106,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 105,
+              "sourceTo": 106
+            }
+          },
+          {
+            "type": "line",
+            "from": 109,
+            "to": 116,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 111,
+            "to": 112,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 111,
+              "sourceTo": 112
+            }
+          },
+          {
+            "type": "line",
+            "from": 117,
+            "to": 125,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 117,
+            "to": 118,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 117,
+              "sourceTo": 118
+            }
+          },
+          {
+            "type": "marker",
+            "from": 119,
+            "to": 122,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 119,
+              "sourceTo": 122,
+              "checked": false
+            }
+          },
+          {
+            "type": "widget",
+            "from": 127,
+            "to": 160,
+            "kind": "table",
+            "block": true,
+            "source": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+            "attrs": {
+              "align": [
+                null,
+                null
+              ],
+              "columns": 2
+            }
+          },
+          {
+            "type": "widget",
+            "from": 162,
+            "to": 179,
+            "kind": "math-block",
+            "block": true,
+            "source": "$$\n\\frac{1}{2}\n$$",
+            "attrs": {}
+          },
+          {
+            "type": "hide",
+            "from": 181,
+            "to": 186
+          },
+          {
+            "type": "line",
+            "from": 181,
+            "to": 186,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 187,
+            "to": 198,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 199,
+            "to": 202
+          },
+          {
+            "type": "line",
+            "from": 199,
+            "to": 202,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 204,
+            "to": 213,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 214,
+            "to": 217
+          },
+          {
+            "type": "line",
+            "from": 214,
+            "to": 217,
+            "className": "cm-md-setext-underline"
+          },
+          {
+            "type": "hide",
+            "from": 226,
+            "to": 236
+          },
+          {
+            "type": "line",
+            "from": 226,
+            "to": 236,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 238,
+            "to": 262
+          },
+          {
+            "type": "line",
+            "from": 238,
+            "to": 262,
+            "className": "cm-md-link-def--hidden"
+          }
+        ]
+      },
+      {
+        "doc": "# 大标题\n\n引言段落而且，*强调*、**加粗**、`code`、[链接](https://a.example/x) 与脚注[^1]。\n\n## 小节\n\n[TOC]\n\n> 引用第一行\n> > 嵌套引用\n\n- 一\n- 二\n  - 二点一\n- [ ] 待办\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n$$\n\\frac{1}{2}\n$$\n\n```js\nconst a = 1 注\n```\n\nSetext 标题\n===\n\n收尾段落。\n\n[^1]: 定义 A\n\n[r]: https://ref.example",
+        "selection": [
+          {
+            "anchor": 200,
+            "head": 200
+          }
+        ],
+        "specs": [
+          {
+            "type": "hide",
+            "from": 0,
+            "to": 2
+          },
+          {
+            "type": "line",
+            "from": 0,
+            "to": 5,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 14,
+            "to": 15
+          },
+          {
+            "type": "mark",
+            "from": 14,
+            "to": 18,
+            "className": "cm-md-em"
+          },
+          {
+            "type": "hide",
+            "from": 17,
+            "to": 18
+          },
+          {
+            "type": "hide",
+            "from": 19,
+            "to": 21
+          },
+          {
+            "type": "mark",
+            "from": 19,
+            "to": 25,
+            "className": "cm-md-strong"
+          },
+          {
+            "type": "hide",
+            "from": 23,
+            "to": 25
+          },
+          {
+            "type": "hide",
+            "from": 26,
+            "to": 27
+          },
+          {
+            "type": "mark",
+            "from": 26,
+            "to": 32,
+            "className": "cm-md-code-inline"
+          },
+          {
+            "type": "hide",
+            "from": 31,
+            "to": 32
+          },
+          {
+            "type": "hide",
+            "from": 33,
+            "to": 34
+          },
+          {
+            "type": "mark",
+            "from": 33,
+            "to": 58,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://a.example/x",
+              "title": "https://a.example/x"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 36,
+            "to": 37
+          },
+          {
+            "type": "hide",
+            "from": 37,
+            "to": 38
+          },
+          {
+            "type": "hide",
+            "from": 38,
+            "to": 57
+          },
+          {
+            "type": "hide",
+            "from": 57,
+            "to": 58
+          },
+          {
+            "type": "marker",
+            "from": 62,
+            "to": 66,
+            "marker": {
+              "kind": "footnote",
+              "text": "1",
+              "level": 1,
+              "sourceFrom": 62,
+              "sourceTo": 66
+            }
+          },
+          {
+            "type": "hide",
+            "from": 69,
+            "to": 72
+          },
+          {
+            "type": "line",
+            "from": 69,
+            "to": 74,
+            "className": "cm-md-h2"
+          },
+          {
+            "type": "toc",
+            "from": 76,
+            "to": 81,
+            "items": [
+              {
+                "level": 1,
+                "text": "大标题",
+                "from": 0
+              },
+              {
+                "level": 2,
+                "text": "小节",
+                "from": 69
+              },
+              {
+                "level": 1,
+                "text": "Setext 标题",
+                "from": 206
+              }
+            ]
+          },
+          {
+            "type": "line",
+            "from": 83,
+            "to": 90,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 83,
+            "to": 85,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 83,
+              "sourceTo": 85
+            }
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 91,
+            "to": 93,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 91,
+              "sourceTo": 93
+            }
+          },
+          {
+            "type": "marker",
+            "from": 93,
+            "to": 95,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 93,
+              "sourceTo": 95
+            }
+          },
+          {
+            "type": "line",
+            "from": 101,
+            "to": 104,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 101,
+            "to": 102,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 101,
+              "sourceTo": 102
+            }
+          },
+          {
+            "type": "line",
+            "from": 105,
+            "to": 108,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 105,
+            "to": 106,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 105,
+              "sourceTo": 106
+            }
+          },
+          {
+            "type": "line",
+            "from": 109,
+            "to": 116,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 111,
+            "to": 112,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 111,
+              "sourceTo": 112
+            }
+          },
+          {
+            "type": "line",
+            "from": 117,
+            "to": 125,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 117,
+            "to": 118,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 117,
+              "sourceTo": 118
+            }
+          },
+          {
+            "type": "marker",
+            "from": 119,
+            "to": 122,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 119,
+              "sourceTo": 122,
+              "checked": false
+            }
+          },
+          {
+            "type": "widget",
+            "from": 127,
+            "to": 160,
+            "kind": "table",
+            "block": true,
+            "source": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+            "attrs": {
+              "align": [
+                null,
+                null
+              ],
+              "columns": 2
+            }
+          },
+          {
+            "type": "widget",
+            "from": 162,
+            "to": 179,
+            "kind": "math-block",
+            "block": true,
+            "source": "$$\n\\frac{1}{2}\n$$",
+            "attrs": {}
+          },
+          {
+            "type": "line",
+            "from": 181,
+            "to": 186,
+            "className": "cm-md-code-block cm-md-code-block--fence"
+          },
+          {
+            "type": "mark",
+            "from": 184,
+            "to": 186,
+            "className": "cm-md-code-lang",
+            "attributes": {
+              "data-lang": "js"
+            }
+          },
+          {
+            "type": "line",
+            "from": 187,
+            "to": 200,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "line",
+            "from": 201,
+            "to": 204,
+            "className": "cm-md-code-block cm-md-code-block--fence"
+          },
+          {
+            "type": "line",
+            "from": 206,
+            "to": 215,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 216,
+            "to": 219
+          },
+          {
+            "type": "line",
+            "from": 216,
+            "to": 219,
+            "className": "cm-md-setext-underline"
+          },
+          {
+            "type": "hide",
+            "from": 228,
+            "to": 238
+          },
+          {
+            "type": "line",
+            "from": 228,
+            "to": 238,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 240,
+            "to": 264
+          },
+          {
+            "type": "line",
+            "from": 240,
+            "to": 264,
+            "className": "cm-md-link-def--hidden"
+          }
+        ]
+      },
+      {
+        "doc": "# 大标题\n\n引言段落而且，*强调*、**加粗**、`code`、[链接](https://a.example/x) 与脚注[^1]。\n\n## 小节\n\n[TOC]\n\n> 引用第一行\n> > 嵌套引用\n\n- 一\n- 二\n  - 二点一\n- [ ] 待办\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n$$\n\\frac{1}{2}\n$$\n\n```js\nconst a = 1 注\n```\n\nSetext 标题\n===\n\n收尾段落。\n\n[^1]: 定义 A\n\n[r]: https://ref.example",
+        "selection": [
+          {
+            "anchor": 116,
+            "head": 116
+          }
+        ],
+        "specs": [
+          {
+            "type": "hide",
+            "from": 0,
+            "to": 2
+          },
+          {
+            "type": "line",
+            "from": 0,
+            "to": 5,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 14,
+            "to": 15
+          },
+          {
+            "type": "mark",
+            "from": 14,
+            "to": 18,
+            "className": "cm-md-em"
+          },
+          {
+            "type": "hide",
+            "from": 17,
+            "to": 18
+          },
+          {
+            "type": "hide",
+            "from": 19,
+            "to": 21
+          },
+          {
+            "type": "mark",
+            "from": 19,
+            "to": 25,
+            "className": "cm-md-strong"
+          },
+          {
+            "type": "hide",
+            "from": 23,
+            "to": 25
+          },
+          {
+            "type": "hide",
+            "from": 26,
+            "to": 27
+          },
+          {
+            "type": "mark",
+            "from": 26,
+            "to": 32,
+            "className": "cm-md-code-inline"
+          },
+          {
+            "type": "hide",
+            "from": 31,
+            "to": 32
+          },
+          {
+            "type": "hide",
+            "from": 33,
+            "to": 34
+          },
+          {
+            "type": "mark",
+            "from": 33,
+            "to": 58,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://a.example/x",
+              "title": "https://a.example/x"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 36,
+            "to": 37
+          },
+          {
+            "type": "hide",
+            "from": 37,
+            "to": 38
+          },
+          {
+            "type": "hide",
+            "from": 38,
+            "to": 57
+          },
+          {
+            "type": "hide",
+            "from": 57,
+            "to": 58
+          },
+          {
+            "type": "marker",
+            "from": 62,
+            "to": 66,
+            "marker": {
+              "kind": "footnote",
+              "text": "1",
+              "level": 1,
+              "sourceFrom": 62,
+              "sourceTo": 66
+            }
+          },
+          {
+            "type": "hide",
+            "from": 69,
+            "to": 72
+          },
+          {
+            "type": "line",
+            "from": 69,
+            "to": 74,
+            "className": "cm-md-h2"
+          },
+          {
+            "type": "toc",
+            "from": 76,
+            "to": 81,
+            "items": [
+              {
+                "level": 1,
+                "text": "大标题",
+                "from": 0
+              },
+              {
+                "level": 2,
+                "text": "小节",
+                "from": 69
+              },
+              {
+                "level": 1,
+                "text": "Setext 标题",
+                "from": 206
+              }
+            ]
+          },
+          {
+            "type": "line",
+            "from": 83,
+            "to": 90,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 83,
+            "to": 85,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 83,
+              "sourceTo": 85
+            }
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 91,
+            "to": 93,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 91,
+              "sourceTo": 93
+            }
+          },
+          {
+            "type": "marker",
+            "from": 93,
+            "to": 95,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 93,
+              "sourceTo": 95
+            }
+          },
+          {
+            "type": "line",
+            "from": 101,
+            "to": 104,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 101,
+            "to": 102,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 101,
+              "sourceTo": 102
+            }
+          },
+          {
+            "type": "line",
+            "from": 105,
+            "to": 108,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "line",
+            "from": 109,
+            "to": 116,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "line",
+            "from": 117,
+            "to": 125,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 117,
+            "to": 118,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 117,
+              "sourceTo": 118
+            }
+          },
+          {
+            "type": "marker",
+            "from": 119,
+            "to": 122,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 119,
+              "sourceTo": 122,
+              "checked": false
+            }
+          },
+          {
+            "type": "widget",
+            "from": 127,
+            "to": 160,
+            "kind": "table",
+            "block": true,
+            "source": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+            "attrs": {
+              "align": [
+                null,
+                null
+              ],
+              "columns": 2
+            }
+          },
+          {
+            "type": "widget",
+            "from": 162,
+            "to": 179,
+            "kind": "math-block",
+            "block": true,
+            "source": "$$\n\\frac{1}{2}\n$$",
+            "attrs": {}
+          },
+          {
+            "type": "hide",
+            "from": 181,
+            "to": 186
+          },
+          {
+            "type": "line",
+            "from": 181,
+            "to": 186,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 187,
+            "to": 200,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 201,
+            "to": 204
+          },
+          {
+            "type": "line",
+            "from": 201,
+            "to": 204,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 206,
+            "to": 215,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 216,
+            "to": 219
+          },
+          {
+            "type": "line",
+            "from": 216,
+            "to": 219,
+            "className": "cm-md-setext-underline"
+          },
+          {
+            "type": "hide",
+            "from": 228,
+            "to": 238
+          },
+          {
+            "type": "line",
+            "from": 228,
+            "to": 238,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 240,
+            "to": 264
+          },
+          {
+            "type": "line",
+            "from": 240,
+            "to": 264,
+            "className": "cm-md-link-def--hidden"
+          }
+        ]
+      },
+      {
+        "doc": "# 大标题\n\n引言段落而且，*强调*、**加粗**、`code`、[链接](https://a.example/x) 与脚注[^1]。\n\n## 小节\n\n[TOC]\n\n> 引用第一行\n> > 嵌套引用\n\n- 一\n- 二\n  - 二点一!\n- [ ] 待办\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n$$\n\\frac{1}{2}\n$$\n\n```js\nconst a = 1 注\n```\n\nSetext 标题\n===\n\n收尾段落。\n\n[^1]: 定义 A\n\n[r]: https://ref.example",
+        "selection": [
+          {
+            "anchor": 117,
+            "head": 117
+          }
+        ],
+        "specs": [
+          {
+            "type": "hide",
+            "from": 0,
+            "to": 2
+          },
+          {
+            "type": "line",
+            "from": 0,
+            "to": 5,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 14,
+            "to": 15
+          },
+          {
+            "type": "mark",
+            "from": 14,
+            "to": 18,
+            "className": "cm-md-em"
+          },
+          {
+            "type": "hide",
+            "from": 17,
+            "to": 18
+          },
+          {
+            "type": "hide",
+            "from": 19,
+            "to": 21
+          },
+          {
+            "type": "mark",
+            "from": 19,
+            "to": 25,
+            "className": "cm-md-strong"
+          },
+          {
+            "type": "hide",
+            "from": 23,
+            "to": 25
+          },
+          {
+            "type": "hide",
+            "from": 26,
+            "to": 27
+          },
+          {
+            "type": "mark",
+            "from": 26,
+            "to": 32,
+            "className": "cm-md-code-inline"
+          },
+          {
+            "type": "hide",
+            "from": 31,
+            "to": 32
+          },
+          {
+            "type": "hide",
+            "from": 33,
+            "to": 34
+          },
+          {
+            "type": "mark",
+            "from": 33,
+            "to": 58,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://a.example/x",
+              "title": "https://a.example/x"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 36,
+            "to": 37
+          },
+          {
+            "type": "hide",
+            "from": 37,
+            "to": 38
+          },
+          {
+            "type": "hide",
+            "from": 38,
+            "to": 57
+          },
+          {
+            "type": "hide",
+            "from": 57,
+            "to": 58
+          },
+          {
+            "type": "marker",
+            "from": 62,
+            "to": 66,
+            "marker": {
+              "kind": "footnote",
+              "text": "1",
+              "level": 1,
+              "sourceFrom": 62,
+              "sourceTo": 66
+            }
+          },
+          {
+            "type": "hide",
+            "from": 69,
+            "to": 72
+          },
+          {
+            "type": "line",
+            "from": 69,
+            "to": 74,
+            "className": "cm-md-h2"
+          },
+          {
+            "type": "toc",
+            "from": 76,
+            "to": 81,
+            "items": [
+              {
+                "level": 1,
+                "text": "大标题",
+                "from": 0
+              },
+              {
+                "level": 2,
+                "text": "小节",
+                "from": 69
+              },
+              {
+                "level": 1,
+                "text": "Setext 标题",
+                "from": 207
+              }
+            ]
+          },
+          {
+            "type": "line",
+            "from": 83,
+            "to": 90,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 83,
+            "to": 85,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 83,
+              "sourceTo": 85
+            }
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 91,
+            "to": 93,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 91,
+              "sourceTo": 93
+            }
+          },
+          {
+            "type": "marker",
+            "from": 93,
+            "to": 95,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 93,
+              "sourceTo": 95
+            }
+          },
+          {
+            "type": "line",
+            "from": 101,
+            "to": 104,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 101,
+            "to": 102,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 101,
+              "sourceTo": 102
+            }
+          },
+          {
+            "type": "line",
+            "from": 105,
+            "to": 108,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "line",
+            "from": 109,
+            "to": 117,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "line",
+            "from": 118,
+            "to": 126,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 118,
+            "to": 119,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 118,
+              "sourceTo": 119
+            }
+          },
+          {
+            "type": "marker",
+            "from": 120,
+            "to": 123,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 120,
+              "sourceTo": 123,
+              "checked": false
+            }
+          },
+          {
+            "type": "widget",
+            "from": 128,
+            "to": 161,
+            "kind": "table",
+            "block": true,
+            "source": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+            "attrs": {
+              "align": [
+                null,
+                null
+              ],
+              "columns": 2
+            }
+          },
+          {
+            "type": "widget",
+            "from": 163,
+            "to": 180,
+            "kind": "math-block",
+            "block": true,
+            "source": "$$\n\\frac{1}{2}\n$$",
+            "attrs": {}
+          },
+          {
+            "type": "hide",
+            "from": 182,
+            "to": 187
+          },
+          {
+            "type": "line",
+            "from": 182,
+            "to": 187,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 188,
+            "to": 201,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 202,
+            "to": 205
+          },
+          {
+            "type": "line",
+            "from": 202,
+            "to": 205,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 207,
+            "to": 216,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 217,
+            "to": 220
+          },
+          {
+            "type": "line",
+            "from": 217,
+            "to": 220,
+            "className": "cm-md-setext-underline"
+          },
+          {
+            "type": "hide",
+            "from": 229,
+            "to": 239
+          },
+          {
+            "type": "line",
+            "from": 229,
+            "to": 239,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 241,
+            "to": 265
+          },
+          {
+            "type": "line",
+            "from": 241,
+            "to": 265,
+            "className": "cm-md-link-def--hidden"
+          }
+        ]
+      },
+      {
+        "doc": "# 大标题\n\n引言段落而且，*强调*、**加粗**、`code`、[链接](https://a.example/x) 与脚注[^1]。\n\n## 小节\n\n[TOC]\n\n> 引用第一行\n> > 嵌套引用\n\n- 一\n- 二\n  - 二点一\n- [ ] 待办\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n$$\n\\frac{1}{2}\n$$\n\n```js\nconst a = 1 注\n```\n\nSetext 标题\n===\n\n收尾段落。\n\n[^1]: 定义 A\n\n[r]: https://ref.example",
+        "selection": [
+          {
+            "anchor": 116,
+            "head": 116
+          }
+        ],
+        "specs": [
+          {
+            "type": "hide",
+            "from": 0,
+            "to": 2
+          },
+          {
+            "type": "line",
+            "from": 0,
+            "to": 5,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 14,
+            "to": 15
+          },
+          {
+            "type": "mark",
+            "from": 14,
+            "to": 18,
+            "className": "cm-md-em"
+          },
+          {
+            "type": "hide",
+            "from": 17,
+            "to": 18
+          },
+          {
+            "type": "hide",
+            "from": 19,
+            "to": 21
+          },
+          {
+            "type": "mark",
+            "from": 19,
+            "to": 25,
+            "className": "cm-md-strong"
+          },
+          {
+            "type": "hide",
+            "from": 23,
+            "to": 25
+          },
+          {
+            "type": "hide",
+            "from": 26,
+            "to": 27
+          },
+          {
+            "type": "mark",
+            "from": 26,
+            "to": 32,
+            "className": "cm-md-code-inline"
+          },
+          {
+            "type": "hide",
+            "from": 31,
+            "to": 32
+          },
+          {
+            "type": "hide",
+            "from": 33,
+            "to": 34
+          },
+          {
+            "type": "mark",
+            "from": 33,
+            "to": 58,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://a.example/x",
+              "title": "https://a.example/x"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 36,
+            "to": 37
+          },
+          {
+            "type": "hide",
+            "from": 37,
+            "to": 38
+          },
+          {
+            "type": "hide",
+            "from": 38,
+            "to": 57
+          },
+          {
+            "type": "hide",
+            "from": 57,
+            "to": 58
+          },
+          {
+            "type": "marker",
+            "from": 62,
+            "to": 66,
+            "marker": {
+              "kind": "footnote",
+              "text": "1",
+              "level": 1,
+              "sourceFrom": 62,
+              "sourceTo": 66
+            }
+          },
+          {
+            "type": "hide",
+            "from": 69,
+            "to": 72
+          },
+          {
+            "type": "line",
+            "from": 69,
+            "to": 74,
+            "className": "cm-md-h2"
+          },
+          {
+            "type": "toc",
+            "from": 76,
+            "to": 81,
+            "items": [
+              {
+                "level": 1,
+                "text": "大标题",
+                "from": 0
+              },
+              {
+                "level": 2,
+                "text": "小节",
+                "from": 69
+              },
+              {
+                "level": 1,
+                "text": "Setext 标题",
+                "from": 206
+              }
+            ]
+          },
+          {
+            "type": "line",
+            "from": 83,
+            "to": 90,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 83,
+            "to": 85,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 83,
+              "sourceTo": 85
+            }
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 91,
+            "to": 93,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 91,
+              "sourceTo": 93
+            }
+          },
+          {
+            "type": "marker",
+            "from": 93,
+            "to": 95,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 93,
+              "sourceTo": 95
+            }
+          },
+          {
+            "type": "line",
+            "from": 101,
+            "to": 104,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 101,
+            "to": 102,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 101,
+              "sourceTo": 102
+            }
+          },
+          {
+            "type": "line",
+            "from": 105,
+            "to": 108,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "line",
+            "from": 109,
+            "to": 116,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "line",
+            "from": 117,
+            "to": 125,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 117,
+            "to": 118,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 117,
+              "sourceTo": 118
+            }
+          },
+          {
+            "type": "marker",
+            "from": 119,
+            "to": 122,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 119,
+              "sourceTo": 122,
+              "checked": false
+            }
+          },
+          {
+            "type": "widget",
+            "from": 127,
+            "to": 160,
+            "kind": "table",
+            "block": true,
+            "source": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+            "attrs": {
+              "align": [
+                null,
+                null
+              ],
+              "columns": 2
+            }
+          },
+          {
+            "type": "widget",
+            "from": 162,
+            "to": 179,
+            "kind": "math-block",
+            "block": true,
+            "source": "$$\n\\frac{1}{2}\n$$",
+            "attrs": {}
+          },
+          {
+            "type": "hide",
+            "from": 181,
+            "to": 186
+          },
+          {
+            "type": "line",
+            "from": 181,
+            "to": 186,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 187,
+            "to": 200,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 201,
+            "to": 204
+          },
+          {
+            "type": "line",
+            "from": 201,
+            "to": 204,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 206,
+            "to": 215,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 216,
+            "to": 219
+          },
+          {
+            "type": "line",
+            "from": 216,
+            "to": 219,
+            "className": "cm-md-setext-underline"
+          },
+          {
+            "type": "hide",
+            "from": 228,
+            "to": 238
+          },
+          {
+            "type": "line",
+            "from": 228,
+            "to": 238,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 240,
+            "to": 264
+          },
+          {
+            "type": "line",
+            "from": 240,
+            "to": 264,
+            "className": "cm-md-link-def--hidden"
+          }
+        ]
+      },
+      {
+        "doc": "# 大标题\n\n引言段落而且，*强调*、**加粗**、`code`、[链接](https://a.example/x) 与脚注[^1]。\n\n## 小节\n\n[TOC]\n\n> 引用第一行\n> > 嵌套引用\n\n- 一\n- 二\n  - 二点一\n- [ ] 待办\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n$$\n\\frac{1}{2}\n$$\n\n```js\nconst a = 1 注\n```\n\nSetext 标题\n===\n\n收尾\n段落。\n\n[^1]: 定义 A\n\n[r]: https://ref.example",
+        "selection": [
+          {
+            "anchor": 224,
+            "head": 224
+          }
+        ],
+        "specs": [
+          {
+            "type": "hide",
+            "from": 0,
+            "to": 2
+          },
+          {
+            "type": "line",
+            "from": 0,
+            "to": 5,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 14,
+            "to": 15
+          },
+          {
+            "type": "mark",
+            "from": 14,
+            "to": 18,
+            "className": "cm-md-em"
+          },
+          {
+            "type": "hide",
+            "from": 17,
+            "to": 18
+          },
+          {
+            "type": "hide",
+            "from": 19,
+            "to": 21
+          },
+          {
+            "type": "mark",
+            "from": 19,
+            "to": 25,
+            "className": "cm-md-strong"
+          },
+          {
+            "type": "hide",
+            "from": 23,
+            "to": 25
+          },
+          {
+            "type": "hide",
+            "from": 26,
+            "to": 27
+          },
+          {
+            "type": "mark",
+            "from": 26,
+            "to": 32,
+            "className": "cm-md-code-inline"
+          },
+          {
+            "type": "hide",
+            "from": 31,
+            "to": 32
+          },
+          {
+            "type": "hide",
+            "from": 33,
+            "to": 34
+          },
+          {
+            "type": "mark",
+            "from": 33,
+            "to": 58,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://a.example/x",
+              "title": "https://a.example/x"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 36,
+            "to": 37
+          },
+          {
+            "type": "hide",
+            "from": 37,
+            "to": 38
+          },
+          {
+            "type": "hide",
+            "from": 38,
+            "to": 57
+          },
+          {
+            "type": "hide",
+            "from": 57,
+            "to": 58
+          },
+          {
+            "type": "marker",
+            "from": 62,
+            "to": 66,
+            "marker": {
+              "kind": "footnote",
+              "text": "1",
+              "level": 1,
+              "sourceFrom": 62,
+              "sourceTo": 66
+            }
+          },
+          {
+            "type": "hide",
+            "from": 69,
+            "to": 72
+          },
+          {
+            "type": "line",
+            "from": 69,
+            "to": 74,
+            "className": "cm-md-h2"
+          },
+          {
+            "type": "toc",
+            "from": 76,
+            "to": 81,
+            "items": [
+              {
+                "level": 1,
+                "text": "大标题",
+                "from": 0
+              },
+              {
+                "level": 2,
+                "text": "小节",
+                "from": 69
+              },
+              {
+                "level": 1,
+                "text": "Setext 标题",
+                "from": 206
+              }
+            ]
+          },
+          {
+            "type": "line",
+            "from": 83,
+            "to": 90,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 83,
+            "to": 85,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 83,
+              "sourceTo": 85
+            }
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 91,
+            "to": 93,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 91,
+              "sourceTo": 93
+            }
+          },
+          {
+            "type": "marker",
+            "from": 93,
+            "to": 95,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 93,
+              "sourceTo": 95
+            }
+          },
+          {
+            "type": "line",
+            "from": 101,
+            "to": 104,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 101,
+            "to": 102,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 101,
+              "sourceTo": 102
+            }
+          },
+          {
+            "type": "line",
+            "from": 105,
+            "to": 108,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 105,
+            "to": 106,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 105,
+              "sourceTo": 106
+            }
+          },
+          {
+            "type": "line",
+            "from": 109,
+            "to": 116,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 111,
+            "to": 112,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 111,
+              "sourceTo": 112
+            }
+          },
+          {
+            "type": "line",
+            "from": 117,
+            "to": 125,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 117,
+            "to": 118,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 117,
+              "sourceTo": 118
+            }
+          },
+          {
+            "type": "marker",
+            "from": 119,
+            "to": 122,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 119,
+              "sourceTo": 122,
+              "checked": false
+            }
+          },
+          {
+            "type": "widget",
+            "from": 127,
+            "to": 160,
+            "kind": "table",
+            "block": true,
+            "source": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+            "attrs": {
+              "align": [
+                null,
+                null
+              ],
+              "columns": 2
+            }
+          },
+          {
+            "type": "widget",
+            "from": 162,
+            "to": 179,
+            "kind": "math-block",
+            "block": true,
+            "source": "$$\n\\frac{1}{2}\n$$",
+            "attrs": {}
+          },
+          {
+            "type": "hide",
+            "from": 181,
+            "to": 186
+          },
+          {
+            "type": "line",
+            "from": 181,
+            "to": 186,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 187,
+            "to": 200,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 201,
+            "to": 204
+          },
+          {
+            "type": "line",
+            "from": 201,
+            "to": 204,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 206,
+            "to": 215,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 216,
+            "to": 219
+          },
+          {
+            "type": "line",
+            "from": 216,
+            "to": 219,
+            "className": "cm-md-setext-underline"
+          },
+          {
+            "type": "hide",
+            "from": 229,
+            "to": 239
+          },
+          {
+            "type": "line",
+            "from": 229,
+            "to": 239,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 241,
+            "to": 265
+          },
+          {
+            "type": "line",
+            "from": 241,
+            "to": 265,
+            "className": "cm-md-link-def--hidden"
+          }
+        ]
+      },
+      {
+        "doc": "# 大标题\n\n引言段落而且，*强调*、**加粗**、`code`、[链接](https://a.example/x) 与脚注[^1]。\n\n## 小节\n\n[TOC]\n\n> 引用第一行\n> > 嵌套引用\n\n- 一\n- 二\n  - 二点一\n- [ ] 待办\n\n| a | b |\n| --- | --- |\n| 1 | 2 |\n\n$$\n\\frac{1}{2}\n$$\n\n```js\nconst a = 1 注\n```\n\nSetext 标题\n===\n\n收尾\n段落。\n\n[^1]: 定义 A\n\n[r]: https://ref.example",
+        "selection": [
+          {
+            "anchor": 2,
+            "head": 2
+          }
+        ],
+        "specs": [
+          {
+            "type": "line",
+            "from": 0,
+            "to": 5,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 14,
+            "to": 15
+          },
+          {
+            "type": "mark",
+            "from": 14,
+            "to": 18,
+            "className": "cm-md-em"
+          },
+          {
+            "type": "hide",
+            "from": 17,
+            "to": 18
+          },
+          {
+            "type": "hide",
+            "from": 19,
+            "to": 21
+          },
+          {
+            "type": "mark",
+            "from": 19,
+            "to": 25,
+            "className": "cm-md-strong"
+          },
+          {
+            "type": "hide",
+            "from": 23,
+            "to": 25
+          },
+          {
+            "type": "hide",
+            "from": 26,
+            "to": 27
+          },
+          {
+            "type": "mark",
+            "from": 26,
+            "to": 32,
+            "className": "cm-md-code-inline"
+          },
+          {
+            "type": "hide",
+            "from": 31,
+            "to": 32
+          },
+          {
+            "type": "hide",
+            "from": 33,
+            "to": 34
+          },
+          {
+            "type": "mark",
+            "from": 33,
+            "to": 58,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://a.example/x",
+              "title": "https://a.example/x"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 36,
+            "to": 37
+          },
+          {
+            "type": "hide",
+            "from": 37,
+            "to": 38
+          },
+          {
+            "type": "hide",
+            "from": 38,
+            "to": 57
+          },
+          {
+            "type": "hide",
+            "from": 57,
+            "to": 58
+          },
+          {
+            "type": "marker",
+            "from": 62,
+            "to": 66,
+            "marker": {
+              "kind": "footnote",
+              "text": "1",
+              "level": 1,
+              "sourceFrom": 62,
+              "sourceTo": 66
+            }
+          },
+          {
+            "type": "hide",
+            "from": 69,
+            "to": 72
+          },
+          {
+            "type": "line",
+            "from": 69,
+            "to": 74,
+            "className": "cm-md-h2"
+          },
+          {
+            "type": "toc",
+            "from": 76,
+            "to": 81,
+            "items": [
+              {
+                "level": 1,
+                "text": "大标题",
+                "from": 0
+              },
+              {
+                "level": 2,
+                "text": "小节",
+                "from": 69
+              },
+              {
+                "level": 1,
+                "text": "Setext 标题",
+                "from": 206
+              }
+            ]
+          },
+          {
+            "type": "line",
+            "from": 83,
+            "to": 90,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 83,
+            "to": 85,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 83,
+              "sourceTo": 85
+            }
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 91,
+            "to": 99,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 91,
+            "to": 93,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 91,
+              "sourceTo": 93
+            }
+          },
+          {
+            "type": "marker",
+            "from": 93,
+            "to": 95,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 93,
+              "sourceTo": 95
+            }
+          },
+          {
+            "type": "line",
+            "from": 101,
+            "to": 104,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 101,
+            "to": 102,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 101,
+              "sourceTo": 102
+            }
+          },
+          {
+            "type": "line",
+            "from": 105,
+            "to": 108,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 105,
+            "to": 106,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 105,
+              "sourceTo": 106
+            }
+          },
+          {
+            "type": "line",
+            "from": 109,
+            "to": 116,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 111,
+            "to": 112,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 111,
+              "sourceTo": 112
+            }
+          },
+          {
+            "type": "line",
+            "from": 117,
+            "to": 125,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 117,
+            "to": 118,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 117,
+              "sourceTo": 118
+            }
+          },
+          {
+            "type": "marker",
+            "from": 119,
+            "to": 122,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 119,
+              "sourceTo": 122,
+              "checked": false
+            }
+          },
+          {
+            "type": "widget",
+            "from": 127,
+            "to": 160,
+            "kind": "table",
+            "block": true,
+            "source": "| a | b |\n| --- | --- |\n| 1 | 2 |",
+            "attrs": {
+              "align": [
+                null,
+                null
+              ],
+              "columns": 2
+            }
+          },
+          {
+            "type": "widget",
+            "from": 162,
+            "to": 179,
+            "kind": "math-block",
+            "block": true,
+            "source": "$$\n\\frac{1}{2}\n$$",
+            "attrs": {}
+          },
+          {
+            "type": "hide",
+            "from": 181,
+            "to": 186
+          },
+          {
+            "type": "line",
+            "from": 181,
+            "to": 186,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 187,
+            "to": 200,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 201,
+            "to": 204
+          },
+          {
+            "type": "line",
+            "from": 201,
+            "to": 204,
+            "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+          },
+          {
+            "type": "line",
+            "from": 206,
+            "to": 215,
+            "className": "cm-md-h1"
+          },
+          {
+            "type": "hide",
+            "from": 216,
+            "to": 219
+          },
+          {
+            "type": "line",
+            "from": 216,
+            "to": 219,
+            "className": "cm-md-setext-underline"
+          },
+          {
+            "type": "hide",
+            "from": 229,
+            "to": 239
+          },
+          {
+            "type": "line",
+            "from": 229,
+            "to": 239,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 241,
+            "to": 265
+          },
+          {
+            "type": "line",
+            "from": 241,
+            "to": 265,
+            "className": "cm-md-link-def--hidden"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "脚注与引用定义动态（编号/未定义/定义文本编辑）",
+    "frames": [
+      {
+        "doc": "正文[^a] 与未定义[^x]，另见[^b]。\n\n[^a]: 定义 A\n[^b]: 定义 B\n\n[r]: https://ref.example\n\n[see https://x.example][r]",
+        "selection": [
+          {
+            "anchor": 0,
+            "head": 0
+          }
+        ],
+        "specs": [
+          {
+            "type": "hide",
+            "from": 25,
+            "to": 35
+          },
+          {
+            "type": "line",
+            "from": 25,
+            "to": 35,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 36,
+            "to": 46
+          },
+          {
+            "type": "line",
+            "from": 36,
+            "to": 46,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 48,
+            "to": 72
+          },
+          {
+            "type": "line",
+            "from": 48,
+            "to": 72,
+            "className": "cm-md-link-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 74,
+            "to": 75
+          },
+          {
+            "type": "mark",
+            "from": 74,
+            "to": 100,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://ref.example",
+              "title": "https://ref.example"
+            }
+          },
+          {
+            "type": "mark",
+            "from": 79,
+            "to": 96,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://x.example",
+              "title": "https://x.example"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 96,
+            "to": 97
+          }
+        ]
+      },
+      {
+        "doc": "正文[^a] 与未定义[^x]，另见[^b]。\n\n[^a]: 定义 A补\n[^b]: 定义 B\n\n[r]: https://ref.example\n\n[see https://x.example][r]",
+        "selection": [
+          {
+            "anchor": 36,
+            "head": 36
+          }
+        ],
+        "specs": [
+          {
+            "type": "marker",
+            "from": 2,
+            "to": 6,
+            "marker": {
+              "kind": "footnote",
+              "text": "1",
+              "level": 1,
+              "sourceFrom": 2,
+              "sourceTo": 6
+            }
+          },
+          {
+            "type": "marker",
+            "from": 11,
+            "to": 15,
+            "marker": {
+              "kind": "footnote",
+              "text": "2",
+              "level": 1,
+              "sourceFrom": 11,
+              "sourceTo": 15
+            }
+          },
+          {
+            "type": "marker",
+            "from": 18,
+            "to": 22,
+            "marker": {
+              "kind": "footnote",
+              "text": "3",
+              "level": 1,
+              "sourceFrom": 18,
+              "sourceTo": 22
+            }
+          },
+          {
+            "type": "hide",
+            "from": 37,
+            "to": 47
+          },
+          {
+            "type": "line",
+            "from": 37,
+            "to": 47,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 49,
+            "to": 73
+          },
+          {
+            "type": "line",
+            "from": 49,
+            "to": 73,
+            "className": "cm-md-link-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 75,
+            "to": 76
+          },
+          {
+            "type": "mark",
+            "from": 75,
+            "to": 101,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://ref.example",
+              "title": "https://ref.example"
+            }
+          },
+          {
+            "type": "mark",
+            "from": 80,
+            "to": 97,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://x.example",
+              "title": "https://x.example"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 97,
+            "to": 98
+          }
+        ]
+      },
+      {
+        "doc": "正文[^a] 与未定义[^x]，另见[^b]。\n\n[^a]: 定义 A\n[^b]: 定义 B\n\n[r]: https://ref.example\n\n[see https://x.example][r]",
+        "selection": [
+          {
+            "anchor": 35,
+            "head": 35
+          }
+        ],
+        "specs": [
+          {
+            "type": "marker",
+            "from": 2,
+            "to": 6,
+            "marker": {
+              "kind": "footnote",
+              "text": "1",
+              "level": 1,
+              "sourceFrom": 2,
+              "sourceTo": 6
+            }
+          },
+          {
+            "type": "marker",
+            "from": 11,
+            "to": 15,
+            "marker": {
+              "kind": "footnote",
+              "text": "2",
+              "level": 1,
+              "sourceFrom": 11,
+              "sourceTo": 15
+            }
+          },
+          {
+            "type": "marker",
+            "from": 18,
+            "to": 22,
+            "marker": {
+              "kind": "footnote",
+              "text": "3",
+              "level": 1,
+              "sourceFrom": 18,
+              "sourceTo": 22
+            }
+          },
+          {
+            "type": "hide",
+            "from": 36,
+            "to": 46
+          },
+          {
+            "type": "line",
+            "from": 36,
+            "to": 46,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 48,
+            "to": 72
+          },
+          {
+            "type": "line",
+            "from": 48,
+            "to": 72,
+            "className": "cm-md-link-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 74,
+            "to": 75
+          },
+          {
+            "type": "mark",
+            "from": 74,
+            "to": 100,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://ref.example",
+              "title": "https://ref.example"
+            }
+          },
+          {
+            "type": "mark",
+            "from": 79,
+            "to": 96,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://x.example",
+              "title": "https://x.example"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 96,
+            "to": 97
+          }
+        ]
+      },
+      {
+        "doc": "正文（注）[^a] 与未定义[^x]，另见[^b]。\n\n[^a]: 定义 A\n[^b]: 定义 B\n\n[r]: https://ref.example\n\n[see https://x.example][r]",
+        "selection": [
+          {
+            "anchor": 5,
+            "head": 5
+          }
+        ],
+        "specs": [
+          {
+            "type": "hide",
+            "from": 28,
+            "to": 38
+          },
+          {
+            "type": "line",
+            "from": 28,
+            "to": 38,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 39,
+            "to": 49
+          },
+          {
+            "type": "line",
+            "from": 39,
+            "to": 49,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 51,
+            "to": 75
+          },
+          {
+            "type": "line",
+            "from": 51,
+            "to": 75,
+            "className": "cm-md-link-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 77,
+            "to": 78
+          },
+          {
+            "type": "mark",
+            "from": 77,
+            "to": 103,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://ref.example",
+              "title": "https://ref.example"
+            }
+          },
+          {
+            "type": "mark",
+            "from": 82,
+            "to": 99,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://x.example",
+              "title": "https://x.example"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 99,
+            "to": 100
+          }
+        ]
+      },
+      {
+        "doc": "正文（注）[^ac] 与未定义[^x]，另见[^b]。\n\n[^a]: 定义 A\n[^b]: 定义 B\n\n[r]: https://ref.example\n\n[see https://x.example][r]",
+        "selection": [
+          {
+            "anchor": 9,
+            "head": 9
+          }
+        ],
+        "specs": [
+          {
+            "type": "hide",
+            "from": 29,
+            "to": 39
+          },
+          {
+            "type": "line",
+            "from": 29,
+            "to": 39,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 40,
+            "to": 50
+          },
+          {
+            "type": "line",
+            "from": 40,
+            "to": 50,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 52,
+            "to": 76
+          },
+          {
+            "type": "line",
+            "from": 52,
+            "to": 76,
+            "className": "cm-md-link-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 78,
+            "to": 79
+          },
+          {
+            "type": "mark",
+            "from": 78,
+            "to": 104,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://ref.example",
+              "title": "https://ref.example"
+            }
+          },
+          {
+            "type": "mark",
+            "from": 83,
+            "to": 100,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://x.example",
+              "title": "https://x.example"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 100,
+            "to": 101
+          }
+        ]
+      },
+      {
+        "doc": "正文（注）[^a] 与未定义[^x]，另见[^b]。\n\n[^a]: 定义 A\n[^b]: 定义 B\n\n[r]: https://ref.example\n\n[see https://x.example][r]",
+        "selection": [
+          {
+            "anchor": 8,
+            "head": 8
+          }
+        ],
+        "specs": [
+          {
+            "type": "hide",
+            "from": 28,
+            "to": 38
+          },
+          {
+            "type": "line",
+            "from": 28,
+            "to": 38,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 39,
+            "to": 49
+          },
+          {
+            "type": "line",
+            "from": 39,
+            "to": 49,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 51,
+            "to": 75
+          },
+          {
+            "type": "line",
+            "from": 51,
+            "to": 75,
+            "className": "cm-md-link-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 77,
+            "to": 78
+          },
+          {
+            "type": "mark",
+            "from": 77,
+            "to": 103,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://ref.example",
+              "title": "https://ref.example"
+            }
+          },
+          {
+            "type": "mark",
+            "from": 82,
+            "to": 99,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://x.example",
+              "title": "https://x.example"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 99,
+            "to": 100
+          }
+        ]
+      },
+      {
+        "doc": "正文（注）[^a] 与未定义[^x]，另见[^b]。\n\n[^a]: 定义 A\n[^b]: 定义 B\n\n[r]: https://ref.example\n\n[see https://x.example][r]",
+        "selection": [
+          {
+            "anchor": 45,
+            "head": 45
+          }
+        ],
+        "specs": [
+          {
+            "type": "marker",
+            "from": 5,
+            "to": 9,
+            "marker": {
+              "kind": "footnote",
+              "text": "1",
+              "level": 1,
+              "sourceFrom": 5,
+              "sourceTo": 9
+            }
+          },
+          {
+            "type": "marker",
+            "from": 14,
+            "to": 18,
+            "marker": {
+              "kind": "footnote",
+              "text": "2",
+              "level": 1,
+              "sourceFrom": 14,
+              "sourceTo": 18
+            }
+          },
+          {
+            "type": "marker",
+            "from": 21,
+            "to": 25,
+            "marker": {
+              "kind": "footnote",
+              "text": "3",
+              "level": 1,
+              "sourceFrom": 21,
+              "sourceTo": 25
+            }
+          },
+          {
+            "type": "hide",
+            "from": 28,
+            "to": 38
+          },
+          {
+            "type": "line",
+            "from": 28,
+            "to": 38,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 51,
+            "to": 75
+          },
+          {
+            "type": "line",
+            "from": 51,
+            "to": 75,
+            "className": "cm-md-link-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 77,
+            "to": 78
+          },
+          {
+            "type": "mark",
+            "from": 77,
+            "to": 103,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://ref.example",
+              "title": "https://ref.example"
+            }
+          },
+          {
+            "type": "mark",
+            "from": 82,
+            "to": 99,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://x.example",
+              "title": "https://x.example"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 99,
+            "to": 100
+          }
+        ]
+      },
+      {
+        "doc": "正文（注）[^a] 与未定义[^x]，另见[^b]。\n\n[^a]: 定义 A\n[^b]: 定义 !B\n\n[r]: https://ref.example\n\n[see https://x.example][r]",
+        "selection": [
+          {
+            "anchor": 49,
+            "head": 49
+          }
+        ],
+        "specs": [
+          {
+            "type": "marker",
+            "from": 5,
+            "to": 9,
+            "marker": {
+              "kind": "footnote",
+              "text": "1",
+              "level": 1,
+              "sourceFrom": 5,
+              "sourceTo": 9
+            }
+          },
+          {
+            "type": "marker",
+            "from": 14,
+            "to": 18,
+            "marker": {
+              "kind": "footnote",
+              "text": "2",
+              "level": 1,
+              "sourceFrom": 14,
+              "sourceTo": 18
+            }
+          },
+          {
+            "type": "marker",
+            "from": 21,
+            "to": 25,
+            "marker": {
+              "kind": "footnote",
+              "text": "3",
+              "level": 1,
+              "sourceFrom": 21,
+              "sourceTo": 25
+            }
+          },
+          {
+            "type": "hide",
+            "from": 28,
+            "to": 38
+          },
+          {
+            "type": "line",
+            "from": 28,
+            "to": 38,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 52,
+            "to": 76
+          },
+          {
+            "type": "line",
+            "from": 52,
+            "to": 76,
+            "className": "cm-md-link-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 78,
+            "to": 79
+          },
+          {
+            "type": "mark",
+            "from": 78,
+            "to": 104,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://ref.example",
+              "title": "https://ref.example"
+            }
+          },
+          {
+            "type": "mark",
+            "from": 83,
+            "to": 100,
+            "className": "cm-md-link",
+            "attributes": {
+              "data-href": "https://x.example",
+              "title": "https://x.example"
+            }
+          },
+          {
+            "type": "hide",
+            "from": 100,
+            "to": 101
+          }
+        ]
+      },
+      {
+        "doc": "正文（注）[^a] 与未定义[^x]，另见[^b]。\n\n[^a]: 定义 A\n[^b]: 定义 !B\n\n[r]: https://ref.example\n\n[see https://x.example][r]",
+        "selection": [
+          {
+            "anchor": 78,
+            "head": 78
+          }
+        ],
+        "specs": [
+          {
+            "type": "marker",
+            "from": 5,
+            "to": 9,
+            "marker": {
+              "kind": "footnote",
+              "text": "1",
+              "level": 1,
+              "sourceFrom": 5,
+              "sourceTo": 9
+            }
+          },
+          {
+            "type": "marker",
+            "from": 14,
+            "to": 18,
+            "marker": {
+              "kind": "footnote",
+              "text": "2",
+              "level": 1,
+              "sourceFrom": 14,
+              "sourceTo": 18
+            }
+          },
+          {
+            "type": "marker",
+            "from": 21,
+            "to": 25,
+            "marker": {
+              "kind": "footnote",
+              "text": "3",
+              "level": 1,
+              "sourceFrom": 21,
+              "sourceTo": 25
+            }
+          },
+          {
+            "type": "hide",
+            "from": 28,
+            "to": 38
+          },
+          {
+            "type": "line",
+            "from": 28,
+            "to": 38,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 39,
+            "to": 50
+          },
+          {
+            "type": "line",
+            "from": 39,
+            "to": 50,
+            "className": "cm-md-footnote-def--hidden"
+          },
+          {
+            "type": "hide",
+            "from": 52,
+            "to": 76
+          },
+          {
+            "type": "line",
+            "from": 52,
+            "to": 76,
+            "className": "cm-md-link-def--hidden"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "嵌套引用与多层列表动态（层级/引用发射）",
+    "frames": [
+      {
+        "doc": "> 1\n> > 2\n> > > 3\n\n> 引用第一行\n\n- 一\n  - 二\n    - 三\n\n1. 有序\n2. [x] 完\n\n段前\n\n    const indented = 1\n\n上一行\\\n下一行",
+        "selection": [
+          {
+            "anchor": 0,
+            "head": 0
+          }
+        ],
+        "specs": [
+          {
+            "type": "line",
+            "from": 0,
+            "to": 3,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 9,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 9,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 4,
+            "to": 6,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 4,
+              "sourceTo": 6
+            }
+          },
+          {
+            "type": "marker",
+            "from": 6,
+            "to": 8,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 6,
+              "sourceTo": 8
+            }
+          },
+          {
+            "type": "line",
+            "from": 10,
+            "to": 17,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 10,
+            "to": 17,
+            "className": "cm-md-quote--3"
+          },
+          {
+            "type": "marker",
+            "from": 10,
+            "to": 12,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 10,
+              "sourceTo": 12
+            }
+          },
+          {
+            "type": "marker",
+            "from": 12,
+            "to": 14,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 12,
+              "sourceTo": 14
+            }
+          },
+          {
+            "type": "marker",
+            "from": 14,
+            "to": 16,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 3,
+              "sourceFrom": 14,
+              "sourceTo": 16
+            }
+          },
+          {
+            "type": "line",
+            "from": 19,
+            "to": 26,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 19,
+            "to": 21,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 19,
+              "sourceTo": 21
+            }
+          },
+          {
+            "type": "line",
+            "from": 28,
+            "to": 31,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 28,
+            "to": 29,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 28,
+              "sourceTo": 29
+            }
+          },
+          {
+            "type": "line",
+            "from": 32,
+            "to": 37,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 34,
+            "to": 35,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 34,
+              "sourceTo": 35
+            }
+          },
+          {
+            "type": "line",
+            "from": 38,
+            "to": 45,
+            "className": "cm-md-li cm-md-li--3 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 42,
+            "to": 43,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 3,
+              "sourceFrom": 42,
+              "sourceTo": 43
+            }
+          },
+          {
+            "type": "line",
+            "from": 47,
+            "to": 52,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 47,
+            "to": 49,
+            "marker": {
+              "text": "1.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 47,
+              "sourceTo": 49
+            }
+          },
+          {
+            "type": "line",
+            "from": 53,
+            "to": 61,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 53,
+            "to": 55,
+            "marker": {
+              "text": "2.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 53,
+              "sourceTo": 55
+            }
+          },
+          {
+            "type": "marker",
+            "from": 56,
+            "to": 59,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 56,
+              "sourceTo": 59,
+              "checked": true
+            }
+          },
+          {
+            "type": "hide",
+            "from": 67,
+            "to": 71
+          },
+          {
+            "type": "line",
+            "from": 67,
+            "to": 89,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 94,
+            "to": 95
+          }
+        ]
+      },
+      {
+        "doc": "> 1\n> > 里2\n> > > 3\n\n> 引用第一行\n\n- 一\n  - 二\n    - 三\n\n1. 有序\n2. [x] 完\n\n段前\n\n    const indented = 1\n\n上一行\\\n下一行",
+        "selection": [
+          {
+            "anchor": 9,
+            "head": 9
+          }
+        ],
+        "specs": [
+          {
+            "type": "line",
+            "from": 0,
+            "to": 3,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote--3"
+          },
+          {
+            "type": "marker",
+            "from": 11,
+            "to": 13,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 11,
+              "sourceTo": 13
+            }
+          },
+          {
+            "type": "marker",
+            "from": 13,
+            "to": 15,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 13,
+              "sourceTo": 15
+            }
+          },
+          {
+            "type": "marker",
+            "from": 15,
+            "to": 17,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 3,
+              "sourceFrom": 15,
+              "sourceTo": 17
+            }
+          },
+          {
+            "type": "line",
+            "from": 20,
+            "to": 27,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 20,
+            "to": 22,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 20,
+              "sourceTo": 22
+            }
+          },
+          {
+            "type": "line",
+            "from": 29,
+            "to": 32,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 29,
+            "to": 30,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 29,
+              "sourceTo": 30
+            }
+          },
+          {
+            "type": "line",
+            "from": 33,
+            "to": 38,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 35,
+            "to": 36,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 35,
+              "sourceTo": 36
+            }
+          },
+          {
+            "type": "line",
+            "from": 39,
+            "to": 46,
+            "className": "cm-md-li cm-md-li--3 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 43,
+            "to": 44,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 3,
+              "sourceFrom": 43,
+              "sourceTo": 44
+            }
+          },
+          {
+            "type": "line",
+            "from": 48,
+            "to": 53,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 48,
+            "to": 50,
+            "marker": {
+              "text": "1.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 48,
+              "sourceTo": 50
+            }
+          },
+          {
+            "type": "line",
+            "from": 54,
+            "to": 62,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 54,
+            "to": 56,
+            "marker": {
+              "text": "2.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 54,
+              "sourceTo": 56
+            }
+          },
+          {
+            "type": "marker",
+            "from": 57,
+            "to": 60,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 57,
+              "sourceTo": 60,
+              "checked": true
+            }
+          },
+          {
+            "type": "hide",
+            "from": 68,
+            "to": 72
+          },
+          {
+            "type": "line",
+            "from": 68,
+            "to": 90,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 95,
+            "to": 96
+          }
+        ]
+      },
+      {
+        "doc": "> 1\n> > 里2\n> > > 3\n\n> 引用第一行\n\n- 一甲\n  - 二\n    - 三\n\n1. 有序\n2. [x] 完\n\n段前\n\n    const indented = 1\n\n上一行\\\n下一行",
+        "selection": [
+          {
+            "anchor": 33,
+            "head": 33
+          }
+        ],
+        "specs": [
+          {
+            "type": "line",
+            "from": 0,
+            "to": 3,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 0,
+            "to": 2,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 0,
+              "sourceTo": 2
+            }
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 4,
+            "to": 6,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 4,
+              "sourceTo": 6
+            }
+          },
+          {
+            "type": "marker",
+            "from": 6,
+            "to": 8,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 6,
+              "sourceTo": 8
+            }
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote--3"
+          },
+          {
+            "type": "marker",
+            "from": 11,
+            "to": 13,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 11,
+              "sourceTo": 13
+            }
+          },
+          {
+            "type": "marker",
+            "from": 13,
+            "to": 15,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 13,
+              "sourceTo": 15
+            }
+          },
+          {
+            "type": "marker",
+            "from": 15,
+            "to": 17,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 3,
+              "sourceFrom": 15,
+              "sourceTo": 17
+            }
+          },
+          {
+            "type": "line",
+            "from": 20,
+            "to": 27,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 20,
+            "to": 22,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 20,
+              "sourceTo": 22
+            }
+          },
+          {
+            "type": "line",
+            "from": 29,
+            "to": 33,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "line",
+            "from": 34,
+            "to": 39,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 36,
+            "to": 37,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 36,
+              "sourceTo": 37
+            }
+          },
+          {
+            "type": "line",
+            "from": 40,
+            "to": 47,
+            "className": "cm-md-li cm-md-li--3 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 44,
+            "to": 45,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 3,
+              "sourceFrom": 44,
+              "sourceTo": 45
+            }
+          },
+          {
+            "type": "line",
+            "from": 49,
+            "to": 54,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 49,
+            "to": 51,
+            "marker": {
+              "text": "1.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 49,
+              "sourceTo": 51
+            }
+          },
+          {
+            "type": "line",
+            "from": 55,
+            "to": 63,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 55,
+            "to": 57,
+            "marker": {
+              "text": "2.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 55,
+              "sourceTo": 57
+            }
+          },
+          {
+            "type": "marker",
+            "from": 58,
+            "to": 61,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 58,
+              "sourceTo": 61,
+              "checked": true
+            }
+          },
+          {
+            "type": "hide",
+            "from": 69,
+            "to": 73
+          },
+          {
+            "type": "line",
+            "from": 69,
+            "to": 91,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 96,
+            "to": 97
+          }
+        ]
+      },
+      {
+        "doc": "> 1\n> > 里2\n> > > 3\n\n> 引用第一行\n\n- 一甲\n  - 二乙\n    - 三\n\n1. 有序\n2. [x] 完\n\n段前\n\n    const indented = 1\n\n上一行\\\n下一行",
+        "selection": [
+          {
+            "anchor": 40,
+            "head": 40
+          }
+        ],
+        "specs": [
+          {
+            "type": "line",
+            "from": 0,
+            "to": 3,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 0,
+            "to": 2,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 0,
+              "sourceTo": 2
+            }
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 4,
+            "to": 6,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 4,
+              "sourceTo": 6
+            }
+          },
+          {
+            "type": "marker",
+            "from": 6,
+            "to": 8,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 6,
+              "sourceTo": 8
+            }
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote--3"
+          },
+          {
+            "type": "marker",
+            "from": 11,
+            "to": 13,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 11,
+              "sourceTo": 13
+            }
+          },
+          {
+            "type": "marker",
+            "from": 13,
+            "to": 15,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 13,
+              "sourceTo": 15
+            }
+          },
+          {
+            "type": "marker",
+            "from": 15,
+            "to": 17,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 3,
+              "sourceFrom": 15,
+              "sourceTo": 17
+            }
+          },
+          {
+            "type": "line",
+            "from": 20,
+            "to": 27,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 20,
+            "to": 22,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 20,
+              "sourceTo": 22
+            }
+          },
+          {
+            "type": "line",
+            "from": 29,
+            "to": 33,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "line",
+            "from": 34,
+            "to": 40,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "line",
+            "from": 41,
+            "to": 48,
+            "className": "cm-md-li cm-md-li--3 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 45,
+            "to": 46,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 3,
+              "sourceFrom": 45,
+              "sourceTo": 46
+            }
+          },
+          {
+            "type": "line",
+            "from": 50,
+            "to": 55,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 50,
+            "to": 52,
+            "marker": {
+              "text": "1.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 50,
+              "sourceTo": 52
+            }
+          },
+          {
+            "type": "line",
+            "from": 56,
+            "to": 64,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 56,
+            "to": 58,
+            "marker": {
+              "text": "2.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 56,
+              "sourceTo": 58
+            }
+          },
+          {
+            "type": "marker",
+            "from": 59,
+            "to": 62,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 59,
+              "sourceTo": 62,
+              "checked": true
+            }
+          },
+          {
+            "type": "hide",
+            "from": 70,
+            "to": 74
+          },
+          {
+            "type": "line",
+            "from": 70,
+            "to": 92,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 97,
+            "to": 98
+          }
+        ]
+      },
+      {
+        "doc": "> 1\n> > 里2\n> > > 3\n\n> 引用第一行\n\n- 一甲\n  - 二乙\n    - 三\n\n1. 有序\n2. [x] 完\n\n段前\n\n    const indented = 1\n\n上一行\\\n下一行",
+        "selection": [
+          {
+            "anchor": 79,
+            "head": 79
+          }
+        ],
+        "specs": [
+          {
+            "type": "line",
+            "from": 0,
+            "to": 3,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 0,
+            "to": 2,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 0,
+              "sourceTo": 2
+            }
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 4,
+            "to": 6,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 4,
+              "sourceTo": 6
+            }
+          },
+          {
+            "type": "marker",
+            "from": 6,
+            "to": 8,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 6,
+              "sourceTo": 8
+            }
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote--3"
+          },
+          {
+            "type": "marker",
+            "from": 11,
+            "to": 13,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 11,
+              "sourceTo": 13
+            }
+          },
+          {
+            "type": "marker",
+            "from": 13,
+            "to": 15,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 13,
+              "sourceTo": 15
+            }
+          },
+          {
+            "type": "marker",
+            "from": 15,
+            "to": 17,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 3,
+              "sourceFrom": 15,
+              "sourceTo": 17
+            }
+          },
+          {
+            "type": "line",
+            "from": 20,
+            "to": 27,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 20,
+            "to": 22,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 20,
+              "sourceTo": 22
+            }
+          },
+          {
+            "type": "line",
+            "from": 29,
+            "to": 33,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 29,
+            "to": 30,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 29,
+              "sourceTo": 30
+            }
+          },
+          {
+            "type": "line",
+            "from": 34,
+            "to": 40,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 36,
+            "to": 37,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 36,
+              "sourceTo": 37
+            }
+          },
+          {
+            "type": "line",
+            "from": 41,
+            "to": 48,
+            "className": "cm-md-li cm-md-li--3 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 45,
+            "to": 46,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 3,
+              "sourceFrom": 45,
+              "sourceTo": 46
+            }
+          },
+          {
+            "type": "line",
+            "from": 50,
+            "to": 55,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 50,
+            "to": 52,
+            "marker": {
+              "text": "1.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 50,
+              "sourceTo": 52
+            }
+          },
+          {
+            "type": "line",
+            "from": 56,
+            "to": 64,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 56,
+            "to": 58,
+            "marker": {
+              "text": "2.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 56,
+              "sourceTo": 58
+            }
+          },
+          {
+            "type": "marker",
+            "from": 59,
+            "to": 62,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 59,
+              "sourceTo": 62,
+              "checked": true
+            }
+          },
+          {
+            "type": "line",
+            "from": 70,
+            "to": 92,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 97,
+            "to": 98
+          }
+        ]
+      },
+      {
+        "doc": "> 1\n> > 里2\n> > > 3\n\n> 引用第一行\n\n- 一甲\n  - 二乙\n    - 三\n\n1. 有序\n2. [x] 完\n\n段前\n\n    const indentedX = 1\n\n上一行\\\n下一行",
+        "selection": [
+          {
+            "anchor": 89,
+            "head": 89
+          }
+        ],
+        "specs": [
+          {
+            "type": "line",
+            "from": 0,
+            "to": 3,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 0,
+            "to": 2,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 0,
+              "sourceTo": 2
+            }
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 4,
+            "to": 6,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 4,
+              "sourceTo": 6
+            }
+          },
+          {
+            "type": "marker",
+            "from": 6,
+            "to": 8,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 6,
+              "sourceTo": 8
+            }
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote--3"
+          },
+          {
+            "type": "marker",
+            "from": 11,
+            "to": 13,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 11,
+              "sourceTo": 13
+            }
+          },
+          {
+            "type": "marker",
+            "from": 13,
+            "to": 15,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 13,
+              "sourceTo": 15
+            }
+          },
+          {
+            "type": "marker",
+            "from": 15,
+            "to": 17,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 3,
+              "sourceFrom": 15,
+              "sourceTo": 17
+            }
+          },
+          {
+            "type": "line",
+            "from": 20,
+            "to": 27,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 20,
+            "to": 22,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 20,
+              "sourceTo": 22
+            }
+          },
+          {
+            "type": "line",
+            "from": 29,
+            "to": 33,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 29,
+            "to": 30,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 29,
+              "sourceTo": 30
+            }
+          },
+          {
+            "type": "line",
+            "from": 34,
+            "to": 40,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 36,
+            "to": 37,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 36,
+              "sourceTo": 37
+            }
+          },
+          {
+            "type": "line",
+            "from": 41,
+            "to": 48,
+            "className": "cm-md-li cm-md-li--3 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 45,
+            "to": 46,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 3,
+              "sourceFrom": 45,
+              "sourceTo": 46
+            }
+          },
+          {
+            "type": "line",
+            "from": 50,
+            "to": 55,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 50,
+            "to": 52,
+            "marker": {
+              "text": "1.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 50,
+              "sourceTo": 52
+            }
+          },
+          {
+            "type": "line",
+            "from": 56,
+            "to": 64,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 56,
+            "to": 58,
+            "marker": {
+              "text": "2.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 56,
+              "sourceTo": 58
+            }
+          },
+          {
+            "type": "marker",
+            "from": 59,
+            "to": 62,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 59,
+              "sourceTo": 62,
+              "checked": true
+            }
+          },
+          {
+            "type": "line",
+            "from": 70,
+            "to": 93,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 98,
+            "to": 99
+          }
+        ]
+      },
+      {
+        "doc": "> 1\n> > 里2\n> > > 3\n\n> 引用第一行\n\n- 一甲\n  - 二乙\n    - 三\n\n1. 有序\n2. [x] 完\n\n段前\n\n    const indented = 1\n\n上一行\\\n下一行",
+        "selection": [
+          {
+            "anchor": 88,
+            "head": 88
+          }
+        ],
+        "specs": [
+          {
+            "type": "line",
+            "from": 0,
+            "to": 3,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 0,
+            "to": 2,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 0,
+              "sourceTo": 2
+            }
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 4,
+            "to": 6,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 4,
+              "sourceTo": 6
+            }
+          },
+          {
+            "type": "marker",
+            "from": 6,
+            "to": 8,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 6,
+              "sourceTo": 8
+            }
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote--3"
+          },
+          {
+            "type": "marker",
+            "from": 11,
+            "to": 13,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 11,
+              "sourceTo": 13
+            }
+          },
+          {
+            "type": "marker",
+            "from": 13,
+            "to": 15,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 13,
+              "sourceTo": 15
+            }
+          },
+          {
+            "type": "marker",
+            "from": 15,
+            "to": 17,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 3,
+              "sourceFrom": 15,
+              "sourceTo": 17
+            }
+          },
+          {
+            "type": "line",
+            "from": 20,
+            "to": 27,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 20,
+            "to": 22,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 20,
+              "sourceTo": 22
+            }
+          },
+          {
+            "type": "line",
+            "from": 29,
+            "to": 33,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 29,
+            "to": 30,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 29,
+              "sourceTo": 30
+            }
+          },
+          {
+            "type": "line",
+            "from": 34,
+            "to": 40,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 36,
+            "to": 37,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 36,
+              "sourceTo": 37
+            }
+          },
+          {
+            "type": "line",
+            "from": 41,
+            "to": 48,
+            "className": "cm-md-li cm-md-li--3 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 45,
+            "to": 46,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 3,
+              "sourceFrom": 45,
+              "sourceTo": 46
+            }
+          },
+          {
+            "type": "line",
+            "from": 50,
+            "to": 55,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 50,
+            "to": 52,
+            "marker": {
+              "text": "1.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 50,
+              "sourceTo": 52
+            }
+          },
+          {
+            "type": "line",
+            "from": 56,
+            "to": 64,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 56,
+            "to": 58,
+            "marker": {
+              "text": "2.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 56,
+              "sourceTo": 58
+            }
+          },
+          {
+            "type": "marker",
+            "from": 59,
+            "to": 62,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 59,
+              "sourceTo": 62,
+              "checked": true
+            }
+          },
+          {
+            "type": "line",
+            "from": 70,
+            "to": 92,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 97,
+            "to": 98
+          }
+        ]
+      },
+      {
+        "doc": "> 1\n> > 里2\n> > > 3\n\n> 引用第一行\n\n- 一甲\n  - 二乙\n    - 三\n\n1. 有序\n2. [x] 完\n\n段前\n\n    const indented = 1\n\n上一行段\\\n下一行",
+        "selection": [
+          {
+            "anchor": 98,
+            "head": 98
+          }
+        ],
+        "specs": [
+          {
+            "type": "line",
+            "from": 0,
+            "to": 3,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 0,
+            "to": 2,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 0,
+              "sourceTo": 2
+            }
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 4,
+            "to": 6,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 4,
+              "sourceTo": 6
+            }
+          },
+          {
+            "type": "marker",
+            "from": 6,
+            "to": 8,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 6,
+              "sourceTo": 8
+            }
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote--3"
+          },
+          {
+            "type": "marker",
+            "from": 11,
+            "to": 13,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 11,
+              "sourceTo": 13
+            }
+          },
+          {
+            "type": "marker",
+            "from": 13,
+            "to": 15,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 13,
+              "sourceTo": 15
+            }
+          },
+          {
+            "type": "marker",
+            "from": 15,
+            "to": 17,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 3,
+              "sourceFrom": 15,
+              "sourceTo": 17
+            }
+          },
+          {
+            "type": "line",
+            "from": 20,
+            "to": 27,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 20,
+            "to": 22,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 20,
+              "sourceTo": 22
+            }
+          },
+          {
+            "type": "line",
+            "from": 29,
+            "to": 33,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 29,
+            "to": 30,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 29,
+              "sourceTo": 30
+            }
+          },
+          {
+            "type": "line",
+            "from": 34,
+            "to": 40,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 36,
+            "to": 37,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 36,
+              "sourceTo": 37
+            }
+          },
+          {
+            "type": "line",
+            "from": 41,
+            "to": 48,
+            "className": "cm-md-li cm-md-li--3 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 45,
+            "to": 46,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 3,
+              "sourceFrom": 45,
+              "sourceTo": 46
+            }
+          },
+          {
+            "type": "line",
+            "from": 50,
+            "to": 55,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 50,
+            "to": 52,
+            "marker": {
+              "text": "1.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 50,
+              "sourceTo": 52
+            }
+          },
+          {
+            "type": "line",
+            "from": 56,
+            "to": 64,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 56,
+            "to": 58,
+            "marker": {
+              "text": "2.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 56,
+              "sourceTo": 58
+            }
+          },
+          {
+            "type": "marker",
+            "from": 59,
+            "to": 62,
+            "marker": {
+              "text": "",
+              "kind": "task",
+              "level": 1,
+              "sourceFrom": 59,
+              "sourceTo": 62,
+              "checked": true
+            }
+          },
+          {
+            "type": "hide",
+            "from": 70,
+            "to": 74
+          },
+          {
+            "type": "line",
+            "from": 70,
+            "to": 92,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          }
+        ]
+      },
+      {
+        "doc": "> 1\n> > 里2\n> > > 3\n\n> 引用第一行\n\n- 一甲\n  - 二乙\n    - 三\n\n1. 有序\n2. [x] 完\n\n段前\n\n    const indented = 1\n\n上一行段\\\n下一行",
+        "selection": [
+          {
+            "anchor": 56,
+            "head": 56
+          }
+        ],
+        "specs": [
+          {
+            "type": "line",
+            "from": 0,
+            "to": 3,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 0,
+            "to": 2,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 0,
+              "sourceTo": 2
+            }
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 4,
+            "to": 10,
+            "className": "cm-md-quote--2"
+          },
+          {
+            "type": "marker",
+            "from": 4,
+            "to": 6,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 4,
+              "sourceTo": 6
+            }
+          },
+          {
+            "type": "marker",
+            "from": 6,
+            "to": 8,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 6,
+              "sourceTo": 8
+            }
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "line",
+            "from": 11,
+            "to": 18,
+            "className": "cm-md-quote--3"
+          },
+          {
+            "type": "marker",
+            "from": 11,
+            "to": 13,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 11,
+              "sourceTo": 13
+            }
+          },
+          {
+            "type": "marker",
+            "from": 13,
+            "to": 15,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 2,
+              "sourceFrom": 13,
+              "sourceTo": 15
+            }
+          },
+          {
+            "type": "marker",
+            "from": 15,
+            "to": 17,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 3,
+              "sourceFrom": 15,
+              "sourceTo": 17
+            }
+          },
+          {
+            "type": "line",
+            "from": 20,
+            "to": 27,
+            "className": "cm-md-quote"
+          },
+          {
+            "type": "marker",
+            "from": 20,
+            "to": 22,
+            "marker": {
+              "text": "",
+              "kind": "quote",
+              "level": 1,
+              "sourceFrom": 20,
+              "sourceTo": 22
+            }
+          },
+          {
+            "type": "line",
+            "from": 29,
+            "to": 33,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 29,
+            "to": 30,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 1,
+              "sourceFrom": 29,
+              "sourceTo": 30
+            }
+          },
+          {
+            "type": "line",
+            "from": 34,
+            "to": 40,
+            "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 36,
+            "to": 37,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 2,
+              "sourceFrom": 36,
+              "sourceTo": 37
+            }
+          },
+          {
+            "type": "line",
+            "from": 41,
+            "to": 48,
+            "className": "cm-md-li cm-md-li--3 cm-md-li--bullet cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 45,
+            "to": 46,
+            "marker": {
+              "text": "•",
+              "kind": "bullet",
+              "level": 3,
+              "sourceFrom": 45,
+              "sourceTo": 46
+            }
+          },
+          {
+            "type": "line",
+            "from": 50,
+            "to": 55,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "marker",
+            "from": 50,
+            "to": 52,
+            "marker": {
+              "text": "1.",
+              "kind": "ordered",
+              "level": 1,
+              "sourceFrom": 50,
+              "sourceTo": 52
+            }
+          },
+          {
+            "type": "line",
+            "from": 56,
+            "to": 64,
+            "className": "cm-md-li cm-md-li--1 cm-md-li--ordered cm-md-list--tight"
+          },
+          {
+            "type": "hide",
+            "from": 70,
+            "to": 74
+          },
+          {
+            "type": "line",
+            "from": 70,
+            "to": 92,
+            "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first cm-md-code-block--last"
+          },
+          {
+            "type": "hide",
+            "from": 98,
+            "to": 99
+          }
+        ]
+      }
+    ]
+  }
+]

@@ -1,0 +1,150 @@
+# 扉页桌面端（`apps/desktop`）— R0-5 前端/编辑器基线迁入说明
+
+| 项 | 值 |
+|---|---|
+| 票 | R0-5 前端/编辑器基线迁入与 Tauri 适配接口 |
+| 来源 | 旧仓 `Felix-F-G/HEHY` **master @ `ff6d0453`**（版本 1.12.2，快照 `HEHY/src` 无 `.git`，按任务书口径记录） |
+| 写区 | `apps/desktop/src/**`、`packages/editor-core/**`、`packages/widgets/**`、`themes/**`（本轮另按 Lead 授权落 `apps/desktop/index.html`、`apps/desktop/csp-meta.test.ts`、`apps/desktop/package.json`、`apps/desktop/src/shared/**`、`apps/desktop/resources/icon-32.png`、本 README） |
+| 性质 | **复制 + 仅 import 路径的机械修正 + 文档 + 1 个不接线的 Tauri 适配器占位**；不改渲染层行为、不改旧仓、不改根配置 |
+
+## 1. 已迁入（逐文件 sha256 与旧仓一致，文件集完全相同）
+
+| 新仓路径 | 旧仓来源 | 文件数 | 备注 |
+|---|---|---|---|
+| `apps/desktop/src/**` | `HEHY/src/apps/desktop/src/renderer/src/**` | 210 | 122 个测试 + 88 个非测试；相对结构原样保留（含 `editor/`、`services/`、`tree/`、`outline/`、`settings/` 等 13 个子目录） |
+| `apps/desktop/index.html` | `HEHY/src/apps/desktop/src/renderer/index.html` | 1 | Vite 入口（`/src/main.tsx`、CSP meta 单源）；**Lead 授权复制** |
+| `apps/desktop/csp-meta.test.ts` | `HEHY/src/apps/desktop/src/renderer/csp-meta.test.ts` | 1 | M1-18 CSP 白名单门禁测试，读同目录 `index.html`；**Lead 授权复制** |
+| `packages/editor-core/**` | `HEHY/src/packages/editor-core/**` | 150 | 原样：`package.json`（`@md-studio/editor-core`）、`tsconfig.json`、`DESIGN.md`、`src/`（含 `__fixtures__`/`__snapshots__`） |
+| `packages/widgets/**` | `HEHY/src/packages/widgets/**` | 31 | 原样：`package.json`（`@md-studio/widgets`）、`tsconfig.json`、`DESIGN.md`、`src/{IMPL,render,registry}` |
+| `themes/**` | `HEHY/src/themes/**` | 26 | 原样落仓根：`package.json`（`@md-studio/themes`）、`src/`、`*.css`、`README.md`、`screenshots/`、`palette-compare-*.html` |
+| `apps/desktop/src/shared/**` | `HEHY/src/apps/desktop/src/shared/**` | 17 | **Lead 拍板 B 后追加迁入**：`api.ts`（`HostApi` 契约总表）、`app-menu.ts`、`shell.ts` 等；其中 `api.ts` / `app-menu.ts` 引 `@md-studio/host`，`release-notes.test.ts` 用 `node:fs`（测试侧） |
+| `apps/desktop/resources/icon-32.png` | `HEHY/src/apps/desktop/resources/icon-32.png` | 1 | **Lead 授权 R0-5 例外**：`App.tsx:82` 标题栏图标 `?url` 资产 |
+
+核对方式（复制后立即执行）：对每棵树做 `find . -type f | sort | xargs sha256sum | sha256sum`，新旧两边汇总哈希逐棵相等；文件名集合 `diff` 为空；无 `node_modules`/符号链接/隐藏文件。
+新增（非复制）：`apps/desktop/package.json`（按旧 `apps/desktop/package.json` 改造，见 §4）、`apps/desktop/src/services/tauri-file-service.ts`（§6）、本 README。
+
+**仅 import 路径的机械修正（Lead 拍板 B，不改行为）**：`renderer/src` 平移为 `apps/desktop/src` 后，`shared` 落 `apps/desktop/src/shared`、icon 落 `apps/desktop/resources/icon-32.png`；72 个文件、88 行 import 路径随之调整（87 条 `shared` + 1 条 `resources`）：
+- depth-1 文件 `../../shared/*` → `./shared/*`（如 `App.tsx`、`main.tsx`）；depth-2 文件 `../../../shared/*` → `../shared/*`（如 `editor/`、`services/`、`close-confirm/` 下）；
+- `App.tsx:82` `../../../resources/icon-32.png?url` → `../resources/icon-32.png?url`。
+
+核对：改后全部相对 import 解析成功（脚本逐条验证 0 断）；与旧仓逐行 diff 仅这 88 行 import 路径不同（无其它行改动）；旧仓无文件丢失、新仓仅多 `shared/`（17）+ `services/tauri-file-service.ts`。
+
+## 2. 未迁入（不在 R0-5 写区或按票面排除）
+
+| 旧仓路径 | 文件数 | 原因 / 现状 | 影响 |
+|---|---|---|---|
+| `apps/desktop/src/main/**` | 80 | Electron 主进程，Tauri 侧由 `apps/desktop/src-tauri/**` + `crates/host`、`crates/ipc` 取代（R0-4 起） | 不迁 |
+| `apps/desktop/src/preload/**` | 1 | `window.host` 桥（`contextBridge` + `ipcRenderer`），由 Tauri command/event 取代（R1-9） | 不迁；见 §3 映射 |
+| `packages/host/**` | 49（29 非测试） | 提供 `@md-studio/host`（`FileService`/`RendererHost` 契约 + 纯函数），不属于 R0-5 写区 | **阻塞 typecheck / install**（85 个文件 import `@md-studio/*`） |
+| `packages/markdown-core/**` | 38（22 非测试） | 提供 `@md-studio/markdown-core`，被 editor-core/renderer 使用 | **阻塞 typecheck** |
+| `packages/export/**` | 23（14 非测试） | 提供 `@md-studio/export`，被 `services/export-*.ts` 动态/类型 import | **阻塞 typecheck** |
+| `apps/desktop/build/**`、`electron-builder.yml`、`electron.vite.config.ts`、`vite-optimize-deps.config.ts`、`vite.preview.config.mts` | 5 | Electron 构建/打包链；Vite/Tauri 配置由 rust-host 落根配置 | M1 由 Tauri 配置取代 |
+| `tests/**`、`scripts/**`、`design-lab/**`、`docs/**` | — | 各属 QA/Release/Designer/Lead 写区 | 不属 R0-5 |
+
+## 3. Electron 依赖点清单（对迁入树实测，非推测）
+
+**结论：迁入树里没有任何 `import 'electron'` / `ipcRenderer` / `contextBridge` / `window.api` 用法，也没有任何文件 import `main/**` 或 `preload/**`。** 渲染层唯一的宿主接触面是 typed `window.host: HostApi` 桥（经 `readHostBridge()` 读取）；`ipcRenderer` 只出现在 `services/electron-file-service.ts` 的**注释**里。`window.host` 在非测试代码中只以注释/类型 doc 出现（实测），真正的读取全部经 `readHostBridge()`。
+
+### 3.1 `window.host` 桥读取点（`readHostBridge()`，单点在 `services/electron-file-service.ts:23`）
+
+| 文件 | 行 | 桥分组 | 说明 |
+|---|---|---|---|
+| `src/main.tsx` | 46, 71, 107 | `platform`、`settings`（同步 `snapshot()`）、`shell.mica` | **首帧前**同步读：键位平台、默认 EOL、`data-platform`、`data-style`、Mica 属性 —— 见 §6 风险 |
+| `src/App.tsx` | 745, 770, 1017, 1093, 2778, 2966, 3004, 3018, 3230, 3238 | `journal`、`outline`、`shell`、`files`、`appInfo`、`appMenu`、`diag` 等 | 文件事件订阅、原生菜单、版本号 |
+| `src/ErrorBoundary.tsx` | 39, 52, 60 | `diag` | 异常落盘桥存在性探测 |
+| `src/editor/MarkdownEditor.tsx` | 599 | `clipboard.readTextSync()` | 纯文本粘贴 **同步读剪贴板** |
+| `src/self-check/SelfCheckPanel.tsx` | 49 | `describe()` | 版本号 |
+| `src/services/assets.ts` | 26 | `createElectronAssetRoots` | `md-asset://` 白名单根 |
+| `src/services/electron-file-service.ts` | 23 | 全部（`window.host` 本体） | `readHostBridge()` / `hasNativeFiles()` / `describeHostError()` 单点 |
+| `src/services/shell-platform.ts` | 16 | `platform` | 默认 `win32` |
+| `src/services/workspace-service.ts` | 67-69 | `workspace` | 文件夹选择/扫描/CRUD |
+| `src/services/index.ts` | 149-206 | `files`、`contextMenu`、`attachment`、`search`、`close` | 组合根 `hasNativeFiles()` 分支装配 electron 腿 |
+| `src/settings/settings-runtime.ts` | 40 | `settings`（`snapshot()` 同步 + `write`/`subscribe`） | |
+| `src/settings/AppVersionRow.tsx` | 14 | `describe()` | |
+| 其余 `services/*`（`search-service.ts`、`menu-host.ts`、`export-assets.ts` 等） | — | 由 `index.ts` 注入 `HostApi` 子桥 | `menu-host` 不直接读 `window.host` |
+| **测试（35 文件）** | — | `window.host` / `readHostBridge` | App.*.test 等装配假桥 |
+
+`readHostBridge()` 直接消费的桥分组：`files`、`describe`、`appMenu`、`shell`、`settings`、`platform`、`outline`、`journal`、`diag`、`clipboard`、`appInfo`；经 `services/index.ts` 注入的：`contextMenu`、`attachment`、`search`、`close`、`workspace`、`remoteImage`（`export-assets.ts` 文档注释）。`HostApi`（`apps/desktop/src/shared/api.ts`，已随 B 方案迁入）的完整分组：`platform`（同步字符串）、`describe`、`appMenu`、`appInfo`、`files`、`workspace`、`assets`、`remoteImage`、`outline`、`settings`、`journal`、`contextMenu`、`watch`、`search`、`shell`、`diag`、`attachment`、`startup`、`clipboard`、`close`（其余 `shell.titlebar`、`keyprobe` 等为子分组方法）。
+
+### 3.2 同步 IPC 点（Tauri 2 无同步 invoke，**待验证**）
+
+| 位置 | 旧实现 | 风险 |
+|---|---|---|
+| `main.tsx:71` `settings.snapshot()` | `ipcRenderer.sendSync('host:settings:snapshot')` | 首帧布局/主题/皮依赖同步值，Tauri 需启动前注入（初始化脚本或 Rust 预读注入 `window.__FEIYE_BOOT__`）|
+| `MarkdownEditor.tsx:599` `clipboard.readTextSync()` | `sendSync('host:clipboard:read-text')` | Ctrl+Shift+V 纯文本粘贴 |
+| `main.tsx:107` `shell.mica` | 同步 argv 判定 | 需 Tauri 侧启动参数/init script 注入 |
+
+### 3.3 其它 Electron 语义引用（非 import）
+
+- `services/index.ts:139` `__MD_STUDIO_PREVIEW__` 编译期常量（旧 `electron.vite.config.ts` define，Tauri Vite 配置需保留定义）。
+- `services/index.ts:144` `import.meta.env.DEV`。
+- `App.tsx` 多处 `services.runtime === 'electron'` 文案/分支（`runtime` 类型为 `RendererHost['runtime']`，新增 `'tauri'` 需改 `packages/host` 联合类型——不属 R0-5）。
+- `src/services/close-guard.ts` 的 `native: hasNativeFiles()` 关窗握手（`HostApi.close`）。
+
+## 4. `apps/desktop/package.json` 与构建配置说明
+
+- 新落 `apps/desktop/package.json`：name 保持 `@md-studio/desktop`（与各包 `@md-studio/*` 及根 tsconfig paths 一致，rust-host 确认不改名）；version `2.0.0-alpha.0`（对齐 `tauri.conf.json`）；scripts 改 `vite`（dev/build/preview）+ `vitest run --root ../.. apps/desktop`。
+- 依赖保留旧 workspace 依赖：`@md-studio/editor-core|export|markdown-core|themes|widgets`（dependencies）、`@md-studio/host`（devDependencies，旧仓如此）；新增 **`@tauri-apps/api@2.13.0`**（npm 实测存在；`core.invoke` / `event.listen` 类型签名已核对 `InvokeArgs`、`UnlistenFn`、`EventName`）。
+- 未声明 `mermaid`（旧仓也不在 desktop 依赖里，由 `@md-studio/widgets` 带入，非直引）。
+- Vite 配置：根 `vite.config.*` / `tsconfig*` 属 rust-host 写区，本轮未落；本 README 记录所需条件：Vite root=`apps/desktop`、alias `@renderer`→`apps/desktop/src`、`@md-studio/*`→各包 `src/index.ts`（+ `.css?raw` 子路径）、define `__MD_STUDIO_PREVIEW__=false`、worker 入口（`outline.worker?worker`）。
+
+## 5. 已知阻塞（R0-5 未解决，不伪造）
+
+1. **缺 `@md-studio/host`、`@md-studio/markdown-core`、`@md-studio/export`**（workspace 包未迁）→ `pnpm install` 对 `workspace:*` 解析失败，`tsc --noEmit` / `vitest` / `vite build` 均不可跑。**根配置（根 `package.json`、`pnpm-workspace.yaml`、`tsconfig.json`）截至提交时未落**（rust-host 在落）。
+2. **`shared/**` 自身也依赖 host**：`shared/api.ts` 引 `@md-studio/host` 类型、`shared/app-menu.ts` 再导出 `RECENT_FILES_LIMIT` → host 迁入前 `shared` 也类型红（属同一阻塞）。
+3. **无 GUI**：不跑 Electron/e2e/真机；`tauri dev` 需 Windows/macOS 真机（R1-1 起）。
+
+## 6. Tauri host 适配计划（R1-9 起；本轮只落占位）
+
+### 6.1 分层
+
+```
+webview: apps/desktop/src (React + CM6 + editor-core/widgets/themes)
+   │  services/index.ts createServices()  ← 组合根选适配器（runtime: 'browser' | 'electron' → 计划增 'tauri'）
+   ├─ FileService / RendererHost（@md-studio/host 契约，不变）
+   │    ├─ browser-file-service.ts / renderer-host.ts（保留，e2e 浏览器腿）
+   │    ├─ electron-file-service.ts（保留到 R1 切换完成，之后随 preload 一起退役）
+   │    └─ tauri-file-service.ts（本轮占位，不接线）
+   ├─ HostApi 等其它桥分组：设置/工作区/搜索/大纲/附件/菜单/剪贴板/诊断/事件
+   │    → M1 需按 `docs/architecture/ipc-contract.md` 逐组映射为 invoke/event
+   └─ @tauri-apps/api/core.invoke + @tauri-apps/api/event.listen
+Rust: apps/desktop/src-tauri + crates/ipc + crates/host（R0-4 骨架）
+```
+
+### 6.2 通道映射（占位约定，以 `docs/architecture/ipc-contract.md` + `crates/ipc` 为准）
+
+| 旧 preload 通道（`preload/index.ts`） | 占位 command / event（`tauri-file-service.ts` 常量） |
+|---|---|
+| `invoke host:files:open` | `host_files_open` |
+| `invoke host:files:save` | `host_files_save` |
+| `invoke host:files:read` | `host_files_read` |
+| `invoke host:attachment:save` | `host_attachment_save` |
+| `invoke host:attachment:import` | `host_attachment_import` |
+| `send host:watch:sync` | `host_watch_sync`（单向 invoke，失败由降级事件兜底） |
+| `on host:watch:external-change` | event `host://watch/external-change` |
+| `on host:watch:degraded` | event `host://watch/degraded` |
+| 其余 ~35 条（files 事件、workspace、assets、remoteImage、outline、settings 含 sendSync、journal、menu、search、shell、diag、startup、close、appMenu、appInfo、clipboard sendSync、describe） | R1-9 映射；同步两条见 §3.2 |
+
+### 6.3 `services/tauri-file-service.ts`（已落，未接线）
+
+- 实现 `FileService` 核心方法：`openFile`、`saveFile`、`saveFileAs`、`readText`、`saveAttachment`、`importAttachment`；可选方法 `pathForFile`（占位 `''`）、`watchDocs`/`onWatchEvent`/`onWatchDegraded`；`search` 未实现（可缺省，R1-9 补）；`invoke`/`listen` 可注入（便于单测），缺省用 `@tauri-apps/api` 真件；错误统一收成 `Error`（口径同 `describeHostError`）。
+- `pathForFile()` 占位返回 `''`（Tauri 无 `webUtils.getPathForFile` 等价物，拖入路径走 `onDragDropEvent` 路径数组，**待验证**）。
+- `watchDocs`/`onWatchEvent`/`onWatchDegraded` 已按 event 订阅实现（异步 `listen` + 同步取消闭包有竞态兜底）。
+- **未接任何调用方**；`services/index.ts` 未改。
+
+### 6.4 R1-9 接线步骤（建议顺序）
+
+1. `packages/host`、`markdown-core`、`export` 落位（`shared/**` 与 `resources/icon-32.png` 已在 R0-5 落）；`pnpm install` + `tsc --noEmit` + `vitest run` 出绿基线。
+2. 定 `runtime` 联合类型（`'tauri'`）与首帧同步注入方案（settings snapshot / platform / mica / clipboard）。
+3. `hasTauriHost()` 分支接入 `createTauriFileService()` + `createRendererHost('tauri', …)`；其余 `HostApi` 子桥（settings/workspace/search/outline/journal/menu/clipboard/diag/appMenu/appInfo/close/watch/assets/remoteImage/attachment）另写 Tauri 桥适配器，供 `readHostBridge()` 读取（或替换其实现）。
+4. 浏览器腿（e2e 122 spec）保持不动；Electron 腿保留到 R1 切换完成。
+5. 真机验证：WebView2/WKWebView 下首帧、IME、菜单、打印/PDF（R1-4）、拖放路径、事件时序。
+
+## 7. 验证读数（R0-5 当次）
+
+- 复制核对：4 棵复制树 + 2 个授权文件（`index.html`、`csp-meta.test.ts`）+ 追加的 `shared/**`（17）+ `icon-32.png` 均 `sha256sum` 与旧仓逐字节一致（§1）。
+- import 路径核对：机械修正后全部相对 import 解析成功（0 断）；与旧仓逐行 diff 仅 72 文件 / 88 行 import 路径不同（87 条 shared + 1 条 resources），无行为改动。
+- `grep` Electron 依赖点：`from 'electron'`/`require('electron')`/`ipcRenderer`/`contextBridge`/`window.api` 在迁入树**0 命中**（仅注释 1 处 `ipcRenderer`）；`window.host` 非注释命中见 §3.1；`main/**`、`preload/**` import **0 条**。
+- `npx tsc --noEmit`：**未跑通——阻塞**（根 `tsconfig.json` 未落 + 缺 `@md-studio/host|markdown-core|export`；`node_modules` 未安装，按要求不强行安装）。
+- `pnpm install` / `vitest` / `vite build` / Electron / e2e：**未跑**（依赖未就绪；Pod 无 GUI，按约束不跑）。
+- `@tauri-apps/api@2.13.0`：npm registry 可查；tarball 内 `core.d.ts`（`InvokeArgs`、`invoke<T>(cmd, args?)`）与 `event.d.ts`（`UnlistenFn`、`listen<T>(event, handler)`）签名已核对，占位文件按此编写。

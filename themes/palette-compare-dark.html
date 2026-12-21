@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>文档色板对照 · 暗色（M1-0 · 只出证据）</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px; background: #141312; color: #d9d7d2; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; }
+  .wrap { max-width: 1420px; margin: 0 auto; }
+  .meta h1 { font-size: 18px; margin: 0 0 8px; }
+  .badge { display: inline-block; font-size: 12px; font-weight: 600; padding: 2px 8px; border-radius: 4px; background: #3a3833; color: #b5b2ac; vertical-align: 2px; margin-left: 8px; }
+  .meta p { font-size: 13px; line-height: 1.6; margin: 4px 0; color: #a8a5a0; }
+  .meta code, .values code { font-family: 'Cascadia Code', Consolas, 'JetBrains Mono', monospace; font-size: 12px; background: #2a2926; border-radius: 4px; padding: 1px 5px; }
+  .fine { color: #8a8781; }
+  .values { width: 100%; border-collapse: collapse; margin: 12px 0 20px; background: #1e1d1b; font-size: 12.5px; }
+  .values th, .values td { border: 1px solid #3a3833; padding: 4px 10px; text-align: left; }
+  .values th { background: #2a2926; font-weight: 600; }
+  .values td:nth-child(3), .values td:nth-child(4) { font-family: 'Cascadia Code', Consolas, monospace; white-space: nowrap; }
+  .chip { display: inline-block; width: 13px; height: 13px; border: 1px solid rgba(255,255,255,.25); vertical-align: -2px; margin-right: 6px; }
+  .cols { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 20px; }
+  .panel { border: 1px solid #3a3833; border-radius: 8px; overflow: hidden; }
+  .panel-label { padding: 8px 16px; font-size: 13px; font-weight: 600; background: #2a2926; color: #b5b2ac; border-bottom: 1px solid #3a3833; }
+  .pal { padding: 24px 40px 40px; }
+  /* —— 左：现行 GitHub 色（themes/dark.css 实值）—— */
+  .pal-current { --bg:#0d1117; --fg:#e6edf3; --muted:#8b949e; --line:#30363d; --wash:#161b22; --link:#4493f8; --qline:#3d444d; --qfg:#9198a1; --icode:#262c36; --cblock:#161b22; }
+  /* —— 右：中性候选初值（自取：中性灰阶去蓝相、强调色降饱和提亮一档；待 Lead 裁）—— */
+  .pal-candidate { --bg:#1b1a18; --fg:#d9d7d2; --muted:#97948d; --line:#3a3833; --wash:#242320; --link:#7fa5c4; --qline:#45423c; --qfg:#a29f97; --icode:#2d2b27; --cblock:#242320; }
+  /* —— 文档面排版：镜像 themes/src/tokens.ts 文档组（16px / 1.7 / 块距 16px）—— */
+  .doc { background: var(--bg); color: var(--fg); font-size: 16px; line-height: 1.7; }
+  .doc h1, .doc h2, .doc h3 { font-weight: 700; line-height: 1.3; margin: 1.2em 0 .5em; }
+  .doc h1 { font-size: 1.9em; }
+  .doc h2 { font-size: 1.55em; }
+  .doc h3 { font-size: 1.3em; }
+  .doc > :first-child { margin-top: 0; }
+  .doc p { margin: 0 0 16px; }
+  .doc a { color: var(--link); text-decoration: underline; }
+  .doc del { color: var(--muted); }
+  .doc blockquote { margin: 0 0 16px; padding: 1em; border-left: 4px solid var(--qline); color: var(--qfg); }
+  .doc blockquote p { margin: 0; }
+  .doc code { font-family: 'Cascadia Code', Consolas, 'JetBrains Mono', 'Courier New', monospace; font-size: .875em; background: var(--icode); border-radius: 6px; padding: .15em .4em; }
+  .doc pre { margin: 0 0 16px; padding: .75em 1em; background: var(--cblock); border-radius: 6px; overflow: auto; line-height: 1.6; }
+  .doc pre code { background: transparent; padding: 0; border-radius: 0; }
+  .doc table { width: 100%; border-collapse: collapse; margin: 0 0 16px; }
+  .doc th, .doc td { border: 1px solid var(--line); padding: 4px 8px; min-width: 3.5em; text-align: left; }
+  .doc th { font-weight: 600; background: var(--wash); }
+  .doc hr { border: 0; border-top: 1px solid var(--line); margin: 0 0 16px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="meta">
+    <h1>文档色板对照 · 暗色 <span class="badge">初值 · 只出证据 · 不下结论</span></h1>
+    <p>左 = 现行 GitHub 色（<code>themes/dark.css</code> 实值）；右 = 中性候选<strong>初值</strong>（自取：中性灰阶去蓝相、强调色降饱和提亮一档；<strong>非 Typora 实测抄值</strong>——「不复制 Typora 内置主题文件」硬红线）。切不切由 Lead 据本页裁定，实现方不下结论。</p>
+    <p class="fine">M1-0 交付物 · 生成 HEAD <code>ed870fa</code> · 2026-11-14 · Widgets · 三件套记账见票尾 · 亮色版 <code>palette-compare-light.html</code></p>
+  </header>
+
+  <table class="values">
+    <thead><tr><th>键</th><th>用途</th><th>左 · 现 GitHub</th><th>右 · 候选初值</th></tr></thead>
+    <tbody>
+      <tr><td><code>--md-bg</code></td><td>页面底色</td><td><span class="chip" style="background:#0d1117"></span>#0d1117</td><td><span class="chip" style="background:#1b1a18"></span>#1b1a18</td></tr>
+      <tr><td><code>--md-fg</code></td><td>正文墨色</td><td><span class="chip" style="background:#e6edf3"></span>#e6edf3</td><td><span class="chip" style="background:#d9d7d2"></span>#d9d7d2</td></tr>
+      <tr><td><code>--md-fg-muted</code></td><td>弱化文字</td><td><span class="chip" style="background:#8b949e"></span>#8b949e</td><td><span class="chip" style="background:#97948d"></span>#97948d</td></tr>
+      <tr><td><code>--md-border</code></td><td>框线 / 表格 / 分割线</td><td><span class="chip" style="background:#30363d"></span>#30363d</td><td><span class="chip" style="background:#3a3833"></span>#3a3833</td></tr>
+      <tr><td><code>--md-bg-subtle</code></td><td>次级底色</td><td><span class="chip" style="background:#161b22"></span>#161b22</td><td><span class="chip" style="background:#242320"></span>#242320</td></tr>
+      <tr><td><code>--md-link-fg</code></td><td>链接（accent 同值）</td><td><span class="chip" style="background:#4493f8"></span>#4493f8</td><td><span class="chip" style="background:#7fa5c4"></span>#7fa5c4</td></tr>
+      <tr><td><code>--md-quote-border</code></td><td>引用竖线</td><td><span class="chip" style="background:#3d444d"></span>#3d444d</td><td><span class="chip" style="background:#45423c"></span>#45423c</td></tr>
+      <tr><td><code>--md-quote-fg</code></td><td>引用文字</td><td><span class="chip" style="background:#9198a1"></span>#9198a1</td><td><span class="chip" style="background:#a29f97"></span>#a29f97</td></tr>
+      <tr><td><code>--md-inline-code-bg</code></td><td>行内码底</td><td><span class="chip" style="background:#262c36"></span>#262c36</td><td><span class="chip" style="background:#2d2b27"></span>#2d2b27</td></tr>
+      <tr><td><code>--md-code-block-bg</code></td><td>代码块底</td><td><span class="chip" style="background:#161b22"></span>#161b22</td><td><span class="chip" style="background:#242320"></span>#242320</td></tr>
+    </tbody>
+  </table>
+
+  <main class="cols">
+    <section class="panel">
+      <div class="panel-label">左 · 现行 GitHub 色（dark.css 实值）</div>
+      <div class="pal pal-current doc">
+        <h1>文档色板对照</h1>
+        <p>正文段落，中文与 English 混排，行高 1.7、块距 16px。链接样式见 <a href="#n">示例链接</a>，另有<strong>加粗</strong>、<em>斜体</em>与<del>删除线</del>。</p>
+        <h2>二级标题</h2>
+        <p>行内代码 <code>var(--md-fg)</code> 与正文同段混排，检查内联码底色、圆角与字号（0.875em）。</p>
+        <blockquote>
+          <p>引用块：左竖线 4px，文字用 quote-fg 弱化一档，检查引用灰与正文墨色的层级差。</p>
+        </blockquote>
+        <h3>三级标题</h3>
+        <pre><code>function render(doc) {
+  const ast = parse(doc)
+  return emit(ast)
+}</code></pre>
+        <table>
+          <thead><tr><th>令牌</th><th>用途</th><th>列入对照</th></tr></thead>
+          <tbody>
+            <tr><td><code>--md-fg</code></td><td>正文墨色</td><td>是</td></tr>
+            <tr><td><code>--md-link-fg</code></td><td>链接与强调</td><td>是</td></tr>
+            <tr><td><code>--md-border</code></td><td>表格框与分割线</td><td>是</td></tr>
+          </tbody>
+        </table>
+        <hr>
+        <p>分割线之后的收尾段落，检查段落间距、底色衔接与表格后间距。</p>
+      </div>
+    </section>
+    <section class="panel">
+      <div class="panel-label">右 · 中性候选初值（自取 · 待 Lead 裁）</div>
+      <div class="pal pal-candidate doc">
+        <h1>文档色板对照</h1>
+        <p>正文段落，中文与 English 混排，行高 1.7、块距 16px。链接样式见 <a href="#n">示例链接</a>，另有<strong>加粗</strong>、<em>斜体</em>与<del>删除线</del>。</p>
+        <h2>二级标题</h2>
+        <p>行内代码 <code>var(--md-fg)</code> 与正文同段混排，检查内联码底色、圆角与字号（0.875em）。</p>
+        <blockquote>
+          <p>引用块：左竖线 4px，文字用 quote-fg 弱化一档，检查引用灰与正文墨色的层级差。</p>
+        </blockquote>
+        <h3>三级标题</h3>
+        <pre><code>function render(doc) {
+  const ast = parse(doc)
+  return emit(ast)
+}</code></pre>
+        <table>
+          <thead><tr><th>令牌</th><th>用途</th><th>列入对照</th></tr></thead>
+          <tbody>
+            <tr><td><code>--md-fg</code></td><td>正文墨色</td><td>是</td></tr>
+            <tr><td><code>--md-link-fg</code></td><td>链接与强调</td><td>是</td></tr>
+            <tr><td><code>--md-border</code></td><td>表格框与分割线</td><td>是</td></tr>
+          </tbody>
+        </table>
+        <hr>
+        <p>分割线之后的收尾段落，检查段落间距、底色衔接与表格后间距。</p>
+      </div>
+    </section>
+  </main>
+</div>
+</body>
+</html>

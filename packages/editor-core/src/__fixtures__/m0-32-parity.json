@@ -1,0 +1,823 @@
+[
+  {
+    "doc": 0,
+    "at": 0,
+    "specs": [
+      {
+        "type": "line",
+        "from": 0,
+        "to": 4,
+        "className": "cm-md-h1"
+      },
+      {
+        "type": "hide",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "type": "mark",
+        "from": 9,
+        "to": 13,
+        "className": "cm-md-em"
+      },
+      {
+        "type": "hide",
+        "from": 12,
+        "to": 13
+      },
+      {
+        "type": "hide",
+        "from": 14,
+        "to": 16
+      },
+      {
+        "type": "mark",
+        "from": 14,
+        "to": 20,
+        "className": "cm-md-strong"
+      },
+      {
+        "type": "hide",
+        "from": 18,
+        "to": 20
+      },
+      {
+        "type": "hide",
+        "from": 21,
+        "to": 22
+      },
+      {
+        "type": "mark",
+        "from": 21,
+        "to": 27,
+        "className": "cm-md-code-inline"
+      },
+      {
+        "type": "hide",
+        "from": 26,
+        "to": 27
+      },
+      {
+        "type": "hide",
+        "from": 28,
+        "to": 29
+      },
+      {
+        "type": "mark",
+        "from": 28,
+        "to": 53,
+        "className": "cm-md-link",
+        "attributes": {
+          "data-href": "https://a.example/x",
+          "title": "https://a.example/x"
+        }
+      },
+      {
+        "type": "hide",
+        "from": 31,
+        "to": 32
+      },
+      {
+        "type": "hide",
+        "from": 32,
+        "to": 33
+      },
+      {
+        "type": "hide",
+        "from": 33,
+        "to": 52
+      },
+      {
+        "type": "hide",
+        "from": 52,
+        "to": 53
+      }
+    ]
+  },
+  {
+    "doc": 0,
+    "at": 54,
+    "specs": [
+      {
+        "type": "hide",
+        "from": 0,
+        "to": 2
+      },
+      {
+        "type": "line",
+        "from": 0,
+        "to": 4,
+        "className": "cm-md-h1"
+      },
+      {
+        "type": "hide",
+        "from": 9,
+        "to": 10
+      },
+      {
+        "type": "mark",
+        "from": 9,
+        "to": 13,
+        "className": "cm-md-em"
+      },
+      {
+        "type": "hide",
+        "from": 12,
+        "to": 13
+      },
+      {
+        "type": "hide",
+        "from": 14,
+        "to": 16
+      },
+      {
+        "type": "mark",
+        "from": 14,
+        "to": 20,
+        "className": "cm-md-strong"
+      },
+      {
+        "type": "hide",
+        "from": 18,
+        "to": 20
+      },
+      {
+        "type": "hide",
+        "from": 21,
+        "to": 22
+      },
+      {
+        "type": "mark",
+        "from": 21,
+        "to": 27,
+        "className": "cm-md-code-inline"
+      },
+      {
+        "type": "hide",
+        "from": 26,
+        "to": 27
+      },
+      {
+        "type": "hide",
+        "from": 28,
+        "to": 29
+      },
+      {
+        "type": "mark",
+        "from": 28,
+        "to": 53,
+        "className": "cm-md-link",
+        "attributes": {
+          "data-href": "https://a.example/x",
+          "title": "https://a.example/x"
+        }
+      },
+      {
+        "type": "hide",
+        "from": 31,
+        "to": 32
+      },
+      {
+        "type": "hide",
+        "from": 32,
+        "to": 33
+      },
+      {
+        "type": "hide",
+        "from": 33,
+        "to": 52
+      },
+      {
+        "type": "hide",
+        "from": 52,
+        "to": 53
+      }
+    ]
+  },
+  {
+    "doc": 1,
+    "at": 0,
+    "specs": [
+      {
+        "type": "line",
+        "from": 0,
+        "to": 4,
+        "className": "cm-md-quote"
+      },
+      {
+        "type": "line",
+        "from": 5,
+        "to": 11,
+        "className": "cm-md-quote"
+      },
+      {
+        "type": "line",
+        "from": 5,
+        "to": 11,
+        "className": "cm-md-quote--2"
+      },
+      {
+        "type": "marker",
+        "from": 5,
+        "to": 7,
+        "marker": {
+          "text": "",
+          "kind": "quote",
+          "level": 1,
+          "sourceFrom": 5,
+          "sourceTo": 7
+        }
+      },
+      {
+        "type": "marker",
+        "from": 7,
+        "to": 9,
+        "marker": {
+          "text": "",
+          "kind": "quote",
+          "level": 2,
+          "sourceFrom": 7,
+          "sourceTo": 9
+        }
+      },
+      {
+        "type": "line",
+        "from": 12,
+        "to": 22,
+        "className": "cm-md-quote"
+      },
+      {
+        "type": "line",
+        "from": 12,
+        "to": 22,
+        "className": "cm-md-h1"
+      },
+      {
+        "type": "hide",
+        "from": 14,
+        "to": 16
+      },
+      {
+        "type": "line",
+        "from": 24,
+        "to": 27,
+        "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+      },
+      {
+        "type": "marker",
+        "from": 24,
+        "to": 25,
+        "marker": {
+          "text": "•",
+          "kind": "bullet",
+          "level": 1,
+          "sourceFrom": 24,
+          "sourceTo": 25
+        }
+      },
+      {
+        "type": "line",
+        "from": 28,
+        "to": 33,
+        "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+      },
+      {
+        "type": "marker",
+        "from": 30,
+        "to": 31,
+        "marker": {
+          "text": "•",
+          "kind": "bullet",
+          "level": 2,
+          "sourceFrom": 30,
+          "sourceTo": 31
+        }
+      }
+    ]
+  },
+  {
+    "doc": 1,
+    "at": 69,
+    "specs": [
+      {
+        "type": "line",
+        "from": 0,
+        "to": 4,
+        "className": "cm-md-quote"
+      },
+      {
+        "type": "marker",
+        "from": 0,
+        "to": 2,
+        "marker": {
+          "text": "",
+          "kind": "quote",
+          "level": 1,
+          "sourceFrom": 0,
+          "sourceTo": 2
+        }
+      },
+      {
+        "type": "line",
+        "from": 5,
+        "to": 11,
+        "className": "cm-md-quote"
+      },
+      {
+        "type": "line",
+        "from": 5,
+        "to": 11,
+        "className": "cm-md-quote--2"
+      },
+      {
+        "type": "marker",
+        "from": 5,
+        "to": 7,
+        "marker": {
+          "text": "",
+          "kind": "quote",
+          "level": 1,
+          "sourceFrom": 5,
+          "sourceTo": 7
+        }
+      },
+      {
+        "type": "marker",
+        "from": 7,
+        "to": 9,
+        "marker": {
+          "text": "",
+          "kind": "quote",
+          "level": 2,
+          "sourceFrom": 7,
+          "sourceTo": 9
+        }
+      },
+      {
+        "type": "line",
+        "from": 12,
+        "to": 22,
+        "className": "cm-md-quote"
+      },
+      {
+        "type": "line",
+        "from": 12,
+        "to": 22,
+        "className": "cm-md-h1"
+      },
+      {
+        "type": "marker",
+        "from": 12,
+        "to": 14,
+        "marker": {
+          "text": "",
+          "kind": "quote",
+          "level": 1,
+          "sourceFrom": 12,
+          "sourceTo": 14
+        }
+      },
+      {
+        "type": "hide",
+        "from": 14,
+        "to": 16
+      },
+      {
+        "type": "line",
+        "from": 24,
+        "to": 27,
+        "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+      },
+      {
+        "type": "marker",
+        "from": 24,
+        "to": 25,
+        "marker": {
+          "text": "•",
+          "kind": "bullet",
+          "level": 1,
+          "sourceFrom": 24,
+          "sourceTo": 25
+        }
+      },
+      {
+        "type": "line",
+        "from": 28,
+        "to": 33,
+        "className": "cm-md-li cm-md-li--2 cm-md-li--bullet cm-md-list--tight"
+      },
+      {
+        "type": "marker",
+        "from": 30,
+        "to": 31,
+        "marker": {
+          "text": "•",
+          "kind": "bullet",
+          "level": 2,
+          "sourceFrom": 30,
+          "sourceTo": 31
+        }
+      }
+    ]
+  },
+  {
+    "doc": 2,
+    "at": 0,
+    "specs": [
+      {
+        "type": "hide",
+        "from": 17,
+        "to": 27
+      },
+      {
+        "type": "line",
+        "from": 17,
+        "to": 27,
+        "className": "cm-md-footnote-def--hidden"
+      },
+      {
+        "type": "hide",
+        "from": 29,
+        "to": 53
+      },
+      {
+        "type": "line",
+        "from": 29,
+        "to": 53,
+        "className": "cm-md-link-def--hidden"
+      },
+      {
+        "type": "hide",
+        "from": 55,
+        "to": 56
+      },
+      {
+        "type": "mark",
+        "from": 55,
+        "to": 81,
+        "className": "cm-md-link",
+        "attributes": {
+          "data-href": "https://ref.example",
+          "title": "https://ref.example"
+        }
+      },
+      {
+        "type": "mark",
+        "from": 60,
+        "to": 77,
+        "className": "cm-md-link",
+        "attributes": {
+          "data-href": "https://x.example",
+          "title": "https://x.example"
+        }
+      },
+      {
+        "type": "hide",
+        "from": 77,
+        "to": 78
+      }
+    ]
+  },
+  {
+    "doc": 2,
+    "at": 82,
+    "specs": [
+      {
+        "type": "marker",
+        "from": 2,
+        "to": 6,
+        "marker": {
+          "kind": "footnote",
+          "text": "1",
+          "level": 1,
+          "sourceFrom": 2,
+          "sourceTo": 6
+        }
+      },
+      {
+        "type": "marker",
+        "from": 11,
+        "to": 15,
+        "marker": {
+          "kind": "footnote",
+          "text": "2",
+          "level": 1,
+          "sourceFrom": 11,
+          "sourceTo": 15
+        }
+      },
+      {
+        "type": "hide",
+        "from": 17,
+        "to": 27
+      },
+      {
+        "type": "line",
+        "from": 17,
+        "to": 27,
+        "className": "cm-md-footnote-def--hidden"
+      },
+      {
+        "type": "hide",
+        "from": 29,
+        "to": 53
+      },
+      {
+        "type": "line",
+        "from": 29,
+        "to": 53,
+        "className": "cm-md-link-def--hidden"
+      },
+      {
+        "type": "hide",
+        "from": 55,
+        "to": 56
+      },
+      {
+        "type": "mark",
+        "from": 55,
+        "to": 81,
+        "className": "cm-md-link",
+        "attributes": {
+          "data-href": "https://ref.example",
+          "title": "https://ref.example"
+        }
+      },
+      {
+        "type": "mark",
+        "from": 60,
+        "to": 77,
+        "className": "cm-md-link",
+        "attributes": {
+          "data-href": "https://x.example",
+          "title": "https://x.example"
+        }
+      },
+      {
+        "type": "hide",
+        "from": 77,
+        "to": 78
+      }
+    ]
+  },
+  {
+    "doc": 3,
+    "at": 0,
+    "specs": [
+      {
+        "type": "hide",
+        "from": 35,
+        "to": 40
+      },
+      {
+        "type": "line",
+        "from": 35,
+        "to": 40,
+        "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+      },
+      {
+        "type": "line",
+        "from": 41,
+        "to": 52,
+        "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first"
+      },
+      {
+        "type": "line",
+        "from": 53,
+        "to": 59,
+        "className": "cm-md-code-block cm-md-block--code cm-md-code-block--last"
+      },
+      {
+        "type": "hide",
+        "from": 60,
+        "to": 63
+      },
+      {
+        "type": "line",
+        "from": 60,
+        "to": 63,
+        "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+      }
+    ]
+  },
+  {
+    "doc": 3,
+    "at": 64,
+    "specs": [
+      {
+        "type": "hide",
+        "from": 3,
+        "to": 4
+      },
+      {
+        "type": "mark",
+        "from": 4,
+        "to": 7,
+        "className": "cm-md-math-inline"
+      },
+      {
+        "type": "hide",
+        "from": 7,
+        "to": 8
+      },
+      {
+        "type": "hide",
+        "from": 22,
+        "to": 33
+      },
+      {
+        "type": "hide",
+        "from": 35,
+        "to": 40
+      },
+      {
+        "type": "line",
+        "from": 35,
+        "to": 40,
+        "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+      },
+      {
+        "type": "line",
+        "from": 41,
+        "to": 52,
+        "className": "cm-md-code-block cm-md-block--code cm-md-code-block--first"
+      },
+      {
+        "type": "line",
+        "from": 53,
+        "to": 59,
+        "className": "cm-md-code-block cm-md-block--code cm-md-code-block--last"
+      },
+      {
+        "type": "hide",
+        "from": 60,
+        "to": 63
+      },
+      {
+        "type": "line",
+        "from": 60,
+        "to": 63,
+        "className": "cm-md-code-block cm-md-code-block--fence cm-md-code-block--collapsed"
+      }
+    ]
+  },
+  {
+    "doc": 4,
+    "at": 0,
+    "specs": [
+      {
+        "type": "line",
+        "from": 0,
+        "to": 9,
+        "className": "cm-md-h1"
+      },
+      {
+        "type": "hide",
+        "from": 15,
+        "to": 17
+      },
+      {
+        "type": "mark",
+        "from": 17,
+        "to": 18,
+        "className": "cm-md-image-alt",
+        "attributes": {
+          "data-src": "a.png"
+        }
+      },
+      {
+        "type": "hide",
+        "from": 18,
+        "to": 26
+      },
+      {
+        "type": "toc",
+        "from": 28,
+        "to": 33,
+        "items": [
+          {
+            "level": 1,
+            "text": "Setext 标题",
+            "from": 0
+          }
+        ]
+      },
+      {
+        "type": "line",
+        "from": 35,
+        "to": 43,
+        "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+      },
+      {
+        "type": "marker",
+        "from": 35,
+        "to": 36,
+        "marker": {
+          "text": "•",
+          "kind": "bullet",
+          "level": 1,
+          "sourceFrom": 35,
+          "sourceTo": 36
+        }
+      },
+      {
+        "type": "marker",
+        "from": 37,
+        "to": 40,
+        "marker": {
+          "text": "",
+          "kind": "task",
+          "level": 1,
+          "sourceFrom": 37,
+          "sourceTo": 40,
+          "checked": false
+        }
+      }
+    ]
+  },
+  {
+    "doc": 4,
+    "at": 44,
+    "specs": [
+      {
+        "type": "line",
+        "from": 0,
+        "to": 9,
+        "className": "cm-md-h1"
+      },
+      {
+        "type": "hide",
+        "from": 10,
+        "to": 13
+      },
+      {
+        "type": "line",
+        "from": 10,
+        "to": 13,
+        "className": "cm-md-setext-underline"
+      },
+      {
+        "type": "hide",
+        "from": 15,
+        "to": 17
+      },
+      {
+        "type": "mark",
+        "from": 17,
+        "to": 18,
+        "className": "cm-md-image-alt",
+        "attributes": {
+          "data-src": "a.png"
+        }
+      },
+      {
+        "type": "hide",
+        "from": 18,
+        "to": 26
+      },
+      {
+        "type": "toc",
+        "from": 28,
+        "to": 33,
+        "items": [
+          {
+            "level": 1,
+            "text": "Setext 标题",
+            "from": 0
+          }
+        ]
+      },
+      {
+        "type": "line",
+        "from": 35,
+        "to": 43,
+        "className": "cm-md-li cm-md-li--1 cm-md-li--bullet cm-md-list--tight"
+      },
+      {
+        "type": "marker",
+        "from": 35,
+        "to": 36,
+        "marker": {
+          "text": "•",
+          "kind": "bullet",
+          "level": 1,
+          "sourceFrom": 35,
+          "sourceTo": 36
+        }
+      },
+      {
+        "type": "marker",
+        "from": 37,
+        "to": 40,
+        "marker": {
+          "text": "",
+          "kind": "task",
+          "level": 1,
+          "sourceFrom": 37,
+          "sourceTo": 40,
+          "checked": false
+        }
+      }
+    ]
+  }
+]

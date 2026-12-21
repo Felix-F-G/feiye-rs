@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!--
+      CSP 白名单与每条保留项（wasm-unsafe-eval / unsafe-inline / https: 通配）都有裁决出处，
+      单源 docs/adr/0011-whitelist-policy.md §2——不许当疏忽修掉（ADR Consequences）。
+      dev HMR 不需要 ws: 令牌：connect-src 'self' 在 Chromium 下覆盖同源 ws:（M1-18 探针实证）。
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: md-asset:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"
+    />
+    <title>扉页</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

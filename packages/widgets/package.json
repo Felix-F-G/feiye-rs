@@ -1,0 +1,28 @@
+{
+  "name": "@md-studio/widgets",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "图片 / KaTeX / Mermaid / Shiki / HTML 沙箱 widget 实现",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./render": "./src/render/index.ts",
+    "./impl": "./src/impl/index.ts",
+    "./registry": "./src/registry/index.ts"
+  },
+  "scripts": {
+    "test": "vitest run --root ../.. packages/widgets"
+  },
+  "devDependencies": {
+    "@types/mdast": "4.0.4",
+    "@types/unist": "3.0.3"
+  },
+  "dependencies": {
+    "dompurify": "3.4.17",
+    "katex": "0.19.1",
+    "mermaid": "11.17.2",
+    "@md-studio/markdown-core": "workspace:*",
+    "@md-studio/editor-core": "workspace:*"
+  }
+}

@@ -1,0 +1,557 @@
+/*
+ * widget 态样式（DESIGN §3.1、M0-15）
+ *
+ * 约定：
+ * - 只消费 token：每个值都走 `var(--md-*, fallback)`，颜色 fallback 用 currentColor / transparent /
+ *   inherit，暗色由 token 覆盖，本文件不出现 `[data-theme]` 选择器，也不出现颜色字面量。
+ * - 不定义任何 `--md-*`：token 单源是 `themes/src/tokens.ts`（ADR-0005）。
+ * - 不用 `!important`；widgets 包只出 class，本文件是这些 class 的唯一实现。
+ * - 表格 class 契约由 M0-15 冻结，改名等于破接口（M0-11 / M0-9 消费）：
+ *   .md-table / .md-table--scroll / .md-table__grid / .md-table__row /
+ *   .md-table__cell / .md-table__cell--head / .md-table__cell--left|center|right
+ * - 代码块只实现**导出形态** `.md-code-block`（AST→HTML，M0-9）：编辑期代码块是
+ *   editor-core 的 `.cm-md-code-block` 行级 class，两套不共用选择器。
+ * - 接线（import 本文件、@md-studio/themes 依赖）归 M0-11，本文件不自行引入其它 CSS。
+ */
+
+/* —— widget 容器：实例只挂 .md-widget + inline/block 修饰类 —— */
+
+.md-widget--inline {
+  display: inline-block;
+  max-width: 100%;
+  vertical-align: baseline;
+}
+
+/* M1-23：块间距必须进 border-box。CM6 量高取 getBoundingClientRect().height（border-box），
+   margin 不进高度图——视觉间隙在「图外」，按高度图解析的点击/右键系统性向下偏、逐块累计。
+   改用 padding：数值仍走 var(--md-block-gap)，可见间距不变；间隙成为盒子的一部分，
+   随高度图一起量。容器自身无底色，padding 区不铺色；子元素自己的底色（如 .md-math--block）
+   只铺自己的盒子，漫不进这段间距。 */
+.md-widget--block {
+  display: block;
+  padding-block: var(--md-block-gap, 1em);
+}
+
+/* 旧 margin 相邻会塌缩（两块相邻时间距取 max，16px），padding 不塌缩（会翻成 32px）：
+   相邻时后者把上间距让给前者的下间距，复刻塌缩后的数值。 */
+.md-widget--block + .md-widget--block {
+  padding-block-start: 0;
+}
+
+/* widget 自带的块间距已由容器给，内部首末元素不再叠一层 */
+.md-widget--block > :first-child {
+  margin-block-start: 0;
+}
+
+.md-widget--block > :last-child {
+  margin-block-end: 0;
+}
+
+/* 渲染器不认的节点：降级显示源码，不吞内容（ADR-0001） */
+.md-widget__source {
+  margin-block: 0;
+  padding-block: var(--md-code-block-padding-block, 0.75em);
+  padding-inline: var(--md-code-block-padding-inline, 1em);
+  border-radius: var(--md-code-radius, 4px);
+  background: var(--md-bg-subtle, transparent);
+  font-family: var(--md-mono-font-family, monospace);
+  font-size: var(--md-code-font-size, 0.875em);
+  overflow-x: auto;
+}
+
+/* Core 的兜底错误态（editor-core 在 widget 抛错时包一层） */
+.cm-md-widget-error {
+  padding-inline: var(--md-space-1, 0.25em);
+  border-radius: var(--md-code-radius, 4px);
+  background: var(--md-danger-bg, transparent);
+  color: var(--md-danger, inherit);
+}
+
+/* —— 表格 —— */
+
+.md-table {
+  margin-block: 0;
+}
+
+/* 宽表只在 widget 内横向滚，不撑破编辑区与导出页（M0-15 验收第 5 条） */
+.md-table--scroll {
+  overflow-x: auto;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  /* 1.4.0 观感修复：表格外框圆角（邮件风 10px／设置风 0）。圆角必须挂在**横滚容器**
+     这一层——内层 `.md-table__grid` 是 `border-collapse: collapse`，折叠表格的
+     border-radius 在浏览器里不生效；容器自身是裁剪盒（overflow 非 visible），
+     圆角只裁它自己的角，单元格边框线不被二次切边。 */
+  border-radius: var(--md-table-radius, 0);
+}
+
+.md-table__grid {
+  width: var(--md-table-width, 100%);
+  border-collapse: collapse;
+  border-spacing: 0;
+  font-size: var(--md-font-size, inherit);
+  line-height: var(--md-line-height, inherit);
+  color: var(--md-fg, currentColor);
+  /* CM6 的行是 pre-wrap，会继承到单元格里；表格折行由自己管（M0-11 修正） */
+  white-space: normal;
+  word-break: normal;
+}
+
+.md-table__row {
+  /* 打印/PDF 时一行不被分页劈开；屏幕态无副作用 */
+  break-inside: avoid;
+}
+
+.md-table__cell {
+  box-sizing: border-box;
+  /* 窄列不许压到比一个单词还窄：数字/单词整块换行，而不是逐字符拆 */
+  min-width: var(--md-table-cell-min-width, 3.5em);
+  padding-block: var(--md-space-1, 0.25em);
+  padding-inline: var(--md-space-2, 0.5em);
+  border-width: var(--md-table-border-width, 1px);
+  border-style: solid;
+  border-color: var(--md-divider, currentColor);
+  vertical-align: top;
+  text-align: start;
+  white-space: normal;
+  word-break: normal;
+  /* break-word 只在放不下时断长词，不参与 min-content 计算（anywhere 会） */
+  overflow-wrap: break-word;
+  hyphens: none;
+}
+
+.md-table__cell--head {
+  background: var(--md-bg-subtle, transparent);
+  font-weight: var(--md-table-head-weight, 600);
+  /* 表头不折行：`right` / `default` 被拆成两截是用户直接反馈的缺陷 */
+  white-space: nowrap;
+}
+
+/* 对齐修饰类必须排在 `.md-table__cell` 之后，才能覆盖默认对齐。null 不加修饰类。 */
+.md-table__cell--left {
+  text-align: left;
+}
+
+.md-table__cell--center {
+  text-align: center;
+}
+
+.md-table__cell--right {
+  text-align: right;
+}
+
+/* —— 行内代码（表格单元格里的 <code> 与行内 AST 共用） —— */
+
+.md-inline-code {
+  padding: 0.1em 0.35em;
+  border-radius: var(--md-code-radius, 4px);
+  background: var(--md-inline-code-bg, transparent);
+  font-family: var(--md-mono-font-family, monospace);
+  font-size: var(--md-code-font-size, 0.875em);
+  color: var(--md-fg, currentColor);
+  overflow-wrap: break-word;
+}
+
+/* —— 代码块（导出形态；编辑期由 editor-core 负责） —— */
+
+.md-code-block {
+  margin-block: 0 var(--md-block-gap, 1em);
+  padding-block: var(--md-code-block-padding-block, 0.75em);
+  padding-inline: var(--md-code-block-padding-inline, 1em);
+  border-radius: var(--md-code-radius, 4px);
+  background: var(--md-code-block-bg, transparent);
+  font-family: var(--md-mono-font-family, monospace);
+  font-size: var(--md-code-font-size, 0.875em);
+  line-height: 1.5;
+  tab-size: 4;
+  overflow-x: auto;
+  break-inside: avoid;
+}
+
+/* 代码块里的 code 不再叠一层底片与内边距 */
+.md-code-block code {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: inherit;
+}
+
+/* —— 图片 —— */
+
+/* M1-23 间距账「image 块级」行（M1-69 升格后补记）：独占段图片升格块级 tile 后，
+   壳自动挂 .md-widget--block（registry instance 按实布局给 placement 类），间隙单源
+   仍是壳 padding——image 不需要自己的块级间距规则，零新 CSS 值。本规则保持零垂直
+   margin：块级壳有首末子归零规则兜底，行内壳（.md-widget--inline）没有，img 一旦
+   自带 margin-block，块级 tile 间隙变双源、行内形态直接改段落行高。 */
+.md-image {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--md-image-radius, 4px);
+  vertical-align: bottom;
+}
+
+.md-image--unresolved {
+  padding-inline: var(--md-space-1, 0.25em);
+  border-block-end: var(--md-table-border-width, 1px) dashed var(--md-divider, currentColor);
+  color: var(--md-fg-muted, inherit);
+  font-style: italic;
+}
+
+.md-image-alt:empty {
+  display: none;
+}
+
+/* 占位里有可点链接时，alt 已经由链接文字承担，别再重复一遍（「altalt」） */
+.md-image-alt:not(:empty):has(+ .md-image-src) {
+  display: none;
+}
+
+.md-image-src {
+  color: var(--md-link-fg, currentColor);
+  text-decoration: var(--md-link-decoration, underline);
+  font-family: var(--md-mono-font-family, monospace);
+  font-size: var(--md-code-font-size, 0.875em);
+  overflow-wrap: break-word;
+}
+
+/* M1-146：图片加载前的占位盒。块级 tile 未 load 时由 registry 按估算函数写
+   min-height（行内 style，DESIGN §1.7 同法），这里只管外观——与 mermaid 骨架
+   同一套 token（--md-skeleton／--md-skeleton-shine），不新增值；缓存命中的图
+   走 width/height 属性预留宽高比盒，占位盒只兜首见未加载。 */
+.md-widget--image[data-md-image-loading] {
+  background-color: var(--md-skeleton);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--md-skeleton-shine) 50%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+  border-radius: var(--md-image-radius);
+  animation: md-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+/* —— 链接与脚注（导出形态；编辑期链接由 editor-core 的高亮负责） —— */
+
+.md-link {
+  color: var(--md-link-fg, currentColor);
+  text-decoration: var(--md-link-decoration, underline);
+}
+
+/* 脚注引用上标（M0-26）：同一个 class 两处产出——编辑期 editor-core 的 marker、导出期
+   `packages/widgets/src/render/footnotes.ts`。改样式必须两边一起看，别只修编辑期。
+   `vertical-align: super` 是补既有缺陷：原来只有 `font-size`/`line-height`，数字压在正文基线上。 */
+.md-footnote-ref {
+  font-size: 0.75em;
+  line-height: 0;
+  vertical-align: super;
+  color: var(--md-link-fg);
+  text-decoration: none;
+}
+
+/* M1-130：编辑期 sup 自身收点击（markers 委托跳定义）——手形光标＋对称外扩：padding 与
+   负 margin 等量对冲、布局零位移；line-height:0 不动，竖向命中带靠 padding-block 补。
+   数值待真机复核可调；导出期同三声明在下方 sup a 规则里，两边一起看。 */
+.md-footnote-ref[data-md-footnote-index] {
+  cursor: pointer;
+  padding: 0.15em 0.25em;
+  margin: -0.15em -0.25em;
+}
+
+/* M0-45：上标处的 none 只命中 sup 自身，压不到内层裸 `<a>`——导出正文包 `.md-document`，
+   base.css 的 `:is(.md-document,.md-html) a` (0,1,1) 把内层链接踩成常显下划线。
+   升到 (0,1,2) 恒压、不靠源码顺序；编辑期 sup 无内层 `<a>`，本规则空命中，编辑期零变化。 */
+sup.md-footnote-ref a {
+  text-decoration: none;
+  /* M1-130：导出期收点击的就是这层 `<a>`——外扩放错层＝每侧「手型在、点了没反应」死区；
+     与编辑期同三声明。`defId === null` 不产出 `<a>`，本规则自然空命中。 */
+  cursor: pointer;
+  padding: 0.15em 0.25em;
+  margin: -0.15em -0.25em;
+}
+
+/* 文末脚注区（M0-26）：编辑期 `<section class="md-footnotes">` 由 editor-core 出，
+   导出期由 `renderFootnotes` 出，两边共用同一份样式。
+   字号 0.9em 是票面定的常量，不为它新增 token；分隔线与列表缩进复用已有 token。 */
+.md-footnotes {
+  margin-block-start: calc(var(--md-block-gap) * 2);
+  font-size: 0.9em;
+  color: var(--md-fg-muted);
+}
+
+/* M1-23：编辑期 section 挂 .cm-content 顶层，margin 画出的 32px 间隙在 CM6 高度图
+   外（点击/右键按图解析会偏）；覆盖成 padding 让间隙进盒子、随高度图量。
+   导出面没有高度图，且 base.css 段落 margin-bottom 与它塌缩取 max——margin 机制
+   原样保留给导出面，只在编辑期清零换 padding。 */
+.cm-content > .md-footnotes {
+  margin-block-start: 0;
+  padding-block-start: calc(var(--md-block-gap) * 2);
+}
+
+/* 分隔线：只留一条上边框，不吃 base.css 给 `hr` 的上下外边距（widgets.css 需在 base.css 之后加载）。 */
+.md-footnotes > hr {
+  height: 0;
+  margin: 0 0 calc(var(--md-block-gap) / 2);
+  /* `border: none` 而不是 `border: 0`：门禁要求颜色类声明的值里必须有 token 或落到
+     transparent/currentColor/inherit/none，宽度的字面量 0 不在白名单里。 */
+  border: none;
+  border-block-start: var(--md-table-border-width) solid var(--md-divider);
+}
+
+.md-footnotes > ol {
+  margin-block: 0;
+  padding-inline-start: var(--md-list-indent);
+}
+
+.md-footnotes li {
+  margin-block-end: calc(var(--md-block-gap) / 2);
+}
+
+/* M1-23：末 li 的 margin-end 沿 ol→section 一路塌缩出去（两者都无下 padding/border），
+   section rect 不含这 8px——与块 widget 同一逃逸路径。编辑期覆盖成 padding，间隙
+   留在 section 内随高度图量；导出面文档末尾无后邻，margin 塌缩无观感差，机制保留。 */
+.cm-content .md-footnotes li {
+  margin-block-end: 0;
+  padding-block-end: calc(var(--md-block-gap) / 2);
+}
+
+/* M0-45：(0,1,0) 被 base 的 (0,1,1) `a` 规则踩掉下划线复位，升到 (0,2,1) 恒压、不靠源码顺序；
+   编辑期 back 同在 `.md-footnotes` 内（编辑/导出共用该 class 契约），值不变。 */
+.md-footnotes a.md-footnote-back {
+  margin-inline-start: 0.5em;
+  color: var(--md-link-fg);
+  text-decoration: none;
+}
+
+/* —— 公式 —— */
+
+.md-math--inline {
+  display: inline-block;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  vertical-align: baseline;
+}
+
+.md-math--block {
+  display: block;
+  margin-block: 0 var(--md-block-gap, 1em);
+  padding-block: var(--md-space-2, 0.5em);
+  background: var(--md-math-block-bg, transparent);
+  text-align: center;
+  overflow-x: auto;
+}
+
+/* 公式语法错：可读错误面板（M1-28 协同面）——源码保留原文与正常前景色，
+   danger 只画 2px 竖线与摘要窄底条，不再整块红底红字；结构对齐 .md-diagram--error */
+.md-math--error {
+  text-align: start;
+  border-inline-start: 2px solid var(--md-danger, currentColor);
+  padding-inline-start: var(--md-space-2, 0.5em);
+}
+
+.md-math-error__summary {
+  margin-block: 0 var(--md-space-1, 0.25em);
+  padding: 0 var(--md-space-1, 0.25em);
+  border-radius: var(--md-code-radius, 4px);
+  background: var(--md-danger-bg, transparent);
+  color: var(--md-danger, inherit);
+  font-size: var(--md-code-font-size, 0.875em);
+  overflow-wrap: break-word;
+}
+
+.md-math-error__source {
+  margin-block: 0;
+  color: inherit;
+  font-family: var(--md-mono-font-family, monospace);
+  font-size: var(--md-code-font-size, 0.875em);
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+}
+
+/* 出错位置标记：出错字符下画一条 danger 短线（caret 语义） */
+.md-math-error__token {
+  border-block-end: 2px solid var(--md-danger, currentColor);
+}
+
+/* 错在源码末尾（如 unexpected end of input）：无字符可画线，给一个细竖线占位 */
+.md-math-error__token--end {
+  border-block-end: none;
+  display: inline-block;
+  inline-size: 2px;
+  block-size: 1em;
+  vertical-align: text-bottom;
+  background: var(--md-danger, currentColor);
+}
+
+/* —— Mermaid —— */
+
+.md-diagram {
+  display: block;
+  margin-block: 0;
+  text-align: center;
+}
+
+.md-diagram svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* 骨架：高度由 widget 按主题度量写进行内 style（DESIGN §1.7），这里只管外观 */
+.md-diagram__skeleton {
+  display: block;
+  width: 100%;
+  border-radius: var(--md-code-radius, 4px);
+  background-color: var(--md-skeleton, transparent);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    var(--md-skeleton-shine, transparent) 50%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 200% 100%;
+  animation: md-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+@keyframes md-skeleton-shimmer {
+  from {
+    background-position: 200% 0;
+  }
+
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* 减少动态偏好下不闪：Mermaid 出图本身够快，静态骨架不成负担；图片占位盒同理 */
+@media (prefers-reduced-motion: reduce) {
+  .md-diagram__skeleton,
+  .md-widget--image[data-md-image-loading] {
+    animation: none;
+  }
+}
+
+.md-diagram--error {
+  padding: var(--md-space-2, 0.5em);
+  border-radius: var(--md-code-radius, 4px);
+  background: var(--md-danger-bg, transparent);
+  text-align: start;
+}
+
+.md-diagram__error {
+  margin-block: 0 var(--md-space-1, 0.25em);
+  color: var(--md-danger, inherit);
+  font-family: var(--md-mono-font-family, monospace);
+  font-size: var(--md-code-font-size, 0.875em);
+  overflow-wrap: break-word;
+}
+
+/* —— HTML 沙箱：排版在 base.css，这里只管别让 CM6 的 pre-wrap 漏进来 —— */
+
+.md-html {
+  margin-block: 0;
+  white-space: normal;
+  word-break: normal;
+}
+
+/* —— 列表与引用标记（M0-18）:DOM 由 editor-core 创建，这里只管外观 —— */
+
+/* 行级 class（`.cm-md-li--N` / `.cm-md-quote--N` / `.cm-md-list--loose|tight`）留在
+   editor-core 的 theme.ts：那是 CodeMirror 的行布局，和这里的 span 外观不共用选择器。 */
+.md-marker {
+  display: inline-block;
+  color: var(--md-marker-fg);
+  margin-inline-end: var(--md-marker-gap);
+  user-select: none;
+  cursor: pointer;
+}
+
+/* 有序编号右对齐：`1.` 与 `10.` 之间正文左缘不抖；宽度 token 按 `100.` 留余量 */
+.md-marker--ordered {
+  min-inline-size: var(--md-marker-ordered-width);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 引用与任务框是空 marker：只占位、不显字形（任务框到 M0-22 换成 checkbox）。
+   引用 marker 右间距为 0：`>` 后紧跟正文，间距由 `.cm-md-quote` 的内边距给。 */
+.md-marker--quote,
+.md-marker--task {
+  display: none;
+  margin-inline-end: 0;
+}
+
+/* —— 任务框 checkbox（M0-22）:DOM 由 editor-core 创建，这里只管外观 —— */
+
+/* 勾选色只走 `--md-accent`（与将来的 focus 环、选中态共用一个 token），暗色由主题变量自动生效。
+   `font-size: inherit` 不能省：`input` 不继承字号，UA 给它一套自己的 `13.33px`，
+   不继承的话下面那个 `1em` 取的是 UA 字号（实测 0.833em，正文 16px 时只有 13.3px），
+   用户改字号时复选框不跟着缩放、`--md-marker-gap`（0.5em）也跟着缩水。
+   `margin` 先归零是因为 UA 给 `input[type=checkbox]` 带死 `3px` 外边距，
+   不清掉会让它与前面的 `•` 之间空出一段不受 token 控制的缝。
+   基线用 `-0.15em` 而不是 `middle`/`baseline`：实测（字号 16px、deviceScaleFactor 2）
+   `middle` 让盒心比正文中线低 1.13px、`baseline` 低 2.5px；细扫一圈 `-0.15em` 差 0.11px、
+   `-0.16em` 差 0.05px，差量都在人眼阈值内，取前一个可读的整值。用 em 不用 px，
+   字号一变盒子与偏移同比缩放。 */
+.md-task-checkbox {
+  font-size: inherit;
+  inline-size: 1em;
+  block-size: 1em;
+  margin: 0;
+  margin-inline-end: var(--md-marker-gap);
+  accent-color: var(--md-accent);
+  vertical-align: -0.15em;
+  cursor: pointer;
+}
+
+/* —— 文档目录 `[TOC]`（M0-24）:类名由 ADR-0001 修订（十四）冻结，编辑期与导出共用 —— */
+
+/* 层级缩进只由嵌套 `.md-toc__list` 的 padding 提供，不拿 `data-level` 再算一遍缩进
+   （嵌套 + 属性双重缩进会让第 2 级跑偏到第 3 级的位置）；`data-level` 是结构属性，
+   给 e2e 与导出侧读，不参与布局。 */
+.md-toc {
+  margin-block: 0 var(--md-block-gap);
+  color: var(--md-fg);
+}
+
+/* M1-23：编辑期 .md-toc 挂 .cm-content 顶层，margin-block-end 画出的 16px 在高度图
+   外；编辑期覆盖清 margin 换 padding（间隙进盒子）。导出面后邻段落 margin-top 为 0、
+   无塌缩差，但 [TOC] 后紧跟 heading 的场景 heading-space-before 会参与塌缩——margin
+   机制原样留给导出面，不冒险。 */
+.cm-content > .md-toc {
+  margin-block-end: 0;
+  padding-block-end: var(--md-block-gap);
+}
+
+.md-toc__list {
+  margin-block: 0;
+  padding-inline-start: 0;
+  list-style: none;
+}
+
+/* 导出正文包在 .md-document 里，base.css 的 `:is(.md-document,.md-html) :is(ul,ol)`
+   以 (0,1,1) 压过上条 (0,1,0)——根列表用 (0,2,0) 只命根层，把被踩掉的
+   padding/margin 复位；嵌套缩进仍由下一条 (0,2,0) 提供。 */
+.md-toc > .md-toc__list {
+  margin-block: 0;
+  padding-inline-start: 0;
+}
+
+.md-toc__list .md-toc__list {
+  padding-inline-start: var(--md-list-indent);
+}
+
+/* 压过 base.css 的 `a` 规则 (0,1,1)：导出正文包在 .md-document 里，(0,1,0) 会被
+   踩回 underline（text-decoration 同病第三处，color 同值只是暂未露馅）。
+   按 Lead 令用 `a.md-toc__link` (0,2,1)、hover (0,3,1)——hover 恒压非 hover，
+   不靠源码顺序。 */
+.md-toc a.md-toc__link {
+  color: var(--md-link-fg);
+  text-decoration: none;
+}
+
+.md-toc a.md-toc__link:hover {
+  text-decoration: var(--md-link-decoration);
+}

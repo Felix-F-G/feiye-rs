@@ -1,0 +1,23 @@
+{
+  "name": "@md-studio/themes",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "主题 workspace 包：设计 token 单源 + CSS + Shiki/Mermaid 主题",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./tokens": "./src/tokens.ts",
+    "./to-css": "./src/to-css.ts",
+    "./to-mermaid": "./src/to-mermaid.ts",
+    "./base.css": "./base.css",
+    "./widgets.css": "./widgets.css",
+    "./print.css": "./print.css",
+    "./light.css": "./light.css",
+    "./dark.css": "./dark.css"
+  },
+  "scripts": {
+    "test": "vitest run --root .. themes",
+    "check:tokens": "vitest run --root .. themes/src/tokens.test.ts"
+  }
+}
