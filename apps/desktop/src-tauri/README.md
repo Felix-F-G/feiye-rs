@@ -117,12 +117,20 @@
 
 **整 run 结论**：run `50785675332`（head `f7a1210`）5 个 job **全部 success**：rust-checks ✅、docs-checks ✅、frontend-checks ✅（此前 push run `50772652348` 为 vitest 286/286 文件通过后 1 个 jsdom/CM6 `getClientRects` unhandled error，属基线 flaky，非产品红）、package-windows ✅、package-macos ✅。
 
-### 6.2 第 2 次 run（7 条 command + 产物清单修复）/ 未验证
+### 6.2 第 2 次 run 读数（run `50790080104`，head `36b7523`，7 条 command + 产物清单修复）——**五 job 全 success**
 
-- 第 2 次 run：`287b044`（7 条 command：补 `host_files_initial`/`host_files_set_dirty`）+ 本次产物清单修复 + `ac2a353` 等，待 Lead 推送 + `workflow_dispatch` 后回填 run id / 两 job 结论 / `TAURI_CHECK_EXIT`、`TAURI_BUILD_EXIT`、`ARTIFACT` 行（含 setup.exe 字节/SHA-256）。
-- 真壳加载 `dist` 后的真实 invoke 握手与窗口启动仍待 Windows/macOS 真机/runner（Pod 无 GUI；本轮只验证编译 + 出包，未跑窗口）。
+| job | 读数 |
+|---|---|
+| Windows job `156737981589` | `TAURI_CHECK_EXIT=0` 16.9s（缓存命中，首跑 219.2s）；`TAURI_CLI_EXIT=0`；`TAURI_BUILD_EXIT=0` 91.7s（首跑 411.7s）；`ARTIFACT D:\a\feiye-rs\feiye-rs\target\release\bundle\nsis\扉页_2.0.0-alpha.0_x64-setup.exe bytes=6255737 sha256=5FDDECC86345A1BD40EF6BD0EC9D8AE00DE3BE5E7D88435DFC97B8E8CB10E978`（PowerShell `Get-FileHash` 输出大写；小写 `5fddecc86345a1bd40ef6bd0ec9d8ae00de3be5e7d88435dfc97b8e8cb10e978`） |
+| macOS job `156737981315` | `TAURI_CHECK_EXIT=0` 3s（首跑 57.72s）；`TAURI_CLI_EXIT=0`；`TAURI_BUILD_EXIT=0` 50s（首跑 143s）；`ARTIFACT target/release/bundle/macos/扉页.app/Contents/MacOS/Feiye bytes=14197312 sha256=ff07ab29cdaa0279420e083a684b5aa2332945de38d82ffecab9fe1fd2cd6975`；`ARTIFACT target/release/bundle/dmg/扉页_2.0.0-alpha.0_aarch64.dmg bytes=7090586 sha256=71392e69c753e4acda889e07f09cad4b3639b86bb5527da1e804142840245300` |
+| 其余 job | rust-checks ✅、docs-checks ✅、frontend-checks ✅；push 触发的 run `50790013428` 被并发组取消（正常，以 dispatch run 为准） |
+
+- **结论**：7 条 command（含 `host_files_initial`/`host_files_set_dirty`）在 Windows/macOS 真壳上编译通过（`cargo check` + release build + 出包均 EXIT 0）；产物清单修复生效（Windows `ARTIFACT` 行正常打印 setup.exe 字节/SHA-256）。
+- **注意**：Windows 首跑（f7a1210）产物 zip 6,234,524 B 是 artifact 压缩包；setup.exe 本体 6,255,737 B（第 2 次 run 的 `ARTIFACT` 行）。两次 run 的产物字节/SHA-256 不同（构建不可复现：时间戳/打包元数据；**不当作同一产物**，包身份四数待 M4 门禁固定）。
+- 真壳加载 `dist` 后的真实 invoke 握手与窗口启动仍待 Windows/macOS 真机/runner（Pod 无 GUI；本轮只验证编译 + 出包，未跑窗口；`beforeBuildCommand` 空、由 job 先 `pnpm build:web`）。
 - 文件关联 ProgID `HEHYMD.md` / 右键菜单 / 覆盖升级 / test-docs 门 / 包身份四数：M4（R4-3/R4-5）自写 NSIS 钩子与门禁。
 - `cargo check` 非门禁：失败不拦 job；build 步骤是真实门禁（失败即红，不伪造绿）。
+- 下一步（task-13）：`tauri-plugin-dialog` 接真打开/另存为（Windows/macOS target 依赖 + `dialog:default` capability + `app.dialog().file().blocking_pick_file/save_file`），见 §5 更新。
 
 ## 7. Windows/macOS 首次验证步骤（M1 用；当前未执行）
 
