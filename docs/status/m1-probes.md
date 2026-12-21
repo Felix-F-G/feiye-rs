@@ -68,7 +68,14 @@
 - 真壳 7 条 command：`host_describe`/`host_files_open`/`host_files_read`/`host_files_save`/`host_settings_snapshot`/`host_files_initial`/`host_files_set_dirty`（`287b044`）。
 - 已知限制：`host_files_open` 仅探针语义（`defaultDir` 指已存在文件）；另存为未接 dialog；`platform` 未注入；settings 落 localStorage；无 journal/close 握手/原生菜单/md-asset/搜索/附件落盘（详见 `apps/desktop/README.md` §9）。
 
-## 3.1 真机验收清单
+## 3.1 真机验收清单与下载
+
+- **GitHub Release（M1 试出包，prerelease）**：`https://github.com/Felix-F-G/feiye-rs/releases/tag/v2.0.0-alpha.0`
+  - `Feiye-2.0.0-alpha.0-setup-x64.exe`（6,357,353 B，SHA-256 `fe5201a6…5ff1`）直接下载：`https://github.com/Felix-F-G/feiye-rs/releases/download/v2.0.0-alpha.0/Feiye-2.0.0-alpha.0-setup-x64.exe`
+  - `2.0.0-alpha.0-acceptance.md`、`SHA256SUMS.txt`
+  - tag 指向 build head `48ab867`（run 50793609398）；release id 491218458
+- **口径（锋哥 2026-12-21）**：本轮**只验 Windows**；macOS 两格标「不判——留正式版找 mac 用户」；Windows 问题记 `docs/status/m1-windows-issues.md` 并在 macOS 侧同步注意。
+- 清单：`tests/manual/2.0.0-alpha.0-acceptance.md`（Windows 格 1/2/3/6；mac 格 4/5 不判）
 
 - `tests/manual/2.0.0-alpha.0-acceptance.md`（6 格：Win 安装/启动/打开、Win 编辑/保存/重开、Win 退出/卸载、mac 启动/打开、mac 编辑/保存/重开、命令行/双击打开）；产物为 run 50793609398 的 Windows setup（6,357,353 B）与 mac app/dmg；**待锋哥真机回填**。
 
