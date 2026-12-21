@@ -3,7 +3,19 @@
 > 2026-12-21；run `50785675332`（workflow_dispatch，`rewrite` @ `f7a1210`，33 commits）**全部成功**。
 > 说明：本表只记「已跑到的读数」；未跑的探针标「未跑/待真机」，不伪造。
 
-## 1. CI 运行结果（run 50785675332）
+## 1. CI 运行结果（run 50785675332 / run 50790080104）
+
+### run 50790080104（第二次，7 条 command，`rewrite` @ `36b7523`）**五 job 全 success**
+
+| Job | 结果 | 关键读数 |
+|---|---|---|
+| Windows 真壳 + NSIS 探针 | ✅ | `TAURI_CHECK_EXIT=0` 16.9s；`TAURI_CLI_EXIT=0`；`TAURI_BUILD_EXIT=0` 91.7s；`ARTIFACT D:\a\feiye-rs\feiye-rs\target\release\bundle\nsis\扉页_2.0.0-alpha.0_x64-setup.exe bytes=6255737 sha256=5FDDECC86345A1BD40EF6BD0EC9D8AE00DE3BE5E7D88435DFC97B8E8CB10E978`（产物清单 bug 已修） |
+| macOS 真壳 + app/dmg 探针 | ✅ | `TAURI_CHECK_EXIT=0` 3s；`TAURI_CLI_EXIT=0`；`TAURI_BUILD_EXIT=0` 50s；`ARTIFACT .../macos/扉页.app/Contents/MacOS/Feiye bytes=14197312 sha256=ff07ab29cdaa0279420e083a684b5aa2332945de38d82ffecab9fe1fd2cd6975`；`ARTIFACT .../dmg/扉页_2.0.0-alpha.0_aarch64.dmg bytes=7090586 sha256=71392e69c753e4acda889e07f09cad4b3639b86bb5527da1e804142840245300` |
+| frontend pnpm check | ✅ | typecheck + vitest 单 worker + build:web |
+| rust fmt · clippy · test | ✅ | 166 passed |
+| tickets · scripts | ✅ | 46 张；10 pass |
+
+### run 50785675332（第一次，5 条 command，`rewrite` @ `f7a1210`）**五 job 全 success**
 
 | Job | 结果 | 关键读数 |
 |---|---|---|
@@ -15,6 +27,8 @@
 
 **已知小 bug（待修）**：Windows 产物清单步骤输出 `ARTIFACT_NONE t 不存在`——PowerShell 里 `$dir` 变量名冲突/被覆盖，未打印 exe 的 bytes/sha；已让 Rust Host 把 `$dirs/$dir` 改 `$bundleDirs/$bundleDir` 后重跑。artifact 上传本身成功（6.2 MB zip），exe 已产出。
 
+> 说明：两次 run 都验证了真壳在 Windows/macOS runner 上可编译、可出最小 NSIS / app+dmg 包；7 条 command（`287b044`）在第二次 run 编译通过。真打开/另存为对话框（`tauri-plugin-dialog`）仍待 R1-2 后续（task-13）。
+
 ## 2. 6 个探针状态
 
 | 探针 | 票 | 状态 | 读数/说明 |
@@ -23,7 +37,7 @@
 | ② 打印/PDF | R1-4 | 未跑 | WebView2 PrintToPdf / WKWebView createPDF 未实现/未测；待 R1-4 |
 | ③ mac open-file/文件关联 | R1-5 | 未跑 | mac 双击 .md 时序/Windows ProgID 待真机；`host_files_initial` 恒 None（M1 最小实现） |
 | ④ 中文 IME/高 DPI | R1-6 | 未跑 | 需真机；`platform` 未注入（mac Tauri 按 win 默认） |
-| ⑤ 出包链 | R1-7 | **部分完成** | Windows NSIS 与 macOS app/dmg 最小链已在 runner 跑通（见上）；文件关联/ProgID/签名/公证/自动更新未做（M4/out of scope） |
+| ⑤ 出包链 | R1-7 | **部分完成** | Windows NSIS（6,255,737 B）与 macOS app+dmg（dmg 7,090,586 B）最小链已在 runner 跑通（run 50790080104，ARTIFACT 行已拿到）；文件关联/ProgID/签名/公证/自动更新未做（M4/out of scope）；试出包非正式交付 |
 | ⑥ 旧版数据/设置升级兼容 | R1-8 | 未跑 | 数据目录/注册表/设置迁移未实现；待真机 |
 
 ## 3. 前端 Tauri 宿主腿（R1-9/R1-2）
@@ -37,5 +51,5 @@
 
 - 真机验收（Windows 11 安装/启动/打开/退出；macOS 首次打开）；R1-2 真机格 1–2。
 - 6 探针中 ①–④、⑥ 未跑；⑤ 的正式出包/文件关联/签名不在 M1。
-- `ARTIFACT` bytes/sha 需修 CI 变量后重跑回填。
+- `ARTIFACT` bytes/sha：第二次 run 已拿到（见上）；第三次 run 待 dialog 插件接线后验证。
 - 浏览器最小冒烟（QA task-11）待 QA 报读数。
