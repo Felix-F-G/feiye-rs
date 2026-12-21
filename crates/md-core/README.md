@@ -92,8 +92,26 @@
 
 **跨票依赖**：`oracle_diff.rs` 共用 `tests/support`（结构比较 + diff 报告 + 白名单读取）在 R2-1 落地；R2-5 做全量收口与白名单审计。
 **性能**：解析器切换后按旧仓口径建 10k 行基线；P0 门由锋哥真机判定，容器读数只做不退化对照。
-**未决项**（详见 ADR-0003 评审草案 §4）：helper 目录归属、类型单源、差分目录归属、`crates/outline` 是否 M2 建、
-R2-3 搜索口径、`parse_fragment`/`table.rs`/`search.rs` 处置、TS 基线删除时机、export 生产路径/Tier 2、`copy-as-html.ts`。
+
+### 5.3 评审裁定（Architect 2026-12-21；合入文本以 `docs/adr/0003-sync-helpers-boundary.md` 为准）
+
+Architect 已复核本评审草案列出的关键事实并裁定：**采纳 §4 全部建议（D8 不预设除外）**；ADR-0003 的合入
+（Decision 2/3/4/5/7 + Consequences + 状态转 Accepted）与 `docs/adr/README.md`/`crate-boundaries.md` 同步由 Architect 落；
+`docs/adr/0003-review-rust-core.md` 保留作过程档。要点：
+
+| 项 | 裁定 |
+|---|---|
+| helper 目录归属 | **R2 期间保留 `packages/markdown-core` 整包（oracle 载体）**；R2-5 收口裁剪为瘦 helper 子集；改名 `packages/md-edit-helpers` 另立小票 |
+| 类型单源 | TS 单源 + Rust 镜像；**AST JSON 形状契约源 = oracle 快照**（`crates/md-core/tests/oracle/snapshots/parse`）；`ParsedDocument.frontMatter` 补进 Rust 镜像；`data`（`hName`/`hProperties`/`hChildren`/`mdImageWidth`）默认纳入镜像，不纳入须逐条进 `known-deviations.json` |
+| 差分目录归属 | **`crates/md-core/tests/oracle/**`、`crates/export/tests/oracle/**`**（Rust Core 写区）；输入夹具仍 QA `tests/fixtures/**`；**不新建 `tests/oracle/**` 写区**（无需改 `AGENTS.md`） |
+| D2 调用点清单 | 删「唯一」；保留调用点：`find.ts`、`anchor-link.ts`、`copy-as-html.ts`（随 R2-4）、`host/outline.ts`（随 R2-3 删）、`packages/export` 生产路径（随 R2-4 删） |
+| D3 补漏 | 除草案列项外，Architect 补：`export/render-document.ts` 取 `buildFootnotes`/`buildOutline`/`headingIds`/`normalizeLinkLabel`（R2-4 前保留）；`parse.ts` 自身用 `normalizeLinkLabel` 属**内部使用**（双边原语），非 TS helper 消费点 |
+| D4（Rust 不复制 helper） | R2-1 删 `parse_fragment` + `table.rs`（或降私有）；`search.rs` 改 target-based 匹配半边；双边原语在 Rust 内部实现、以 oracle 向量/快照钉住 |
+| 搜索口径 | Rust 只承接匹配半边（`compileMatcher`/`searchTargets` 语义）；`collectSearchTargets` 不迁 Rust；R2-3 票面按此写清（Lead 落票） |
+| `crates/outline` | **M2 不建**，先落 `fye-md-core::outline`/`toc`，M4 再拆；R2-3 票面写区保持 `crates/md-core/**` |
+| TS 基线时序 | **R2 期间不裁剪/不删 TS 基线**；R2-5 全绿后一次裁剪为瘦 helper 子集 |
+| export 生产路径 / Tier 2 | **不预设**，由 R2-4 spec 裁定；`copy-as-html.ts` 随该裁决；**Tier 1 profile（fake 渲染器）本轮冻结** |
+| 白名单 | `known-deviations.json` 默认 `[]`；新增条目需 `ticket` + `approvedBy`（Architect/Lead 评审）；R2-1 若发现 remark 与 pulldown-cmark 的不可消除差异，逐条报 Architect 裁定，不许默认豁免 |
 
 ## 6. 工具链验证（R0-3 实测，2026-12-21，dsh Pod）
 

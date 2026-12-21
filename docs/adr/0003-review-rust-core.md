@@ -1,7 +1,8 @@
 # ADR-0003 评审意见与实施清单（Rust Core 草案，供 Architect 合入）
 
-- **状态**：评审草案（Rust Core，2026-12-21）；**未改 `0003-sync-helpers-boundary.md` 原文**；
-  请 Architect 合入/裁定，Lead 见证；合入后由 Architect 把 ADR-0003 状态改为 Accepted。
+- **状态**：**评审已裁定（Architect 2026-12-21：D1–D9 除 D8 外按本草案建议采纳）**；本文件保留作过程档。
+  **未改 `0003-sync-helpers-boundary.md` 原文**——合入文本（Decision 2/3/4/5/7 + Consequences + 修订记录 + 状态转 Accepted）
+  与 `docs/adr/README.md`/`crate-boundaries.md` 同步由 Architect 落；以合入后的 ADR-0003 为准。
 - **评审对象**：`docs/adr/0003-sync-helpers-boundary.md`（draft）、`docs/adr/README.md` §3.5、
   `docs/architecture/crate-boundaries.md` §5.4/§5.7/§5.8、`docs/tickets/R2-1..R2-6`
 - **方法**：通读 ADR + 对 `packages/editor-core`、`packages/widgets`、`packages/host`、`apps/desktop`、
