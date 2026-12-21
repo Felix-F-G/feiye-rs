@@ -147,11 +147,19 @@
 - **未验证（真机）**：打开框/另存为框实际弹出与取消语义、`defaultDir` 起始目录、过滤器（Markdown + 所有文件）、中文/长路径、另存为覆盖已有文件确认、`blocking_pick_file/save_file` 在 Tauri async command 线程上的真实行为（插件文档示例同形；Pod 无 GUI）。
 - 产物字节随代码变化（run 2 setup 6,255,737 B → run 3 6,357,353 B；含 dialog 插件）；仍不可复现（不当作同一产物）。
 
-### 6.4 R1-5 argv 修复（task-14）待第 5 次 run 回填
+### 6.4 R1-5 argv 修复读数（task-14，第 5 次 run，head `162b80b`/`94d86bd` 链）——**六 job 全 success**
 
 - 改动：`commands::extract_document_path`（纯逻辑）+ `take_initial_document`/`read_initial_document`（消费一次语义）；`tauri_shell::run` 启动时解析 argv 存 `InitialDocument` 状态槽；`host_files_initial(state)` 消费一次读盘（读失败 `None`）；Linux 占位分支 `files_initial()` 仍 `None`。
 - 单测（`cargo test -p feiye-app`）：17 passed，覆盖 argv 各形态（Windows 绝对/正斜杠/UNC、POSIX 绝对、相对 join cwd、带空格/中文、大小写扩展名、非文档扩展名、`-flag`/空/`.`、无参数、只认首个文档）与槽消费一次/读失败清槽。
-- **待第 5 次 run**（Lead 推 + dispatch）：Windows/macOS 真壳编译 + 出包；真机复验 `Feiye.exe <某个.md 路径>` → 应打开该文档（格 6）；mac `open-file` 仍不接（R1-5 后续）。
+- 第 5 次 run（`workflow_dispatch`，head `94d86bd`，含 `d7656b9`）**六 job 全 success**（rust-checks / docs-checks / frontend-checks / browser-smoke / package-windows / package-macos）：
+
+| job | 读数 |
+|---|---|
+| Windows `156813680597` | `TAURI_CHECK_EXIT=0` 35.5s；`TAURI_CLI_EXIT=0`；`TAURI_BUILD_EXIT=0` 104.8s；`ARTIFACT ...\target\release\bundle\nsis\扉页_2.0.0-alpha.0_x64-setup.exe bytes=6351004 sha256=9F5CED093154CE749DAA2A069C07EB243A5A2956961F6E8A847559774078B391`（小写 `9f5ced093154ce749daa2a069c07eb243a5a2956961f6e8a847559774078b391`） |
+| macOS `156813681401` | `TAURI_CHECK_EXIT=0` 3s；`TAURI_CLI_EXIT=0`；`TAURI_BUILD_EXIT=0` 61s；`ARTIFACT .../macos/扉页.app/Contents/MacOS/Feiye bytes=14727984 sha256=c388b943321ed7bcd49e8c8c4aacab19160f9d4137c56aeb6b7caf9b47bad9dd`；`ARTIFACT .../dmg/扉页_2.0.0-alpha.0_aarch64.dmg bytes=7243980 sha256=95a4b84a6317b8d83500bc479255a5b7fec66ed32cb3c8db5e71b84c237f0432` |
+
+- **结论**：`tauri::State` / `Builder::manage(InitialDocument)` / `std::env::args()` argv 解析在 Windows/macOS 真壳编译通过（`cargo check` + release build + 出包均 EXIT 0）。
+- **未验证（真机）**：`Feiye.exe <某个.md 路径>` → 打开该文档（真机格 6 复验，待锋哥回填）；`host_files_initial` 前端 `initialFile()` 真实握手；相对路径 argv、带空格/中文路径、仅 `-flag` 无文件、读失败等真机边界；macOS `open-file` Apple Event 仍未接（R1-5 后续）。
 
 ## 7. Windows/macOS 首次验证步骤（M1 用；当前未执行）
 
