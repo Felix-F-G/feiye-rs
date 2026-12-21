@@ -1,0 +1,26 @@
+{
+  "name": "@md-studio/export",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "AST -> HTML / PDF / DOCX 导出管线",
+  "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./print": "./src/print.ts"
+  },
+  "scripts": {
+    "test": "vitest run --root ../.. packages/export"
+  },
+  "devDependencies": {
+    "@types/mdast": "4.0.4",
+    "@types/unist": "3.0.3"
+  },
+  "dependencies": {
+    "@md-studio/markdown-core": "workspace:*",
+    "@md-studio/themes": "workspace:*",
+    "@md-studio/widgets": "workspace:*",
+    "katex": "0.19.1",
+    "shiki": "4.6.0"
+  }
+}

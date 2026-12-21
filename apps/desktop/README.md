@@ -90,6 +90,8 @@
 
 ## 5. 已知阻塞（R0-5 未解决，不伪造）
 
+> 2026-12-21 更新：第 1/2 条已由 **R1-9 临时 TS 基线**解除（`packages/host`、`packages/markdown-core`、`packages/export` 已迁入，见 §8）；`pnpm install` / `tsc` / `vite build` 待 rust-host（task-8）落根配置与 `apps/desktop/vite.config.ts` 后实测。第 3 条仍成立。
+
 1. **缺 `@md-studio/host`、`@md-studio/markdown-core`、`@md-studio/export`**（workspace 包未迁）→ `pnpm install` 对 `workspace:*` 解析失败，`tsc --noEmit` / `vitest` / `vite build` 均不可跑。**根配置（根 `package.json`、`pnpm-workspace.yaml`、`tsconfig.json`）截至提交时未落**（rust-host 在落）。
 2. **`shared/**` 自身也依赖 host**：`shared/api.ts` 引 `@md-studio/host` 类型、`shared/app-menu.ts` 再导出 `RECENT_FILES_LIMIT` → host 迁入前 `shared` 也类型红（属同一阻塞）。
 3. **无 GUI**：不跑 Electron/e2e/真机；`tauri dev` 需 Windows/macOS 真机（R1-1 起）。
@@ -148,3 +150,52 @@ Rust: apps/desktop/src-tauri + crates/ipc + crates/host（R0-4 骨架）
 - `npx tsc --noEmit`：**未跑通——阻塞**（根 `tsconfig.json` 未落 + 缺 `@md-studio/host|markdown-core|export`；`node_modules` 未安装，按要求不强行安装）。
 - `pnpm install` / `vitest` / `vite build` / Electron / e2e：**未跑**（依赖未就绪；Pod 无 GUI，按约束不跑）。
 - `@tauri-apps/api@2.13.0`：npm registry 可查；tarball 内 `core.d.ts`（`InvokeArgs`、`invoke<T>(cmd, args?)`）与 `event.d.ts`（`UnlistenFn`、`listen<T>(event, handler)`）签名已核对，占位文件按此编写。
+
+## 8. M1（R1-9）临时 TS 核心基线迁入 — M1 前端运行支撑
+
+> 状态：已迁入（2026-12-21，task-7）；来源旧仓 `ff6d0453`。
+> **这是 M1 临时 TS 基线，不是最终形态**：R2 用 Rust `fye-md-core` / `fye-export` 替换 `packages/markdown-core` / `packages/export`；M4 用 Rust host 替换 `packages/host` 后**删除**这三个 TS 包。删除前不在其上新增产品功能，也不把新功能只做在 TS 侧。
+
+### 8.1 迁入清单（原样复制；sha256 汇总与旧仓逐字节一致，文件集相同）
+
+| 新仓路径 | 文件数 | 包名 / exports | 依赖（原样） |
+|---|---|---|---|
+| `packages/host/**` | 49（29 非测试 + 20 测试） | `@md-studio/host` 0.0.0；`.`→`src/index.ts`、`./node`→`src/node.ts` | `@md-studio/markdown-core: workspace:*` |
+| `packages/markdown-core/**` | 38（22 非测试 + 16 测试） | `@md-studio/markdown-core` 0.0.0；`.`→`src/index.ts`、`./html-to-markdown`→`src/html-to-markdown.ts` | `@joplin/turndown-plugin-gfm` 1.0.71、`decode-named-character-reference` 1.3.0、`github-slugger` 2.0.0、`mdast-util-math` 3.0.0、`remark-gfm` 4.0.1、`remark-math` 6.0.0、`remark-parse` 11.0.0、`turndown` 7.2.5、`unified` 11.0.5、`yaml` 2.9.1 |
+| `packages/export/**` | 23（14 非测试 + 9 测试） | `@md-studio/export` 0.0.0；`.`→`src/index.ts`、`./print`→`src/print.ts` | `@md-studio/markdown-core`/`themes`/`widgets: workspace:*`、`katex` 0.19.1、`shiki` 4.6.0 |
+
+- 三包各带原 `tsconfig.json`（`extends ../../tsconfig.json`）与 vitest test script（`vitest run --root ../.. packages/<name>`）；未改任何文件内容，未复制 `node_modules`。
+- 核对命令：每包 `find . -type f | sort | xargs sha256sum | sha256sum` 新旧相等；`diff` 文件名集合为空；`host=49`、`markdown-core=38`、`export=23`。
+- 这三个包使 R0-5 的 §5 阻塞 1/2 解除：renderer 运行期 `@md-studio/host`（含测试 78 处）、`markdown-core`（70）、`export`（27）现在有对应 workspace 包；`shared/api.ts`、`shared/app-menu.ts` 的 `@md-studio/host` 依赖也满足。
+
+### 8.2 为什么临时 / 替换与删除计划
+
+- 旧仓前端（renderer + editor-core/widgets/themes）与 `host`/`markdown-core`/`export` 深度耦合（单测 461 文件、e2e 122 spec 的判据在 TS 侧）；R1 目标是先把 React/TS/CM6 在 Tauri 壳里跑起来、验证 WebView 差异，不是重写核心。
+- **R2**：`crates/md-core`（`fye-md-core`）与 `crates/export`（`fye-export`）对齐后替换 `packages/markdown-core`、`packages/export`（解析/AST/块模型/大纲/搜索索引、AST→HTML/PDF 管线）；差分测试（旧 TS 作 oracle）通过再切。
+- **M4**：Rust host（`crates/host` + `crates/ipc`）替换 `packages/host` 的 Node 实现与 `@md-studio/host` 契约。
+- **删除条件**：renderer 及保留 TS 包不再 import `@md-studio/host|markdown-core|export`（或改走 Rust 桥/新包）；`pnpm check`（typecheck + test + boundaries）绿；相关 parity 单测通过；由对应票（R2/M4）显式删包 + 同步删 tsconfig paths / Vite alias / `pnpm-workspace.yaml` / `apps/desktop/package.json` 依赖。**本票不删旧包、不改旧仓。**
+
+### 8.3 Vite 配置范围（`apps/desktop/vite.config.ts`）
+
+- **归属**：按最新 `AGENTS.md` 写区表，`apps/desktop/vite.config.ts` 属 **Rust Host/Platform**；本票不落盘（避免同文件双 writer），由 rust-host（task-8）落。下面是本票按迁入源码核过的约束，供落盘/复核：
+  - `root: apps/desktop`（`index.html` 在此，`/src/main.tsx` → `apps/desktop/src/main.tsx`）；`build.outDir: dist`（对齐 `apps/desktop/src-tauri/tauri.conf.json` 的 `frontendDist: "../dist"`）；`base: './'`。
+  - `resolve.alias`：`@renderer`→`apps/desktop/src`；`@md-studio/*` 实际用到的 specifier：`host`、`markdown-core`、`markdown-core/html-to-markdown`、`editor-core`、`export`、`themes`、`themes/{base,widgets,print,light,dark}.css`、`widgets`、`widgets/{render,impl,registry}`（`host/node`、`export/print` 渲染层未用）。`@md-studio/themes/*.css?raw` 的 alias/查询后缀顺序需实测，或优先靠 workspace `node_modules` + 包 `exports` 解析。
+  - `define.__MD_STUDIO_PREVIEW__`：**Lead 拍板 `false`**（M1 Tauri 应用构建；与旧仓 Electron 真应用一致：有 `window.host` 走 native 腿，无桥走浏览器降级但保留导出下载）。`true` 仅用于浏览器预览腿（单文件预览 / 后续 e2e），由单独配置或 `--mode preview` 给；**不要**在应用构建里用 `true`（会早于 `hasNativeFiles()` 走预览分支，prod build 下 `exportHtml=null`、Tauri 桥不生效）。
+  - `plugins`：仅 `@vitejs/plugin-react`；**不搬**旧 `vite.preview.config.mts` 的 `viteSingleFile`、CSP 改写、字体裁剪、体积预算、no-shiki 插件（后续 M1 按需补）。
+  - `decode-named-character-reference`：旧仓 M1-91 在 `vite-optimize-deps.config.ts` 钉了无 DOM 表版 alias（主线程与 worker 同份），本轮未搬；build/运行若报 DOM 条件错配需补。
+  - worker：`@renderer/outline/outline.worker?worker` 打独立 chunk，worker 内 import `@md-studio/host` 与 `shared/*`，需继承同一 alias。
+  - 特殊 import：`?raw` → `@md-studio/themes/{base,widgets,print}.css?raw`、`katex/dist/katex.min.css?raw`（export 包内）；`?url` → `../resources/icon-32.png?url`。
+
+### 8.4 Electron 依赖残留点（迁入 TS 基线后复核）
+
+- 渲染层 Electron 面**同 §3 未变**：`from 'electron'` / `require('electron')` / `contextBridge` / `ipcRenderer(` / `window.api` **0 命中**；唯一宿主面仍是 `window.host`（`readHostBridge()`）；`services/tauri-file-service.ts` 仍**未接线**，`services/index.ts` 未改。
+- 新增三个 TS 包**无 Electron import**（grep 0；`host/contracts.ts` 的 `runtime: 'electron' | 'browser'` 是类型联合；`asset-url.ts`/`remote-image-guard.ts`/`contracts.ts` 仅注释提到 electron）。
+- `packages/host` 的 Node 实现（`app-data-file.ts`、`search-node.ts`、`text-file.ts`、`watch.ts`、`workspace-node.ts`、`workspace-scan.ts`，用 `node:fs`/`node:path`/`node:crypto`）只从 `./node` 入口导出；renderer 不 import `@md-studio/host/node`（仅注释/单测），不应进浏览器 bundle——**待 `vite build` 实测确认**。
+- `packages/markdown-core` 的 `html-to-markdown` 子路径（turndown 需 DOM）由 renderer 在浏览器侧 import（7 处）；`packages/export` 的 `shiki` 由 `services/export-html.ts` 动态 import，首屏不应加载——**待 build 产物实测确认**。
+
+### 8.5 验证读数 / 未验证项
+
+- 复制核对：`host` 49、`markdown-core` 38、`export` 23，sha256 与旧仓 `ff6d0453` 逐字节一致、文件集相同；旧仓未改。
+- `pnpm install` / `tsc --noEmit` / `vite build` / `vitest`：**本票未跑**（根 `pnpm-workspace.yaml` 尚未含三个新包、无 `pnpm-lock.yaml`/`node_modules`；`apps/desktop/vite.config.ts` 归 rust-host）。由 rust-host（task-8）落根配置后实测并报读数；失败项按实际错误记录，不伪造绿。
+- 已知缺口：根 `package.json` 目前仅 `typescript`，未声明 `vitest`/`@types/node` 等测试/类型依赖；单测需根 `vitest.config.ts` + `vitest`；`@tauri-apps/api@2.13.0` 已在 `apps/desktop/package.json` 声明，待 install 验证。
+- 真机 / Tauri / Electron 运行未验证（Pod 无 GUI）；WebView2/WKWebView 差异仍按 §6 与 R1 探针票执行。

@@ -1,0 +1,17 @@
+{
+  "name": "@md-studio/host",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "文件树、自动保存、设置、全局搜索等宿主侧逻辑（纯 TS，可在 Node 下单测）",
+  "dependencies": {
+    "@md-studio/markdown-core": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts"
+  },
+  "scripts": {
+    "test": "vitest run --root ../.. packages/host"
+  }
+}
