@@ -1,6 +1,6 @@
 # GitHub 新仓与权限（M0 阻塞项）
 
-> 状态：**新仓已建并推送成功**（`https://github.com/Felix-F-G/feiye-rs`，私有；默认分支已设 `rewrite`；`rewrite` @ `fb8f36f`，28 commits；description/topics 已设）；CI 首跑 run `50770156720` 已触发（进行中）。
+> 状态：**新仓已建并推送成功**（`https://github.com/Felix-F-G/feiye-rs`，私有；默认分支已设 `rewrite`；`rewrite` @ `fb8f36f`，28 commits；description/topics 已设）；**CI 首跑 run `50770156720`（`rewrite` @ `fb8f36f`）全部成功**（rust-checks ✅ / frontend-checks ✅ / tickets-scripts ✅；Win/mac 出包占位 skipped 属预期）；第二次推送 `e932fed`（29 commits）已触发 run `50771727676`。
 > 另外：Pod 内 `github.com:443` 的 git 协议仍不通（`git ls-remote` 超时、`curl github.com` 000），`api.github.com` 可用；推送走 `scripts/github-push-api.mjs`（Git Data API；bounded concurrency 4 + 递归/增量 tree + blob 复用；`--history` 28 commits / 805 blobs 已推）。
 
 ## 1. 已完成（本 Pod）
@@ -51,8 +51,8 @@
 
 1. ~~推送 `rewrite`~~：**已完成**（API 推送，`rewrite` @ `fb8f36f`，28 commits；默认分支已设 `rewrite`；description/topics 已设）。
 2. ~~旧仓打 `baseline-1.12.2` annotated tag~~：**已完成**（tag object `33560f2e1b46e96f44e3d331d085242e999a4634`，指向 `ff6d0453e04800c3ba73828532af242c2541c66e`）。
-3. 分支保护：`main` 只收里程碑 PR；`rewrite` 必需检查 `rust-fmt`/`rust-clippy`/`rust-test`/`frontend-check`（私有仓是否可用待核实；待配）。
-4. CI 首跑：run `50770156720`（`rewrite` @ `fb8f36f`）已触发；`rust-checks` ✅、`tickets/scripts` ✅、`frontend-checks` 进行中；结果待回填。
+3. 分支保护：`main` 只收里程碑 PR；`rewrite` 必需检查（私有仓未升级 GitHub Pro → API 403「Upgrade to GitHub Pro or make this repository public」；**暂不可配**，用 CI + 本地门禁 + Lead 审计兜底；等锋哥决定是否升级/公开）。
+4. CI 首跑：run `50770156720`（`rewrite` @ `fb8f36f`）**全部成功**；run `50771727676`（`e932fed`）已触发。
 5. Gitee 镜像：默认不建，锋哥要再建。
 
 ## 5. 顺带：旧仓 CI 重启背景

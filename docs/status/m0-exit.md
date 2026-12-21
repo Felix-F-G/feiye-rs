@@ -5,7 +5,7 @@
 | 阶段 | M0 设计评审 / 基线冻结 |
 | 日期 | 2026-12-21（北京） |
 | Lead | 小呼 |
-| 状态 | **部分完成**：本地可验证项已绿；GitHub 新仓/旧仓 tag/tauri runner 验证为阻塞或待验证（未伪造） |
+| 状态 | **M0 出口 1–8 已核（本地 1–7 绿；GitHub 新仓已建/已推/CI 首跑成功；分支保护私有仓无 Pro 不做）；未验证项留 M1（Tauri 真壳/真机/探针）** |
 
 ## 1. 出口清单（逐项）
 
@@ -18,7 +18,7 @@
 | 5 | 工具链验证 | ✅ | `docs/status/m0-toolchain.md` + `crates/md-core/README.md` §6；rustc/cargo 1.100.1、rustfmt/clippy 已装；`cargo fmt --all -- --check` EXIT=0；`cargo clippy --workspace --all-targets -- -D warnings` EXIT=0；`cargo test --workspace` EXIT=0 **155 passed**（feiye-app 2 / export 5 / host 23 / ipc 38 / md-core 87）；`node scripts/check-tickets.mjs` EXIT=0（46 张）；`node --test scripts/check-tickets.test.mjs` EXIT=0（10 pass）；`pnpm check` EXIT=0（仅 tickets/scripts）；**crates 实测**：pulldown-cmark 0.13.6 / regex 1.13.2 / notify 9.0.1 / ureq 3.6.0(default-features=false) 成功；tauri 2 metadata 成功（lock 2.11.6，425 包），全量 fetch 未完成（Pod 慢网） |
 | 6 | R 票池 | ✅ | `docs/tickets/README.md` + 46 张（R0-1..R6-3）；R0-1..R0-6 已关（done）；R0-7 待（GitHub 阻塞）、R0-8 立项已由 R1-3..R1-8 承接并关、R0-9 待（blocked by R0-7）；`docs/parity/m0-acceptance-matrix.md` 把 142/43/122/361/121 映射到 R0–R6 |
 | 7 | CI 骨架 | ✅（文件落盘） | `.github/workflows/ci.yml`：Linux 快检常跑、Win/mac 出包占位仅 tag/手动；首次 run 待仓库推送后记录 run id（「推上去」≠「首跑通过」） |
-| 8 | GitHub 新仓/权限 | ❌ 阻塞（待锋哥） | `POST /user/repos` → 403（token 只有 Contents 读写）；Issues/PRs 403；`docs/status/m0-github.md` 给二选一操作步骤；**旧仓 `baseline-1.12.2` annotated tag 已打**（`33560f2e` → `ff6d0453`） |
+| 8 | GitHub 新仓/权限/CI 首跑 | ✅ | 新仓 `Felix-F-G/feiye-rs`（私有，默认分支 `rewrite`）；`rewrite` @ `e932fed`（29 commits）；CI run `50770156720`（`fb8f36f`）**全部成功**；旧仓 `baseline-1.12.2` tag（`33560f2e` → `ff6d0453`）；分支保护 API 403（私有仓未升级 Pro）→ 不做，用 CI+本地门禁+Lead 审计兜底 |
 
 ## 2. 协作与纪律核对
 
