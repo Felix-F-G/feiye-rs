@@ -20,7 +20,7 @@
 |---|---|---|---|---|---|---|
 | 1 | `app` | `feiye-app` / `apps/desktop/src-tauri` | Tauri 入口：窗口/生命周期/单实例/菜单接线/命令注册/托盘/文件关联 | `apps/desktop/src/main/{index,menu-electron,menu-template,window-chrome,open-file,close-confirm}.ts` | M1 | **已落**（占位 + 平台门控骨架） |
 | 2 | `ipc` | `fye-ipc` / `crates/ipc` | command/event 常量与 serde 类型；**不依赖 tauri** | `preload/index.ts`、`shared/api.ts` | M1 | **已落**（52 command + 18 event 常量 + 类型骨架） |
-| 3 | `md-core` | `fye-md-core` / `crates/md-core` | 解析/AST/块模型/链接/脚注/表格/frontmatter/大纲/TOC/搜索匹配/图片宽度/围栏识别（旧 TS 作 oracle） | `packages/markdown-core/**`（4,633 LOC，19 文件） | M2（R2-1…R2-3） | **已落**（占位） |
+| 3 | `md-core` | `fye-md-core` / `crates/md-core` | 整篇解析/AST/块模型/链接/脚注/表格/frontmatter/大纲/TOC/搜索索引/导出 AST（旧 TS 作 oracle；**编辑期同步 helper 留 TS**，见 §5.8/ADR-0003） | `packages/markdown-core/**`（4,633 LOC，19 文件） | M2（R2-1…R2-3） | **已落**（占位） |
 | 4 | `export` | `fye-export` / `crates/export` | AST→HTML、CSP 模板、资源内联、打印编排 | `packages/export/**`（1,542 LOC，12 文件） | M2（R2-4） | **已落**（占位） |
 | 5 | `outline` | 目标名 `fye-outline` / `crates/outline` | 大纲构建（`tabId:id` 键、`from` 偏移、空态词表），替代 `outline-worker` | `packages/host/outline.ts` + `md-core` outline + `main/{outline-ipc,outline-worker*}.ts` | M2（R2-3） | 未建；M2 前在 `fye-md-core` 内出 outline 数据 |
 | 6 | `fs-host` | 目标名 `fye-fs-host` / `crates/fs-host` | 原子写、mtime 冲突、CRLF 保持、长路径、文件树扫描/CRUD、监听（`notify`） | `packages/host/{text-file,eol,windows-path,workspace-scan,workspace-mutation,workspace-node,workspace-limits,watch}.ts`、`main/file-bridge.ts` | M4（R4-1） | 未建（M0–M3 在 `fye-host`） |
@@ -96,7 +96,7 @@ apps/desktop/src-tauri (feiye-app)
 
 5.3 **`shared/api.ts` 仍是 TS 侧契约单源**；Rust `fye-ipc` 的结构体与它同形（字段 camelCase，判别联合 `kind` 值 kebab-case 见 ipc-contract §4）。两边一致性由契约测试钉：M1 加「TS 字段集 ⊆ Rust serde 字段集（或反之）」的机检，**待落**。
 
-5.4 **`md-core` 与 `editor-core` 的边界（两条解析路线，ADR-0001）**：`editor-core` 用 `@lezer/markdown` 增量树；`md-core` 迁移后是 Rust 的 remark 等价物，供导出/大纲/搜索/编辑期 Rust 接线。两边在**块模型**（`BlockInfo`/`BlockKind`）上对齐——Rust 的 `BlockInfo` 定义成为新单源还是保持 TS 单源 + Rust 镜像，是 **M2 R2-1 待决项**（Architect 在 R2-1 前出 ADR 裁定；本文只承诺「块模型语义不变、差分用例保留」）。
+5.4 **`md-core` 与 `editor-core` 的边界（解析路线，ADR-0001 + ADR-0003）**：`editor-core` 用 `@lezer/markdown` 增量树做块扫描/装饰；编辑期同步 helper 与 widget 片段投影留 TS（§5.8 / ADR-0003）；Rust `fye-md-core` 承接整篇解析/大纲/TOC/搜索索引/导出 AST。块模型（`BlockInfo`/`BlockKind`）语义两边对齐；**TS 类型单源 + Rust 同形镜像**（ADR-0003 §5 草案；R2-1 前评审，若需迁移先改 ADR）。
 
 5.5 **`widgets` 渲染契约不变**：`renderToHtml(node, view)`、`WidgetDescriptor/Context/Instance/Env` 四名与 `mode: 'editor' | 'export'` 的三处白名单差异（ADR-0003）继续由 TS 持有；Rust `fye-export` 不复制 widget 渲染，导出物料仍由渲染层生成（见 ipc-contract §6）。
 
@@ -107,12 +107,14 @@ apps/desktop/src-tauri (feiye-app)
 - 2.0 第一阶段：保持该分工，Rust 只做「问路径 + 写字节 + 打印」；`fye-export` 占位不参与生产路径。
 - M2 后期（R2-4）：`fye-export` 承接 AST→HTML/CSP/资源内联后，须决定「渲染层生成 vs Rust 生成」的唯一生产路径，**同一时刻只允许一条生产路径**，另一条退为 oracle 测试（R2-5）。裁决点 = R2-4 spec；本文只钉「不双轨并行进生产」。
 
-5.8 **未决：`editor-core`/`widgets` 对 `markdown-core` 的同步运行时依赖**（影响「M2 生产路径无 TS core」的口径）：
+5.8 **定案（A 方案）：编辑期同步 helper 留 TS，整篇解析/导出/搜索/索引迁 Rust**（Lead 2026-12-21 裁定按 A 作为 M2 基线；细则见 [ADR-0003](../adr/0003-sync-helpers-boundary.md) draft）：
 
-- **事实**（旧仓 `packages/editor-core/src/*.ts`）：`editor-core` 在**每键同步路径**上从 `@md-studio/markdown-core` 取运行时函数（非仅类型）：`projection.ts` 的 `parseFragmentWithReferences`/`scanInlineMath`/`mathBlockTex`；`decorations.ts` 的 `parseFragment`/`imageWidthOf`/`isHtmlCommentOnly`/`isMathBlockSource`/`normalizeLinkLabel`/`scanInlineHtml`/`scanInlineMath`/`unescapeMarkdownText`；`scan.ts` 的 `parseFrontMatter`/`maskCodeRegions`/`htmlUnclosedTags`/`splitMathSegments`/`createLinkReferenceIndex`/`collectLinkDefinitionsFromTree`/`linkReferenceSignature`/`buildFootnotesFromText`；`find.ts` 的 `parseDocument`/`parseTableSource`/`collectSearchTargets`/`compileMatcher`/`searchTargets`；`commands.ts` 的 `isHtmlCommentOnly`；`context-menu.ts`/`table-edit.ts` 的 `parseTableSource`/`performTableSurgery`/`locateTableCell`；`supersub.ts` 的 `scanInlineMath`；`preview-image-resize.ts` 的 `parseFragment`/`imageWidthOf`/`serializeImage`。`packages/widgets/src/render/html.ts` 取 `lines`/`scanFenceRanges`，`image.ts` 取 `imageWidthOf`；`widgets/registry/instance.ts` 等只取 `MdNode`/`FootnoteIndex` 类型。
+- **事实**（旧仓 `packages/editor-core/src/*.ts`）：`editor-core` 在**每键同步路径**上从 `@md-studio/markdown-core` 取运行时函数（非仅类型）：`projection.ts` 的 `parseFragmentWithReferences`/`scanInlineMath`/`mathBlockTex`；`decorations.ts` 的 `parseFragment`/`imageWidthOf`/`isHtmlCommentOnly`/`isMathBlockSource`/`normalizeLinkLabel`/`scanInlineHtml`/`scanInlineMath`/`unescapeMarkdownText`；`scan.ts` 的 `parseFrontMatter`/`maskCodeRegions`/`htmlUnclosedTags`/`splitMathSegments`/`createLinkReferenceIndex`/`collectLinkDefinitionsFromTree`/`linkReferenceSignature`/`buildFootnotesFromText`；`find.ts` 的 `parseDocument`（整篇 remark，仅查找面板触发、按 doc 串 memo，`find.ts:131-137`）/`parseTableSource`/`collectSearchTargets`/`compileMatcher`/`searchTargets`；`commands.ts` 的 `isHtmlCommentOnly`；`context-menu.ts`/`table-edit.ts` 的 `parseTableSource`/`performTableSurgery`/`locateTableCell`；`supersub.ts` 的 `scanInlineMath`；`preview-image-resize.ts` 的 `parseFragment`/`imageWidthOf`/`serializeImage`。`packages/widgets/src/render/html.ts` 取 `lines`/`scanFenceRanges`，`image.ts` 取 `imageWidthOf`；`widgets/registry/instance.ts` 等只取 `MdNode`/`FootnoteIndex` 类型。
 - **为什么不能直接走 IPC**：这些调用在装饰构建/投影/表格编辑的**同步**路径里，Tauri `invoke` 是异步的，逐键跨进程会改行为与延迟；不能把 widget 投影 `parseFragment` 逐块发 IPC。
-- **候选**：A（推荐，M2 前定）把 `md-core` 的**整篇解析/大纲/TOC/搜索索引/导出 AST** 迁 Rust，**编辑期同步 helper 与 widget 片段投影留 TS**（归 `editor-core`/`widgets` 或保留一个瘦 `packages/markdown-core` 子集），并明确「M2 生产路径无 TS core」指整篇解析/导出/搜索走 Rust，**不包含**渲染层同步文本 helper；B 把 `md-core` 编成 WASM 供渲染层同步调用（单一实现，但引入 WASM 构建/体积，M6 才评估，**待验证**）；C 在 lezer 侧重写投影/表格手术（改行为，不可取）。
-- **待裁**：R2-1 前由 Architect 出 ADR 定 A/B；`html-to-markdown.ts`（turndown）按 ADR-0024 优先留 TS。`MdNode`/`BlockInfo` 的 TS 类型定义权随之定（见 5.4）。
+- **定案（A）**：`fye-md-core`/`fye-export` 承接**整篇解析/AST/大纲/TOC/搜索索引/导出 AST**；**编辑期同步 helper 与 widget 片段投影留 TS**（归 `editor-core`/`widgets` 或保留一个瘦 `packages/markdown-core` 子集，目录归属由 R2-1 票面定），登记为「渲染支撑面」；Rust **不复制**这些 helper，TS 不新增第三份整篇解析；两边语义以旧 TS 作 oracle 差分到 0（R2-5）。
+- **「M2 生产路径无 TS core」口径**：整篇解析（导出/大纲/TOC/搜索索引/跨文件搜索）与导出/搜索/索引无 TS core；**编辑期同步 helper 允许 TS**。编辑期 find 的 `parseDocument` 归编辑期同步 helper（`find.ts:131-137`），是 TS 侧唯一保留的整篇 remark 解析调用点，不计入「生产路径 TS core」。
+- **类型**：`MdNode`/`BlockInfo`/`BlockKind` 等编辑期类型定义权仍在 TS 侧（旧 ADR-0001「定义权在 markdown-core」由保留的 TS 子集承接）；Rust `fye-md-core` 为同形镜像（草案，ADR-0003 §5）；若 R2-1 需迁移再改 ADR-0003。
+- **演进**：B（`md-core` 编 WASM 供渲染层同步调用）留作 M6 评估项（待验证）；本 ADR 不预设、不承诺。
 
 ## 6. 安全边界落点（继承 ADR-0006/0011/0014/0025）
 
@@ -131,7 +133,7 @@ apps/desktop/src-tauri (feiye-app)
 |---|---|---|
 | `fye-host → fye-md-core/fye-export` 依赖边 | 目标方向但当前未加；加之前 Architect review | M4 开工前 |
 | 块模型单源（Rust `BlockInfo` vs TS `BlockInfo`） | 两条解析路线对齐；ADR-0001 块模型契约 | R2-1 前 |
-| `editor-core`/`widgets` 同步 helper 归属（§5.8） | A 留 TS 渲染支撑面（推荐）vs B WASM 统一；决定「M2 生产路径无 TS core」口径 | R2-1 前出 ADR |
+| `editor-core`/`widgets` 同步 helper 归属（§5.8） | **A 已定**（Lead 2026-12-21）：helper 留 TS 渲染支撑面；ADR-0003 draft 待 R2-1 前评审；目录归属 R2-1 定 | R2-1 前评审 ADR-0003 |
 | `fye-export` 生产路径切换 | 不允许双轨并行进生产 | R2-4 |
 | ADR-0012 资产纪律在 TS 保留包的重述 | 「入口即资产面」纪律对 `export`/`widgets` 入口仍适用 | R0-5 前端迁入时 |
 | ADR-0015 worker 解析条件 | Tauri 2 下 worker 载体变；若仍保留 Web Worker 需重评 | M1 探针后 |
@@ -145,3 +147,4 @@ apps/desktop/src-tauri (feiye-app)
 - **M2 拆出的 `crates/outline/**`**：归 Rust Core（与 R2-3 owner 一致）；R2-3 票面写区需 Lead 同步加 `crates/outline/**`（Architect 同步改 `AGENTS.md` 写区表）。若 Lead 决定 M2 不单独建目录，则先落 `fye-md-core` 的 `outline` 模块，M4 再拆。
 - **M4 拆出的 7 个 crate**（`crates/fs-host`/`settings`/`search`/`attach`/`asset-proto`/`remote-fetch`/`platform`）：落地票里由 Lead 写入 `AGENTS.md` 写区表，归 Rust Host/Platform；在此之前按 `crates/host/**` 归 Rust Host/Platform（因拆出动作由 Host/Platform 落 `Cargo.toml`）。
 - **旧仓 `HEHY` 只读**：本文所有旧仓路径仅作证据，不改。
+- **TS 保留包边界**的定案源：[ADR-0003](../adr/0003-sync-helpers-boundary.md)（编辑期同步 helper 留 TS）与 [ADR-0001](../adr/0001-tauri-shell.md)（Tauri 壳/crate 边界）。

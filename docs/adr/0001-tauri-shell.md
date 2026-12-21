@@ -28,7 +28,7 @@
 - 保留 CM6 意味着渲染层仍跑 V8/JS；输入延迟收益靠「解析/索引/大纲/搜索移出渲染线程」（M2/M4），M6 实测不达标再评估 WASM（不预先承诺）。
 - 5 个 crate 的 M0 形态与 12 个目标 crate 之间有演进步骤；拆分动作落 `Cargo.toml` 并同步本 ADR §3 与 crate-boundaries。
 - Tauri 2 能力边界（菜单/打印/剪贴板/同步 IPC/拖放/单实例）凡未实测者在 ipc-contract §10 标「待验证」，不写入承诺。
-- `editor-core`/`widgets` 在同步路径上依赖 `markdown-core` 的运行时 helper（见 crate-boundaries §5.8 / ADR README §3.5）；M2 前须由新 ADR 定「留 TS 渲染支撑面 / WASM」——本 ADR 不预设结论。
+- `editor-core`/`widgets` 在同步路径上依赖 `markdown-core` 的运行时 helper（见 crate-boundaries §5.8 / ADR README §3.5）；已按 [ADR-0003](0003-sync-helpers-boundary.md) 草案取 **A**（Lead 2026-12-21）：整篇解析/导出/搜索/索引迁 Rust，编辑期同步 helper 留 TS 作渲染支撑；「M2 生产路径无 TS core」口径按 ADR-0003 §2 解释。
 
 ## Alternatives considered
 

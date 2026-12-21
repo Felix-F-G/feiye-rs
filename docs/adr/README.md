@@ -25,7 +25,7 @@
 
 | # | 旧仓 ADR | 判定 | 一句理由 | 新仓落点 |
 |---|---|---|---|---|
-| 0001 | 包边界与 widget 契约（依赖方向、`WidgetDescriptor` 四名、两条解析路线、降级路径、块模型 `BlockInfo`/`BlockKind`） | **改写** | 拓扑（单向依赖、契约归属、两条解析路线）保留；载体从 pnpm 包改为 Rust workspace crate + 保留 TS 包，须重述为 crate 边界图与 TS 保留包边界。 | `docs/architecture/crate-boundaries.md` §2/§3/§5/§5.8；新 ADR-0001 §3 |
+| 0001 | 包边界与 widget 契约（依赖方向、`WidgetDescriptor` 四名、两条解析路线、降级路径、块模型 `BlockInfo`/`BlockKind`） | **改写** | 拓扑（单向依赖、契约归属、两条解析路线）保留；载体从 pnpm 包改为 Rust workspace crate + 保留 TS 包，须重述为 crate 边界图与 TS 保留包边界。 | `docs/architecture/crate-boundaries.md` §2/§3/§5/§5.8；新 ADR-0001 §3；新 ADR-0003 |
 | 0002 | 混合实时预览：唯一状态是 `EditorState`，预览是视图层纯派生，块级展开 | **继承** | 核心交互模型不变；全在 `editor-core`（TS 保留），无宿主依赖。 | TS 保留包（`packages/editor-core`），本仓不改 |
 | 0003 | 单一 HTML 渲染器：`export` 依赖 `@md-studio/widgets/render`，`/render` 零 DOM 零 CM6 | **改写** | 依赖方向语义保留，但 `packages/export` 在 2.0 换成 Rust `fye-export` crate 后不再依赖 widgets 的 TS 入口；**单一渲染器原则与「render 入口零 DOM」必须由新文档重述**。 | `docs/architecture/crate-boundaries.md` §5（TS 保留包部分不变）；`fye-export` 揭开时在 R2-4 前补 ADR |
 | 0004 | 导出 HTML 零脚本 + 严格 CSP（固定 meta；`allowScripts` 默认永不为真；`<br>`/整串注释窄例外） | **继承**（一处改写） | 安全契约原样成立；仅「PDF 就绪握手由 main `executeJavaScript` 轮询」失去载体，改由目标 WebView 后端（WebView2 `PrintToPdf` / WKWebView `createPDF`）承接，需在 `fye-export` 揭开时声明。 | `docs/architecture/crate-boundaries.md` §5；ADR-0004 Decision 5 标「待重述」 |
@@ -82,9 +82,11 @@
 - 重做：mac 出包链（旧仓 `scripts/dist-mac-*` 是 Electron 专用）→ Tauri bundler；`open-file` 事件（旧仓 `app.on('open-file')`）→ Tauri macOS 打开事件；窗口 chrome（旧仓 `window-chrome.ts` 非 win32 早退）→ Tauri 窗口 API；`tauri.conf.json` 的 `CFBundleDocumentTypes`；WKWebView PDF 分页/字体（探针 R1-4）。
 - mac 原生菜单栏：旧仓「mac 一定有全局菜单栏、`setMenuBarVisibility(false)` 无效」，Tauri 2 下原生菜单 API 能力**待验证**（R1-3）。
 
-### 3.5 边界待裁：`editor-core`/`widgets` 对 `markdown-core` 的同步依赖（M2 前出 ADR）
+### 3.5 边界定案：`editor-core`/`widgets` 对 `markdown-core` 的同步依赖——A 方案（Lead 2026-12-21）
 
-旧 `editor-core` 在每键同步路径上从 `@md-studio/markdown-core` 取**运行时**函数（不只是类型）：`parseFragmentWithReferences`/`parseFragment`/`scanInlineMath`/`maskCodeRegions`/`parseFrontMatter`/`parseDocument`/`parseTableSource`/`performTableSurgery`/`locateTableCell`/`imageWidthOf`/`isHtmlCommentOnly`/`scanFenceRanges`/`lines`/`collectSearchTargets`/`compileMatcher`/`searchTargets` 等（逐文件见 `crate-boundaries.md` §5.8）。`packages/widgets/src/render/html.ts` 也取 `lines`/`scanFenceRanges`、`image.ts` 取 `imageWidthOf`。这些调用不能改走异步 Tauri IPC。**候选**：A（推荐）整篇解析/大纲/TOC/搜索索引/导出 AST 迁 Rust，编辑期同步 helper 与 widget 片段投影留 TS 并登记为「渲染支撑面」；B `md-core` 编 WASM 供渲染层同步调用（M6 再评估，待验证）；C lezer 侧重写投影（改行为，否）。**R2-1 前由 Architect 出 ADR 定案**；决定「M2 生产路径无 TS core」如何解释，以及 `MdNode`/`BlockInfo` 的 TS 类型定义权。详见 `crate-boundaries.md` §5.8。
+旧 `editor-core` 在每键同步路径上从 `@md-studio/markdown-core` 取**运行时**函数（不只是类型）：`parseFragmentWithReferences`/`parseFragment`/`scanInlineMath`/`maskCodeRegions`/`parseFrontMatter`/`parseDocument`/`parseTableSource`/`performTableSurgery`/`locateTableCell`/`imageWidthOf`/`isHtmlCommentOnly`/`scanFenceRanges`/`lines`/`collectSearchTargets`/`compileMatcher`/`searchTargets` 等（逐文件见 `crate-boundaries.md` §5.8）。`packages/widgets/src/render/html.ts` 也取 `lines`/`scanFenceRanges`、`image.ts` 取 `imageWidthOf`。这些调用不能改走异步 Tauri IPC。
+
+**Lead 2026-12-21 裁定：按 A 作为 M2 基线**——整篇解析/导出/搜索/索引迁 Rust（`fye-md-core`/`fye-export`），**编辑期同步 helper 与 widget 片段投影留 TS** 作渲染支撑面；「M2 生产路径无 TS core」口径改为「整篇解析（导出/大纲/TOC/搜索索引/跨文件搜索）与导出/搜索/索引无 TS core；编辑期同步 helper 允许 TS」。编辑期 find 的 `parseDocument`（`find.ts:131-137`）归编辑期同步 helper，是 TS 侧唯一保留的整篇 remark 解析调用点。B（`md-core` 编 WASM）留 M6 评估（待验证）；C（lezer 重写投影）否。细则与清单见新仓 [ADR-0003](0003-sync-helpers-boundary.md)（**draft**，Accepted 待 R2-1 前评审）；`MdNode`/`BlockInfo` 类型单源在 TS、Rust 同形镜像（草案 §5）。详见 `crate-boundaries.md` §5.8。
 
 ## 4. 新仓 ADR 索引
 
@@ -92,6 +94,7 @@
 |---|---|---|---|---|
 | [0001](0001-tauri-shell.md) | Tauri 2 壳与宿主边界（`fye-app`/`fye-ipc`/`fye-host`/`fye-platform`） | draft（M0 草案，随 R0-9 评审） | 0001/0006/0011/0025/0027 | `docs/architecture/crate-boundaries.md` |
 | [0002](0002-ipc-contract.md) | IPC 契约：command/event 命名、类型对齐、同步 IPC 待验方案 | draft（M0 草案，随 R0-9 评审） | 0006/0014/0018/0022/0025 | `docs/architecture/ipc-contract.md` |
+| [0003](0003-sync-helpers-boundary.md) | 编辑期同步 helper 的 TS 边界（A：整篇解析/导出/搜索/索引迁 Rust，helper 留 TS） | draft（Lead 2026-12-21 同意按 A 作为 M2 基线；Accepted 待 R2-1 前评审） | 0001/0007/0010/0024 | `docs/architecture/crate-boundaries.md` §5.8 |
 
 ## 5. 计数与待补
 
@@ -109,7 +112,7 @@
 - ADR-0003 的 Rust `fye-export` 单一渲染器声明（R2-4 前）。
 - ADR-0011 的桌面 CSP 载体形式回填（R1-3/R1-9 探针后）。
 - ADR-0015 的作废/继承最终判定（Tauri 2 worker 载体实测后）。
-- `editor-core`/`widgets` 同步 helper 归属（A 留 TS 支撑面 / B WASM）与 `MdNode`/`BlockInfo` 类型单源（R2-1 前出 ADR）。
+- `editor-core`/`widgets` 同步 helper 归属：**A 已定**（Lead 2026-12-21），ADR-0003 draft 待 R2-1 前评审；`MdNode`/`BlockInfo` 类型单源草案（TS 单源 + Rust 镜像）随 ADR-0003 评审。
 
 ## 6. 旧仓证据索引
 
