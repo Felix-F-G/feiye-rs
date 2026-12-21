@@ -51,3 +51,15 @@
 - 候选 crates 的拉取与版本（Rust Core / Rust Host 实测后回填）。
 - GitHub Actions runner 能力与私有仓分钟数（待核实）。
 - ~~旧仓 `baseline-1.12.2` tag~~：已完成（`33560f2e` → `ff6d0453`）。
+
+## 6. M1 前端门禁实测（2026-12-21 13:56 北京，Pod）
+
+| 命令 | EXIT | 读数 |
+|---|---|---|
+| `pnpm install` | 0 | 335 包，11m9s（registry 抖动重试；`--store-dir ../.pnpm-store` 绕过只读 store） |
+| `pnpm install --frozen-lockfile` | 0 | lock 一致 |
+| `pnpm exec tsc --noEmit` | 0 | 0 error |
+| `pnpm build:web`（vite build apps/desktop） | 0 | 43.7s；dist 18 MB / 470 assets；含 `outline.worker-*.js`；`__MD_STUDIO_PREVIEW__=false` |
+| `pnpm check` | 0 | tickets 46 + scripts 10 + tsc |
+
+未验证：lint、vitest 单测、boundaries 未接线；浏览器预览腿（true）未落；Tauri 真壳/真机/CI 首跑未验。

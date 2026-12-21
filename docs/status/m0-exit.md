@@ -60,3 +60,12 @@
 | `pnpm check` | 0 | tickets/scripts（根 package.json 未含前端 check；前端 `pnpm install/tsc/vitest/build` 未跑——缺 host/markdown-core/export 与 lock，已知阻塞） |
 
 > 补充：`docs/parity/m0-exit-check.md`（QA 独立复核，`493ea29`）与本表结论一致：M0 本地出口 1–7 可核、第 8 项 GitHub 阻塞。
+
+## 6. M1 本地先行进展（2026-12-21 13:45–13:57 北京；GitHub 待锋哥期间）
+
+| 项 | 结果 | 证据 |
+|---|---|---|
+| R1-9 临时 TS 核心基线迁入 | ✅ `4e9e7c4`（Frontend）：`packages/host` 49 + `markdown-core` 38 + `export` 23，sha256 与旧仓一致；标注「M1 临时，R2/M4 替换后删除」 | `apps/desktop/README.md` §8；`docs/adr/README.md` §3.6（`69aa6b2`） |
+| R1-1b 根配置接临时基线 | ✅ `69b5ed4`（Rust Host）：workspace/tsconfig paths/package.json 脚本/vite.config.ts/pnpm-lock.yaml；CI frontend job 接真实 install+check+build | `pnpm-lock.yaml`、`apps/desktop/vite.config.ts`、`.github/workflows/ci.yml` |
+| 前端实测（Pod） | `pnpm install` EXIT=0（11m9s，335 包；`--store-dir ../.pnpm-store`）；`pnpm install --frozen-lockfile` EXIT=0；`pnpm exec tsc --noEmit` EXIT=0；`pnpm build:web` EXIT=0（43.7s，dist 18 MB / 470 assets，含 outline worker chunk，index.html 相对路径）；`pnpm check` EXIT=0（tickets 46 + scripts 10 + tsc） | 2026-12-21 Lead 复核 |
+| 未验证 | lint/vitest/boundaries 未接线（`check:web` 目前只 typecheck）；浏览器预览腿（`__MD_STUDIO_PREVIEW__=true`）未落；Tauri 真壳/真机/CI 首跑未验 | — |

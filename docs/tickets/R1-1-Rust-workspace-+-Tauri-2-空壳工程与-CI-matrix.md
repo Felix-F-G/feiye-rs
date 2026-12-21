@@ -19,3 +19,4 @@ Rust workspace + Tauri 2 空壳工程与 CI matrix
 ## Notes
 
 - 立票：2026-12-21（M0 开工，设计评审已通过）
+- 补充（Lead 2026-12-21）：R1-1b 根配置接临时 TS 基线（task-8）由 Rust Host/Platform 承接；`__MD_STUDIO_PREVIEW__=false`（Tauri 应用构建），`true` 仅浏览器预览腿。
