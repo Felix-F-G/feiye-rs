@@ -7,7 +7,8 @@
 //! - `host_files_open`：**M1 探针最小语义**（见下）；
 //! - `host_settings_snapshot`：读 `%APPDATA%\HEHYMD\settings.json`（macOS `~/Library/Application Support/HEHYMD/settings.json`）
 //!   原文（旧 `settings.snapshot()`；M1 探针 R1-9 的同步注入方案待定，这里只做 command 侧读文件）；
-//! - `host_files_initial`：启动参数/`open-file` 文件（旧 `files.initialFile()`；M1 最小实现恒 `None`，argv/open-file 待 R1-5 探针）；
+//! - `host_files_initial`：启动参数/`open-file` 文件（旧 `files.initialFile()`；R1-5 已接 argv：启动时
+//!   `extract_document_path` 解析并存槽，`read_initial_document` 消费一次；macOS `open-file` 仍未接）；
 //! - `host_files_set_dirty`：未保存标签计数（旧 `send('host:files:set-dirty', count)`，单向无返回；关窗确认 R1-2 前只记账）。
 //!
 //! 对话框（R1-2，task-13）：真「打开」/「另存为」由 `lib.rs::tauri_shell` 接 `tauri-plugin-dialog`
@@ -24,6 +25,7 @@ use fye_host::settings::{JsonFileSettings, SettingsStore};
 use fye_ipc::files::FilesSaveInput;
 use fye_ipc::types::{HostFileContent, HostFileRef, HostInfo, HostSaveOutcome};
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 
 /// 产品显示名（旧 `PRODUCT_DISPLAY_NAME`；`host_describe.name`）。
@@ -143,9 +145,86 @@ pub fn settings_snapshot() -> Option<String> {
     settings_path().and_then(|path| settings_snapshot_at(&path))
 }
 
-/// `host_files_initial`：启动参数/`open-file` 带来的文件（旧 `files.initialFile()`，只可消费一次）。
+/// 启动参数里的文档路径（对齐旧 `shared/argv.ts` 的 `extractDocumentPath`，R1-5）。
 ///
-/// M1 最小实现：argv / macOS `open-file` 尚未接线（R1-5 探针），恒返回 `None`（前端 `initialFile()` 得到 null 走新建）。
+/// - 跳过 `args[0]`（可执行文件本身）、空串、`.`、`-` 开头（`--inspect` / macOS `-psn_*` 等开关）；
+/// - 扩展名按旧 `DOCUMENT_OPEN`（md/markdown/mdown/mdx/txt，大小写不敏感）；只认第一个文档；
+/// - 绝对路径：Windows 盘符（`C:\` / `C:/`）、UNC（`\\`）、POSIX（`/` 开头）都认，原样返回；
+/// - 相对路径：按旧 `joinPath` 拼 `cwd`（分隔符跟 cwd 走：POSIX 形态用 `/`，其余用 `\`）。
+pub fn extract_document_path(args: &[String], cwd: &Path) -> Option<PathBuf> {
+    for arg in args.iter().skip(1) {
+        if arg.is_empty() || arg == "." || arg.starts_with('-') {
+            continue;
+        }
+        if !is_document_open(arg) {
+            continue;
+        }
+        return Some(if is_absolute_path(arg) {
+            PathBuf::from(arg)
+        } else {
+            join_path(cwd, arg)
+        });
+    }
+    None
+}
+
+/// 旧 `DOCUMENT_OPEN = /\.(?:md|markdown|mdown|mdx|txt)$/i`：大小写不敏感的后缀判定。
+fn is_document_open(path: &str) -> bool {
+    let lower = path.to_ascii_lowercase();
+    OPEN_FILTER_EXTENSIONS
+        .iter()
+        .any(|ext| lower.ends_with(&format!(".{ext}")))
+}
+
+/// 绝对路径判定（旧 `argv.ts` m1-296）：Windows 盘符 / UNC + POSIX `/` 都认。
+fn is_absolute_path(path: &str) -> bool {
+    let bytes = path.as_bytes();
+    if path.starts_with('/') || path.starts_with("\\\\") {
+        return true;
+    }
+    bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && (bytes[2] == b'\\' || bytes[2] == b'/')
+}
+
+/// 拼 cwd 与相对文件名（旧 `joinPath`）：分隔符跟 cwd 走，POSIX 形态（`/` 开头且不夹反斜杠）用 `/`，
+/// 其余（Windows 盘符/UNC/纯相对目录）用 `\`；cwd 为空原样返回。
+fn join_path(dir: &Path, name: &str) -> PathBuf {
+    let dir = dir.to_string_lossy();
+    if dir.is_empty() {
+        return PathBuf::from(name);
+    }
+    if dir.ends_with('\\') || dir.ends_with('/') {
+        return PathBuf::from(format!("{dir}{name}"));
+    }
+    let sep = if dir.starts_with('/') && !dir.contains('\\') {
+        '/'
+    } else {
+        '\\'
+    };
+    PathBuf::from(format!("{dir}{sep}{name}"))
+}
+
+/// 启动文件槽：真壳启动时解析 argv 存一次，`host_files_initial` 消费一次。
+pub type InitialDocumentSlot = Mutex<Option<PathBuf>>;
+
+/// 从槽里取走启动文件路径（只消费一次；之后恒 `None`）。
+pub fn take_initial_document(slot: &InitialDocumentSlot) -> Option<PathBuf> {
+    slot.lock().ok().and_then(|mut guard| guard.take())
+}
+
+/// 消费启动文件槽并读盘：首次取走路径并 `files_read`；读失败返回 `None`（槽已清空，不重试）；
+/// 槽为空/已消费返回 `None`。真壳 `host_files_initial` 调这个（只消费一次语义）。
+pub fn read_initial_document(slot: &InitialDocumentSlot) -> Option<HostFileContent> {
+    let path = take_initial_document(slot)?;
+    files_read(&path.to_string_lossy()).ok()
+}
+
+/// 非真壳占位：Linux 占位分支不消费启动文件，恒 `None`（真壳走 `read_initial_document` + 状态槽）。
+///
+/// 真壳（Windows/macOS）在 `tauri_shell::run` 启动时用 [`extract_document_path`] 解析 argv 存槽；
+/// macOS `open-file` Apple Event 仍未接（R1-5 后续）。
 pub fn files_initial() -> Option<HostFileContent> {
     None
 }
@@ -342,5 +421,133 @@ mod tests {
         assert!(app_data_dir().is_none());
         assert!(settings_path().is_none());
         assert!(settings_snapshot().is_none());
+    }
+
+    fn argv(list: &[&str]) -> Vec<String> {
+        list.iter().map(|item| (*item).to_string()).collect()
+    }
+
+    #[test]
+    fn extract_document_path_skips_exe_flags_and_non_documents() {
+        let cwd = Path::new("C:\\work");
+        assert_eq!(extract_document_path(&argv(&[]), cwd), None);
+        assert_eq!(extract_document_path(&argv(&["Feiye.exe"]), cwd), None);
+        // args[0] 本身是 .md 也不认（它永远是可执行文件位）
+        assert_eq!(extract_document_path(&argv(&["a.md"]), cwd), None);
+        assert_eq!(
+            extract_document_path(
+                &argv(&[
+                    "Feiye.exe",
+                    "",
+                    ".",
+                    "--inspect",
+                    "-psn_0_123",
+                    "a.png",
+                    "b.md"
+                ]),
+                cwd
+            ),
+            Some(PathBuf::from("C:\\work\\b.md"))
+        );
+    }
+
+    #[test]
+    fn extract_document_path_keeps_windows_unc_and_posix_absolute_paths() {
+        let cwd = Path::new("C:\\work");
+        let windows = "C:\\Users\\me\\我的 笔记.MD";
+        assert_eq!(
+            extract_document_path(&argv(&["Feiye.exe", windows]), cwd),
+            Some(PathBuf::from(windows))
+        );
+        let forward = "C:/docs/a.markdown";
+        assert_eq!(
+            extract_document_path(&argv(&["Feiye.exe", forward]), cwd),
+            Some(PathBuf::from(forward))
+        );
+        let unc = "\\\\server\\share\\a.mdx";
+        assert_eq!(
+            extract_document_path(&argv(&["Feiye.exe", unc]), cwd),
+            Some(PathBuf::from(unc))
+        );
+        // mac 双击/命令行：POSIX 绝对路径不能再拼 cwd（旧 m1-296）
+        let posix = "/Users/me/notes/a.txt";
+        assert_eq!(
+            extract_document_path(&argv(&["Feiye.exe", posix]), Path::new("/Users/me")),
+            Some(PathBuf::from(posix))
+        );
+    }
+
+    #[test]
+    fn extract_document_path_joins_relative_paths_with_cwd_separator() {
+        assert_eq!(
+            extract_document_path(&argv(&["Feiye.exe", "notes\\a.md"]), Path::new("C:\\work")),
+            Some(PathBuf::from("C:\\work\\notes\\a.md"))
+        );
+        assert_eq!(
+            extract_document_path(&argv(&["Feiye.exe", "notes/a.md"]), Path::new("C:\\work\\")),
+            Some(PathBuf::from("C:\\work\\notes/a.md"))
+        );
+        assert_eq!(
+            extract_document_path(&argv(&["Feiye.exe", "notes/a.md"]), Path::new("/home/me")),
+            Some(PathBuf::from("/home/me/notes/a.md"))
+        );
+        assert_eq!(
+            extract_document_path(&argv(&["Feiye.exe", "a.md"]), Path::new("")),
+            Some(PathBuf::from("a.md"))
+        );
+    }
+
+    #[test]
+    fn extract_document_path_matches_extensions_case_insensitively_and_takes_first() {
+        let cwd = Path::new("/home/me");
+        for name in [
+            "a.md",
+            "a.MD",
+            "a.Markdown",
+            "a.MDOWN",
+            "a.mdx",
+            "a.TXT",
+            "带 空格 的.md",
+        ] {
+            assert!(
+                extract_document_path(&argv(&["Feiye.exe", name]), cwd).is_some(),
+                "{name} 应被认作文档"
+            );
+        }
+        for name in ["a.png", "a.md.bak", "a", "md", "a.markdownx"] {
+            assert_eq!(
+                extract_document_path(&argv(&["Feiye.exe", name]), cwd),
+                None,
+                "{name} 不应被认作文档"
+            );
+        }
+        assert_eq!(
+            extract_document_path(&argv(&["Feiye.exe", "first.md", "second.md"]), cwd),
+            Some(PathBuf::from("/home/me/first.md")),
+            "只认第一个文档（Windows 文件关联一次只传一个）"
+        );
+    }
+
+    #[test]
+    fn initial_document_slot_is_consumed_once() {
+        let dir = TempDir::new("initial");
+        let path = dir.path().join("启动 笔记.MD");
+        fs::write(&path, "# 标题").unwrap();
+        let slot: InitialDocumentSlot = Mutex::new(Some(path));
+        let first = read_initial_document(&slot).expect("首次应读到启动文件");
+        assert_eq!(first.name, "启动 笔记.MD");
+        assert_eq!(first.text, "# 标题");
+        assert!(read_initial_document(&slot).is_none(), "只消费一次");
+        assert!(take_initial_document(&slot).is_none(), "槽已清空");
+    }
+
+    #[test]
+    fn initial_document_read_failure_returns_none_and_clears_slot() {
+        let dir = TempDir::new("initial-missing");
+        let slot: InitialDocumentSlot = Mutex::new(Some(dir.path().join("missing.md")));
+        assert!(read_initial_document(&slot).is_none());
+        assert!(take_initial_document(&slot).is_none(), "读失败也已消费");
+        let empty: InitialDocumentSlot = Mutex::new(None);
+        assert!(read_initial_document(&empty).is_none());
     }
 }

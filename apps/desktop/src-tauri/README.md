@@ -68,11 +68,12 @@
 | `host_files_read` | `{ path }` | `HostFileContent`（含 `mtimeMs`） | `fye_host::files::read_text`（UTF-8；非 UTF-8 报 `Unsupported`） | 编码/BOM/长路径 M4 |
 | `host_files_save` | `{ path?, suggestedName, text, expectedMtimeMs? }` | `HostSaveOutcome`（`saved`/`conflict`/`canceled`） | R1-2：有 `path` → `fye_host::files::save`（原子写 + mtime 冲突，冲突不写盘）；无 `path` → 弹另存为框（建议名 `suggestedName`，过滤器同打开），取消 → `{ kind: "canceled" }`，选中路径后写盘（mtime 基线同样生效，对齐旧 `saveDocument`） | mtime 判据对齐旧 `file-bridge.ts`：`diskMtimeMs > expectedMtimeMs + 1`（`fye_host::files::save` 已改）；真对话框待真机验证 |
 | `host_files_open` | `{ defaultDir? }` | `HostFileContent \| null` | R1-2：`defaultDir` 指向已存在文件 → 直接读（保留探针语义，便于自动化冒烟）；否则弹系统打开框（`defaultDir` 为目录时作起始目录；过滤器 `Markdown`（md/markdown/mdown/mdx/txt）+ `所有文件`），取消 → `null` | 对话框在 Windows/macOS 真机验证（Pod 无 GUI）；`defaultDir` 失效目录回退由插件处理 |
-| `host_files_initial` | — | `HostFileContent \| null` | M1 最小实现恒 `None`（前端 `initialFile()` 得 null 走新建） | argv / macOS `open-file` R1-5 探针 |
+| `host_files_initial` | — | `HostFileContent \| null` | **R1-5 已接启动参数 argv**（task-14）：真壳 `run()` 启动时 `std::env::args()` + `current_dir()` → `extract_document_path` 存 `InitialDocument(Mutex<Option<PathBuf>>)` 状态槽；`host_files_initial` 消费一次并 `files_read` 返回 `HostFileContent`（读失败/无启动文件/已消费 → `null`） | macOS `open-file` Apple Event 仍未接（R1-5 后续）；Linux 占位分支 `files_initial()` 仍恒 `None` |
 | `host_files_set_dirty` | `{ count }` | —（单向无返回） | 记下未保存标签计数（`AtomicU32`；`dirty_count()` 供后续关窗确认/单测） | 关窗确认消费与坏值净化 R1-2 后续 |
 | `host_settings_snapshot` | — | `string \| null` | 读 `%APPDATA%\HEHYMD\settings.json`（macOS `~/Library/Application Support/HEHYMD/settings.json`）原文；没有文件/读不到返回 `null` | 旧 sendSync 同步语义 R1-9 探针（初始化脚本/异步 seam） |
 
 - 注册清单常量 `commands::REGISTERED_COMMANDS` 与 `generate_handler!` 一一对应；Linux 单测断言 7 条都在 `fye_ipc::COMMANDS` 里。
+- **R1-5 启动参数 argv（task-14）**：`extract_document_path(args, cwd)` 对齐旧 `shared/argv.ts`——跳过 `args[0]`（可执行文件）、空串、`.`、`-` 开头（`--inspect`/macOS `-psn_*` 等）；扩展名按旧 `DOCUMENT_OPEN`（md/markdown/mdown/mdx/txt，大小写不敏感）；只认第一个文档；绝对路径认 Windows 盘符（`C:\`/`C:/`）、UNC（`\\`）与 POSIX（`/` 开头）并原样返回，相对路径按旧 `joinPath` 拼 cwd（分隔符跟 cwd 走）。真机格 6（`Feiye.exe <path.md>` 能起但没打开文件）修复：真壳启动时解析 argv 存槽、`host_files_initial` 消费一次读盘；**待第 5 次 run 编译验证 + 真机复验**。
 - **R1-2 对话框接线（task-13）**：`tauri-plugin-dialog = "~2.7.3"`（Windows/macOS target 依赖；2.7.3 要求 tauri `^2.10`、rust 1.77.2；2.9.0 会把 tauri 顶到 2.13 并要 rust 1.94，故 `~` 钉在 2.7.3；plugin name `dialog`）；`tauri::Builder::default().plugin(tauri_plugin_dialog::init())`；capabilities `default.json` 加 `dialog:default`（= allow-message/allow-save/allow-open）。`Cargo.lock` 更新：+14 包（439），`tauri-plugin-dialog 2.7.3`、`tauri-plugin-fs 2.5.2`、`tauri-plugin 2.6.3`、`rfd 0.16.1`，tauri 仍 2.11.6 / tauri-build 2.6.3。打开/另存为用 `app.dialog().file().blocking_pick_file()/blocking_save_file()`（`async fn` 命令由 Tauri 丢到线程池执行，不阻塞主线程）；`FilePath::into_path()` 转 `PathBuf`。
 - 前端 `services/tauri-host-bridge.ts`（R1-2/R1-9，`aa43fd4`+`70dc44f`）已按 `{defaultDir}` / `{path}` / 平铺 `{path?, suggestedName, text, expectedMtimeMs?}` 调这 7 条；`host_open_external` 未注册（前端走 `window.open` 兜底）。
 - 数据目录显式钉在 `HEHYMD`（不用 Tauri `app_data_dir()` 的 `com.hehymd.app`，对齐 AGENTS 不动标识）。
@@ -145,6 +146,12 @@
 - **结论**：`tauri-plugin-dialog 2.7.3` + `tauri-plugin-fs 2.5.2` + `rfd 0.16.1` + `dialog:default` capability 在 Windows/macOS 真壳编译通过（`cargo check` + release build + 出包均 EXIT 0）；与 tauri 2.11.6 / tauri-build 2.6.3 兼容（Cargo.lock 439 包）。
 - **未验证（真机）**：打开框/另存为框实际弹出与取消语义、`defaultDir` 起始目录、过滤器（Markdown + 所有文件）、中文/长路径、另存为覆盖已有文件确认、`blocking_pick_file/save_file` 在 Tauri async command 线程上的真实行为（插件文档示例同形；Pod 无 GUI）。
 - 产物字节随代码变化（run 2 setup 6,255,737 B → run 3 6,357,353 B；含 dialog 插件）；仍不可复现（不当作同一产物）。
+
+### 6.4 R1-5 argv 修复（task-14）待第 5 次 run 回填
+
+- 改动：`commands::extract_document_path`（纯逻辑）+ `take_initial_document`/`read_initial_document`（消费一次语义）；`tauri_shell::run` 启动时解析 argv 存 `InitialDocument` 状态槽；`host_files_initial(state)` 消费一次读盘（读失败 `None`）；Linux 占位分支 `files_initial()` 仍 `None`。
+- 单测（`cargo test -p feiye-app`）：17 passed，覆盖 argv 各形态（Windows 绝对/正斜杠/UNC、POSIX 绝对、相对 join cwd、带空格/中文、大小写扩展名、非文档扩展名、`-flag`/空/`.`、无参数、只认首个文档）与槽消费一次/读失败清槽。
+- **待第 5 次 run**（Lead 推 + dispatch）：Windows/macOS 真壳编译 + 出包；真机复验 `Feiye.exe <某个.md 路径>` → 应打开该文档（格 6）；mac `open-file` 仍不接（R1-5 后续）。
 
 ## 7. Windows/macOS 首次验证步骤（M1 用；当前未执行）
 

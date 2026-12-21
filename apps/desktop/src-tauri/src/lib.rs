@@ -77,8 +77,12 @@ pub fn run_placeholder() {
 mod tauri_shell {
     use fye_ipc::files::FilesSaveInput;
     use fye_ipc::types::{HostFileContent, HostInfo, HostSaveOutcome};
-    use std::path::Path;
+    use std::path::{Path, PathBuf};
+    use std::sync::Mutex;
     use tauri_plugin_dialog::DialogExt;
+
+    /// 启动文件槽（R1-5）：`run()` 启动时解析 argv 存一次；`host_files_initial` 消费一次。
+    struct InitialDocument(Mutex<Option<PathBuf>>);
 
     /// `host_describe`（旧 `host:describe`）。
     #[tauri::command]
@@ -127,10 +131,12 @@ mod tauri_shell {
         crate::commands::files_read(&path)
     }
 
-    /// `host_files_initial`（旧 `host:files:initial`；M1 最小实现恒 `None`，argv/open-file 待 R1-5）。
+    /// `host_files_initial`（旧 `host:files:initial`；R1-5 接启动参数 argv）：
+    /// 消费启动时解析出的文档路径并 `files_read`（只消费一次；读失败返回 `None`）。
+    /// macOS `open-file` Apple Event 仍未接（R1-5 后续）。
     #[tauri::command]
-    fn host_files_initial() -> Option<HostFileContent> {
-        crate::commands::files_initial()
+    fn host_files_initial(state: tauri::State<'_, InitialDocument>) -> Option<HostFileContent> {
+        crate::commands::read_initial_document(&state.0)
     }
 
     /// `host_files_set_dirty`（旧 `host:files:set-dirty`；单向无返回）。
@@ -183,9 +189,16 @@ mod tauri_shell {
     }
 
     /// Tauri 2 真壳入口：注册 dialog 插件 + 最小 command 并运行事件循环（M1 起接菜单/窗口/生命周期）。
+    ///
+    /// R1-5：启动时用 `std::env::args()` + `current_dir()` 解析文档路径（Windows 双击/命令行
+    /// `Feiye.exe <path.md>`），存进 [`InitialDocument`] 状态槽；`host_files_initial` 消费一次。
     pub fn run() {
+        let args: Vec<String> = std::env::args().collect();
+        let cwd = std::env::current_dir().unwrap_or_default();
+        let initial = crate::commands::extract_document_path(&args, &cwd);
         tauri::Builder::default()
             .plugin(tauri_plugin_dialog::init())
+            .manage(InitialDocument(Mutex::new(initial)))
             .invoke_handler(tauri::generate_handler![
                 host_describe,
                 host_files_open,
