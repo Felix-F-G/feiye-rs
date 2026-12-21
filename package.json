@@ -21,6 +21,7 @@
     "test:web": "vitest run --maxWorkers=1 --no-file-parallelism --maxConcurrency=1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.0",
     "@types/node": "^24.0.0",
     "jsdom": "31.0.0",
     "typescript": "5.9.3",
