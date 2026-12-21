@@ -1,0 +1,22 @@
+[package]
+name = "feiye-app"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lib]
+name = "feiye_app"
+path = "src/lib.rs"
+
+# Tauri 2 依赖（M1 探针/骨架）：暂以注释记录，待 tauri 2.x 拉取验证后启用。
+# [dependencies]
+# tauri = { version = "2", features = [] }
+# tauri-build = { version = "2", features = [] }
+
+[dependencies]
+fye-ipc = { path = "../../../crates/ipc" }
+fye-host = { path = "../../../crates/host" }
+fye-md-core = { path = "../../../crates/md-core" }
+fye-export = { path = "../../../crates/export" }
