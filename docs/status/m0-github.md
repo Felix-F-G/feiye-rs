@@ -1,7 +1,7 @@
 # GitHub 新仓与权限（M0 阻塞项）
 
-> 状态：**新仓已由锋哥创建**（`https://github.com/Felix-F-G/feiye-rs.git`，空私有仓）；**当前 token 还看不到新仓**（`GET /repos/Felix-F-G/feiye-rs` → 404，`/user/repos` 仍只列 HEHY + 2 个公开仓），需锋哥把新仓加进 token 的 Repository access。
-> 另外：Pod 内 `github.com:443` 的 git 协议仍不通（`git ls-remote` 超时、`curl github.com` 000），`api.github.com` 可用；推送走 `scripts/github-push-api.mjs`（Git Data API，已适配新仓；`--dry-run --history`：27 commits / 744 files / 803 blobs）。
+> 状态：**新仓已建并推送成功**（`https://github.com/Felix-F-G/feiye-rs`，私有；默认分支已设 `rewrite`；`rewrite` @ `fb8f36f`，28 commits；description/topics 已设）；CI 首跑 run `50770156720` 已触发（进行中）。
+> 另外：Pod 内 `github.com:443` 的 git 协议仍不通（`git ls-remote` 超时、`curl github.com` 000），`api.github.com` 可用；推送走 `scripts/github-push-api.mjs`（Git Data API；bounded concurrency 4 + 递归/增量 tree + blob 复用；`--history` 28 commits / 805 blobs 已推）。
 
 ## 1. 已完成（本 Pod）
 
@@ -49,10 +49,10 @@
 
 ## 4. 建仓后步骤（Lead 执行）
 
-1. `git remote add origin https://github.com/Felix-F-G/feiye-rs.git`（或 token 方式），`git push -u origin rewrite`。
+1. ~~推送 `rewrite`~~：**已完成**（API 推送，`rewrite` @ `fb8f36f`，28 commits；默认分支已设 `rewrite`；description/topics 已设）。
 2. ~~旧仓打 `baseline-1.12.2` annotated tag~~：**已完成**（tag object `33560f2e1b46e96f44e3d331d085242e999a4634`，指向 `ff6d0453e04800c3ba73828532af242c2541c66e`）。
-3. 分支保护：`main` 只收里程碑 PR；`rewrite` 必需检查 `rust-fmt`/`rust-clippy`/`rust-test`/`frontend-check`（私有仓是否可用待核实）。
-4. CI 首跑记录 run id、读数、失败原因（「推上去」≠「首跑通过」）。
+3. 分支保护：`main` 只收里程碑 PR；`rewrite` 必需检查 `rust-fmt`/`rust-clippy`/`rust-test`/`frontend-check`（私有仓是否可用待核实；待配）。
+4. CI 首跑：run `50770156720`（`rewrite` @ `fb8f36f`）已触发；`rust-checks` ✅、`tickets/scripts` ✅、`frontend-checks` 进行中；结果待回填。
 5. Gitee 镜像：默认不建，锋哥要再建。
 
 ## 5. 顺带：旧仓 CI 重启背景

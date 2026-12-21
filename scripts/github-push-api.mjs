@@ -1,29 +1,26 @@
 #!/usr/bin/env node
 /**
- * Push the current git HEAD to a GitHub repository through `api.github.com` (feiye-rs, 2026-12-21; adapted from DSH-Plugin script).
+ * Push the current git HEAD to a GitHub repository through `api.github.com` (feiye-rs, 2026-12-21;
+ * adapted from the DSH-Plugin script, with bounded concurrency + recursive/incremental trees).
  *
- * This Pod cannot reach `github.com:443` (git protocol blocked), but `api.github.com` is
- * reachable. This script reads the commit at HEAD and publishes it with the Git Data API:
- * blobs -> tree -> commit -> update ref. It does not need a local git remote and never
- * writes the token anywhere.
+ * Why: this Pod cannot reach `github.com:443` (git protocol blocked/timeout), while `api.github.com`
+ * is reachable. This script publishes with the Git Data API: blobs -> tree -> commit -> update ref.
+ * It does not need a local git remote and never writes the token anywhere.
  *
  * Environment:
- *   GITHUB_TOKEN   fine-grained or classic token with Contents: read and write on the repo
- *   GITHUB_REPO    owner/repo (default: Felix-F-G/dsh-workspace-download)
- *   GITHUB_BRANCH  branch to update (default: the repo's default branch, resolved via API)
+ *   GITHUB_TOKEN   fine-grained token with Contents: read/write (and Workflows: read/write if the
+ *                  tree contains .github/workflows/*; Administration: read/write for --meta)
+ *   GITHUB_REPO    owner/repo (default: Felix-F-G/feiye-rs)
+ *   GITHUB_BRANCH  branch to update (default: rewrite)
  *   GITHUB_MESSAGE optional commit message override (default: HEAD's subject/body)
  *
- * Usage: node scripts/github-push-api.mjs [--dry-run] [--meta] [--history]
- *   --meta also sets the repository description/homepage and the `dsh-plugin` topic
- *   (needs Administration: read and write on a fine-grained token, or the classic `repo` scope).
- *   --history replays the whole local commit history (every commit on the first-parent
- *   chain, with its original message/author/date) instead of a single HEAD snapshot;
- *   blobs and trees are reused when their content already exists remotely.
- *   --skip-workflows leaves `.github/workflows/*` out of the snapshot (a fine-grained token
- *   without the "Workflows: Read and write" permission is refused when a tree contains one).
+ * Usage: node scripts/github-push-api.mjs [--dry-run] [--meta] [--history] [--skip-workflows]
+ *   --history replays the whole local commit history (every commit on the first-parent chain,
+ *   with original message/author/date) instead of a single HEAD snapshot.
+ *   --skip-workflows leaves `.github/workflows/*` out of the tree (token without Workflows permission).
  */
 import { execFileSync } from 'node:child_process'
-import { readFileSync, statSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -35,7 +32,9 @@ const HISTORY = process.argv.includes('--history')
 const SKIP_WORKFLOWS = process.argv.includes('--skip-workflows')
 const TOKEN = process.env.GITHUB_TOKEN
 const REPO = process.env.GITHUB_REPO ?? 'Felix-F-G/feiye-rs'
+const BRANCH = process.env.GITHUB_BRANCH ?? 'rewrite'
 const messageOverride = process.env.GITHUB_MESSAGE
+const CONCURRENCY = 4
 
 if (!DRY && (typeof TOKEN !== 'string' || TOKEN.trim() === '')) {
   console.error('github-push-api: GITHUB_TOKEN is required (fine-grained token with Contents: read and write)')
@@ -47,21 +46,12 @@ function git(...args) {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }).trim()
 }
 
-/**
- * Call the GitHub API with the auth header.
- * @param method - HTTP method.
- * @param urlPath - path below the API root.
- * @param body - JSON body, when any.
- * @returns status, headers and parsed body.
- */
+/** Call the GitHub API with the auth header; retry transport/5xx/rate-limit, never other 4xx. */
 async function api(method, urlPath, body) {
-  // The Pod's egress proxy intermittently answers 502 on the CONNECT tunnel; retry
-  // transport failures and 5xx with backoff, never 4xx (a real API refusal).
   const attempts = 12
   let lastError
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     try {
-      // Gentle pacing: the Pod's egress proxy dislikes bursts on the tunnel.
       await new Promise((resolve) => setTimeout(resolve, 120))
       const response = await fetch(`${API}${urlPath}`, {
         method,
@@ -80,10 +70,9 @@ async function api(method, urlPath, body) {
       } catch {
         parsed = undefined
       }
-      // Retry transport-level 5xx and GitHub's rate-limit refusals (429, or a 403 whose
-      // body says rate limit / secondary rate limit); never retry other 4xx.
-      const rateLimited = response.status === 429
-        || (response.status === 403 && /rate limit|abuse|secondary/i.test(JSON.stringify(parsed ?? '')))
+      const rateLimited =
+        response.status === 429 ||
+        (response.status === 403 && /rate limit|abuse|secondary/i.test(JSON.stringify(parsed ?? '')))
       if ((response.status >= 500 || rateLimited) && attempt + 1 < attempts) {
         lastError = `HTTP ${response.status}`
         await new Promise((resolve) => setTimeout(resolve, rateLimited ? 15000 : Math.min(30000, 1500 * 2 ** attempt)))
@@ -101,248 +90,258 @@ async function api(method, urlPath, body) {
   throw new Error(`GitHub API ${method} ${urlPath} failed after ${attempts} attempts: ${lastError}`)
 }
 
+/** Run async tasks with bounded concurrency (Pod egress dislikes bursts; memory-safe). */
+async function mapLimit(items, limit, fn) {
+  const results = new Array(items.length)
+  let next = 0
+  const workers = Array.from({ length: Math.min(limit, items.length) }, async () => {
+    for (;;) {
+      const index = next
+      next += 1
+      if (index >= items.length) return
+      results[index] = await fn(items[index], index)
+    }
+  })
+  await Promise.all(workers)
+  return results
+}
+
+function listEntries(rev) {
+  const entries = []
+  for (const record of git('ls-tree', '-r', '-z', rev).split('\0')) {
+    if (record === '') continue
+    const tab = record.indexOf('\t')
+    const meta = record.slice(0, tab).split(' ')
+    const filePath = record.slice(tab + 1)
+    if (meta[1] !== 'blob') continue
+    if (SKIP_WORKFLOWS && filePath.startsWith('.github/workflows/')) continue
+    entries.push({ path: filePath, mode: meta[0] === '100755' ? '100755' : '100644', localSha: meta[2] })
+  }
+  return entries
+}
+
+/** Upload (or reuse) one local blob; returns remote blob sha. */
+const remoteBlob = new Map()
+async function ensureBlob(localSha) {
+  if (remoteBlob.has(localSha)) return remoteBlob.get(localSha)
+  const existing = await api('GET', `/repos/${REPO}/git/blobs/${localSha}`)
+  if (existing.status === 200) {
+    remoteBlob.set(localSha, existing.body.sha)
+    return existing.body.sha
+  }
+  const bytes = execFileSync('git', ['cat-file', '-p', localSha], { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 })
+  const blob = await api('POST', `/repos/${REPO}/git/blobs`, { content: bytes.toString('base64'), encoding: 'base64' })
+  if (blob.status !== 201) {
+    throw new Error(`blob ${localSha.slice(0, 7)} failed: HTTP ${blob.status} ${JSON.stringify(blob.body).slice(0, 200)}`)
+  }
+  remoteBlob.set(localSha, blob.body.sha)
+  return blob.body.sha
+}
+
+/** Build a full tree recursively (subtree per directory) so no single tree request is too large. */
+async function createFullTree(entries) {
+  const root = new Map()
+  for (const entry of entries) {
+    const parts = entry.path.split('/')
+    let node = root
+    for (let i = 0; i < parts.length - 1; i += 1) {
+      let child = node.get(parts[i])
+      if (!(child instanceof Map)) {
+        child = new Map()
+        node.set(parts[i], child)
+      }
+      node = child
+    }
+    node.set(parts[parts.length - 1], entry)
+  }
+  async function walk(node) {
+    const tree = []
+    for (const [name, value] of node) {
+      if (value instanceof Map) {
+        const sha = await walk(value)
+        tree.push({ path: name, mode: '040000', type: 'tree', sha })
+      } else {
+        const sha = await ensureBlob(value.localSha)
+        tree.push({ path: name, mode: value.mode, type: 'blob', sha })
+      }
+    }
+    const res = await api('POST', `/repos/${REPO}/git/trees`, { tree })
+    if (res.status !== 201) {
+      throw new Error(`tree failed: HTTP ${res.status} ${JSON.stringify(res.body).slice(0, 300)}`)
+    }
+    return res.body.sha
+  }
+  return walk(root)
+}
+
+/** Incremental tree from a base tree: only changed/deleted paths. */
+async function updateTree(baseTreeSha, prevEntries, nextEntries) {
+  const prevMap = new Map(prevEntries.map((entry) => [entry.path, entry]))
+  const nextMap = new Map(nextEntries.map((entry) => [entry.path, entry]))
+  const tree = []
+  for (const entry of nextEntries) {
+    const prev = prevMap.get(entry.path)
+    if (prev && prev.localSha === entry.localSha && prev.mode === entry.mode) continue
+    tree.push({ path: entry.path, mode: entry.mode, type: 'blob', sha: await ensureBlob(entry.localSha) })
+  }
+  for (const prev of prevEntries) {
+    if (!nextMap.has(prev.path)) tree.push({ path: prev.path, mode: prev.mode, type: 'blob', sha: null })
+  }
+  if (tree.length === 0) return baseTreeSha
+  const res = await api('POST', `/repos/${REPO}/git/trees`, { base_tree: baseTreeSha, tree })
+  if (res.status === 201) return res.body.sha
+  // Too large / timed out: fall back to a full recursive tree (safe, a bit slower).
+  if (res.status === 422) return createFullTree(nextEntries)
+  throw new Error(`tree update failed: HTTP ${res.status} ${JSON.stringify(res.body).slice(0, 300)}`)
+}
+
 const head = git('rev-parse', 'HEAD')
 const shortHead = head.slice(0, 7)
 console.log(`local HEAD: ${shortHead} (${git('log', '-1', '--format=%s', 'HEAD')})`)
+const headEntries = listEntries('HEAD')
+console.log(`HEAD has ${headEntries.length} files${SKIP_WORKFLOWS ? ' [.github/workflows/* skipped]' : ''}`)
 
-// --- the file list of HEAD: committed paths + their modes and contents -----------------
-const listed = git('ls-tree', '-r', '-z', 'HEAD')
-const entries = []
-for (const record of listed.split('\0')) {
-  if (record === '') continue
-  const tab = record.indexOf('\t')
-  const meta = record.slice(0, tab).split(' ')
-  const filePath = record.slice(tab + 1)
-  // `.git` is a directory; a submodule entry (commit) is not part of this plugin.
-  if (meta[1] !== 'blob') continue
-  if (SKIP_WORKFLOWS && filePath.startsWith('.github/workflows/')) continue
-  entries.push({ mode: meta[0], type: meta[1], sha: meta[2], path: filePath })
-}
-const modeBit = (entry) => (entry.mode === '100755' ? '100755' : '100644')
-console.log(`HEAD has ${entries.length} files (${entries.filter((entry) => entry.mode === '100755').length} executable)${SKIP_WORKFLOWS ? ' [.github/workflows/* skipped]' : ''}`)
-
-const message = messageOverride ?? git('log', '-1', '--format=%B', 'HEAD')
 if (DRY && !HISTORY) {
-  console.log(`dry run: would push ${entries.length} files to ${REPO}`)
-  for (const entry of entries.slice(0, 8)) console.log(`  ${entry.mode} ${entry.path}`)
+  console.log(`dry run: would push ${headEntries.length} files to ${REPO} (${BRANCH})`)
+  for (const entry of headEntries.slice(0, 8)) console.log(`  ${entry.mode} ${entry.path}`)
   console.log('  ...')
   process.exit(0)
 }
 
-if (HISTORY && DRY) {
-  const commitList = git('rev-list', '--first-parent', '--reverse', 'HEAD').split('\n').filter(Boolean)
-  const blobShas = new Set()
-  for (const sha of commitList) {
-    for (const record of git('ls-tree', '-r', '-z', sha).split('\0')) {
-      if (record === '') continue
-      const parts = record.slice(0, record.indexOf('\t')).split(' ')
-      if (parts[1] === 'blob') blobShas.add(parts[2])
-    }
-  }
-  console.log(`history dry run: ${commitList.length} commits, ${blobShas.size} unique blobs -> ${REPO}`)
+const commitList = HISTORY ? git('rev-list', '--first-parent', '--reverse', 'HEAD').split('\n').filter(Boolean) : [head]
+if (DRY && HISTORY) {
+  const unique = new Set()
+  for (const sha of commitList) for (const entry of listEntries(sha)) unique.add(entry.localSha)
+  console.log(`history dry run: ${commitList.length} commits, ${unique.size} unique blobs -> ${REPO} (${BRANCH})`)
   process.exit(0)
 }
 
-// --- repo + default branch --------------------------------------------------------------
 const repoInfo = await api('GET', `/repos/${REPO}`)
 if (repoInfo.status !== 200) {
   console.error(`github-push-api: cannot read ${REPO}: HTTP ${repoInfo.status} ${JSON.stringify(repoInfo.body).slice(0, 200)}`)
   process.exit(1)
 }
-const branch = process.env.GITHUB_BRANCH ?? 'rewrite'
-console.log(`repo: ${repoInfo.body.full_name} (${repoInfo.body.visibility}), branch: ${branch}`)
+console.log(`repo: ${repoInfo.body.full_name} (${repoInfo.body.visibility}), branch: ${BRANCH}`)
 
 let parentSha
-const refInfo = await api('GET', `/repos/${REPO}/git/ref/heads/${branch}`)
+const refInfo = await api('GET', `/repos/${REPO}/git/ref/heads/${BRANCH}`)
 if (refInfo.status === 200) {
   parentSha = refInfo.body.object.sha
-  console.log(`remote branch exists at ${parentSha.slice(0, 7)}; new commit will have this parent`)
+  console.log(`remote branch exists at ${parentSha.slice(0, 7)}`)
 } else if (refInfo.status === 404 || refInfo.status === 409) {
-  console.log('remote branch does not exist yet; creating it as a root commit')
+  console.log('remote branch does not exist yet')
 } else {
-  console.error(`github-push-api: cannot read ref heads/${branch}: HTTP ${refInfo.status} ${JSON.stringify(refInfo.body).slice(0, 200)}`)
+  console.error(`cannot read ref heads/${BRANCH}: HTTP ${refInfo.status} ${JSON.stringify(refInfo.body).slice(0, 200)}`)
   process.exit(1)
 }
 
-// --- history mode: replay every commit on the first-parent chain -------------------------
-if (HISTORY) {
-  const commitList = git('rev-list', '--first-parent', '--reverse', 'HEAD').split('\n').filter(Boolean)
-  // Every blob any commit in the chain references, once.
-  const blobBySha = new Map()
-  for (const sha of commitList) {
-    for (const record of git('ls-tree', '-r', '-z', sha).split('\0')) {
-      if (record === '') continue
-      const tab = record.indexOf('\t')
-      const parts = record.slice(0, tab).split(' ')
-      if (parts[1] !== 'blob') continue
-      if (!blobBySha.has(parts[2])) {
-        blobBySha.set(parts[2], { mode: parts[0] === '100755' ? '100755' : '100644', paths: [] })
-      }
-      blobBySha.get(parts[2]).paths.push(record.slice(tab + 1))
-    }
-  }
-  console.log(`history: ${commitList.length} commits, ${blobBySha.size} unique blobs`)
-  if (DRY) {
-    console.log('dry run: would replay the whole first-parent history')
-    process.exit(0)
-  }
-  // Upload each unique blob once; GitHub returns the same git sha for the same content.
-  const remoteBlob = new Map()
-  let uploaded = 0
-  for (const [sha] of blobBySha) {
-    const bytes = execFileSync('git', ['cat-file', '-p', sha], { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 })
-    const blob = await api('POST', `/repos/${REPO}/git/blobs`, { content: bytes.toString('base64'), encoding: 'base64' })
-    if (blob.status !== 201) {
-      console.error(`github-push-api: blob ${sha.slice(0, 7)} failed: HTTP ${blob.status} ${JSON.stringify(blob.body).slice(0, 200)}`)
-      process.exit(1)
-    }
-    remoteBlob.set(sha, blob.body.sha)
-    uploaded += 1
-    if (uploaded % 50 === 0) console.log(`  blobs: ${uploaded}/${blobBySha.size}`)
-  }
-  console.log(`blobs done: ${uploaded}`)
-  // Replay commits oldest -> newest, with their original message/author/date.
-  let previous
-  for (const sha of commitList) {
-    const meta = git('show', '-s', '--format=%an%n%ae%n%aI%n%cn%n%ce%n%cI', sha).split('\n')
-    const message = git('show', '-s', '--format=%B', sha)
-    const treeEntries = []
-    for (const record of git('ls-tree', '-r', '-z', sha).split('\0')) {
-      if (record === '') continue
-      const tab = record.indexOf('\t')
-      const parts = record.slice(0, tab).split(' ')
-      if (parts[1] !== 'blob') continue
-      treeEntries.push({
-        path: record.slice(tab + 1),
-        mode: parts[0] === '100755' ? '100755' : '100644',
-        type: 'blob',
-        sha: remoteBlob.get(parts[2]),
-      })
-    }
-    const tree = await api('POST', `/repos/${REPO}/git/trees`, { tree: treeEntries })
-    if (tree.status !== 201) {
-      console.error(`github-push-api: tree for ${sha.slice(0, 7)} failed: HTTP ${tree.status} ${JSON.stringify(tree.body).slice(0, 200)}`)
-      process.exit(1)
-    }
-    const commit = await api('POST', `/repos/${REPO}/git/commits`, {
-      message,
-      tree: tree.body.sha,
-      ...(previous === undefined ? {} : { parents: [previous] }),
-      author: { name: meta[0], email: meta[1], date: meta[2] },
-      committer: { name: meta[3], email: meta[4], date: meta[5] },
-    })
-    if (commit.status !== 201) {
-      console.error(`github-push-api: commit ${sha.slice(0, 7)} failed: HTTP ${commit.status} ${JSON.stringify(commit.body).slice(0, 200)}`)
-      process.exit(1)
-    }
-    previous = commit.body.sha
-  }
-  // Replace whatever the branch points at (the snapshot chain) with the replayed history.
-  // Empty repo: branch does not exist yet -> create it (POST) instead of PATCH.
-  let ref = await api('PATCH', `/repos/${REPO}/git/refs/heads/${branch}`, { sha: previous, force: true })
-  if (ref.status === 404 || ref.status === 422) {
-    ref = await api('POST', `/repos/${REPO}/git/refs`, { ref: `refs/heads/${branch}`, sha: previous })
-  }
-  if (ref.status !== 200 && ref.status !== 201) {
-    console.error(`github-push-api: ref update failed: HTTP ${ref.status} ${JSON.stringify(ref.body).slice(0, 200)}`)
-    process.exit(1)
-  }
-  console.log(`history pushed: ${REPO} ${branch} -> ${previous.slice(0, 7)} (${commitList.length} commits)`)
-  console.log(`https://github.com/${REPO}/tree/${branch}`)
-  if (META) {
-    const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
-    const patched = await api('PATCH', `/repos/${REPO}`, { description: pkg.description, homepage: pkg.homepage })
-    console.log(`meta: description/homepage ${patched.status === 200 ? 'set' : `not set (HTTP ${patched.status})`}`)
-  }
-  process.exit(0)
-}
-
-// --- bootstrap an empty repository -------------------------------------------------------
-// The Git Data API refuses to create blobs while the repository has no commit at all
-// (HTTP 409 "Git Repository is empty"). The Contents API can create the first commit on
-// an empty repository, so the first file goes through it and becomes the new commit's
-// parent; everything else is then pushed with the Git Data API in one commit.
+// Empty repository: the Git Data API refuses to create blobs before any commit exists.
+// Bootstrap with the Contents API (first file -> first commit), then continue normally.
 if (parentSha === undefined) {
-  const seed = entries.find((entry) => entry.path === '.gitignore') ?? entries[0]
+  const seed = headEntries.find((entry) => entry.path === '.gitignore') ?? headEntries[0]
   const seedPut = await api('PUT', `/repos/${REPO}/contents/${encodeURIComponent(seed.path)}`, {
     message: 'chore: initial commit',
     content: readFileSync(path.join(ROOT, seed.path)).toString('base64'),
-    branch,
+    branch: BRANCH,
   })
   if (seedPut.status !== 201) {
-    console.error(`github-push-api: bootstrapping an empty repository failed: HTTP ${seedPut.status} ${JSON.stringify(seedPut.body).slice(0, 300)}`)
+    console.error(`bootstrap empty repo failed: HTTP ${seedPut.status} ${JSON.stringify(seedPut.body).slice(0, 300)}`)
     process.exit(1)
   }
   parentSha = seedPut.body.commit.sha
   console.log(`bootstrap commit: ${parentSha.slice(0, 7)} (${seed.path})`)
 }
 
-// --- blobs ----------------------------------------------------------------------------
-const blobs = []
-for (const entry of entries) {
-  const absolute = path.join(ROOT, entry.path)
-  const bytes = readFileSync(absolute)
-  const blob = await api('POST', `/repos/${REPO}/git/blobs`, {
-    content: bytes.toString('base64'),
-    encoding: 'base64',
+if (HISTORY) {
+  const unique = new Set()
+  for (const sha of commitList) for (const entry of listEntries(sha)) unique.add(entry.localSha)
+  const all = [...unique]
+  let done = 0
+  await mapLimit(all, CONCURRENCY, async (sha) => {
+    await ensureBlob(sha)
+    done += 1
+    if (done % 100 === 0) console.log(`  blobs: ${done}/${all.length}`)
   })
-  if (blob.status !== 201) {
-    console.error(`github-push-api: blob ${entry.path} failed: HTTP ${blob.status} ${JSON.stringify(blob.body).slice(0, 200)}`)
+  console.log(`blobs ready: ${all.length}`)
+
+  let prevEntries = []
+  let prevTree
+  let prevCommit
+  for (let index = 0; index < commitList.length; index += 1) {
+    const sha = commitList[index]
+    const entries = listEntries(sha)
+    const meta = git('show', '-s', '--format=%an%n%ae%n%aI%n%cn%n%ce%n%cI', sha).split('\n')
+    const message = git('show', '-s', '--format=%B', sha)
+    let treeSha
+    if (index === 0) treeSha = await createFullTree(entries)
+    else treeSha = await updateTree(prevTree, prevEntries, entries)
+    const commit = await api('POST', `/repos/${REPO}/git/commits`, {
+      message,
+      tree: treeSha,
+      ...(prevCommit === undefined ? {} : { parents: [prevCommit] }),
+      author: { name: meta[0], email: meta[1], date: meta[2] },
+      committer: { name: meta[3], email: meta[4], date: meta[5] },
+    })
+    if (commit.status !== 201) {
+      console.error(`commit ${sha.slice(0, 7)} failed: HTTP ${commit.status} ${JSON.stringify(commit.body).slice(0, 300)}`)
+      process.exit(1)
+    }
+    prevTree = treeSha
+    prevEntries = entries
+    prevCommit = commit.body.sha
+    console.log(`  commit ${index + 1}/${commitList.length}: ${sha.slice(0, 7)} -> ${prevCommit.slice(0, 7)}`)
+  }
+  let ref = await api('PATCH', `/repos/${REPO}/git/refs/heads/${BRANCH}`, { sha: prevCommit, force: true })
+  if (ref.status === 404 || ref.status === 422) {
+    ref = await api('POST', `/repos/${REPO}/git/refs`, { ref: `refs/heads/${BRANCH}`, sha: prevCommit })
+  }
+  if (ref.status !== 200 && ref.status !== 201) {
+    console.error(`ref update failed: HTTP ${ref.status} ${JSON.stringify(ref.body).slice(0, 300)}`)
     process.exit(1)
   }
-  blobs.push({ path: entry.path, mode: modeBit(entry), type: 'blob', sha: blob.body.sha })
-  if (blobs.length % 20 === 0) console.log(`  blobs: ${blobs.length}/${entries.length}`)
+  console.log(`history pushed: ${REPO} ${BRANCH} -> ${prevCommit.slice(0, 7)} (${commitList.length} commits)`)
+  console.log(`https://github.com/${REPO}/tree/${BRANCH}`)
+  process.exit(0)
 }
-console.log(`blobs done: ${blobs.length}`)
 
-// --- tree -----------------------------------------------------------------------------
-const tree = await api('POST', `/repos/${REPO}/git/trees`, { tree: blobs })
-if (tree.status !== 201) {
-  console.error(`github-push-api: tree failed: HTTP ${tree.status} ${JSON.stringify(tree.body).slice(0, 300)}`)
-  if (tree.status === 403 && entries.some((entry) => entry.path.startsWith('.github/workflows/'))) {
-    console.error('hint: the tree contains .github/workflows/* — a fine-grained token needs the "Workflows: Read and write" repository permission (or classic `workflow` scope) (or a classic token with the "repo" + "workflow" scopes); GitHub refuses the tree otherwise.')
-  }
-  process.exit(1)
+// Snapshot mode: push HEAD as one commit on top of the remote branch (if any).
+// Pre-ensure all blobs with bounded concurrency before building the tree (tree walk is sequential).
+{
+  const unique = [...new Set(headEntries.map((entry) => entry.localSha))]
+  let done = 0
+  await mapLimit(unique, CONCURRENCY, async (sha) => {
+    await ensureBlob(sha)
+    done += 1
+    if (done % 100 === 0) console.log(`  blobs: ${done}/${unique.length}`)
+  })
+  console.log(`blobs ready: ${unique.length}`)
 }
-console.log(`tree: ${tree.body.sha.slice(0, 7)}`)
-
-// --- commit ---------------------------------------------------------------------------
-const commitBody = {
+const message = messageOverride ?? git('log', '-1', '--format=%B', 'HEAD')
+const treeSha = await createFullTree(headEntries)
+const commit = await api('POST', `/repos/${REPO}/git/commits`, {
   message,
-  tree: tree.body.sha,
+  tree: treeSha,
   ...(parentSha === undefined ? {} : { parents: [parentSha] }),
-}
-const commit = await api('POST', `/repos/${REPO}/git/commits`, commitBody)
+})
 if (commit.status !== 201) {
-  console.error(`github-push-api: commit failed: HTTP ${commit.status} ${JSON.stringify(commit.body).slice(0, 300)}`)
+  console.error(`commit failed: HTTP ${commit.status} ${JSON.stringify(commit.body).slice(0, 300)}`)
   process.exit(1)
 }
-console.log(`commit: ${commit.body.sha.slice(0, 7)}`)
-
-// --- update (or create) the ref ---------------------------------------------------------
-let ref
-if (parentSha === undefined) {
-  ref = await api('POST', `/repos/${REPO}/git/refs`, { ref: `refs/heads/${branch}`, sha: commit.body.sha })
-} else {
-  ref = await api('PATCH', `/repos/${REPO}/git/refs/heads/${branch}`, { sha: commit.body.sha, force: false })
-}
+const ref = await api('PATCH', `/repos/${REPO}/git/refs/heads/${BRANCH}`, { sha: commit.body.sha, force: false })
 if (ref.status !== 200 && ref.status !== 201) {
-  console.error(`github-push-api: ref update failed: HTTP ${ref.status} ${JSON.stringify(ref.body).slice(0, 300)}`)
+  console.error(`ref update failed: HTTP ${ref.status} ${JSON.stringify(ref.body).slice(0, 300)}`)
   process.exit(1)
 }
-console.log(`pushed: ${REPO} ${branch} -> ${commit.body.sha.slice(0, 7)}`)
-console.log(`https://github.com/${REPO}/tree/${branch}`)
+console.log(`pushed: ${REPO} ${BRANCH} -> ${commit.body.sha.slice(0, 7)}`)
+console.log(`https://github.com/${REPO}/tree/${BRANCH}`)
 
 if (META) {
   const pkg = JSON.parse(readFileSync(path.join(ROOT, 'package.json'), 'utf8'))
-  const patched = await api('PATCH', `/repos/${REPO}`, {
-    description: pkg.description,
-    homepage: pkg.homepage,
-  })
+  const patched = await api('PATCH', `/repos/${REPO}`, { description: pkg.description, homepage: pkg.homepage })
   if (patched.status === 200) console.log('meta: description + homepage set')
-  else console.warn(`meta: description/homepage not set (HTTP ${patched.status}); needs Administration: write or classic repo scope`)
+  else console.warn(`meta: description/homepage not set (HTTP ${patched.status}); needs Administration: write`)
   const topics = ['feiye', 'tauri', 'markdown', 'editor', 'rust']
   const topicResult = await api('PUT', `/repos/${REPO}/topics`, { names: topics })
   if (topicResult.status === 200) console.log(`meta: topics set (${topics.join(', ')})`)
-  else console.warn(`meta: topics not set (HTTP ${topicResult.status}); add them by hand: ${topics.join(', ')}`)
+  else console.warn(`meta: topics not set (HTTP ${topicResult.status})`)
 }
