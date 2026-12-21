@@ -1,0 +1,36 @@
+# docs/parity — 基线验收资产（QA 写区）
+
+> 来源：旧仓 `Felix-F-G/HEHY` `master` @ `ff6d0453e04800c3ba73828532af242c2541c66e`（1.12.2，2026-12-09T19:38:49Z），快照 `HEHY/src`；19 个旧仓 parity 文档**原样复制**（`cmp` 一致，sha256 见 `docs/baseline/README.md`），未改写。
+> 对照：`docs/baseline/1.12.2-baseline.md`（冻结底账）、`docs/baseline/README.md`（迁移清单与 sha256）。
+
+## 1. 本目录文件
+
+| 文件 | 来源 | 用途 |
+|---|---|---|
+| `typora-parity.md` | 旧仓原样（v0.6/v0.8.5，142 条） | **功能矩阵唯一真相**：142 条 = P0 43 / P1 57 / P2 38 / out 4；「验收/测试资产」列是判据 |
+| `parity-current-2026-11-28.md` | 旧仓原样 | 2026-11-28 逐条状态复核（附录 A：93/10/35/4）；**1.12.2 增量推算见矩阵 §9.2** |
+| `syntax-coverage.md` | 旧仓原样（v0.4，43 条） | **语法矩阵唯一真相**：已支持 38 / 未支持 3 / 已知偏差 1 / out 1 |
+| `test-strategy.md` | 旧仓原样 | L1/L2/L3 分层、P0 性能门槛、验收口径、收集数闸门 |
+| `0.8.1-perf-baseline.md` | 旧仓原样 | 性能基线（47k 正式读数 v2 三跑；50k/578k 定性） |
+| `parity-gaps-2026-11.md` | 旧仓原样 | 历史缺口表（2026-11-16，已被 parity-current 取代，留作沿革） |
+| `perf-probes-handoff.md` | 旧仓原样 | 性能探针交接 |
+| `0.6.2-manual-retest.md`、`0.9.0-manual-retest.md`、`0.8.1-test-docs-acceptance.md`、`0.10.0-lang-badge-overflow.md` | 旧仓原样 | 历史验真/读数留档 |
+| `m1-*.md`（7 件） | 旧仓原样 | 判据文档（M1-88/103/125/152/153/154/195/229 对应票的验收判据）；Rust 侧引用时以 id/判据为准，不引用行号 |
+| **`m0-acceptance-matrix.md`** | **QA 新写（R0-1）** | 142 功能 / 43 语法 / 122 e2e / 361 单测（facts 口径 461 待复核）/ 121 manual → U1–U19 → R0–R6 映射；标「机读/真机」 |
+| `README.md` | QA 新写（R0-1） | 本文件 |
+
+## 2. 怎么用（口径）
+
+- **判据而不是实现**：parity id（A–N、N6a–d）与 syntax id（CB/CI/GF/TY）一经发布不改名；票、spec、e2e 一律引用 id，不引用行号（`syntax-coverage.md` §1、`typora-parity.md` §1）。Rust 侧沿用同一套 id，不另起编号。
+- **对齐 = 1.12.2 实际行为**：已实现/部分/未实现/out 按 1.12.2 现状保留；**不新增 Typora 未实现功能**；out 清单（B21、C4、C5、M7、TY-14）不实现。
+- **计数以逐条为准**：142 条逐行解析、43 条主表 43 行、122 e2e 文件；`facts.md` 的 461 单测与 513/514 e2e 等读数有口径差，见基线 §8 与矩阵 §9.1，不要混写。
+- **验收方式**：机读（cargo test/vitest/e2e 浏览器腿/静态门/包身份四数）与真机（`tests/manual/<ver>-acceptance.md`「对/不对/留空」）分开；**容器绿 ≠ 真机绿**。`m0-acceptance-matrix.md` §8 给口径。
+- **新增测试资产**：e2e 等价覆盖在 R3-9 落到 `tests/e2e/`；fixture/属性测试在 R2-5 落到 `tests/fixtures/` 与 `crates/`；本目录只增不改旧仓原样文件（改判据须走票并同步旧仓口径，不在这里私改）。
+- **来源标注**：本目录 19 个旧仓文件均为 `cmp` 一致的复制件；任何改动都应在票面与 `docs/baseline/README.md` 记来源/差异。
+
+## 3. 相关
+
+- 真机清单：`tests/manual/1.12.2-acceptance.md`（3 格待回填）
+- 夹具：`tests/fixtures/markdown/`（10 件）＋`tests/fixtures/basic.md`
+- 用户文档快照：`docs/baseline/source/guides/`（旧仓 `docs/guides/` 6 件）
+- 基线底账：`docs/baseline/1.12.2-baseline.md`
