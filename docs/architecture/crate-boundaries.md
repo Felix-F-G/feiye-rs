@@ -1,0 +1,134 @@
+# crate 边界 · feiye-rs 目标划分（R0-2）
+
+> **状态**：M0 产出（2026-12-21，Architect）。本文是新仓 Rust workspace 与保留 TS 包的**边界单源**；新 ADR 见 [ADR-0001](../adr/0001-tauri-shell.md)、[ADR-0002](../adr/0002-ipc-contract.md)。
+> **旧仓证据**：`HEHY/src/docs/adr/0001`（包边界）、`0003`（单一渲染器）、`0006`（双运行时边界）、`0011`（白名单）、`0012`（资产纪律）、`0025`（文件树写通道）、`0027`（macOS）；`HEHY/analysis/arch-research.md` §1.1/§3.1；`HEHY/rust-refactor/总体设计.md` §4.2；`HEHY/analysis/facts.md` §2。
+
+## 1. 结论与现状
+
+- **目标**：`apps/desktop/src-tauri`（`feiye-app`）+ **12 个 crates**，按职责可拆；**M0 先落 5 个**（现有 workspace member，见根 `Cargo.toml`）。
+- **现状**（2026-12-21，`feiye-rs/Cargo.toml`）：`members = ["apps/desktop/src-tauri", "crates/md-core", "crates/export", "crates/host", "crates/ipc"]`，crate 名 `feiye-app` / `fye-md-core` / `fye-export` / `fye-host` / `fye-ipc`。其余 crate 在 `crates/` 下**尚无目录**，禁止文档把它们当已存在。
+- **保留 TS**：`packages/editor-core`、`packages/widgets`、`themes/`（旧仓的 `themes` 包，新仓同位置保留）、`apps/desktop/src`（React 壳 + `shared`）。`editor-core`/`widgets`/`themes` **不进 Rust**（CM6 混合预览 18,383 LOC、KaTeX/Mermaid/DOMPurify、主题 token 无 Rust 等价物；ADR-0001/0002/0005）。
+- **写区对齐**（`AGENTS.md`）：Rust Core = `crates/md-core/**`、`crates/export/**`；Rust Host/Platform = `crates/host/**`、`crates/ipc/**`、`apps/desktop/src-tauri/**`、根配置；其余 crate 落地前写区不变，落地时由 Lead 立票定 owner。
+
+## 2. 目标 12 crate 划分（M0 先落 5 个，其余 M2/M4 再拆）
+
+设计稿 `HEHY/rust-refactor/总体设计.md` §4.2 列 **12 个 crate**：`app`、`ipc`、`fs-host`、`settings`、`search`、`outline`、`attach`、`asset-proto`、`remote-fetch`、`md-core`、`export`、`platform`。新仓把 `app` 放在 `apps/desktop/src-tauri`（包名 `feiye-app`），其余 11 个是「目标 crate」。
+
+**M0 现状**（根 `Cargo.toml` 的 `members`，共 5 个 package）：`feiye-app` + `fye-md-core`、`fye-export`、`fye-host`、`fye-ipc`。`fye-host` 是宿主**聚合 crate**（设计稿 12 个里没有它）：M0–M3 承接全部宿主能力，M4 拆成 7 个目标 crate（`fs-host`/`settings`/`search`/`attach`/`asset-proto`/`remote-fetch`/`platform`）后退为门面。未建的 crate 在 `crates/` 下**没有目录**，不得当已存在。
+
+| # | 目标 crate | 包名 / 目录（规划） | 职责 | 旧仓映射 | 落地 | M0 状态 |
+|---|---|---|---|---|---|---|
+| 1 | `app` | `feiye-app` / `apps/desktop/src-tauri` | Tauri 入口：窗口/生命周期/单实例/菜单接线/命令注册/托盘/文件关联 | `apps/desktop/src/main/{index,menu-electron,menu-template,window-chrome,open-file,close-confirm}.ts` | M1 | **已落**（占位 + 平台门控骨架） |
+| 2 | `ipc` | `fye-ipc` / `crates/ipc` | command/event 常量与 serde 类型；**不依赖 tauri** | `preload/index.ts`、`shared/api.ts` | M1 | **已落**（52 command + 18 event 常量 + 类型骨架） |
+| 3 | `md-core` | `fye-md-core` / `crates/md-core` | 解析/AST/块模型/链接/脚注/表格/frontmatter/大纲/TOC/搜索匹配/图片宽度/围栏识别（旧 TS 作 oracle） | `packages/markdown-core/**`（4,633 LOC，19 文件） | M2（R2-1…R2-3） | **已落**（占位） |
+| 4 | `export` | `fye-export` / `crates/export` | AST→HTML、CSP 模板、资源内联、打印编排 | `packages/export/**`（1,542 LOC，12 文件） | M2（R2-4） | **已落**（占位） |
+| 5 | `outline` | 目标名 `fye-outline` / `crates/outline` | 大纲构建（`tabId:id` 键、`from` 偏移、空态词表），替代 `outline-worker` | `packages/host/outline.ts` + `md-core` outline + `main/{outline-ipc,outline-worker*}.ts` | M2（R2-3） | 未建；M2 前在 `fye-md-core` 内出 outline 数据 |
+| 6 | `fs-host` | 目标名 `fye-fs-host` / `crates/fs-host` | 原子写、mtime 冲突、CRLF 保持、长路径、文件树扫描/CRUD、监听（`notify`） | `packages/host/{text-file,eol,windows-path,workspace-scan,workspace-mutation,workspace-node,workspace-limits,watch}.ts`、`main/file-bridge.ts` | M4（R4-1） | 未建（M0–M3 在 `fye-host`） |
+| 7 | `settings` | 目标名 `fye-settings` / `crates/settings` | 设置 schema/校验/迁移、journal、最近文件；图片尺寸缓存落盘（ADR-0022） | `packages/host/{settings,settings-file,app-data-file,journal,journal-file,recent-files}.ts`、`main/app-data.ts` | M4（R4-1） | 未建（同上） |
+| 8 | `search` | 目标名 `fye-search` / `crates/search` | 跨文件搜索（遍历 + 匹配 + 取消 + generation），替代 `search-worker` | `packages/host/{search-engine,search-node}.ts` + `md-core` 匹配 + `main/{search-bridge,search-worker}.ts` | M4（R4-2） | 未建（同上） |
+| 9 | `attach` | 目标名 `fye-attach` / `crates/attach` | 附件命名/落盘/复制/剪贴板图片（`assets/` 命名规则单源） | `packages/host/attachment-policy.ts`、`main/attachments.ts` | M4（R4-1） | 未建（同上） |
+| 10 | `asset-proto` | 目标名 `fye-asset-proto` / `crates/asset-proto` | `md-asset://` 协议处理与路径白名单 | `main/asset-protocol.ts`、`packages/host/{asset-roots,asset-url}.ts` | M4（R4-2） | 未建（同上） |
+| 11 | `remote-fetch` | 目标名 `fye-remote-fetch` / `crates/remote-fetch` | 远程图代取（http/https 白名单、跳数/大小/超时；ADR-0014） | `main/remote-image.ts`、`packages/host/remote-image-guard.ts` | M4（R4-2） | 未建（同上） |
+| 12 | `platform` | 目标名 `fye-platform` / `crates/platform` | 平台门控：Windows/macOS 差异（菜单、`open-file`、标题栏/Mica、路径判定） | `main/{native-theme,open-file,window-chrome}.ts`、`shared/argv.ts`（路径判定） | M1/M4 | 未建；M0–M3 落 `feiye-app` 内 `#[cfg]` 门控 |
+
+**M0 → M4 数量演进**：M0 = `app` + `ipc` + `host`（聚合）+ `md-core` + `export` = 5；M2 拆 `outline`（R2-3，纯引擎；`search` 的匹配半边随 `md-core` 落地）= 6；M4 `host` 拆出 7 个（`fs-host`/`settings`/`search`/`attach`/`asset-proto`/`remote-fetch`/`platform`，`host` 退为门面）= 12。
+
+**为什么先 `fye-host` 聚合**：M0–M3 宿主能力以占位为主；先落 5 个（`Cargo.toml` 现状）避免维护一堆空 crate，并让 `cargo test --workspace` 在 Pod 上可跑。拆分动作由 Rust Host/Platform 落 `Cargo.toml`（写区规则）；Architect 在拆出时同步本表与 ADR-0001 §3。**`crates/outline/**` 若在 M2 建目录，R2-3 票面写区（现 `crates/md-core/**`）需 Lead 同步加上（owner 仍 Rust Core）；不建目录则先以 `fye-md-core` 的 `outline` 模块落地、M4 再拆。**
+
+## 3. 依赖方向（目标 + 现状）
+
+**规则（硬）**：
+
+1. 禁止环；仅允许下述方向（M4 拆出前，`fye-host` 内部子模块按同一方向组织并通过 `#[cfg(feature)]` 或模块可见性约束）。
+2. **M0–M3 现状**（已写入各 `Cargo.toml`，勿改方向）：`feiye-app → fye-ipc / fye-host / fye-md-core / fye-export`；`fye-export → fye-md-core`；`fye-ipc`/`fye-host`/`fye-md-core` 目前零内部依赖。**`fye-host → fye-md-core` + `fye-export` 的边是目标方向**，待 `fye-host` 真正实现宿主能力（搜索匹配、大纲、导出编排）时由 Rust Host/Platform 按票添加；添加前须过 Architect review（防反向边/环）。
+3. **`fye-ipc` 不依赖 `tauri`**：保持纯 serde 类型 + 常量，可被 `tauri::command` 宏包装成命令；这是 M0 既定形态（`crates/ipc/Cargo.toml` 仅 serde/serde_json）。`tauri` 只在 `feiye-app` 依赖，且按平台门控（Linux 占位分支，见 `apps/desktop/src-tauri/Cargo.toml`）。
+4. `fye-host` 不依赖 `feiye-app`、不依赖 `tauri`（除 M1 前的最小探针外；如需要 tauri 能力应经 `feiye-app` 注入回调）。
+5. 拆出 `fs-host`/`settings`/`search`/`outline`/`attach`/`asset-proto`/`remote-fetch` 时：均位于 `fye-host` 的**下游**（只依赖 `fye-md-core`，不依赖其他 host 子 crate），彼此不互依赖；`fye-host` 作为门面重导出并聚合。`platform` 只被 `feiye-app` 使用（平台门控），不进入宿主子 crate 依赖。
+
+**目标依赖图**（M4 后，箭头=依赖）：
+
+```
+apps/desktop/src-tauri (feiye-app)
+  ├─► fye-ipc            （常量/类型，纯 serde）
+  ├─► fye-host           （门面聚合，M4 后依赖子 crate）
+  │     ├─► fye-fs-host
+  │     ├─► fye-settings
+  │     ├─► fye-search ──► fye-md-core
+  │     ├─► fye-outline ─► fye-md-core
+  │     ├─► fye-attach
+  │     ├─► fye-asset-proto
+  │     └─► fye-remote-fetch
+  ├─► fye-md-core         （编程核心）
+  ├─► fye-export ──► fye-md-core
+  └─► fye-platform        （平台门控，仅 app 用）
+
+依赖图不可有：ipc→host、ipc→app、md-core→host、md-core→app、export→host、任意 →tauri（除 app）
+```
+
+**门禁**：M0 暂无自动 crate 边界检查；建议 M1 加 `cargo tree` 快照/脚本或在 CI 里断言 `Cargo.toml` 依赖集合 ⊆ 本图。**待落**。
+
+## 4. 旧包 → 新落点映射（含 TS 保留包）
+
+| 旧包/目录 | LOC（facts §2） | 新落点 | 说明 |
+|---|---:|---|---|
+| `apps/desktop/src/main` | 5,413 | `feiye-app` + `fye-ipc` + `fye-host`（M4 子 crate）+ `fye-platform` | 窗口/生命周期/单实例/菜单/对话框转发/打印/协议/文件关联/诊断 |
+| `apps/desktop/src/preload` | 453 | `fye-ipc`（常量/类型）+ 前端 `invoke` 桥 | 预加载脚本消失；`window.host` 语义由 `tauri-file-service.ts` 等适配器承接（ADR-0006 改写） |
+| `apps/desktop/src/renderer` | 21,930 | **保留 TS**（`apps/desktop/src`） | React 壳 + `MarkdownEditor.tsx` + `services/*`；只改适配层 |
+| `apps/desktop/src/shared` | 2,114 | **保留 TS**（`apps/desktop/src/shared`） | `api.ts` 契约类型**单源仍在 TS**；Rust `fye-ipc` 与其同形（见 ADR-0002 §9 选型） |
+| `packages/markdown-core` | 4,633 | `fye-md-core`（M2） | 旧 TS 作 oracle，差分到 0；`html-to-markdown.ts`（turndown）**优先留 TS**（ADR-0024），M2 再评估 |
+| `packages/editor-core` | 18,383 | **保留 TS**（`packages/editor-core`） | ADR-0001/0002/0009/0013/0016/0017/0018/0019/0020/0021/0023/0026 的载体 |
+| `packages/widgets` | 2,212 | **保留 TS**（`packages/widgets`） | KaTeX/Mermaid/Shiki/DOMPurify/`renderToHtml` |
+| `packages/export` | 1,542 | 过渡：保留 TS；M2 起 `fye-export` | 见 §5「导出双轨」 |
+| `packages/host` | 4,247 | `fye-host`（+ M4 子 crate） | 纯函数先迁（fs/settings/search/attach/asset/remote），Node 入口对应 Tauri 侧（`fs-host`/`search`/`outline`） |
+| `themes/` | 2,445 | **保留 TS**（`themes/` 包） | token 单源；Rust 不另起一套 |
+| `scripts/`（59 文件） | — | Release/Packager 重写 | Electron 打包链（electron-builder/asar/PE 图标 patch）不迁；Tauri bundler/NSIS 钩子新建 |
+| `tests/` | — | 保留基线 + 新增 Rust 测试 | 461 单测、122 e2e、142 parity、43 语法为行为基线；e2e 浏览器腿继续跑 |
+
+## 5. 与 TS 保留包的边界（硬约束）
+
+5.1 **所有权**：`editor-core`/`widgets`/`themes`/`apps/desktop/src` 的写区在 `AGENTS.md`（Frontend/Editor-UI、Widgets/Themes）；Rust crate 写区在 Rust Core / Rust Host/Platform。跨边界 interface 变更（`shared/api.ts` 类型、`HostApi` 方法面、IPC 事件名）由 **Architect 文档裁定 + 双方协同**。
+
+5.2 **`editor-core` 不依赖 Rust 命令行行为**：M3 新增的「Rust 解析接线」（R3-2）只走 `HostApi` 的 `outline.build`/`search.*` 等既有桥；`editor-core` 内部的 lezer 扫描/装饰管线（ADR-0002/0016/0019/0020/0021）不变。**不允许**前端直接 `import` Rust 侧生成的类型文件或调用 Tauri `invoke` 以外的通道。
+
+5.3 **`shared/api.ts` 仍是 TS 侧契约单源**；Rust `fye-ipc` 的结构体与它同形（字段 camelCase，判别联合 `kind` 值 kebab-case 见 ipc-contract §4）。两边一致性由契约测试钉：M1 加「TS 字段集 ⊆ Rust serde 字段集（或反之）」的机检，**待落**。
+
+5.4 **`md-core` 与 `editor-core` 的边界（两条解析路线，ADR-0001）**：`editor-core` 用 `@lezer/markdown` 增量树；`md-core` 迁移后是 Rust 的 remark 等价物，供导出/大纲/搜索/编辑期 Rust 接线。两边在**块模型**（`BlockInfo`/`BlockKind`）上对齐——Rust 的 `BlockInfo` 定义成为新单源还是保持 TS 单源 + Rust 镜像，是 **M2 R2-1 待决项**（Architect 在 R2-1 前出 ADR 裁定；本文只承诺「块模型语义不变、差分用例保留」）。
+
+5.5 **`widgets` 渲染契约不变**：`renderToHtml(node, view)`、`WidgetDescriptor/Context/Instance/Env` 四名与 `mode: 'editor' | 'export'` 的三处白名单差异（ADR-0003）继续由 TS 持有；Rust `fye-export` 不复制 widget 渲染，导出物料仍由渲染层生成（见 ipc-contract §6）。
+
+5.6 **`themes` 零颜色字面量、零 fallback**（ADR-0005 修订）：Rust 不介入；导出 HTML 的 token 内联仍由 TS `export` 或 `fye-export` 消费 `themes` 构建产物（`tokensToCss` 的 Rust 镜像只在 `fye-export` 需自包含时才做，M2 裁定）。
+
+5.7 **导出双轨**（如实标注，避免契约漂移成双实现）：
+- 旧分工：渲染层动态 `import('@md-studio/export')` 产出 HTML → `host:files:save-html` / `export-pdf` 交宿主写盘/打印（`services/export-html.ts`、ADR-0003 修订）。
+- 2.0 第一阶段：保持该分工，Rust 只做「问路径 + 写字节 + 打印」；`fye-export` 占位不参与生产路径。
+- M2 后期（R2-4）：`fye-export` 承接 AST→HTML/CSP/资源内联后，须决定「渲染层生成 vs Rust 生成」的唯一生产路径，**同一时刻只允许一条生产路径**，另一条退为 oracle 测试（R2-5）。裁决点 = R2-4 spec；本文只钉「不双轨并行进生产」。
+
+## 6. 安全边界落点（继承 ADR-0006/0011/0014/0025）
+
+| 边界 | 旧仓落点 | 新仓落点 | 约束 |
+|---|---|---|---|
+| `md-asset://` 根白名单 | `main/asset-protocol.ts`、`packages/host/asset-roots.ts` | `fye-host`（M4 `asset-proto`） | 只服务已打开文档目录/工作区根；解码→resolve→relative→拒 `..`；整体替换语义 |
+| 远程图代取 | `main/remote-image.ts`、`remote-image-guard.ts` | `fye-host`（M4 `remote-fetch`）+ `host_remote_image_fetch` | 只 http/https；拒 `file:`/`blob:`/`md-asset:`；渲染页 CSP 零改（ADR-0014） |
+| `open-url` 协议白名单 | `main/open-url.ts` | `feiye-app`（`host_open_external`） | http/https/mailto → 系统浏览器；`file:` → 系统打开；其余拒 |
+| 工作区写通道根限定 | `packages/host/workspace-mutation.ts` | `fye-host`（M4 `fs-host`） | root 由宿主登记（`host_workspace_set_root`），不信渲染层转述（ADR-0025） |
+| CSP | `apps/desktop/src/renderer/index.html` | Tauri 载体（待 M1 探针回填，ipc-contract §5） | 三套模板不许混用；扩面走 ADR-0011 §4 |
+| 导出零脚本 | `packages/export` CSP 模板 | TS 保留 / `fye-export` | `default-src 'none'` 等模板一字不改 |
+
+## 7. 待验证与未决
+
+| 项 | 说明 | 何时定 |
+|---|---|---|
+| `fye-host → fye-md-core/fye-export` 依赖边 | 目标方向但当前未加；加之前 Architect review | M4 开工前 |
+| 块模型单源（Rust `BlockInfo` vs TS `BlockInfo`） | 两条解析路线对齐；ADR-0001 块模型契约 | R2-1 前 |
+| `fye-export` 生产路径切换 | 不允许双轨并行进生产 | R2-4 |
+| ADR-0012 资产纪律在 TS 保留包的重述 | 「入口即资产面」纪律对 `export`/`widgets` 入口仍适用 | R0-5 前端迁入时 |
+| ADR-0015 worker 解析条件 | Tauri 2 下 worker 载体变；若仍保留 Web Worker 需重评 | M1 探针后 |
+| `tauri` 在 Linux 的编译门控 | 现用 `cfg(any(windows, macos))` 门控 + 占位分支；真壳只在 Win/mac runner 编译验证 | M1 出包占位 |
+| crate 边界自动门禁 | 现无；建议 M1 加 `cargo tree` 断言 | M1 CI |
+| `fye-ipc` 与 `shared/api.ts` 一致性机检 | 字段集合对拍测试 | M1 |
+
+## 8. 与 AGENTS.md 写区表的对齐
+
+- `crates/md-core/**`、`crates/export/**` → Rust Core；`crates/host/**`、`crates/ipc/**`、`apps/desktop/src-tauri/**`、根配置 → Rust Host/Platform；`apps/desktop/src/**`、`packages/editor-core/**` → Frontend/Editor-UI；`packages/widgets/**`、`themes/**` → Widgets/Themes。
+- 本文新增的 crate（M4 拆出）在其落地票里由 Lead 写入 `AGENTS.md` 写区表；在此之前按 `crates/host/**` 归 Rust Host/Platform（因拆出动作由 Host/Platform 落 `Cargo.toml`）。
+- **旧仓 `HEHY` 只读**：本文所有旧仓路径仅作证据，不改。
