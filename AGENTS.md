@@ -20,7 +20,7 @@
 | **Rust Host/Platform** | `crates/host/**`、`crates/ipc/**`、`apps/desktop/src-tauri/**`、根配置（`Cargo.toml`、`Cargo.lock`、`rust-toolchain.toml`、`pnpm-workspace.yaml`、`package.json`、`tsconfig*`、`vitest.config.*`、`.gitignore`） |
 | **Frontend/Editor-UI** | `apps/desktop/src/**`、`apps/desktop/resources/**`、`packages/editor-core/**` |
 | **Widgets/Themes** | `packages/widgets/**`、`themes/**` |
-| **QA** | `tests/e2e/**`、`tests/manual/**`、`tests/integration/**`、`docs/parity/**` |
+| **QA** | `tests/e2e/**`、`tests/manual/**`、`tests/integration/**`、`tests/fixtures/**`、`docs/parity/**`、`docs/baseline/**` |
 | **Perf** | `tests/perf/**`、`crates/bench/**` |
 | **Release/Packager** | `scripts/**`、`.github/**`、`release/**`、`docs/guides/release-notes.md` |
 | **Designer/Docs-PM** | `design-lab/**`、`docs/guides/user-manual.md`、`docs/guides/faq.md` |
