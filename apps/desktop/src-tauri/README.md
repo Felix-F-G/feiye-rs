@@ -131,8 +131,20 @@
 - 真壳加载 `dist` 后的真实 invoke 握手与窗口启动仍待 Windows/macOS 真机/runner（Pod 无 GUI；本轮只验证编译 + 出包，未跑窗口；`beforeBuildCommand` 空、由 job 先 `pnpm build:web`）。
 - 文件关联 ProgID `HEHYMD.md` / 右键菜单 / 覆盖升级 / test-docs 门 / 包身份四数：M4（R4-3/R4-5）自写 NSIS 钩子与门禁。
 - `cargo check` 非门禁：失败不拦 job；build 步骤是真实门禁（失败即红，不伪造绿）。
-- **R1-2（task-13）已落**：`tauri-plugin-dialog` 2.7.3 接真打开/另存为（见 §5）；待 Lead 推送 + 第 3 次 dispatch 验证 Windows/macOS 真壳编译（dialog 插件 + capability）与出包；真对话框行为、取消语义、过滤器、中文路径、另存为覆盖确认待 Windows/macOS 真机验证（Pod 无 GUI）。
+- **R1-2（task-13）已落并第 3 次 run 验证**：`tauri-plugin-dialog` 2.7.3 接真打开/另存为（见 §5）；第 3 次 run 五 job 全 success（见 §6.3）；真对话框行为、取消语义、过滤器、中文路径、另存为覆盖确认待 Windows/macOS 真机验证（Pod 无 GUI）。
 - 前端另存为对话框路径：`tauri-host-bridge.ts` 的 `save()` 在无 path 时传 `{ suggestedName, text, ... }`（不传 path）→ 真壳弹另存为框；返回 `saved` 时带新 `path`/`mtimeMs`。
+
+### 6.3 第 3 次 run 读数（run `50793609398`，head `48ab867`，dialog 插件 + 7 条 command）——**五 job 全 success**
+
+| job | 读数 |
+|---|---|
+| Windows job `156749803250` | `TAURI_CHECK_EXIT=0` 38.5s；`TAURI_CLI_EXIT=0`；`TAURI_BUILD_EXIT=0` 142.8s；`ARTIFACT ...\target\release\bundle\nsis\扉页_2.0.0-alpha.0_x64-setup.exe bytes=6357353 sha256=FE5201A6024249E8EAE19FEBF97730930DB30FBEB907CABCFAA49B38D26F5FF1`（小写 `fe5201a6024249e8eae19febf97730930db30fbeb907cabcfaa49b38d26f5ff1`） |
+| macOS job `156749803681` | `TAURI_CHECK_EXIT=0` 9s；`TAURI_CLI_EXIT=0`；`TAURI_BUILD_EXIT=0` 74s；`ARTIFACT .../macos/扉页.app/Contents/MacOS/Feiye bytes=14716608 sha256=0360f192ecc067c4753b198dc6006a85eb35581fde4437648c19b00ed12db0cd`；`ARTIFACT .../dmg/扉页_2.0.0-alpha.0_aarch64.dmg bytes=7244017 sha256=585246c7a22bdb1aba175f6d1689890ef021db8a737470d3e0359b39debb4deb` |
+| 其余 job | rust-checks ✅、docs-checks ✅、frontend-checks ✅ |
+
+- **结论**：`tauri-plugin-dialog 2.7.3` + `tauri-plugin-fs 2.5.2` + `rfd 0.16.1` + `dialog:default` capability 在 Windows/macOS 真壳编译通过（`cargo check` + release build + 出包均 EXIT 0）；与 tauri 2.11.6 / tauri-build 2.6.3 兼容（Cargo.lock 439 包）。
+- **未验证（真机）**：打开框/另存为框实际弹出与取消语义、`defaultDir` 起始目录、过滤器（Markdown + 所有文件）、中文/长路径、另存为覆盖已有文件确认、`blocking_pick_file/save_file` 在 Tauri async command 线程上的真实行为（插件文档示例同形；Pod 无 GUI）。
+- 产物字节随代码变化（run 2 setup 6,255,737 B → run 3 6,357,353 B；含 dialog 插件）；仍不可复现（不当作同一产物）。
 
 ## 7. Windows/macOS 首次验证步骤（M1 用；当前未执行）
 
