@@ -2,16 +2,18 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v1.0（2026-12-21，QA） |
+| 版本 | v1.1（2026-12-21，QA；R0-1 补笔：回填 Lead 2026-12-21 拍板的 3 项口径） |
 | 基线 | 旧仓 `Felix-F-G/HEHY` `master` @ `ff6d0453`（2026-12-09T19:38:49Z），版本 **1.12.2** |
 | 快照 | `HEHY/src`（tarball 顶层 `Felix-F-G-HEHY-ff6d0453e04800c3ba73828532af242c2541c66e/`）；`package.json` version **1.12.2** |
 | 上游真相 | `docs/parity/typora-parity.md`（142）、`syntax-coverage.md`（43）、`tests/e2e/README.md`（514/122）、`tests/manual/1.12.2-acceptance.md`（3 格）、`docs/guides/*`、`HEHY/analysis/facts.md`、`HEHY/analysis/feature-inventory.md` |
 | 写区 | `docs/parity/**`、`docs/baseline/**`、`tests/manual/**`、`tests/fixtures/**`（QA） |
 | 票 | `docs/tickets/R0-1-基线冻结与验收资产迁移.md`；R 票池见 `docs/tickets/README.md` |
 
+> **Lead 2026-12-21 拍板（R0-1 补笔回填）**：① 461 = 339 单测 + 122 e2e；vitest 收集 361；1.12.2 门禁 359（差 2 待复核，候选 `tests/artifact`）；功能现状并列 **100/8/30/4** 与 **101/7/30/4**（B19 计入），均标「推算/待复核」；性能以 0.8.1 **v2 三跑**为当前正式凭据（p50 35.7、p95 50.9、rss 521–527 MB 等），历史两跑只作历史链。② 6 件 guides 复制到 `docs/guides/`（R0-1 例外；后续 Designer/Docs-PM、Release 接管维护），keymap 放 `docs/parity/typora-keymap-parity.md`。③ AGENTS.md QA 写区已补 `docs/baseline/**`、`tests/fixtures/**`。
+
 ## 0. 结论（先看这里）
 
-1. **五类验收资产都有可核的旧仓来源**：功能 142 条（P0 43/P1 57/P2 38/out 4）、语法 43 条（已支持 38/未支持 3/已知偏差 1/out 1）、e2e 122 文件（旧仓登记 514 tests）、单测 **361 个 vitest 可收集文件**（`facts.md` 记 461，口径待复核，见 §9.1）、manual 121 项目录项（本仓迁 1.12.2 一份）。
+1. **五类验收资产都有可核的旧仓来源**：功能 142 条（P0 43/P1 57/P2 38/out 4）、语法 43 条（已支持 38/未支持 3/已知偏差 1/out 1）、e2e 122 文件（旧仓登记 514 tests）、单测 **361 个 vitest 可收集文件**（Lead 2026-12-21 拍板：461 = 339 单测 + 122 e2e；vitest 收集 361；1.12.2 门禁 359 差 2 待复核，见 §9.1）、manual 121 项目录项（本仓迁 1.12.2 一份）。
 2. **映射以 U1–U19 为骨架**：U→R 票按 `docs/tickets/README.md` 的「迁移单元 → R 票映射」逐条落地；未实现/out 条目不进 2.0 范围（未实现 → R6-2 长尾候选池；out → 不判）。
 3. **验收方式分两档**：**机读**（容器内可跑：cargo test / vitest / e2e 浏览器腿 / 静态门 / 包身份四数）与**真机**（Win11/macOS：安装/升级/卸载/IME/DPI/打印/文件关联/系统菜单等）。**容器绿 ≠ 真机绿**；真机结论只认 `tests/manual/*-acceptance.md` 的「对/不对/留空」回填。
 4. **本矩阵不替 R0-6 下结论**：R0-6 出口自检另出 `docs/parity/m0-exit-check.md`；本矩阵是 R0-1 的基线→票映射底账。
@@ -22,11 +24,11 @@
 |---|---|---|---|
 | 功能矩阵 | **142**（P0 43 / P1 57 / P2 38 / out 4） | `docs/parity/typora-parity.md` v0.6/v0.8.5，逐行 142 行 | 已核：逐行解析 142 行，tier = 43/57/38/4 |
 | 功能现状（2026-11-28 复核） | **93 已实现 / 10 部分 / 35 未实现 / 4 out** | `docs/parity/parity-current-2026-11-28.md` 附录 A 逐条 | 已核：附录 A 142 行，归一后 = 93/10/35/4（含 4 条「已实现（真机待验）」、2 条「未实现（不排期）」、1 条「未实现（挂账）」） |
-| 功能现状（1.12.2 推算） | **100 / 8 / 30 / 4**（feature-inventory 口径）；补 B19 后 **101 / 7 / 30 / 4** | `HEHY/analysis/feature-inventory.md` §0/§6：7 项增量（H5、J7、L3、E4、F4、J8、L10） | **推算/待复核**：7 项与 100/8/30/4 算术平账；但清单漏 B19 上下标（1.9.0 M1-287，parity v0.8.3、syntax v0.4 已转已支持），计入应为 101/7/30/4；见 §9.2 |
+| 功能现状（1.12.2 推算） | **并列**：**100 / 8 / 30 / 4**（feature-inventory 口径，7 项增量 H5、J7、L3、E4、F4、J8、L10）与 **101 / 7 / 30 / 4**（再计入 B19 上下标，1.9.0 M1-287） | `HEHY/analysis/feature-inventory.md` §0/§6 | **Lead 2026-12-21 拍板：两套并列，均标「推算/待复核」**：7 项与 100/8/30/4 平账；B19 在 11-28 为未实现，但 parity v0.8.3、syntax v0.4 已转已支持，计入后 101/7/30/4；见 §9.2 |
 | 语法矩阵 | **43** = 已支持 38 / 部分 0 / 未支持 3 / 已知偏差 1 / out 1 | `docs/parity/syntax-coverage.md` v0.4（2026-12-06），8 列主表 43 行 | 已核：主表 43 行，状态 = 38/0/3/1/1 |
 | 语法 tier | P0 34 / P1 3 / P2 5 / out 1 | 同上 §0 | 引用（tier 在「优先级」列，按文档口径） |
 | e2e | **122 文件 / 514 tests** | `tests/e2e/README.md`「当前登记清单」#W771（2026-12-09） | 文件数已核 **122**；tests 数为登记数，**未在 Pod 跑 `--list`**，标「待复跑」；旧仓全量绿读数 #W773 = 514 passed / 0 failed / 0 skipped（2026-12-09） |
-| 单测（facts 口径） | **461** 个 `.test/.spec` 文件 | `HEHY/analysis/facts.md` §2；约 75,201 行 | **口径待复核**：旧仓快照静态计数 **361** 个 vitest 可收集文件（339 个 `.test.ts/tsx` + 22 个 `.test.mjs`）；461 = 339 + 122（e2e），疑为把 e2e spec 计入 `.test/.spec`；见 §9.1 |
+| 单测（facts 口径） | **461** 个 `.test/.spec` 文件 | `HEHY/analysis/facts.md` §2；约 75,201 行 | **Lead 2026-12-21 拍板**：461 = **339 单测 + 122 e2e**（e2e spec 计入 `.test/.spec`）；vitest 收集面 **361**（339 `.test.ts/tsx` + 22 `.test.mjs`）；两数并存、引用写口径；见 §9.1 |
 | 单测（旧仓 1.12.2 门禁读数） | Test Files **359 passed (359)** / Tests 4863 passed \| 1 skipped (4864) | `docs/tickets/m1-308-*.md` §Notes（2026-12-09） | 引用；与旧仓快照静态 361 差 2，待复核（候选：`tests/artifact` 2 个文件；见 §9.1） |
 | manual | **121** 项目录项 | `tests/manual/`：108 个 `.md` + 12 个 `fixtures*` 子目录 + 1 个 `使用说明.txt` | 已核：目录项 121；本仓迁 1.12.2 一份（3 格待回填），其余 120 项留旧仓只读 |
 | 工单 | **364** 张 | `docs/tickets/*.md` | 已核：364 文件；Status：done 342 / pending 5 / deferred 11 / cancelled 6 |
@@ -387,7 +389,7 @@
 
 ## 5. 单测映射（vitest 收集面）
 
-**口径**：旧仓 `vitest.config.ts` 的 include 面 = `packages/**/*.test.ts`、`apps/**/*.test.ts`、`themes/**/*.test.ts`、`tests/**/*.test.ts`、`.test.tsx`、`scripts/**/*.test.mjs`（不含 `tests/e2e/**`）。**旧仓快照静态计数 = 361 个文件**（339 个 `.test.ts/tsx` + 22 个 `.test.mjs`）；`facts.md` 的 461 口径见 §9.1。旧仓 1.12.2 票面门禁读数 359 passed (359) 与 361 差 2，待复核。
+**口径**：旧仓 `vitest.config.ts` 的 include 面 = `packages/**/*.test.ts`、`apps/**/*.test.ts`、`themes/**/*.test.ts`、`tests/**/*.test.ts`、`.test.tsx`、`scripts/**/*.test.mjs`（不含 `tests/e2e/**`）。**旧仓快照静态计数 = 361 个文件**（339 个 `.test.ts/tsx` + 22 个 `.test.mjs`）；`facts.md` 的 461 口径见 §9.1。旧仓 1.12.2 票面门禁读数 359 passed (359) 与 361 差 2，待复核（Lead 2026-12-21 拍板：差 2 待复核，候选 `tests/artifact`）。
 
 | 组（旧仓路径） | 文件数 | 构成 | U | R 票 | 验收方式 |
 |---|---:|---|---|---|---|
@@ -428,7 +430,7 @@
 
 | 里程碑 | R 票 | 主题 | 承接的基线资产 | 验收方式 |
 |---|---|---|---|---|
-| R0 | R0-1 | 基线冻结与验收资产迁移（本票） | 142 功能 + 43 语法 + 122 e2e + 361 单测（/461 口径待复核）+ 121 manual + parity 19 文档 + 夹具 11 + guides 6 快照 | 机读（文件齐全、sha256 可核、来源 commit 可核） |
+| R0 | R0-1 | 基线冻结与验收资产迁移（本票） | 142 功能 + 43 语法 + 122 e2e + 361 单测（461 = 339 单测 + 122 e2e，Lead 拍板）+ 121 manual + parity 19 文档 + keymap 1 + 夹具 11 + guides 6（`docs/guides/` 正式位＋`docs/baseline/source/guides/` 快照） | 机读（文件齐全、sha256 可核、来源 commit 可核） |
 | R0 | R0-2..R0-5 | ADR 继承/crate 边界/IPC；工具链/crates；Tauri 壳/CI；前端基线迁入 | 27 ADR 继承、12 crate 边界、工具链实测、前端保留包 | 机读（文件/命令 EXIT） |
 | R0 | R0-6..R0-9 | M0 出口自检、GitHub 新仓、M1 六探针立项、M0 出口验收 | 本矩阵 + docs/tickets/README.md + docs/status/* | 机读＋Lead 核对；GitHub 项阻塞 |
 | R1 | R1-1..R1-10 | 工程骨架、最小打开/保存/渲染冒烟、6 探针、前端引入、试出包 | U1/U2/U3/U19 骨架；菜单/PDF/mac open-file/IME/出包/升级探针 | 机读＋真机探针 |
@@ -452,13 +454,13 @@
 
 ## 9. 待复核 / 差异 / 阻塞（如实登记）
 
-### 9.1 计数口径差异
+### 9.1 计数口径对账（已拍板 + 待复核）
 
 | # | 差异 | 事实 | 处置 |
 |---|---|---|---|
-| 1 | 单测 **461** vs **361** | `facts.md` 记 461 个 `.test/.spec` 文件；旧仓快照静态计数 vitest include 面 361（339 `.test.ts/tsx` + 22 `.test.mjs`）。**461 = 339 + 122（e2e spec）逐位吻合**，疑为 `facts.md` 把 e2e spec 计入 `.test/.spec` | 标「口径待复核」；本矩阵 §5 用 361（可核），并在标题保留 461 以便对账；请 Lead/Architect 在 R0-6 前定口径 |
-| 2 | 旧仓 1.12.2 门禁 **359 passed (359)** vs 旧仓快照静态 **361** | `m1-308` §Notes（2026-12-09）记 Test Files 359 passed (359)、Tests 4863 passed \| 1 skipped (4864)；旧仓快照静态 361 含 `tests/artifact` 2 个文件 | 差 2 待复核（候选：`tests/artifact` 是否被根 vitest 收集/时点差）；本 Pod 未装 node_modules，无法跑 `vitest list` |
-| 3 | e2e **514 tests** vs 旧仓快照静态 grep 497 条 | README 登记 514/122（#W771）；按 `test(`/`it(` 字面 grep 得 497（循环生成与参数化不计）；本 Pod 未跑 `--list` | 以 README 登记 514 为准；R3-9 当场 `pnpm e2e --list` 机读 |
+| 1 | 单测 **461** vs **361** | **Lead 2026-12-21 拍板**：461 = **339 单测 + 122 e2e**（e2e spec 计入 `.test/.spec`）；vitest 收集面 361（339 `.test.ts/tsx` + 22 `.test.mjs`）。461 = 339 + 122 逐位吻合 | **已定口径**；§5 用 361（可核），标题保留 461 以便对账 |
+| 2 | 旧仓 1.12.2 门禁 **359 passed (359)** vs 旧仓快照静态 **361** | `m1-308` §Notes（2026-12-09）记 Test Files 359 passed (359)、Tests 4863 passed \| 1 skipped (4864)；旧仓快照静态 361 含 `tests/artifact` 2 个文件 | **待复核**（Lead 拍板候选：`tests/artifact` 2 文件）；本 Pod 未装 node_modules，无法跑 `vitest list` |
+| 3 | e2e **514 tests** vs 旧仓快照静态 grep 497 条 | README 登记 514/122（#W771）；按 `test(`/`it(` 字面 grep 得 497（循环生成与参数化不计）；本 Pod 未跑 `--list` | **Lead 2026-12-21 确认：以登记 514/122 为准**；R3-9 当场 `pnpm e2e --list` 机读 |
 | 4 | `docs` md **575** vs **574** | facts 记 575；旧仓快照 `HEHY/src/docs` 实测 574 | 差 1 待复核（口径/时点差），不影响基线资产 |
 | 5 | parity 文档 **13+** vs **19** | facts 记 `parity 13+`；实际 `HEHY/src/docs/parity/` = 19 个 `.md`，本仓已全量复制 | 以实际 19 为准 |
 
@@ -467,7 +469,13 @@
 - 2026-11-28 逐条复核：**93 / 10 / 35 / 4**（附录 A，逐条可核）。
 - `feature-inventory.md` 的 7 项增量（H5、J7、L3、E4、F4、J8、L10）→ **100 / 8 / 30 / 4**（算术平账）。
 - **本仓补列**：B19 上下标（1.9.0 M1-287；`typora-parity.md` v0.8.3 记「1.9.0 用户面已落」，`syntax-coverage.md` v0.4 TY-10/TY-11 已支持）在 11-28 复核时为「未实现」，1.12.2 应为「已实现」；计入 B19 后为 **101 / 7 / 30 / 4**。
-- 结论：两套推算都**不是官方重审**；本矩阵「增量」列同时标出 7 项与 B19，M1 起逐条复核后由 Lead 定稿。**不要把 100/8/30/4 或 101/7/30/4 当官方结论引用**。
+- **Lead 2026-12-21 拍板：两套并列，均标「推算/待复核」**；M1 起逐条复核后由 Lead 定稿。**不要把 100/8/30/4 或 101/7/30/4 当官方结论引用**。
+
+### 9.2b 性能（Lead 2026-12-21 拍板）
+
+- 以 0.8.1 基线 **v2 三跑**为当前正式凭据：typing p50 中位 **35.7**（33.9–35.8）/ p95 中位 **50.9**（45.1–54.3）、cursor 8.0/16.1、scroll 13.4/16.9、SCALE navMs 297 / loadMs 220、heap 18.0–18.9 MB / rss **521–527 MB**。
+- `facts.md`/设计稿引的 p95 45–48、scroll 14.2/18、navMs 315/loadMs 225、rss 533 是**历史两跑读数**，只作历史链，不再作当前正式凭据。
+- 2.0 目标（RSS <250 MB、包体 ≤50 MB、P0 门 p95<16ms 等）不变，是目标不是现状。
 
 ### 9.3 1.12.2 包身份与回填
 
@@ -482,7 +490,7 @@
 ### 9.4 快照与来源 commit
 
 - `HEHY/src` 为 tarball 解包快照，**无 `.git`**；tarball 顶层目录名 `Felix-F-G-HEHY-ff6d0453e04800c3ba73828532af242c2541c66e/`，与 `HEHY/analysis/facts.md` 记的 `master` @ `ff6d0453`（2026-12-09T19:38:49Z）一致；`package.json` version = **1.12.2**。复制件已逐文件 `cmp` 与源一致，sha256 清单见 `docs/baseline/README.md`。
-- `docs/parity/**` 19 个文件与源逐字节一致；`tests/manual/1.12.2-acceptance.md`、`tests/fixtures/**`（11 件）与 `docs/baseline/source/guides/**`（6 件）同。
+- `docs/parity/**` 20 个文件（19 parity ＋ `typora-keymap-parity.md`）与源逐字节一致；`tests/manual/1.12.2-acceptance.md`、`tests/fixtures/**`（11 件）、`docs/baseline/source/guides/**`（6 件）与 `docs/guides/**`（6 件，Lead 2026-12-21 授权 R0-1 例外）同。
 
 ### 9.5 e2e / 单测映射的初判性质
 
@@ -496,6 +504,8 @@
 - **旧仓只读**：未改 `HEHY` 任何文件；未复制 Electron 构建产物/大目录（`release/`、`node_modules`、`out/`、`dist/` 均未复制）。
 - **manual 历史 120 项**：留在旧仓只读；本仓只迁 1.12.2 一份（同版唯一），不把历史清单当现行清单。
 - **e2e 全量 / 单测全量**：本 Pod 无 node_modules、无 GUI，未跑；R3-9 / R1-10 补跑并回填读数。
+- **guides / keymap 落位（Lead 2026-12-21 拍板）**：6 件 `docs/guides/` 复制到 `docs/guides/`（R0-1 例外；后续 Designer/Docs-PM、Release 接管维护）；`docs/typora-keymap-parity.md` 放 `docs/parity/typora-keymap-parity.md`；`docs/baseline/source/guides/` 6 件保留只读快照。
+- **AGENTS.md QA 写区**：Lead 2026-12-21 已让 Architect 补进 `docs/baseline/**`、`tests/fixtures/**`；已落（QA 行现含 `tests/fixtures/**`、`docs/baseline/**`）。
 
 ## 10. 来源与证据索引
 
@@ -504,6 +514,7 @@
 - 测试策略/门槛：`docs/parity/test-strategy.md`；性能基线：`docs/parity/0.8.1-perf-baseline.md`。
 - e2e 登记：`docs/parity/../tests/e2e/README.md`（旧仓；本仓 R3-9 迁入 e2e 后以新仓 README 为准）。
 - 真机：`tests/manual/1.12.2-acceptance.md`（本仓已迁）。
-- 用户文档快照：`docs/baseline/source/guides/{user-manual,shortcuts,release-notes,faq,macos-first-run,portable-guide}.md`、`docs/baseline/source/typora-keymap-parity.md`。
+- 用户文档：`docs/guides/{user-manual,shortcuts,release-notes,faq,macos-first-run,portable-guide}.md`（原样，Lead 2026-12-21 授权 R0-1 例外；后续 Designer/Docs-PM、Release 接管）＋ `docs/baseline/source/guides/`（只读快照）。
+- 键位基线：`docs/parity/typora-keymap-parity.md`（原样，Lead 拍板落位）。
 - 分析底账：`HEHY/analysis/facts.md`、`feature-inventory.md`；设计稿：`HEHY/rust-refactor/总体设计.md`。
 - 票池：`docs/tickets/README.md`、`docs/tickets/R0-1-*.md`。

@@ -1,17 +1,18 @@
 # 基线资产迁移清单（R0-1）
 
 > 来源：旧仓 `Felix-F-G/HEHY` `master` @ **`ff6d0453e04800c3ba73828532af242c2541c66e`**（`ff6d0453`，2026-12-09T19:38:49Z），快照 `HEHY/src`（tarball 顶层目录 `Felix-F-G-HEHY-ff6d0453e04800c3ba73828532af242c2541c66e/`；`package.json` version **1.12.2**；无 `.git`）。
-> 方法：只读 `cp -p` 从 `HEHY/src` 复制到本仓；复制后逐文件 `cmp -s` 与源比对，38/38 一致（0 diff）；下表 SHA-256 即源/目标同值。**未改旧仓任何文件；未复制 Electron 构建产物/大目录。**
+> 方法：只读 `cp -p` 从 `HEHY/src` 复制到本仓；复制后逐文件 `cmp -s` 与源比对，**38/38 个源文件一致（0 diff）**；下表 SHA-256 即源/目标同值。**未改旧仓任何文件；未复制 Electron 构建产物/大目录。**
+> 落位（Lead 2026-12-21 拍板）：6 件旧仓 `docs/guides/` **复制到 `docs/guides/`**（R0-1 例外；后续 Designer/Docs-PM、Release 接管维护）；`docs/typora-keymap-parity.md` 放 **`docs/parity/typora-keymap-parity.md`**；`docs/baseline/source/guides/` 6 件保留为只读快照。
 
-## 1. 复制了什么（38 件，831,944 B）
+## 1. 复制了什么（38 个源文件，831,944 B；44 个目标副本，1,050,461 B）
 
 | 类别 | 件数 | 旧仓路径 | 本仓路径 | 说明 |
 |---|---:|---|---|---|
 | parity 文档 | 19 | `docs/parity/*.md` | `docs/parity/*.md` | 全量 19 个 `.md`（facts 记 13+；实际 19）；保持原样 |
 | 真机清单 | 1 | `tests/manual/1.12.2-acceptance.md` | `tests/manual/1.12.2-acceptance.md` | 同版唯一；3 格待回填 |
 | 夹具 | 11 | `tests/fixtures/markdown/*.md`（10）＋`tests/fixtures/basic.md` | `tests/fixtures/markdown/*.md`、`tests/fixtures/basic.md` | 含 `all-syntax.md`、`all-syntax.min.md`（必迁）及 feature-inventory §5 建议继承的其余 8 件 |
-| 用户文档快照 | 6 | `docs/guides/{user-manual,shortcuts,release-notes,faq,macos-first-run,portable-guide}.md` | `docs/baseline/source/guides/` | **快照放 `docs/baseline/source/`**：`docs/guides/user-manual.md`、`faq.md` 归 Designer/Docs-PM；`docs/guides/release-notes.md` 归 Release/Packager；`docs/guides/` 不在 QA 写区（见 §4） |
-| 键位基线 | 1 | `docs/typora-keymap-parity.md` | `docs/baseline/source/typora-keymap-parity.md` | 与 `shortcuts.md` 配套（Windows 列＝现状逐字；mac 列＝Typora macOS 表） |
+| 用户文档 | 6 | `docs/guides/{user-manual,shortcuts,release-notes,faq,macos-first-run,portable-guide}.md` | `docs/guides/`（正式位，Lead 2026-12-21 授权 R0-1 例外）＋ `docs/baseline/source/guides/`（只读快照） | `docs/guides/user-manual.md`、`faq.md` 后续归 Designer/Docs-PM；`release-notes.md` 归 Release/Packager；快照只读、基线以快照为准（见 §5） |
+| 键位基线 | 1 | `docs/typora-keymap-parity.md` | `docs/parity/typora-keymap-parity.md` | 与 `shortcuts.md` 配套（Windows 列＝现状逐字；mac 列＝Typora macOS 表）；Lead 2026-12-21 拍板放 `docs/parity/` |
 
 **本仓新增（QA 编写，不是旧仓复制）**：`docs/baseline/1.12.2-baseline.md`、`docs/baseline/README.md`（本文）、`docs/parity/m0-acceptance-matrix.md`、`docs/parity/README.md`、`tests/manual/README.md`、`tests/fixtures/README.md`。
 
@@ -66,7 +67,13 @@
 | `docs/baseline/source/guides/faq.md` | 7,415 | `1cae49de0b21300ad10c6b5f84871e964e2aef2ceef7c724949a22e3b58c1d81` | cmp 一致 |
 | `docs/baseline/source/guides/macos-first-run.md` | 3,306 | `d6fcdcf8edb84c3e00347d951c5f7ba43d9512dbef20367303312000c8998912` | cmp 一致 |
 | `docs/baseline/source/guides/portable-guide.md` | 22,049 | `408456da8c2f19f9302c3dfa90823579fad9dda36cc56335a23e3e5d4351713f` | cmp 一致 |
-| `docs/baseline/source/typora-keymap-parity.md` | 8,288 | `cec6a5065ad114fe485b068ba4679b676c96e2b1e623d238b68a9fd0f0f14040` | cmp 一致 |
+| `docs/parity/typora-keymap-parity.md` | 8,288 | `cec6a5065ad114fe485b068ba4679b676c96e2b1e623d238b68a9fd0f0f14040` | cmp 一致 |
+| `docs/guides/user-manual.md`（正式位，同快照） | 9,620 | `1dc4819117dc5d947f4ac21c9a326f8d84b67600f63dcf101be5a077b2dcbf1b` | cmp 一致 |
+| `docs/guides/shortcuts.md`（正式位，同快照） | 2,610 | `db52e3df08597c0d5f079a0bb9c6c7240bb3915565115d3f467e8ff207b048d8` | cmp 一致 |
+| `docs/guides/release-notes.md`（正式位，同快照） | 173,517 | `a14eea68883a492ab9c0715acd0939450056a9b047f11c1bd5b450be1a7b06a9` | cmp 一致 |
+| `docs/guides/faq.md`（正式位，同快照） | 7,415 | `1cae49de0b21300ad10c6b5f84871e964e2aef2ceef7c724949a22e3b58c1d81` | cmp 一致 |
+| `docs/guides/macos-first-run.md`（正式位，同快照） | 3,306 | `d6fcdcf8edb84c3e00347d951c5f7ba43d9512dbef20367303312000c8998912` | cmp 一致 |
+| `docs/guides/portable-guide.md`（正式位，同快照） | 22,049 | `408456da8c2f19f9302c3dfa90823579fad9dda36cc56335a23e3e5d4351713f` | cmp 一致 |
 
 ## 4. 来源核验
 
@@ -75,23 +82,24 @@
 | 来源 commit | `HEHY/hehy.tar.gz` 顶层目录 `Felix-F-G-HEHY-ff6d0453e04800c3ba73828532af242c2541c66e/`；`HEHY/analysis/facts.md` 记 `master` @ `ff6d0453`（2026-12-09T19:38:49Z） | 一致 |
 | 版本 | `HEHY/src/package.json`：`"name": "md-studio"`、`"version": "1.12.2"` | 一致 |
 | 快照时间 | `HEHY/src` 文件 mtime 2026-12-09 19:38 | 与提交时刻一致 |
-| 内容一致 | 38 件 `cmp -s` 全部 0 diff；sha256 见 §3 | 通过 |
+| 内容一致 | 38 个源文件 `cmp -s` 全部 0 diff；`docs/guides/` 6 件另与源 `cmp` 一致；sha256 见 §3 | 通过 |
 | 快照无 `.git` | `HEHY/src/.git` 不存在 | 无法在快照内 `git rev-parse`；以 tarball 名 + facts + 版本交叉核，标「来源高可信、非 git 自证」 |
 
 ## 5. 写区与归属说明
 
-- R0-1 票面写区：`docs/baseline/**`、`docs/parity/**`、`tests/manual/**`、`tests/fixtures/**`（本票任务与 `docs/tickets/R0-1-*.md`）；本票只写这四处，未改 `apps/`、`crates/`、`docs/adr/`、`docs/guides/`、`docs/tickets/`、`docs/status/` 等。
-- **`docs/guides/` 不在 QA 写区**：`user-manual.md`、`faq.md` 归 Designer/Docs-PM；`release-notes.md` 归 Release/Packager。本票把旧仓 `docs/guides/` 6 件原样快照放在 `docs/baseline/source/guides/`，供 Designer/Docs-PM 与 Release/Packager 认领/提升为 `docs/guides/` 正式文件（若需要）；本票不直接写 `docs/guides/`。
-- **AGENTS.md 对账**：当前 `AGENTS.md` 的 QA 写区行列为 `tests/e2e/**`、`tests/manual/**`、`tests/integration/**`、`docs/parity/**`，未列 `docs/baseline/**`、`tests/fixtures/**`；而 R0-1 票面写区与任务指令明确含 `docs/baseline/**`、`tests/fixtures/**`。本票按更具体的票面/任务写区执行，已报 Lead 对账；后续若以 AGENTS.md 为准，请 Lead/Architect 补回 QA 写区或把 `docs/baseline/**`、`tests/fixtures/**` 转交相应 owner。
+- R0-1 票面写区：`docs/baseline/**`、`docs/parity/**`、`tests/manual/**`、`tests/fixtures/**`（本票任务与 `docs/tickets/R0-1-*.md`）；本票未改 `apps/`、`crates/`、`docs/adr/`、`docs/tickets/`、`docs/status/` 等。
+- **`docs/guides/`（Lead 2026-12-21 授权 R0-1 例外）**：Lead 拍板授权本票把旧仓 `docs/guides/` 6 件复制到 `docs/guides/`；**后续由 Designer/Docs-PM（`user-manual.md`、`faq.md`）与 Release/Packager（`release-notes.md`）接管维护**。本票只落这 6 件复制件，不改其内容；`docs/baseline/source/guides/` 6 件保留为只读快照（基线以快照为准）。
+- **keymap**：Lead 2026-12-21 拍板放 `docs/parity/typora-keymap-parity.md`；原 `docs/baseline/source/typora-keymap-parity.md` 已移至该位置（同件、`cmp` 一致）。
+- **AGENTS.md 对账**：Lead 2026-12-21 已让 Architect 把 `docs/baseline/**`、`tests/fixtures/**` 补进 AGENTS.md QA 写区；AGENTS.md 已更新（QA 行现含 `tests/fixtures/**`、`docs/baseline/**`），本票按票面写区执行。
 
 ## 6. 目录说明
 
 | 路径 | 内容 |
 |---|---|
 | `docs/baseline/1.12.2-baseline.md` | 1.12.2 基线冻结底账（版本/HEAD/包身份/矩阵计数/性能基线/验收清单/待复核） |
-| `docs/baseline/source/guides/` | 旧仓用户文档 6 件快照（原样） |
-| `docs/baseline/source/typora-keymap-parity.md` | 旧仓键位对标表（原样） |
-| `docs/parity/` | 旧仓 parity 19 件（原样）＋ QA 新增 `m0-acceptance-matrix.md`、`README.md` |
+| `docs/baseline/source/guides/` | 旧仓用户文档 6 件只读快照（原样） |
+| `docs/guides/` | 旧仓用户文档 6 件正式位（原样；Lead 2026-12-21 授权 R0-1 例外；后续 Designer/Docs-PM、Release 接管） |
+| `docs/parity/` | 旧仓 parity 19 件（原样）＋ 键位基线 `typora-keymap-parity.md`（原样）＋ QA 新增 `m0-acceptance-matrix.md`、`README.md` |
 | `tests/manual/1.12.2-acceptance.md` | 1.12.2 真机验收清单（原样，3 格待回填） |
 | `tests/fixtures/markdown/` | 旧仓夹具 10 件（原样；含 `all-syntax.md`、`all-syntax.min.md`） |
 | `tests/fixtures/basic.md` | 旧仓基础夹具（原样） |
