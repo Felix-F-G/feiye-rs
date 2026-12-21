@@ -106,13 +106,12 @@ describe('Tauri FileService：保存', () => {
     expect(calls).toEqual([
       {
         command: TAURI_FILE_COMMANDS.save,
+        // 平铺参数（对齐 src-tauri 的 host_files_save(path, suggested_name, text, expected_mtime_ms)）
         args: {
-          input: {
-            path: 'C:\\docs\\a.md',
-            suggestedName: 'a.md',
-            text: 'new',
-            expectedMtimeMs: 111,
-          },
+          path: 'C:\\docs\\a.md',
+          suggestedName: 'a.md',
+          text: 'new',
+          expectedMtimeMs: 111,
         },
       },
     ])
@@ -145,7 +144,8 @@ describe('Tauri FileService：保存', () => {
     expect(calls).toEqual([
       {
         command: TAURI_FILE_COMMANDS.save,
-        args: { input: { suggestedName: '副本.md', text: 'new' } },
+        // 另存为：平铺参数且不带 path / expectedMtimeMs 键
+        args: { suggestedName: '副本.md', text: 'new' },
       },
     ])
   })

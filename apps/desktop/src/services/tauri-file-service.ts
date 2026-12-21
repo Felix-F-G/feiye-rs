@@ -10,9 +10,11 @@
  *   `tauri-host-bridge.ts` 的最小 `HostApi` 桥（`files` + `describe`）。
  *
  * 命令名与 `crates/ipc/src/commands.rs` 逐字一致（`host_<group>_<action>`）；入参形状按
- * `docs/architecture/ipc-contract.md`：`host_files_open` 传 `{ defaultDir }`、
- * `host_files_save` 传 `{ input }`、`host_files_read` 传 `{ path }`。Rust 侧 handler 的
- * 具体签名（平铺参数 vs `input` 包装）以 task-9 / `src-tauri` 实测为准；若不同只改本文件。
+ * `docs/architecture/ipc-contract.md` 且对齐 `apps/desktop/src-tauri/src/lib.rs` 的 M1 探针
+ * handler：`host_files_open` 传 `{ defaultDir }`、`host_files_read` 传 `{ path }`、
+ * `host_files_save` 传**平铺** `{ path?, suggestedName, text, expectedMtimeMs? }`
+ * （Tauri 2 按 camelCase 解析 Rust 实参名，`toTauriSaveArgs` 单点生成）；若后续 Rust handler
+ * 改成 `input` 包装，只改 `toTauriSaveArgs`。
  *
  * 「待验证」项（Pod 无 GUI，不能实测）：
  * - invoke 的握手时序：桥不存在时（纯浏览器 / 单测）`invoke` 会抛错，这里统一包成
@@ -83,6 +85,22 @@ export function hasTauriHost(): boolean {
   return '__TAURI_INTERNALS__' in (window as unknown as Record<string, unknown>)
 }
 
+/**
+ * `host_files_save` 入参形状：Tauri 2 默认按 camelCase 解析 command 的 Rust 实参名
+ * （`host_files_save(path, suggested_name, text, expected_mtime_ms)` → JS 键
+ * `path`/`suggestedName`/`text`/`expectedMtimeMs`，见 `apps/desktop/src-tauri/src/lib.rs`
+ * 的 M1 探针 handler）——**平铺参数**，不是 `{ input }` 包装。
+ * 若后续 Rust handler 改成单参 `input: FilesSaveInput`，只改这一个函数。
+ */
+export function toTauriSaveArgs(input: HostFileSaveInput): InvokeArgs {
+  return {
+    ...(input.path === undefined ? {} : { path: input.path }),
+    suggestedName: input.suggestedName,
+    text: input.text,
+    ...(input.expectedMtimeMs === undefined ? {} : { expectedMtimeMs: input.expectedMtimeMs }),
+  }
+}
+
 export function createTauriFileService(deps: TauriFileServiceDeps = {}): FileService {
   const call = deps.invoke ?? ((command: string, args?: InvokeArgs) => invoke(command, args))
   const subscribe =
@@ -114,14 +132,15 @@ export function createTauriFileService(deps: TauriFileServiceDeps = {}): FileSer
     },
 
     async saveFile(file: OpenFile, text: string): Promise<SaveResult> {
-      const outcome = await invokeGuarded<HostSaveOutcome>(TAURI_FILE_COMMANDS.save, {
-        input: {
-          path: file.pathHint,
+      const outcome = await invokeGuarded<HostSaveOutcome>(
+        TAURI_FILE_COMMANDS.save,
+        toTauriSaveArgs({
+          ...(file.pathHint === undefined ? {} : { path: file.pathHint }),
           suggestedName: file.name,
           text,
-          expectedMtimeMs: file.mtimeMs,
-        } satisfies HostFileSaveInput,
-      })
+          ...(file.mtimeMs === undefined ? {} : { expectedMtimeMs: file.mtimeMs }),
+        }),
+      )
       if (outcome.kind === 'conflict') {
         return { mode: 'conflict', diskMtimeMs: outcome.diskMtimeMs }
       }
@@ -135,10 +154,12 @@ export function createTauriFileService(deps: TauriFileServiceDeps = {}): FileSer
     },
 
     async saveFileAs(text: string, suggestedName: string): Promise<SaveResult | null> {
-      // 另存为不带 mtime 基线（目标是新路径，不存在比对场景）
-      const outcome = await invokeGuarded<HostSaveOutcome>(TAURI_FILE_COMMANDS.save, {
-        input: { suggestedName, text } satisfies HostFileSaveInput,
-      })
+      // 另存为不带 mtime 基线（目标是新路径，不存在比对场景）；不带 path → Rust 侧报
+      // 「另存为对话框尚未接线」（M1 探针），按真实错误上抛（不伪装成功）。
+      const outcome = await invokeGuarded<HostSaveOutcome>(
+        TAURI_FILE_COMMANDS.save,
+        toTauriSaveArgs({ suggestedName, text }),
+      )
       if (outcome.kind === 'canceled') return null
       if (outcome.kind === 'conflict') {
         // 不可达：另存为没有比对基线；防御性收窄

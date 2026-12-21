@@ -12,10 +12,12 @@
  *
  * 命令/事件名与 `crates/ipc/src/{commands,events}.rs` 逐字一致：
  * - command `host_<group>_<action>`；event `host://<group>/<kebab>`；
- * - 入参形状按 `docs/architecture/ipc-contract.md`：`host_files_open` 传 `{ defaultDir }`、
- *   `host_files_save` 传 `{ input }`（`FilesSaveInput`）、`host_files_read` 传 `{ path }`、
+ * - 入参形状按 `docs/architecture/ipc-contract.md` 且对齐 `apps/desktop/src-tauri/src/lib.rs`
+ *   的 M1 探针 handler：`host_files_open` 传 `{ defaultDir }`、`host_files_read` 传 `{ path }`、
+ *   `host_files_save` 传**平铺** `{ path?, suggestedName, text, expectedMtimeMs? }`（`toTauriSaveArgs`）、
  *   `host_files_set_dirty` 传 `{ count }`、`host_open_external` 传 `{ url }`。
- *   这是与 Rust 壳的约定（task-9 落 handler 时按此对齐；若最终命令签名不同，只改本文件）。
+ *   `host_files_save_html` / `host_files_export_pdf` 用 `{ input }`（ipc-contract 口径；Rust 未注册，
+ *   两者在当前 Tauri 腿均未调用）。若最终命令签名不同，只改本文件或 `toTauriSaveArgs`。
  *
  * 不碰 `window.host` / `ipcRenderer` / `electron`；与 `tauri-file-service.ts` 共用
  * `TAURI_FILE_COMMANDS` 与同一套 invoke/listen 注入面。
@@ -33,7 +35,7 @@ import type {
   HostPdfSaveInput,
   HostSaveOutcome,
 } from '../shared/api'
-import { TAURI_FILE_COMMANDS } from './tauri-file-service'
+import { TAURI_FILE_COMMANDS, toTauriSaveArgs } from './tauri-file-service'
 
 /** 桥里用到的、不属于 files 组的 command 名（与 `crates/ipc/src/commands.rs` 一致）。 */
 export const TAURI_HOST_COMMANDS = {
@@ -97,7 +99,7 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
       call<HostFileContent | null>(TAURI_FILE_COMMANDS.open, { defaultDir: defaultDir ?? null }),
 
     save: (input: HostFileSaveInput): Promise<HostSaveOutcome> =>
-      call<HostSaveOutcome>(TAURI_FILE_COMMANDS.save, { input }),
+      call<HostSaveOutcome>(TAURI_FILE_COMMANDS.save, toTauriSaveArgs(input)),
 
     saveHtml: (input: HostHtmlSaveInput): Promise<HostFileRef | null> =>
       call<HostFileRef | null>(TAURI_FILE_COMMANDS.saveHtml, { input }),

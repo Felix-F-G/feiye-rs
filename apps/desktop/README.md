@@ -217,21 +217,27 @@ Rust: apps/desktop/src-tauri + crates/ipc + crates/host（R0-4 骨架）
 
 Tauri 腿 `createServices` 装配：`runtime: 'tauri'`、`fileService: createTauriFileService`、`rendererHost: createRendererHost('tauri', { showMessage, toAssetUrl: resolveLocalAssetUrl })`、`workspace: createBrowserWorkspaceService()`、`assets: createBrowserAssetRoots()`、`exportHtml: createBrowserExportHtml()`（下载降级）、`exportPdf: null`、`search: null`、`saveFault: null`、`closeConfirm: UNAVAILABLE_CLOSE_CONFIRM`。
 
-### 9.2 命令 / 事件映射（与 `crates/ipc` 一致；入参形状按 `ipc-contract.md`）
+### 9.2 命令 / 事件映射（与 `crates/ipc` 一致；入参形状对齐 `src-tauri/src/lib.rs` 的 M1 探针 handler）
 
 | 用途 | command / event | 入参 |
 |---|---|---|
-| 打开 | `host_files_open` | `{ defaultDir: string \| null }` |
-| 保存 / 另存为 | `host_files_save` | `{ input: { path?, suggestedName, text, expectedMtimeMs? } }` |
-| 读文本 | `host_files_read` | `{ path }` |
+| 打开 | `host_files_open` | `{ defaultDir: string \| null }`（Rust `default_dir: Option<String>`） |
+| 保存 / 另存为 | `host_files_save` | **平铺** `{ path?, suggestedName, text, expectedMtimeMs? }`（Rust `host_files_save(path, suggested_name, text, expected_mtime_ms)`；Tauri 2 默认 camelCase→snake_case；`toTauriSaveArgs` 单点生成） |
+| 读文本 | `host_files_read` | `{ path }`（Rust `path: String`） |
 | 启动自带文件 | `host_files_initial` | `{}`（未注册时 `initialFile()` 吞错返 null） |
 | 脏计数（单向） | `host_files_set_dirty` | `{ count }`（失败静默） |
-| 导出 HTML / PDF | `host_files_save_html` / `host_files_export_pdf` | `{ input }`（桥已实现；Tauri 腿当前未接导出，见 9.4） |
+| 导出 HTML / PDF | `host_files_save_html` / `host_files_export_pdf` | `{ input }`（桥已实现；Rust 未注册、Tauri 腿当前未接导出，见 9.4） |
 | 版本/平台 | `host_describe` | `{}` |
 | 外链 | `host_open_external` | `{ url }` |
 | 文件事件（10 条） | `host://files/{open-requested,open-dialog-requested,save-requested,save-as-requested,export-requested,export-pdf-requested,close-discarded}`、`host://search/open-requested`、`host://view/{focus-mode-requested,typewriter-mode-requested}` | void 事件 payload 按 `null` 转调（待真机实测） |
 
-**Rust 前置（task-9 最小命令集需覆盖）**：`host_describe`、`host_files_open`、`host_files_save`、`host_files_read` 已在 task-9 清单；**另请注册 `host_files_initial`（无启动文件返回 `null` 即可，否则 App 启动时 `initialFile()` 走吞错返 null，不报错但双击打开文件不可用）与 `host_files_set_dirty`（无返回值）**。未注册时的表现：open/save/read → 打开/保存失败提示（真实错误，不伪装成功）；`host_describe` reject → 设置面板版本行/自检版本隐藏；`initialFile`/`setDirtyCount` 吞错不阻塞启动。
+**Rust 侧现状（`apps/desktop/src-tauri/src/lib.rs` / `commands.rs`，task-9 已落）**：已注册 `host_describe`、`host_files_open`、`host_files_read`、`host_files_save`、`host_settings_snapshot`。
+- `host_files_save` 是**平铺实参**（`path` / `suggested_name` / `text` / `expected_mtime_ms`），不是 `{ input }` 包装；前端 `toTauriSaveArgs` 已按真壳签名对齐（`tauri-file-service.ts` 与 `tauri-host-bridge.ts` 共用）。
+- `host_files_open` 的 M1 探针语义：`defaultDir` 指向**已存在文件**时直接读它返回，否则返回 `None`（未接 `tauri-plugin-dialog`）→ App 的「打开」对话框在 M1 真机上还不能弹，待 R1-2 接 dialog 插件。
+- `host_files_save` 无 `path`（另存为）→ Rust 返回错误「另存为对话框尚未接线」，前端按真实错误上抛（不伪装成功）。
+- **另请 rust-host 补注册**：`host_files_initial`（无启动文件返回 `null` 即可；未注册时前端 `initialFile()` 吞错返 null，不报错但双击/argv 打开文件不可用）与 `host_files_set_dirty`（无返回值；未注册时静默失败）。`host_open_external` 同样未注册（Tauri 腿当前用默认 `window.open` 兜底，未走该 command）。
+
+未注册时的表现：open/save/read → 打开/保存失败提示（真实错误，不伪装成功）；`host_describe` reject → 设置面板版本行/自检版本隐藏；`initialFile`/`setDirtyCount` 吞错不阻塞启动。
 
 ### 9.3 Tauri 下未接能力的降级矩阵（其余 `HostApi` 分组 undefined → 走既有「无桥」分支）
 
@@ -248,12 +254,13 @@ Tauri 腿 `createServices` 装配：`runtime: 'tauri'`、`fileService: createTau
 
 ### 9.4 验证读数（2026-12-21，Pod 单 worker）
 
-- 新增单测 3 文件 / **32 tests passed**：`services/tauri-file-service.test.ts`（13）、`services/tauri-host-bridge.test.ts`（13）、`services/services-tauri.test.ts`（6）；命令 `pnpm exec vitest run --maxWorkers=1 --no-file-parallelism --maxConcurrency=1 <三文件>`。
-- 相邻回归 5 文件 / **36 tests passed**（`services-assembly` 13、`electron-file-service` 8、`AppVersionRow` 2、`SelfCheckPanel` 8、`ErrorBoundary` 5；8 文件（含新 3 文件）/ 68 tests passed）。
+- 新增单测 3 文件 / **33 tests passed**：`services/tauri-file-service.test.ts`（13）、`services/tauri-host-bridge.test.ts`（14）、`services/services-tauri.test.ts`（6）；命令 `pnpm exec vitest run --maxWorkers=1 --no-file-parallelism --maxConcurrency=1 <三文件>`。
+- 相邻回归 5 文件 / **36 tests passed**（`services-assembly` 13、`electron-file-service` 8、`AppVersionRow` 2、`SelfCheckPanel` 8、`ErrorBoundary` 5；8 文件（含新 3 文件）/ 69 tests passed）。
 - App 抽样回归：`App.empty-states.test.tsx`（15）+ `App.action-trace.test.tsx`（5）= 20 tests passed。
 - `pnpm typecheck`（`tsc -p tsconfig.json --noEmit`）：**EXIT 0**。
 - `pnpm build:web`（`vite build`，`__MD_STUDIO_PREVIEW__=false`）：**EXIT 0**（30.85s；index chunk 1,490.15 kB，Vite 有 >500 kB 警告；无 Tauri API 解析/打包错误）。
 - 未跑：真 Tauri 壳加载 dist、真实 `invoke` 握手、Windows/macOS 真机（Pod 无 GUI；R1-3/R1-10）；e2e 全量。
+- **对齐修正**：首笔提交后核对 `apps/desktop/src-tauri/src/lib.rs`，发现真壳 `host_files_save` 是平铺实参（非 `{ input }` 包装）；已把 `saveFile`/`saveFileAs`/桥 `files.save` 改为平铺（`toTauriSaveArgs` 单点），并补「另存为不下传 path 键」用例；第二笔提交记录该修正。
 
 ### 9.5 未验证 / 下一步
 

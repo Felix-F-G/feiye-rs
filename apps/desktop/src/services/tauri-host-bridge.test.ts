@@ -110,9 +110,23 @@ describe('Tauri 最小桥：只实现 files + describe', () => {
     expect(calls).toEqual([
       {
         command: 'host_files_save',
-        args: { input: { path: 'C:\\docs\\a.md', suggestedName: 'a.md', text: 'new' } },
+        // 平铺参数（对齐 src-tauri 的 host_files_save(path, suggested_name, text, expected_mtime_ms)）
+        args: { path: 'C:\\docs\\a.md', suggestedName: 'a.md', text: 'new' },
       },
       { command: 'host_files_read', args: { path: 'C:\\docs\\a.md' } },
+    ])
+  })
+
+  it('files.save 不带 path（另存为）时不下传 path / expectedMtimeMs 键（不伪造空串路径）', async () => {
+    const { invoke, calls } = fakeInvoke(() => ({ kind: 'canceled' }))
+    const bridge = createTauriHostBridge({ invoke })
+
+    await bridge.files?.save({ suggestedName: '副本.md', text: 'new' })
+    expect(calls).toEqual([
+      {
+        command: 'host_files_save',
+        args: { suggestedName: '副本.md', text: 'new' },
+      },
     ])
   })
 
