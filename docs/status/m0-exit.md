@@ -11,14 +11,14 @@
 
 | # | 出口项 | 状态 | 证据 |
 |---|---|---|---|
-| 1 | 设计评审通过 | ✅ | 锋哥 2026-12-21「全部同意」；12 项拍板按推荐默认值落档（`../HEHY/rust-refactor/总体设计.md` §12） |
-| 2 | 基线冻结 | ✅ | `docs/baseline/1.12.2-baseline.md`（HEAD `ff6d0453`、1.12.2、包身份/矩阵/性能/验收清单）；`docs/baseline/README.md`（38 件 sha256）；`docs/parity/m0-acceptance-matrix.md`（142+43+122+361+121 映射） |
+| 1 | 设计评审通过 | ✅ | 锋哥 2026-12-21「全部同意」；12 项拍板按推荐默认值落档（单表见 `docs/status/m0-approval.md`；设计稿头表/§12 已同步「已评审通过/锋哥拍板结果」） |
+| 2 | 基线冻结 | ✅ | `docs/baseline/1.12.2-baseline.md`（HEAD `ff6d0453`、1.12.2、包身份/矩阵/性能/验收清单）；`docs/baseline/README.md`（38 件 sha256）；`docs/parity/m0-acceptance-matrix.md`（142+43+122+361+121 映射）；**旧仓 `baseline-1.12.2` annotated tag 已打**（tag object `33560f2e`，指向 `ff6d0453`） |
 | 3 | ADR 继承 + crate 边界 | ✅ | `docs/adr/README.md`（旧 0001–0027：继承 20 / 改写 6 / 作废 1；新 ADR 0001/0002/0003 draft）；`docs/architecture/crate-boundaries.md`（12 目标 crate，M0 落 5）；`docs/architecture/ipc-contract.md`（52 command + 18 event，与 `crates/ipc` 逐条一致） |
-| 4 | 新仓骨架 | ✅ | 本地 `feiye-rs` 仓库 `rewrite` 分支，16 笔提交（`92fd41f` 起）；workspace 5 crate 可编译；`apps/desktop/src-tauri` 骨架；`crates/ipc` 52+18；`crates/host` 4 模块 + 23 测试；`crates/md-core` 11 模块 + 87 测试；`crates/export` 入口 + 5 测试；前端基线迁入（renderer 210 + editor-core 150 + widgets 31 + themes 26 + shared 17） |
+| 4 | 新仓骨架 | ✅ | 本地 `feiye-rs` 仓库 `rewrite` 分支（`92fd41f` 起）；保留 TS 前端基线迁入（437 件复制 + 3 件新增）属既定技术路线，不是产品功能新增；workspace 5 crate 可编译；`apps/desktop/src-tauri` 骨架；`crates/ipc` 52+18；`crates/host` 4 模块 + 23 测试；`crates/md-core` 11 模块 + 87 测试；`crates/export` 入口 + 5 测试；前端基线迁入（renderer 210 + editor-core 150 + widgets 31 + themes 26 + shared 17） |
 | 5 | 工具链验证 | ✅ | `docs/status/m0-toolchain.md` + `crates/md-core/README.md` §6；rustc/cargo 1.100.1、rustfmt/clippy 已装；`cargo fmt --all -- --check` EXIT=0；`cargo clippy --workspace --all-targets -- -D warnings` EXIT=0；`cargo test --workspace` EXIT=0 **155 passed**（feiye-app 2 / export 5 / host 23 / ipc 38 / md-core 87）；`node scripts/check-tickets.mjs` EXIT=0（46 张）；`node --test scripts/check-tickets.test.mjs` EXIT=0（10 pass）；`pnpm check` EXIT=0（仅 tickets/scripts）；**crates 实测**：pulldown-cmark 0.13.6 / regex 1.13.2 / notify 9.0.1 / ureq 3.6.0(default-features=false) 成功；tauri 2 metadata 成功（lock 2.11.6，425 包），全量 fetch 未完成（Pod 慢网） |
-| 6 | R 票池 | ✅ | `docs/tickets/README.md` + 46 张（R0-1..R6-3）；R0-1..R0-5 已关（done）；R0-6..R0-9 待；`docs/parity/m0-acceptance-matrix.md` 把 142/43/122/361/121 映射到 R0–R6 |
+| 6 | R 票池 | ✅ | `docs/tickets/README.md` + 46 张（R0-1..R6-3）；R0-1..R0-6 已关（done）；R0-7 待（GitHub 阻塞）、R0-8 立项已由 R1-3..R1-8 承接并关、R0-9 待（blocked by R0-7）；`docs/parity/m0-acceptance-matrix.md` 把 142/43/122/361/121 映射到 R0–R6 |
 | 7 | CI 骨架 | ✅（文件落盘） | `.github/workflows/ci.yml`：Linux 快检常跑、Win/mac 出包占位仅 tag/手动；首次 run 待仓库推送后记录 run id（「推上去」≠「首跑通过」） |
-| 8 | GitHub 新仓/权限 | ❌ 阻塞（待锋哥） | `POST /user/repos` → 403（token 只有 Contents 读写）；Issues/PRs 403；`docs/status/m0-github.md` 给二选一操作步骤；旧仓 `baseline-1.12.2` tag 待旧仓 Contents 写权限（Lead 执行） |
+| 8 | GitHub 新仓/权限 | ❌ 阻塞（待锋哥） | `POST /user/repos` → 403（token 只有 Contents 读写）；Issues/PRs 403；`docs/status/m0-github.md` 给二选一操作步骤；**旧仓 `baseline-1.12.2` annotated tag 已打**（`33560f2e` → `ff6d0453`） |
 
 ## 2. 协作与纪律核对
 
@@ -43,10 +43,10 @@
 ## 4. 下一步（M0 剩余项）
 
 1. **R0-7（锋哥）**：按 `docs/status/m0-github.md` 建 `Felix-F-G/feiye-rs`（空私有仓）或补 Administration 权限；补 fine-grained PAT（Contents/Issues/Pulls/Actions）；加 collaborator。
-2. **R0-8（Rust Host/Platform）**：6 个探针立项（R1-3..R1-8）。
+2. **R0-8**：立项已由 R1-3..R1-8 承接（六票已立）；探针结论回填归 R1-3..R1-8 验收。
 3. **R0-6（QA）**：`docs/parity/m0-exit-check.md` Spec 轴独立核对（我这边已出本汇总；QA 清单出来后并入）。
 4. **R0-9**：M0 出口验收与评审回填（含 M0 出口判据逐项签字）。
-5. 旧仓打 `baseline-1.12.2` annotated tag（Lead，待权限）。
+5. ~~旧仓打 `baseline-1.12.2` annotated tag~~：**已完成**（tag object `33560f2e1b46e96f44e3d331d085242e999a4634`，指向 `ff6d0453e04800c3ba73828532af242c2541c66e`，2026-12-21 05:35 UTC）。
 
 ## 5. 本地读数（Lead 复核，2026-12-21 13:2x 北京时间）
 
@@ -57,4 +57,6 @@
 | `cargo test --workspace`（同上） | 0 | 155 passed / 0 failed（feiye-app 2、fye-export 5、fye-host 23、fye-ipc 38、fye-md-core 87） |
 | `node scripts/check-tickets.mjs` | 0 | files=46（pending 41 / in-progress 0 / ready-for-human 0 / done 5） |
 | `node --test scripts/check-tickets.test.mjs` | 0 | 10 pass |
-| `pnpm check` | 0 | tickets/scripts（根 package.json 未含前端 check） |
+| `pnpm check` | 0 | tickets/scripts（根 package.json 未含前端 check；前端 `pnpm install/tsc/vitest/build` 未跑——缺 host/markdown-core/export 与 lock，已知阻塞） |
+
+> 补充：`docs/parity/m0-exit-check.md`（QA 独立复核，`493ea29`）与本表结论一致：M0 本地出口 1–7 可核、第 8 项 GitHub 阻塞。

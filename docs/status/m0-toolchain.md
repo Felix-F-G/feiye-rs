@@ -20,8 +20,8 @@
 |---|---|---|
 | `cargo fmt --all -- --check` | 0 | 通过 |
 | `cargo clippy --workspace --all-targets -- -D warnings` | 0 | 通过；有 7 条 `unused_dependencies`（cargo manifest 级提示，非 clippy lint，后续随实现消除） |
-| `cargo test --workspace` | 0 | 5 个占位 crate 测试 0 个（真实测试由 R0-3 补） |
-| `cargo metadata` | 0 | workspace 解析通过 |
+| `cargo test --workspace` | 0 | **155 passed / 0 failed**（feiye-app 2、export 5、host 23、ipc 38、md-core 87；R0-3/R0-4 落盘后） |
+| `cargo metadata` | 0 | workspace 解析通过；5 packages；lock 425 包（tauri 2.11.6 / tauri-build 2.6.3） |
 
 ## 3. crates 可达性
 
@@ -30,7 +30,9 @@
 | serde | 1.0.230 | ✅ 拉取+编译 | workspace 依赖 |
 | serde_json | 1.0.157 | ✅ 拉取+编译 | workspace 依赖 |
 | thiserror | 2.0.21 | ✅ 拉取+编译 | workspace 依赖 |
-| 候选：pulldown-cmark / regex / notify / ureq(reqwest) / tauri 2 | 待测 | 待 Rust Core / Rust Host 实测 | 见 `crates/md-core/README.md` 与 `docs/status/` 更新 |
+| pulldown-cmark 0.13.6 / regex 1.13.2 / notify 9.0.1 | 已拉取 | 直连 fetch 成功（28.6s / 39.8s / 586.7s） |
+| ureq 3.6.0 | 已拉取（default-features=false） | 无 TLS；TLS 特性未验证 |
+| reqwest 0.12.28/0.13.5、tauri 2.11.6/tauri-build 2.6.3 | metadata 解析成功 | lock 425 包；全量 fetch 未完成（Pod 慢网，待 runner） |
 
 ## 4. 环境限制（已实测，不是假设）
 
@@ -48,4 +50,4 @@
 - 6 个探针：系统菜单/快捷键、打印/PDF、mac open-file/文件关联、中文 IME/高 DPI、出包链（NSIS/WiX、mac zip/dmg）、旧版数据/设置升级兼容。
 - 候选 crates 的拉取与版本（Rust Core / Rust Host 实测后回填）。
 - GitHub Actions runner 能力与私有仓分钟数（待核实）。
-- 旧仓 `baseline-1.12.2` tag（需旧仓 Contents 写权限，待 Lead 执行）。
+- ~~旧仓 `baseline-1.12.2` tag~~：已完成（`33560f2e` → `ff6d0453`）。

@@ -6,10 +6,10 @@
 
 | 项 | 结果 |
 |---|---|
-| 本地新仓 `feiye-rs` 初始化 | `git init -b rewrite`，首提交 `chore(m0): 新仓骨架与 M0 规范`（待查 hash） |
+| 本地新仓 `feiye-rs` 初始化 | `git init -b rewrite`，首提交 `92fd41f` `chore(m0): 新仓骨架与 M0 规范`；当前 `rewrite` 分支 HEAD 见 `git log` |
 | 骨架 | Rust workspace 5 crate 占位；`AGENTS.md`、`docs/spec/M0-scope.md`、`docs/tickets/` 46 张 R 票 |
 | CI 工作流骨架 | `.github/workflows/ci.yml`（Rust Host/Platform 产出） |
-| 旧仓 `HEHY` | 只读；未改任何文件 |
+| 旧仓 `HEHY` | 只读；未改任何文件；`baseline-1.12.2` annotated tag 已打（tag object `33560f2e`，指向 `ff6d0453`，2026-12-21 05:35 UTC） |
 
 ## 2. 需要锋哥做（二选一）
 
@@ -37,7 +37,7 @@
 ## 4. 建仓后步骤（Lead 执行）
 
 1. `git remote add origin https://github.com/Felix-F-G/feiye-rs.git`（或 token 方式），`git push -u origin rewrite`。
-2. 旧仓打 `baseline-1.12.2` annotated tag（需旧仓 Contents 写权限，现有 token 可做）。
+2. ~~旧仓打 `baseline-1.12.2` annotated tag~~：**已完成**（tag object `33560f2e1b46e96f44e3d331d085242e999a4634`，指向 `ff6d0453e04800c3ba73828532af242c2541c66e`）。
 3. 分支保护：`main` 只收里程碑 PR；`rewrite` 必需检查 `rust-fmt`/`rust-clippy`/`rust-test`/`frontend-check`（私有仓是否可用待核实）。
 4. CI 首跑记录 run id、读数、失败原因（「推上去」≠「首跑通过」）。
 5. Gitee 镜像：默认不建，锋哥要再建。

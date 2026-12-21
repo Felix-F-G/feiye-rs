@@ -20,3 +20,4 @@ GitHub 新仓 feiye-rs 创建与权限/CI 启用
 ## Notes
 
 - 立票：2026-12-21（M0 开工，设计评审已通过）
+- 旧仓 `baseline-1.12.2` annotated tag 已由 Lead 完成（tag object `33560f2e` → `ff6d0453`），不属于本票阻塞；本票剩余：新仓创建、token 权限、分支保护、CI 首跑。

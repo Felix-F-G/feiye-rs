@@ -14,7 +14,7 @@
 ## 2. 必须做到（出口判据）
 
 1. **设计评审通过**：锋哥 2026-12-21「全部同意」；12 项拍板全部按推荐默认值落档（见 `../HEHY/rust-refactor/总体设计.md` §12）。
-2. **基线冻结**：旧仓 `master` @ `ff6d0453`、版本 `1.12.2`；`docs/baseline/1.12.2-baseline.md` 记齐版本/HEAD/包身份/矩阵计数/性能基线/验收清单；旧仓打 `baseline-1.12.2` tag（待 GitHub 权限）。
+2. **基线冻结**：旧仓 `master` @ `ff6d0453`、版本 `1.12.2`；`docs/baseline/1.12.2-baseline.md` 记齐版本/HEAD/包身份/矩阵计数/性能基线/验收清单；旧仓打 `baseline-1.12.2` tag（已完成：`33560f2e` → `ff6d0453`）。
 3. **ADR 继承**：`docs/adr/` 落继承清单（27 篇 ADR 的沿用/改写/作废判定）与 crate 边界图。
 4. **新仓骨架**：`feiye-rs` 本地仓库建立；Rust workspace + 5 个 crate 占位可编译；`AGENTS.md`、写区、票池、CI 骨架就位。
 5. **工具链验证**：Rust 工具链装好（rustc/cargo/rustfmt/clippy）；`cargo fmt --check`、`cargo clippy -D warnings`、`cargo test --workspace` 全绿；crates 拉取实测（serde/serde_json/thiserror 已通；tauri 2 待验）。
@@ -23,7 +23,7 @@
 
 ## 3. 明确不做（M0 不做）
 
-- 不写产品功能代码；不迁移 1.12.2 源码（只复制基线文档/夹具/清单）；不做 Tauri 窗口、不做安装包。
+- 不写产品功能代码；**不迁移 1.12.2 的 Electron 产品源码**（只复制基线文档/夹具/清单）；保留 TS 前端基线（renderer/editor-core/widgets/themes/shared）属既定技术路线（ADR-0001/0006），不是新增产品功能；不做 Tauri 窗口、不做安装包。
 - 不改旧仓 `HEHY` 任何文件；不在 GitHub 上建 Issue/PR/Release。
 - 不做签名、公证、自动更新。
 
