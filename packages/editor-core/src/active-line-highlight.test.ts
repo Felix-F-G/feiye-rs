@@ -131,7 +131,7 @@ describe('--md-active-line-bg 三处现值钉（零新增零删除，防漂移�
     const dark = readFileSync(resolve(root, 'themes/dark.css'), 'utf8')
     expect(dark).toContain('html[data-style="outlook"][data-theme="dark"] {')
     expect(dark).toContain('--md-active-line-bg: #2a2825')
-    const styles = readFileSync(resolve(root, 'apps/desktop/src/renderer/src/styles.css'), 'utf8')
+    const styles = readFileSync(resolve(root, 'apps/desktop/src/styles.css'), 'utf8')
     expect(styles).not.toContain('--md-active-line-bg:')
   })
 })

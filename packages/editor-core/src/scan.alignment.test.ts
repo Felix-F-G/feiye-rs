@@ -21,7 +21,7 @@ import { ChangeSet, Text } from '@codemirror/state'
 import type { ChangedRange } from '@lezer/common'
 import { alignmentProbe, parseDocument, parseDocumentIncremental } from './scan'
 
-const FIXTURE_URL = new URL('../../../tests/manual/fixtures-1.5.1/long-doc-with-table.md', import.meta.url)
+const FIXTURE_URL = new URL('../../../tests/fixtures/manual/fixtures-1.5.1/long-doc-with-table.md', import.meta.url)
 
 const rangesOf = (changes: ChangeSet): ChangedRange[] => {
   const out: ChangedRange[] = []

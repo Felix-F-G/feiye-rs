@@ -463,7 +463,7 @@ describe('全 token 消费钉：有定义就要有人消费（M0-46）', () => {
     {
       label: '外壳 styles.css（var()）',
       kind: 'var' as const,
-      files: [join(REPO_DIR, 'apps/desktop/src/renderer/src/styles.css')],
+      files: [join(REPO_DIR, 'apps/desktop/src/styles.css')],
       strip: stripCss,
     },
   ]
