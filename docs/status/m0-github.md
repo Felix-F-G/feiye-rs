@@ -1,6 +1,7 @@
 # GitHub 新仓与权限（M0 阻塞项）
 
-> 状态：**待锋哥操作**。当前 token `github_pat_11CVZ…` 身份是 `Felix-F-G`，权限只有 Contents 读写；实测 `POST /user/repos` → 403 `Resource not accessible by personal access token`；Issues/PRs → 403。
+> 状态：**新仓已由锋哥创建**（`https://github.com/Felix-F-G/feiye-rs.git`，空私有仓）；**当前 token 还看不到新仓**（`GET /repos/Felix-F-G/feiye-rs` → 404，`/user/repos` 仍只列 HEHY + 2 个公开仓），需锋哥把新仓加进 token 的 Repository access。
+> 另外：Pod 内 `github.com:443` 的 git 协议仍不通（`git ls-remote` 超时、`curl github.com` 000），`api.github.com` 可用；推送走 `scripts/github-push-api.mjs`（Git Data API，已适配新仓；`--dry-run --history`：27 commits / 744 files / 803 blobs）。
 
 ## 1. 已完成（本 Pod）
 
@@ -11,11 +12,23 @@
 | CI 工作流骨架 | `.github/workflows/ci.yml`（Rust Host/Platform 产出） |
 | 旧仓 `HEHY` | 只读；未改任何文件；`baseline-1.12.2` annotated tag 已打（tag object `33560f2e`，指向 `ff6d0453`，2026-12-21 05:35 UTC） |
 
-## 2. 需要锋哥做（二选一）
+## 2. 需要锋哥做（新仓已建，只剩 token）
 
-**方案 A（推荐，最省事）**：在 GitHub 网页新建私有仓库 `feiye-rs`（Owner `Felix-F-G`），不要勾选任何初始化文件（空仓即可）；建好后把地址发我，我用现有 token 推送本地 `rewrite` 分支。
+**只需更新现有 fine-grained PAT（或新建一个）**，把 `Felix-F-G/feiye-rs` 加进 Repository access，并给以下权限：
 
-**方案 B**：给现有 fine-grained PAT 加 Administration: Read and write（仅建仓那一下），我自动创建 `Felix-F-G/feiye-rs`；建完把 Administration 权限去掉。
+| 权限 | 级别 | 用途 |
+|---|---|---|
+| Contents | Read and write | 推送代码/分支（Git Data API，必须） |
+| Workflows | Read and write | 仓库含 `.github/workflows/ci.yml`，无此权限 Git Data API 建 tree 会被拒（必须；或允许先 `--skip-workflows` 跳过，你网页补） |
+| Actions | Read and write | 触发/查看 CI 首跑（建议） |
+| Issues | Read and write | 外部报障镜像（建议，M1 起） |
+| Pull requests | Read and write | 里程碑 PR/review（建议，M1 起） |
+| Metadata | Read（自动） | 必需 |
+| Administration | Read and write（可选） | 分支保护/加 collaborator；也可你在网页做 |
+
+- Repository access：`Felix-F-G/feiye-rs`（必须）+ `Felix-F-G/HEHY`（保留只读/现有权限）。
+- 编辑现有 token 时 token 值不变，保存后我直接重试；如新建 token，把新值发我。
+- 不需要 git remote；推送走 `scripts/github-push-api.mjs`（`GITHUB_TOKEN=… node scripts/github-push-api.mjs --history --meta`，默认 `GITHUB_REPO=Felix-F-G/feiye-rs`、`GITHUB_BRANCH=rewrite`）。
 
 ## 3. 补齐 token 权限（后续 Issues/PR/CI 需要）
 
