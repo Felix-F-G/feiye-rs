@@ -19,3 +19,4 @@ export AST→HTML/资源内联/CSP 对齐
 ## Notes
 
 - 立票：2026-12-21（M0 开工，设计评审已通过）
+- 2026-12-21：export 生产路径/Tier 2 由 R2-4 spec 裁定（Tier 1 = 固定 profile + fake 渲染器，R2-4 必过）；`crates/export/tests/oracle/**` 差分目录；`known-deviations.json` 需 `ticket`+`approvedBy`；`copy-as-html.ts` 随该裁决。

@@ -34,7 +34,7 @@
 | 功能现状 | 100/8/30/4 与 101/7/30/4（B19 上下标）并列，均「推算/待复核」；M1 逐条复核后定稿 |
 | 性能基线 | 以 0.8.1 v2 三跑为当前正式凭据（typing p50 35.7 / p95 50.9、rss 521–527 MB 等）；历史两跑只作历史链 |
 | 1.12.2 包身份四数 / 真机 3 格 | 旧仓快照内未记录/待回填（release-notes 只到 1.12.0） |
-| R2 口径 | 编辑期同步 helper 留 TS（ADR-0003 draft，A 方案）；「生产路径无 TS core」已改写为「整篇解析/导出/搜索/索引无 TS core」 |
+| R2 口径 | 编辑期同步 helper 留 TS（ADR-0003 Accepted（`de50bf9`），A 方案）；「生产路径无 TS core」已改写为「整篇解析/导出/搜索/索引无 TS core」 |
 | 前端依赖 | `@md-studio/host|markdown-core|export` 未迁、`pnpm-lock.yaml` 未生成 → `pnpm check` 仅 tickets/scripts；tsc/e2e 未跑（已知阻塞） |
 | Tauri 真壳 | Pod 无 webkit2gtk/pkg-config，Linux 只编占位分支；Windows/macOS 编译/运行/出包待 runner（R1-3..R1-8 探针） |
 | GitHub | 新仓未建（403）、旧仓 tag 未打、Issues/PR 权限缺、CI 首跑未发生 |

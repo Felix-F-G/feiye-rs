@@ -19,3 +19,4 @@ md-core 块模型/链接/脚注/表格/frontmatter 对齐
 ## Notes
 
 - 立票：2026-12-21（M0 开工，设计评审已通过）
+- 2026-12-21：`crates/md-core/tests/oracle/**` 差分目录；`known-deviations.json` 默认 `[]`，新增需 `ticket`+`approvedBy`；AST JSON 契约源 = oracle 快照（D5/D12）。
