@@ -17,8 +17,9 @@
 | **Lead/Chief** | `docs/spec/**`、`docs/tickets/**`、`docs/status/**` |
 | **Architect** | `docs/adr/**`、`docs/design/**`、`docs/architecture/**`、`docs/retro/**`、`AGENTS.md` |
 | **Rust Core** | `crates/md-core/**`、`crates/export/**` |
-| **Rust Host/Platform** | `crates/host/**`、`crates/ipc/**`、`apps/desktop/src-tauri/**`、根配置（`Cargo.toml`、`Cargo.lock`、`rust-toolchain.toml`、`pnpm-workspace.yaml`、`package.json`、`tsconfig*`、`vitest.config.*`、`.gitignore`） |
+| **Rust Host/Platform** | `crates/host/**`、`crates/ipc/**`、`apps/desktop/src-tauri/**`、根配置（`Cargo.toml`、`Cargo.lock`、`rust-toolchain.toml`、`pnpm-workspace.yaml`、`package.json`、`tsconfig*`、`vitest.config.*`、`apps/desktop/vite.config.ts`、`.gitignore`） |
 | **Frontend/Editor-UI** | `apps/desktop/src/**`、`apps/desktop/resources/**`、`packages/editor-core/**` |
+| **M1 临时 TS 基线（R2/M4 替换后删除）** | `packages/host/**`、`packages/markdown-core/**`、`packages/export/**`（由 Frontend/Editor-UI 维护） |
 | **Widgets/Themes** | `packages/widgets/**`、`themes/**` |
 | **QA** | `tests/e2e/**`、`tests/manual/**`、`tests/integration/**`、`tests/fixtures/**`、`docs/parity/**`、`docs/baseline/**` |
 | **Perf** | `tests/perf/**`、`crates/bench/**` |
