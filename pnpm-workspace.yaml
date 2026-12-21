@@ -3,6 +3,10 @@ packages:
   - packages/editor-core
   - packages/widgets
   - themes
+  # M1 临时 TS 基线（R1-9 迁入；R2/M4 被 Rust 替换后删除）
+  - packages/host
+  - packages/markdown-core
+  - packages/export
 
 # pnpm 10+ 默认不执行依赖 postinstall；esbuild 需要它来做平台二进制切换
 onlyBuiltDependencies:

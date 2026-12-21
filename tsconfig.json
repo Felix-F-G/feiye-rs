@@ -1,17 +1,19 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2023",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "react-jsx",
-
     "strict": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
-
     "verbatimModuleSyntax": true,
     "isolatedModules": true,
     "esModuleInterop": true,
@@ -19,32 +21,61 @@
     "resolveJsonModule": true,
     "forceConsistentCasingInFileNames": true,
     "noEmit": true,
-
-    "types": ["node", "vite/client"],
-
+    "types": [
+      "node",
+      "vite/client"
+    ],
     "baseUrl": ".",
     "paths": {
-      "@md-studio/host": ["packages/host/src/index.ts"],
-      "@md-studio/host/node": ["packages/host/src/node.ts"],
-      "@md-studio/markdown-core": ["packages/markdown-core/src/index.ts"],
-      "@md-studio/editor-core": ["packages/editor-core/src/index.ts"],
-      "@md-studio/widgets": ["packages/widgets/src/index.ts"],
-      "@md-studio/widgets/render": ["packages/widgets/src/render/index.ts"],
-      "@md-studio/widgets/impl": ["packages/widgets/src/impl/index.ts"],
-      "@md-studio/widgets/registry": ["packages/widgets/src/registry/index.ts"],
-      "@md-studio/export": ["packages/export/src/index.ts"],
-      "@md-studio/themes": ["themes/src/index.ts"],
-      "@renderer/*": ["apps/desktop/src/*"]
+      "@md-studio/host": [
+        "packages/host/src/index.ts"
+      ],
+      "@md-studio/host/node": [
+        "packages/host/src/node.ts"
+      ],
+      "@md-studio/markdown-core": [
+        "packages/markdown-core/src/index.ts"
+      ],
+      "@md-studio/editor-core": [
+        "packages/editor-core/src/index.ts"
+      ],
+      "@md-studio/widgets": [
+        "packages/widgets/src/index.ts"
+      ],
+      "@md-studio/widgets/render": [
+        "packages/widgets/src/render/index.ts"
+      ],
+      "@md-studio/widgets/impl": [
+        "packages/widgets/src/impl/index.ts"
+      ],
+      "@md-studio/widgets/registry": [
+        "packages/widgets/src/registry/index.ts"
+      ],
+      "@md-studio/export": [
+        "packages/export/src/index.ts"
+      ],
+      "@md-studio/themes": [
+        "themes/src/index.ts"
+      ],
+      "@renderer/*": [
+        "apps/desktop/src/*"
+      ]
     }
   },
   "include": [
-    "apps/desktop/src/**/*.ts",
-    "apps/desktop/src/**/*.tsx",
+    "apps/**/*.ts",
+    "apps/**/*.mts",
+    "apps/**/*.tsx",
     "packages/**/*.ts",
     "packages/**/*.tsx",
     "themes/**/*.ts",
     "scripts/**/*.ts",
     "*.config.ts"
   ],
-  "exclude": ["**/node_modules/**", "**/dist/**", "**/out/**", "**/target/**"]
+  "exclude": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/out/**",
+    "**/target/**"
+  ]
 }

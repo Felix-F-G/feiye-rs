@@ -75,9 +75,9 @@ jobs:
         run: node --test scripts/check-tickets.test.mjs
 
   frontend-checks:
-    name: frontend pnpm check（占位；R0-5/R1-9 接线）
+    name: frontend pnpm check（typecheck + build；lint/test/boundaries 待接线）
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
 
@@ -88,18 +88,17 @@ jobs:
         with:
           node-version: 24
 
-      # 占位：前端依赖（packages/host、markdown-core、export 等）未迁入前没有 pnpm-lock.yaml，
-      # 不伪造 `pnpm install --frozen-lockfile` 绿；明确打印 PENDING。R0-5/R1-9 接线后
-      # 删掉这个分支，只留 `pnpm install --frozen-lockfile && pnpm check`（lint+typecheck+test+boundaries）。
-      - name: 前端门禁（占位）
-        run: |
-          if [ ! -f pnpm-lock.yaml ]; then
-            echo "FRONTEND_CHECK_PENDING 缺 pnpm-lock.yaml：前端依赖尚未迁入（R0-5/R1-9）；当前只跑无依赖的 pnpm check（tickets + scripts）"
-            pnpm check
-            exit 0
-          fi
-          pnpm install --frozen-lockfile
-          pnpm check
+      # R1-1b（2026-12-21）：三个临时 TS 基线包（host/markdown-core/export）已迁入，
+      # pnpm-lock.yaml 已生成。当前 check 只接「票务/scripts + tsc --noEmit」；
+      # lint / vitest / boundaries 待 R1-9 接线（不伪造绿）。build:web 实测 18MB 产物。
+      - name: 安装依赖（锁文件必须一致）
+        run: pnpm install --frozen-lockfile
+
+      - name: 前端门禁（tickets + scripts + typecheck 占位）
+        run: pnpm check
+
+      - name: 前端构建（apps/desktop → dist，供 Tauri frontendDist）
+        run: pnpm build:web
 
   # ── 出包占位：只在 v* tag 或手动触发跑（里程碑出包由 Lead 打 tag / 手动触发）─────────────
   package-windows:

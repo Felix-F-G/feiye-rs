@@ -13,10 +13,17 @@
     "check:tickets": "node scripts/check-tickets.mjs",
     "test:scripts": "node --test scripts/check-tickets.test.mjs",
     "check:rust": "cargo fmt --all -- --check && cargo clippy --workspace --all-targets -- -D warnings && cargo test --workspace",
-    "check": "pnpm check:tickets && pnpm test:scripts",
-    "check:full": "pnpm check && pnpm check:rust"
+    "check": "pnpm check:tickets && pnpm test:scripts && pnpm check:web",
+    "check:full": "pnpm check && pnpm check:rust",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build:web": "pnpm --filter @md-studio/desktop build",
+    "check:web": "pnpm typecheck"
   },
   "devDependencies": {
-    "typescript": "5.9.3"
+    "@types/node": "^24.0.0",
+    "jsdom": "31.0.0",
+    "typescript": "5.9.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.0"
   }
 }
