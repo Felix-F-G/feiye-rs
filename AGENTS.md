@@ -71,3 +71,4 @@
 - Rust 工具链在 `../.cargo`、`../.rustup`；使用 `source scripts/rust-env.sh` 设好 `CARGO_HOME`/`RUSTUP_HOME`/`PATH`。
 - crates 拉取走 `index.crates.io`（已验证 serde/serde_json/thiserror 可拉取）；`static.rust-lang.org` 直连慢，镜像可用 `mirrors.ustc.edu.cn/rust-static`。
 - 旧仓 `Felix-F-G/HEHY` 私有；当前 token 只有 Contents 读写，**Issues/PRs 403**、**不能创建新仓**；新仓 `Felix-F-G/feiye-rs` 待锋哥创建/授权。
+- **测试/构建并发上限（2026-12-21 OOM kill 事件后立）**：Pod 内存有上限；vitest 必须单 worker 串行（`vitest.config.ts` 已设 `maxWorkers: 1` / `fileParallelism: false` / `maxConcurrency: 1`，`test:web` 脚本带同样 CLI 旗标）；cargo 用 `-j 2` / `RUST_TEST_THREADS=2`（`.cargo/config.toml` 默认）；禁止无上限并发跑测试/构建，禁止同时跑多个全量套件。详见 `docs/status/m0-concurrency.md`。

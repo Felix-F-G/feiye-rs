@@ -1,0 +1,7 @@
+# Pod 内存上限保护（2026-12-21 OOM kill 事件后立）
+# 构建/测试并发默认上限：cargo 编译 job 2、测试线程 2。
+[build]
+jobs = 2
+
+[env]
+RUST_TEST_THREADS = "2"
