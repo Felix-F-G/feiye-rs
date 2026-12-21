@@ -6,7 +6,9 @@
 //! - `host_files_save`：**已有路径**原地保存（`fye_host::files::save`：原子写 + mtime 冲突判定）→ `HostSaveOutcome`；
 //! - `host_files_open`：**M1 探针最小语义**（见下）；
 //! - `host_settings_snapshot`：读 `%APPDATA%\HEHYMD\settings.json`（macOS `~/Library/Application Support/HEHYMD/settings.json`）
-//!   原文（旧 `settings.snapshot()`；M1 探针 R1-9 的同步注入方案待定，这里只做 command 侧读文件）。
+//!   原文（旧 `settings.snapshot()`；M1 探针 R1-9 的同步注入方案待定，这里只做 command 侧读文件）；
+//! - `host_files_initial`：启动参数/`open-file` 文件（旧 `files.initialFile()`；M1 最小实现恒 `None`，argv/open-file 待 R1-5 探针）；
+//! - `host_files_set_dirty`：未保存标签计数（旧 `send('host:files:set-dirty', count)`，单向无返回；关窗确认 R1-2 前只记账）。
 //!
 //! 未接（后续票）：
 //! - 对话框：`host_files_open` 的「弹打开框」与 `host_files_save` 的「另存为」尚未接
@@ -20,6 +22,7 @@ use fye_host::settings::{JsonFileSettings, SettingsStore};
 use fye_ipc::files::FilesSaveInput;
 use fye_ipc::types::{HostFileContent, HostFileRef, HostInfo, HostSaveOutcome};
 use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
 
 /// 产品显示名（旧 `PRODUCT_DISPLAY_NAME`；`host_describe.name`）。
 pub const PRODUCT_DISPLAY_NAME: &str = "扉页";
@@ -131,6 +134,26 @@ pub fn settings_snapshot() -> Option<String> {
     settings_path().and_then(|path| settings_snapshot_at(&path))
 }
 
+/// `host_files_initial`：启动参数/`open-file` 带来的文件（旧 `files.initialFile()`，只可消费一次）。
+///
+/// M1 最小实现：argv / macOS `open-file` 尚未接线（R1-5 探针），恒返回 `None`（前端 `initialFile()` 得到 null 走新建）。
+pub fn files_initial() -> Option<HostFileContent> {
+    None
+}
+
+/// 未保存标签计数（旧 `host:files:set-dirty` 的宿主侧记账；关窗确认 R1-2 接线前只保存、不消费）。
+static DIRTY_COUNT: AtomicU32 = AtomicU32::new(0);
+
+/// `host_files_set_dirty`：单向无返回 command；记下未保存标签数量（旧 `sanitizeDirtyCount` 净化在 M1 后续补）。
+pub fn files_set_dirty(count: u32) {
+    DIRTY_COUNT.store(count, Ordering::Relaxed);
+}
+
+/// 当前未保存标签计数（M1 占位：供关窗确认接线与单测读取）。
+pub fn dirty_count() -> u32 {
+    DIRTY_COUNT.load(Ordering::Relaxed)
+}
+
 /// M1 探针已注册的 command 名（与 `lib.rs::tauri_shell` 的 `generate_handler!` 一一对应；
 /// Linux 单测核对它们在 `fye_ipc::COMMANDS` 里）。
 pub const REGISTERED_COMMANDS: &[&str] = &[
@@ -138,6 +161,8 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     fye_ipc::commands::files::OPEN,
     fye_ipc::commands::files::READ,
     fye_ipc::commands::files::SAVE,
+    fye_ipc::commands::files::INITIAL,
+    fye_ipc::commands::files::SET_DIRTY,
     fye_ipc::commands::settings::SNAPSHOT,
 ];
 
@@ -186,7 +211,7 @@ mod tests {
 
     #[test]
     fn registered_commands_are_contract_names() {
-        assert_eq!(REGISTERED_COMMANDS.len(), 5);
+        assert_eq!(REGISTERED_COMMANDS.len(), 7);
         for name in REGISTERED_COMMANDS {
             assert!(fye_ipc::is_command(name), "未登记的 command：{name}");
         }
@@ -197,9 +222,20 @@ mod tests {
                 "host_files_open",
                 "host_files_read",
                 "host_files_save",
+                "host_files_initial",
+                "host_files_set_dirty",
                 "host_settings_snapshot",
             ]
         );
+    }
+
+    #[test]
+    fn initial_file_is_none_and_dirty_count_is_tracked() {
+        assert!(files_initial().is_none(), "M1 最小实现：无启动文件");
+        files_set_dirty(3);
+        assert_eq!(dirty_count(), 3);
+        files_set_dirty(0);
+        assert_eq!(dirty_count(), 0);
     }
 
     #[test]

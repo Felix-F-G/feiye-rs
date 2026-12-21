@@ -69,7 +69,7 @@ pub fn run_placeholder() {
 
 /// Tauri 2 真壳（仅 Windows/macOS 编译；Linux 占位分支不编 tauri）。
 ///
-/// M1 探针（R1-3/R1-7）：注册 5 条最小 command（见 [`commands`]），其余 47 条 command 与 18 条
+/// M1 探针（R1-3/R1-7 + R1-2/R1-9 前端桥）：注册 7 条最小 command（见 [`commands`]），其余 45 条 command 与 18 条
 /// event 待 R1-9 按 `docs/architecture/ipc-contract.md` 接线。命令名/参数名与 `fye_ipc` 契约一致：
 /// Tauri 2 默认把 Rust 形参 `snake_case` 映射为 JS `camelCase`（如 `expected_mtime_ms` → `expectedMtimeMs`）。
 #[cfg(any(target_os = "windows", target_os = "macos"))]
@@ -93,6 +93,18 @@ mod tauri_shell {
     #[tauri::command]
     fn host_files_read(path: String) -> Result<HostFileContent, String> {
         crate::commands::files_read(&path)
+    }
+
+    /// `host_files_initial`（旧 `host:files:initial`；M1 最小实现恒 `None`，argv/open-file 待 R1-5）。
+    #[tauri::command]
+    fn host_files_initial() -> Option<HostFileContent> {
+        crate::commands::files_initial()
+    }
+
+    /// `host_files_set_dirty`（旧 `host:files:set-dirty`；单向无返回）。
+    #[tauri::command]
+    fn host_files_set_dirty(count: u32) {
+        crate::commands::files_set_dirty(count);
     }
 
     /// `host_files_save`（旧 `host:files:save`；参数对象 `{ path?, suggestedName, text, expectedMtimeMs? }`）。
@@ -125,6 +137,8 @@ mod tauri_shell {
                 host_files_open,
                 host_files_read,
                 host_files_save,
+                host_files_initial,
+                host_files_set_dirty,
                 host_settings_snapshot,
             ])
             .run(tauri::generate_context!())

@@ -59,7 +59,7 @@
 
 ## 5. M1 探针最小命令面（R1-3/R1-7，2026-12-21）
 
-真壳 `tauri_shell`（仅 Windows/macOS 编译）注册 5 条 command，实现落在跨平台的 `src/commands.rs`（Linux 单测可跑）；
+真壳 `tauri_shell`（仅 Windows/macOS 编译）注册 **7 条** command，实现落在跨平台的 `src/commands.rs`（Linux 单测可跑）；
 命令名/参数名/返回形状对齐 `crates/ipc` 与 `docs/architecture/ipc-contract.md`（Tauri 2 默认把形参 `snake_case` 映射为 JS `camelCase`）：
 
 | command | 入参（JS args） | 返回 | M1 实现 | 未接 / 后续 |
@@ -68,9 +68,12 @@
 | `host_files_read` | `{ path }` | `HostFileContent`（含 `mtimeMs`） | `fye_host::files::read_text`（UTF-8；非 UTF-8 报 `Unsupported`） | 编码/BOM/长路径 M4 |
 | `host_files_save` | `{ path?, suggestedName, text, expectedMtimeMs? }` | `HostSaveOutcome`（`saved`/`conflict`/`canceled`） | 有 `path`：`fye_host::files::save`（原子写 + mtime 冲突，冲突不写盘）；无 `path`：**明确 `Err`**（另存为对话框未接线，不假装取消/成功） | 另存为对话框 R1-2（`tauri-plugin-dialog`） |
 | `host_files_open` | `{ defaultDir? }` | `HostFileContent \| null` | **M1 探针最小语义**：未接对话框；`defaultDir` 指向已存在文件时直接读该文件，否则返回 `null`（等价取消） | 真「打开对话框」R1-2/R1-9 |
+| `host_files_initial` | — | `HostFileContent \| null` | M1 最小实现恒 `None`（前端 `initialFile()` 得 null 走新建） | argv / macOS `open-file` R1-5 探针 |
+| `host_files_set_dirty` | `{ count }` | —（单向无返回） | 记下未保存标签计数（`AtomicU32`；`dirty_count()` 供后续关窗确认/单测） | 关窗确认消费与坏值净化 R1-2 后续 |
 | `host_settings_snapshot` | — | `string \| null` | 读 `%APPDATA%\HEHYMD\settings.json`（macOS `~/Library/Application Support/HEHYMD/settings.json`）原文；没有文件/读不到返回 `null` | 旧 sendSync 同步语义 R1-9 探针（初始化脚本/异步 seam） |
 
-- 注册清单常量 `commands::REGISTERED_COMMANDS` 与 `generate_handler!` 一一对应；Linux 单测断言 5 条都在 `fye_ipc::COMMANDS` 里。
+- 注册清单常量 `commands::REGISTERED_COMMANDS` 与 `generate_handler!` 一一对应；Linux 单测断言 7 条都在 `fye_ipc::COMMANDS` 里。
+- 前端 `services/tauri-host-bridge.ts`（R1-2/R1-9，`aa43fd4`+`70dc44f`）已按 `{defaultDir}` / `{path}` / 平铺 `{path?, suggestedName, text, expectedMtimeMs?}` 调这 7 条；`host_open_external` 未注册（前端走 `window.open` 兜底）。
 - 数据目录显式钉在 `HEHYMD`（不用 Tauri `app_data_dir()` 的 `com.hehymd.app`，对齐 AGENTS 不动标识）。
 - 未注册的 47 条 command / 18 条 event：R1-9 按契约表接线；菜单/窗口/单实例/打印/协议在 R1-3/R1-4/R1-5 探针后落。
 - `tauri.conf.json` 的 `beforeBuildCommand` 保持空：CI 的 `package-*` job 先 `pnpm install --frozen-lockfile && pnpm build:web` 出 `apps/desktop/dist`（`frontendDist: ../dist`），再 `tauri build`；不强制 runner 在 Tauri CLI 钩子里再跑 pnpm。
@@ -85,7 +88,28 @@
 - Tauri CLI 走 npm 预编译二进制（`@tauri-apps/cli@2.11.5`，对齐 tauri crate 2.11.x），不 `cargo install tauri-cli`（省 5–10 分钟源码编译）；未用 `cargo tauri build` 是因为 Pod 无 tauri-cli。
 - 并发：job env `CARGO_BUILD_JOBS: '2'`；job timeout 45 分钟（首跑冷缓存）。
 - 产物目录同时探测 `apps/desktop/src-tauri/target/release/bundle` 与工作区 `target/release/bundle`（workspace target 在仓根；以实际日志为准）。
-- 未验证项：`mainBinaryName: Feiye` 产物名、NSIS/WiX 下载、WebView2 bootstrapper、文件关联 ProgID、dmg 产出、mac runner 架构（`uname -m` 读数）；**首次 run 读数待回填**（Lead 推送 + dispatch 后记录 run id / job 结论 / 耗时 / 产物四数）。
+- 实测产物目录：**仓库根 `target/release/bundle`**（workspace target 在仓根，不是 `src-tauri/target`）；job 的产物清单/upload 已同时覆盖两处。
+
+### 6.1 首次 run 读数（run `50785675332`，event `workflow_dispatch`，head `f7a1210`，2026-12-21）
+
+**macOS job `156723130958`：success**（Tauri CLI `tauri-cli 2.11.5`）
+
+| 步骤 | 读数 |
+|---|---|
+| `cargo check -p feiye-app --all-targets`（非门禁探针） | `TAURI_CHECK_EXIT=0`，57.72s |
+| `pnpm dlx @tauri-apps/cli@2.11.5 --version` | `TAURI_CLI_EXIT=0` |
+| `pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg` | `TAURI_BUILD_EXIT=0`；release 2m00s，bundle 2m143s（原文如此） |
+| 产物 1 | `target/release/bundle/macos/扉页.app/Contents/MacOS/Feiye`：14,187,248 B，SHA-256 `3ed647f7…` |
+| 产物 2 | `target/release/bundle/dmg/扉页_2.0.0-alpha.0_aarch64.dmg`：7,083,507 B，SHA-256 `26f0758a…` |
+| 结论 | macOS arm64 真壳可编译、可出 `.app` + `.dmg`（不签名不公证）；`mainBinaryName: Feiye` 生效（`Feiye` 可执行文件）；**非 ASCII `productName: 扉页` 产物名在 macOS 上正常** |
+
+**Windows job**：首次 run 时仍在跑；读数待回填（见 §6.2）。**frontend job**：本次 run 状态待 Lead 回填（此前 push run 50772652348 为 vitest 286/286 通过后 1 个 jsdom/CM6 `getClientRects` unhandled error，非产品红，疑似基线 flaky）。
+
+### 6.2 待回填 / 未验证
+
+- Windows runner：`TAURI_CHECK_EXIT` / `TAURI_BUILD_EXIT` / NSIS 产物名与字节/SHA-256、NSIS 下载、WebView2 bootstrapper、`mainBinaryName` 在 Windows 的产物名（`Feiye.exe`?）、中文 `productName` 进 NSIS 文件名是否 OK、文件关联 ProgID `HEHYMD.md`（M4 自写 NSIS 钩子）。
+- 第 2 次 run（含 `host_files_initial`/`host_files_set_dirty` 共 7 条 command）：待 Lead 推送 + dispatch 后回填；真壳加载 `dist` 后的真实 invoke 握手与窗口启动仍待 Windows/macOS 真机/runner（Pod 无 GUI）。
+- `cargo check` 非门禁：失败不拦 job；build 步骤是真实门禁（失败即红，不伪造绿）。
 
 ## 7. Windows/macOS 首次验证步骤（M1 用；当前未执行）
 
