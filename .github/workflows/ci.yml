@@ -100,6 +100,28 @@ jobs:
       - name: 前端构建（apps/desktop → dist，供 Tauri frontendDist）
         run: pnpm build:web
 
+  browser-smoke:
+    name: browser smoke（Playwright headless，单 worker）
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: 安装依赖（锁文件必须一致）
+        run: pnpm install --frozen-lockfile
+
+      # 旧仓先例：容器缺 glib/GTK 跑不了 Chromium，CI（ubuntu-latest）可以；只装 chromium。
+      - name: 安装 Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: 浏览器最小冒烟（R1-2）
+        run: pnpm exec playwright test -c tests/e2e/playwright.smoke.config.ts
+
   # ── 出包探针：只在 v* tag 或手动触发跑（M1 R1-3/R1-7 首次读数；M4 再接 WiX/ProgID/test-docs/包身份四数）──
   # Tauri CLI 走 npm 预编译二进制 `pnpm dlx @tauri-apps/cli@2.11.5`（对齐 tauri crate 2.11.x；
   # 不 `cargo install tauri-cli`，省 5–10 分钟源码编译）。`beforeBuildCommand` 留空：
