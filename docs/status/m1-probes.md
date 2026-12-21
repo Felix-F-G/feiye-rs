@@ -59,6 +59,10 @@
 - 真壳 7 条 command：`host_describe`/`host_files_open`/`host_files_read`/`host_files_save`/`host_settings_snapshot`/`host_files_initial`/`host_files_set_dirty`（`287b044`）。
 - 已知限制：`host_files_open` 仅探针语义（`defaultDir` 指已存在文件）；另存为未接 dialog；`platform` 未注入；settings 落 localStorage；无 journal/close 握手/原生菜单/md-asset/搜索/附件落盘（详见 `apps/desktop/README.md` §9）。
 
+## 3.1 真机验收清单
+
+- `tests/manual/2.0.0-alpha.0-acceptance.md`（6 格：Win 安装/启动/打开、Win 编辑/保存/重开、Win 退出/卸载、mac 启动/打开、mac 编辑/保存/重开、命令行/双击打开）；产物为 run 50793609398 的 Windows setup（6,357,353 B）与 mac app/dmg；**待锋哥真机回填**。
+
 ## 4. 待验证
 
 - 真机验收（Windows 11 安装/启动/打开/退出；macOS 首次打开）；R1-2 真机格 1–2。
