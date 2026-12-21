@@ -14,7 +14,7 @@
 
 设计稿 `HEHY/rust-refactor/总体设计.md` §4.2 列 **12 个 crate**：`app`、`ipc`、`fs-host`、`settings`、`search`、`outline`、`attach`、`asset-proto`、`remote-fetch`、`md-core`、`export`、`platform`。新仓把 `app` 放在 `apps/desktop/src-tauri`（包名 `feiye-app`），其余 11 个是「目标 crate」。
 
-**M0 现状**（根 `Cargo.toml` 的 `members`，共 5 个 package）：`feiye-app` + `fye-md-core`、`fye-export`、`fye-host`、`fye-ipc`。`fye-host` 是宿主**聚合 crate**（设计稿 12 个里没有它）：M0–M3 承接全部宿主能力，M4 拆成 7 个目标 crate（`fs-host`/`settings`/`search`/`attach`/`asset-proto`/`remote-fetch`/`platform`）后退为门面。未建的 crate 在 `crates/` 下**没有目录**，不得当已存在。
+**M0 现状**（根 `Cargo.toml` 的 `members`，共 5 个 package）：`feiye-app` + `fye-md-core`、`fye-export`、`fye-host`、`fye-ipc`。`fye-host` 是宿主**聚合 crate**（设计稿 12 个里没有它）：M0–M3 承接全部宿主能力，M4 拆成 7 个目标 crate（`fs-host`/`settings`/`search`/`attach`/`asset-proto`/`remote-fetch`/`platform`）后从 workspace 移除。未建的 crate 在 `crates/` 下**没有目录**，不得当已存在。
 
 | # | 目标 crate | 包名 / 目录（规划） | 职责 | 旧仓映射 | 落地 | M0 状态 |
 |---|---|---|---|---|---|---|
@@ -31,7 +31,7 @@
 | 11 | `remote-fetch` | 目标名 `fye-remote-fetch` / `crates/remote-fetch` | 远程图代取（http/https 白名单、跳数/大小/超时；ADR-0014） | `main/remote-image.ts`、`packages/host/remote-image-guard.ts` | M4（R4-2） | 未建（同上） |
 | 12 | `platform` | 目标名 `fye-platform` / `crates/platform` | 平台门控：Windows/macOS 差异（菜单、`open-file`、标题栏/Mica、路径判定） | `main/{native-theme,open-file,window-chrome}.ts`、`shared/argv.ts`（路径判定） | M1/M4 | 未建；M0–M3 落 `feiye-app` 内 `#[cfg]` 门控 |
 
-**M0 → M4 数量演进**：M0 = `app` + `ipc` + `host`（聚合）+ `md-core` + `export` = 5；M2 拆 `outline`（R2-3，纯引擎；`search` 的匹配半边随 `md-core` 落地）= 6；M4 `host` 拆出 7 个（`fs-host`/`settings`/`search`/`attach`/`asset-proto`/`remote-fetch`/`platform`，`host` 退为门面）= 12。
+**M0 → M4 数量演进**：M0 = `app` + `ipc` + `host`（聚合）+ `md-core` + `export` = 5；M2 拆 `outline`（R2-3，纯引擎；`search` 的匹配半边随 `md-core` 落地）= 6；M4 `host` 拆出 7 个（`fs-host`/`settings`/`search`/`attach`/`asset-proto`/`remote-fetch`/`platform`）并移除 `host`（5 + 1 − 1 + 7 = 12）。
 
 **为什么先 `fye-host` 聚合**：M0–M3 宿主能力以占位为主；先落 5 个（`Cargo.toml` 现状）避免维护一堆空 crate，并让 `cargo test --workspace` 在 Pod 上可跑。拆分动作由 Rust Host/Platform 落 `Cargo.toml`（写区规则）；Architect 在拆出时同步本表与 ADR-0001 §3。**`crates/outline/**` 若在 M2 建目录，R2-3 票面写区（现 `crates/md-core/**`）需 Lead 同步加上（owner 仍 Rust Core）；不建目录则先以 `fye-md-core` 的 `outline` 模块落地、M4 再拆。**
 
@@ -43,24 +43,24 @@
 2. **M0–M3 现状**（已写入各 `Cargo.toml`，勿改方向）：`feiye-app → fye-ipc / fye-host / fye-md-core / fye-export`；`fye-export → fye-md-core`；`fye-ipc`/`fye-host`/`fye-md-core` 目前零内部依赖。**`fye-host → fye-md-core` + `fye-export` 的边是目标方向**，待 `fye-host` 真正实现宿主能力（搜索匹配、大纲、导出编排）时由 Rust Host/Platform 按票添加；添加前须过 Architect review（防反向边/环）。
 3. **`fye-ipc` 不依赖 `tauri`**：保持纯 serde 类型 + 常量，可被 `tauri::command` 宏包装成命令；这是 M0 既定形态（`crates/ipc/Cargo.toml` 仅 serde/serde_json）。`tauri` 只在 `feiye-app` 依赖，且按平台门控（Linux 占位分支，见 `apps/desktop/src-tauri/Cargo.toml`）。
 4. `fye-host` 不依赖 `feiye-app`、不依赖 `tauri`（除 M1 前的最小探针外；如需要 tauri 能力应经 `feiye-app` 注入回调）。
-5. 拆出 `fs-host`/`settings`/`search`/`outline`/`attach`/`asset-proto`/`remote-fetch` 时：均位于 `fye-host` 的**下游**（只依赖 `fye-md-core`，不依赖其他 host 子 crate），彼此不互依赖；`fye-host` 作为门面重导出并聚合。`platform` 只被 `feiye-app` 使用（平台门控），不进入宿主子 crate 依赖。
+5. 拆出 `fs-host`/`settings`/`search`/`outline`/`attach`/`asset-proto`/`remote-fetch` 时：均位于 `fye-host` 的**下游**（只依赖 `fye-md-core`，不依赖其他 host 子 crate），彼此不互依赖；拆分过渡期 `fye-host` 可暂作门面重导出，拆完即移除（目标 12 不含 `host`）。`platform` 只被 `feiye-app` 使用（平台门控），不进入宿主子 crate 依赖。
 
 **目标依赖图**（M4 后，箭头=依赖）：
 
 ```
 apps/desktop/src-tauri (feiye-app)
-  ├─► fye-ipc            （常量/类型，纯 serde）
-  ├─► fye-host           （门面聚合，M4 后依赖子 crate）
-  │     ├─► fye-fs-host
-  │     ├─► fye-settings
-  │     ├─► fye-search ──► fye-md-core
-  │     ├─► fye-outline ─► fye-md-core
-  │     ├─► fye-attach
-  │     ├─► fye-asset-proto
-  │     └─► fye-remote-fetch
-  ├─► fye-md-core         （编程核心）
+  ├─► fye-ipc              （常量/类型，纯 serde，叶）
+  ├─► fye-md-core          （解析/块模型/大纲/搜索索引，叶）
   ├─► fye-export ──► fye-md-core
-  └─► fye-platform        （平台门控，仅 app 用）
+  ├─► fye-platform         （平台门控，叶；仅 app 用）
+  └─► 宿主子 crate（M4 拆出后 app 直接依赖；M0–M3 由 fye-host 聚合承载）
+        ├─► fye-fs-host
+        ├─► fye-settings
+        ├─► fye-search ──► fye-md-core
+        ├─► fye-outline ─► fye-md-core
+        ├─► fye-attach
+        ├─► fye-asset-proto
+        └─► fye-remote-fetch
 
 依赖图不可有：ipc→host、ipc→app、md-core→host、md-core→app、export→host、任意 →tauri（除 app）
 ```

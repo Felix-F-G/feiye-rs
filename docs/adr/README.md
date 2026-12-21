@@ -30,7 +30,7 @@
 | 0003 | 单一 HTML 渲染器：`export` 依赖 `@md-studio/widgets/render`，`/render` 零 DOM 零 CM6 | **改写** | 依赖方向语义保留，但 `packages/export` 在 2.0 换成 Rust `fye-export` crate 后不再依赖 widgets 的 TS 入口；**单一渲染器原则与「render 入口零 DOM」必须由新文档重述**。 | `docs/architecture/crate-boundaries.md` §5（TS 保留包部分不变）；`fye-export` 揭开时在 R2-4 前补 ADR |
 | 0004 | 导出 HTML 零脚本 + 严格 CSP（固定 meta；`allowScripts` 默认永不为真；`<br>`/整串注释窄例外） | **继承**（一处改写） | 安全契约原样成立；仅「PDF 就绪握手由 main `executeJavaScript` 轮询」失去载体，改由目标 WebView 后端（WebView2 `PrintToPdf` / WKWebView `createPDF`）承接，需在 `fye-export` 揭开时声明。 | `docs/architecture/crate-boundaries.md` §5；ADR-0004 Decision 5 标「待重述」 |
 | 0005 | 主题 token 单源（`themes/src/tokens.ts` → CSS / Shiki / Mermaid；零 fallback 裸引用） | **继承** | 主题仍走 token→CSS；`themes` 保留 TS 叶包，Rust 侧不另起一套。 | TS 保留包（`packages/themes`） |
-| 0006 | 双运行时边界：渲染层只依赖 `FileService`/`RendererHost`；`md-asset://` 白名单 | **继承**（意图）+ **改写**（宿主实现） | 接口边界与 `md-asset://` 白名单语义保留；`RendererHost.runtime` 增 `'tauri'`、Electron 适配器换 Tauri 适配器，由新 ADR-0002 承接。 | `docs/adr/0002-ipc-contract.md` §2/§7；`docs/architecture/crate-boundaries.md` §4 |
+| 0006 | 双运行时边界：渲染层只依赖 `FileService`/`RendererHost`；`md-asset://` 白名单 | **改写**（宿主实现）+ **继承**（意图） | 接口边界与 `md-asset://` 白名单语义保留；`RendererHost.runtime` 增 `'tauri'`、Electron 适配器换 Tauri 适配器，由新 ADR-0002 承接。 | `docs/adr/0002-ipc-contract.md` §2/§7；`docs/architecture/crate-boundaries.md` §4 |
 | 0007 | widget 投影的引用解析：定义索引随投影传入，缓存按定义内容分桶 | **继承** | 纯 `editor-core` + `markdown-core` 机制，与宿主无关。 | TS 保留包 |
 | 0008 | HTML 块内围栏代码先渲染（1.8.0 起） | **继承** | 纯 `markdown-core`/`widgets` 渲染契约，与宿主无关。 | TS 保留包 |
 | 0009 | lezer 增量解析 fragment 复用的 fail-safe 宽门 | **继承** | 全在 `editor-core/scan.ts` + `@lezer/markdown@1.8.1`；CM6 前端保留，问题原样存在。 | TS 保留包 |
@@ -38,7 +38,7 @@
 | 0011 | 白名单策略与裁决：CSP 分套、`md-asset://` 根白名单、`open-url` 协议白名单、DOMPurify 白名单、扩面规则 | **继承**（桌面 renderer CSP 条目改写） | 三套模板不许混用的原则保留；**桌面 renderer 的 CSP 从 Electron `index.html` meta 换到 Tauri（WebView2/WKWebView 载体）**，且 `md-asset://` 注册换 `register_uri_scheme_protocol`；扩面规则原样沿用。 | `docs/architecture/ipc-contract.md` §5；`docs/architecture/crate-boundaries.md` §6 |
 | 0012 | 主进程资产纪律：只引无重资产的包子入口 | **改写**（TS 部分继承） | Electron main/preload chunk 图的概念在新栈不存在；**保留的 TS 包仍有「包入口 re-export 面=资产面」纪律**（`export`/`widgets` 的入口不许把重资产拖进入口图），Rust 侧以 workspace 依赖与 `Cargo.toml` 评审替代，需重述。 | `docs/architecture/crate-boundaries.md` §5/§7 |
 | 0013 | 块级 widget 事件放行权归 `editor-core`（三张具名表、鼠标放行面） | **继承** | 纯 `editor-core` 机制。 | TS 保留包 |
-| 0014 | 远程图导出内联走主进程代取（渲染页 CSP 零改动） | **继承**（语义）+ **改写**（载体） | 代取语义、URL 白名单、失败形状保留；Electron main 代取器换 Rust 宿主（`fye-host`/`remote-fetch` 能力）+ `tauri-plugin-http` 一类能力，须在新 ADR-0002 后按 IPC 契约落 command。 | `docs/architecture/ipc-contract.md` §4（`host_remote_image_fetch`）；`docs/architecture/crate-boundaries.md` §3 |
+| 0014 | 远程图导出内联走主进程代取（渲染页 CSP 零改动） | **改写**（载体）+ **继承**（语义） | 代取语义、URL 白名单、失败形状保留；Electron main 代取器换 Rust 宿主（`fye-host`/`remote-fetch` 能力）+ `tauri-plugin-http` 一类能力，须在新 ADR-0002 后按 IPC 契约落 command。 | `docs/architecture/ipc-contract.md` §4（`host_remote_image_fetch`）；`docs/architecture/crate-boundaries.md` §3 |
 | 0015 | worker bundle 按 worker 环境语义解析依赖（Electron worker） | **作废**（待验证） | 该规则针对 Electron `worker_threads` + rolldown-vite 的 DOM 变体解析问题；Tauri 2 下 worker 载体变化，暂无直接对应物。若前端仍有 Web Worker（大纲/搜索）则另评估。**标注待验证**，不在 M0 下断言消失。 | `docs/architecture/crate-boundaries.md` §7（待验证项） |
 | 0016 | 高亮视口拉取门：拉取集=与 `visibleRanges` 相交的块 | **继承** | 纯 `editor-core`。 | TS 保留包 |
 | 0017 | 切主题重配通道：theme 变化不触发 preview 整体重配 | **继承** | 纯 editor-core/Host 面；`preview-reconfigure.ts` 属保留前端。 | TS 保留包 |
@@ -51,7 +51,7 @@
 | 0024 | HTML→MD 粘贴转换：引 turndown + Joplin gfm 插件，不自研 | **继承**（优先留 TS） | 粘贴在渲染层触发，`markdown-core/src/html-to-markdown.ts` 深模块保留；若 M2 迁 Rust 再评估（低优先级，长尾规则表不适合重写）。 | TS 保留包；`docs/architecture/crate-boundaries.md` §5（标注留 TS） |
 | 0025 | 文件树 CRUD 变更通道：写盘独占 main 进程，冲突不覆盖，删除两段式 | **继承**（语义）+ **改写**（载体） | 语义（root 限定、conflict、trash→deleteHard 两段）原样保留；「写盘独占 main」在新栈为「写盘独占 Rust 宿主」，校验算法与 `WorkspaceMutationResult` 判别联合保留。 | `docs/architecture/crate-boundaries.md` §3；`docs/architecture/ipc-contract.md` §4（`host_workspace_*`） |
 | 0026 | A 宽门邻域存活判定收窄（部分采纳） | **继承** | 纯 `editor-core/scan.ts`。 | TS 保留包 |
-| 0027 | macOS 作为第二目标平台（arm64、ad-hoc 签名、不公证、两列键位表） | **继承**（口径）+ **改写**（出包/窗口） | 平台口径（Win 主 + mac arm64 次、Linux 不做、两列键位单表、ad-hoc 不公证）保留；mac 出包链/首个窗口 chrome 由 Tauri 重做（`tauri.conf.json` `CFBundleDocumentTypes`、Tauri macOS 菜单、WKWebView PDF），须在 M1 探针（R1-4/R1-5/R1-7）回填。 | `docs/architecture/ipc-contract.md` §5/§7；`docs/adr/0001-tauri-shell.md` §5 |
+| 0027 | macOS 作为第二目标平台（arm64、ad-hoc 签名、不公证、两列键位表） | **改写**（出包/窗口）+ **继承**（口径） | 平台口径（Win 主 + mac arm64 次、Linux 不做、两列键位单表、ad-hoc 不公证）保留；mac 出包链/首个窗口 chrome 由 Tauri 重做（`tauri.conf.json` `CFBundleDocumentTypes`、Tauri macOS 菜单、WKWebView PDF），须在 M1 探针（R1-4/R1-5/R1-7）回填。 | `docs/architecture/ipc-contract.md` §5/§7；`docs/adr/0001-tauri-shell.md` §5 |
 
 ## 3. 重点判定说明
 

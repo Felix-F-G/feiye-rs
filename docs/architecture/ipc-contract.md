@@ -78,6 +78,8 @@
 
 ## 3. event 全表（18 条）
 
+> 顺序与 `crates/ipc/src/events.rs` 的 `EVENTS` 注册顺序一致（R0-4）。
+
 | # | 旧通道 | 新 event | payload | 备注 |
 |---|---|---|---|---|
 | 1 | `host:files:open-requested` | `host://files/open-requested` | `HostFileContent` | 第二实例/启动参数/`open-file` 推文件 |
@@ -86,14 +88,14 @@
 | 4 | `host:files:save-as-requested` | `host://files/save-as-requested` | void | 菜单「另存为…」 |
 | 5 | `host:files:export-requested` | `host://files/export-requested` | void | 菜单「导出 HTML…」 |
 | 6 | `host:files:export-pdf-requested` | `host://files/export-pdf-requested` | void | 菜单「导出 PDF…」 |
-| 7 | `host:search:open-requested` | `host://search/open-requested` | void | 菜单「搜索工作区…」 |
-| 8 | `host:view:focus-mode-requested` | `host://view/focus-mode-requested` | void | 菜单「专注模式」 |
-| 9 | `host:view:typewriter-mode-requested` | `host://view/typewriter-mode-requested` | void | 菜单「打字机模式」 |
-| 10 | `host:files:close-discarded` | `host://files/close-discarded` | void | 关窗「不保存」握手（M1-25） |
-| 11 | `host:watch:external-change` | `host://watch/external-change` | `HostWatchEvent` | 自写已过滤 |
-| 12 | `host:watch:degraded` | `host://watch/degraded` | `string`（中文原因） | 监听降级 |
-| 13 | `host:settings:changed` | `host://settings/changed` | `string`（原文） | 多窗口同步 |
-| 14 | `host:search:batch` | `host://search/batch` | `SearchEvent`（含 generation） | 渲染层按 generation 过滤旧轮 |
+| 7 | `host:files:close-discarded` | `host://files/close-discarded` | void | 关窗「不保存」握手（M1-25） |
+| 8 | `host:search:open-requested` | `host://search/open-requested` | void | 菜单「搜索工作区…」 |
+| 9 | `host:search:batch` | `host://search/batch` | `SearchEvent`（含 generation） | 渲染层按 generation 过滤旧轮 |
+| 10 | `host:view:focus-mode-requested` | `host://view/focus-mode-requested` | void | 菜单「专注模式」 |
+| 11 | `host:view:typewriter-mode-requested` | `host://view/typewriter-mode-requested` | void | 菜单「打字机模式」 |
+| 12 | `host:watch:external-change` | `host://watch/external-change` | `HostWatchEvent` | 自写已过滤 |
+| 13 | `host:watch:degraded` | `host://watch/degraded` | `string`（中文原因） | 监听降级 |
+| 14 | `host:settings:changed` | `host://settings/changed` | `string`（原文） | 多窗口同步 |
 | 15 | `host:close:prompt` | `host://close/prompt` | `{unsaved: number}` | 关窗自绘弹窗 |
 | 16 | `host:appmenu:requested` | `host://appmenu/requested` | `HostAppMenuInvokeRequest` | 原生菜单/顶栏下拉同一通道 |
 | 17 | `host:appmenu:recent-missing` | `host://appmenu/recent-missing` | `{path: string}` | 渲染层只解 path |
@@ -107,8 +109,8 @@
 
 **序列化约定**（Rust 侧）：
 
-- 字段名 camelCase：`#[serde(rename_all = "camelCase")]`；可选字段 `Option<T>` 用 `skip_serializing_if = "Option::is_none"`（对应 TS `?`），反序列化缺省 `None`。
-- 判别联合：internally-tagged `#[serde(tag = "kind", rename_all = "kebab-case")]`（`HostSaveOutcome`、`WorkspaceMutationResult`、`AttachmentWriteResult`），`kind` 值与旧 TS 逐字一致（`invalid-name`/`outside-root`/`not-found`/`trash-failed` 等）。
+- 字段名 camelCase：结构体用 `#[serde(rename_all = "camelCase")]`；带字段的判别联合用 `#[serde(tag = "kind", rename_all = "kebab-case", rename_all_fields = "camelCase")]`（与 `crates/ipc/src/types.rs` 一致）。可选字段 `Option<T>` 用 `skip_serializing_if = "Option::is_none"`（对应 TS `?`），反序列化缺省 `None`。
+- 判别联合：internally-tagged，`kind` 值与旧 TS 逐字一致（`invalid-name`/`outside-root`/`not-found`/`trash-failed` 等）；无载荷态是单元变体（只出 `{"kind": ...}`）。
 - 旧 `HostSaveOutcome` 的 `saved` 载荷是 `file`：`{kind:'saved', file: HostFileRef}`，Rust 侧保持同形（`file` 字段），**不要**改成 `HostFileRef` 平铺。
 - `Uint8Array` 载荷（`AttachmentWriteInput.bytes`、`ClipboardImage.bytes`、`RemoteImageResult.bytes`）：TS 侧 `Uint8Array<ArrayBuffer>`；Tauri 2 的 `invoke` 参数/返回值对二进制数组的序列化方式（JSON 数字数组 vs `tauri::ipc::Response`/ArrayBuffer）**待 M1 探针实测**；M0 契约只钉语义形状，不钉线格式。
 - `mtimeMs`：旧 TS 为 number（Node `stat` 浮点毫秒）；Rust 用 `f64`（`crates/ipc/src/types.rs` 已按此落）。
@@ -176,7 +178,7 @@
 | `attachment.pathForFile(file)` | `webUtils.getPathForFile(file)`（Electron 45 起 `File.path` 废） | Tauri 2 拖放事件提供路径数组（`onDragDropEvent` 一类，**待验证**）；渲染层从事件取路径，不再调 `pathForFile` | M1 探针 |
 | `shell.mica` | `process.argv` 含 `MICA_ARGV_FLAG` | Rust 启动注入布尔（初始化脚本）或启动参数 | M1 探针 |
 | `host.platform` | `process.platform` 原值 | Rust 注入（同上） | M1 探针 |
-| `window.__mdstudioTest` / `__feiyeTest` 测试桥 | 渲染层测试桥 | 保留（e2e 浏览器腿）；Tauri 集成腿的测试桥待 M1 | M1 |
+| `window.__mdstudioTest` 测试桥 | 渲染层测试桥（`App.action-trace.test.tsx:33` 等） | 保留（e2e 浏览器腿）；Tauri 集成腿的测试桥待 M1 | M1 |
 
 ## 8. 错误与失败语义（照旧）
 
