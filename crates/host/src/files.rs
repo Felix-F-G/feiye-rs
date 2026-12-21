@@ -153,16 +153,17 @@ pub fn write_atomic(path: &Path, text: &str) -> HostResult<FileText> {
     })
 }
 
-/// 带 mtime 基线保存：`expected_mtime_ms` 给定且磁盘 mtime 更新 → `Conflict`（不写）。
+/// 带 mtime 基线保存：`expected_mtime_ms` 给定且磁盘 mtime 比基线新 **1ms 以上** → `Conflict`（不写）。
 ///
-/// 磁盘文件已不存在时不做冲突判定，按普通原子写落盘（与旧 `file-bridge` 的
-/// 「基线比对是防覆盖，不是防重建」方向一致；精确边界 M4 对照旧实现补测）。
+/// 判据对齐旧 `main/file-bridge.ts`（`diskMtimeMs > expectedMtimeMs + 1`）：用「更新」不用
+/// 「不等」——等值/同毫秒抖动不算外部改动，时钟回拨不误伤；磁盘比基线新 1ms 以上才判冲突。
+/// 磁盘文件已不存在时不做冲突判定，按普通原子写落盘（「基线比对是防覆盖，不是防重建」）。
 pub fn save(path: &Path, text: &str, expected_mtime_ms: Option<f64>) -> HostResult<SaveOutcome> {
     if let Some(expected) = expected_mtime_ms {
         match fs::metadata(path) {
             Ok(_) => {
                 let disk = mtime_ms(path);
-                if disk > expected {
+                if disk > expected + 1.0 {
                     return Ok(SaveOutcome::Conflict {
                         disk_mtime_ms: disk,
                     });
@@ -226,7 +227,7 @@ mod tests {
         let path = dir.path().join("a.md");
         let store = LocalFiles;
         let first = store.write_atomic(&path, "disk").unwrap();
-        // 基线比磁盘旧（0 毫秒）→ 判冲突、不写。
+        // 基线比磁盘旧（0 毫秒，磁盘 mtime > 1ms）→ 判冲突、不写。
         let outcome = store.save(&path, "mine", Some(0.0)).unwrap();
         assert_eq!(
             outcome,

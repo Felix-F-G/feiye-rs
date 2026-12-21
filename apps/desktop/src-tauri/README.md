@@ -66,13 +66,14 @@
 |---|---|---|---|---|
 | `host_describe` | — | `HostInfo` | `{ name: 扉页, version: 2.0.0-alpha.0, platform: win32\|darwin }` | 旧 `host:describe` 同形 |
 | `host_files_read` | `{ path }` | `HostFileContent`（含 `mtimeMs`） | `fye_host::files::read_text`（UTF-8；非 UTF-8 报 `Unsupported`） | 编码/BOM/长路径 M4 |
-| `host_files_save` | `{ path?, suggestedName, text, expectedMtimeMs? }` | `HostSaveOutcome`（`saved`/`conflict`/`canceled`） | 有 `path`：`fye_host::files::save`（原子写 + mtime 冲突，冲突不写盘）；无 `path`：**明确 `Err`**（另存为对话框未接线，不假装取消/成功） | 另存为对话框 R1-2（`tauri-plugin-dialog`） |
-| `host_files_open` | `{ defaultDir? }` | `HostFileContent \| null` | **M1 探针最小语义**：未接对话框；`defaultDir` 指向已存在文件时直接读该文件，否则返回 `null`（等价取消） | 真「打开对话框」R1-2/R1-9 |
+| `host_files_save` | `{ path?, suggestedName, text, expectedMtimeMs? }` | `HostSaveOutcome`（`saved`/`conflict`/`canceled`） | R1-2：有 `path` → `fye_host::files::save`（原子写 + mtime 冲突，冲突不写盘）；无 `path` → 弹另存为框（建议名 `suggestedName`，过滤器同打开），取消 → `{ kind: "canceled" }`，选中路径后写盘（mtime 基线同样生效，对齐旧 `saveDocument`） | mtime 判据对齐旧 `file-bridge.ts`：`diskMtimeMs > expectedMtimeMs + 1`（`fye_host::files::save` 已改）；真对话框待真机验证 |
+| `host_files_open` | `{ defaultDir? }` | `HostFileContent \| null` | R1-2：`defaultDir` 指向已存在文件 → 直接读（保留探针语义，便于自动化冒烟）；否则弹系统打开框（`defaultDir` 为目录时作起始目录；过滤器 `Markdown`（md/markdown/mdown/mdx/txt）+ `所有文件`），取消 → `null` | 对话框在 Windows/macOS 真机验证（Pod 无 GUI）；`defaultDir` 失效目录回退由插件处理 |
 | `host_files_initial` | — | `HostFileContent \| null` | M1 最小实现恒 `None`（前端 `initialFile()` 得 null 走新建） | argv / macOS `open-file` R1-5 探针 |
 | `host_files_set_dirty` | `{ count }` | —（单向无返回） | 记下未保存标签计数（`AtomicU32`；`dirty_count()` 供后续关窗确认/单测） | 关窗确认消费与坏值净化 R1-2 后续 |
 | `host_settings_snapshot` | — | `string \| null` | 读 `%APPDATA%\HEHYMD\settings.json`（macOS `~/Library/Application Support/HEHYMD/settings.json`）原文；没有文件/读不到返回 `null` | 旧 sendSync 同步语义 R1-9 探针（初始化脚本/异步 seam） |
 
 - 注册清单常量 `commands::REGISTERED_COMMANDS` 与 `generate_handler!` 一一对应；Linux 单测断言 7 条都在 `fye_ipc::COMMANDS` 里。
+- **R1-2 对话框接线（task-13）**：`tauri-plugin-dialog = "~2.7.3"`（Windows/macOS target 依赖；2.7.3 要求 tauri `^2.10`、rust 1.77.2；2.9.0 会把 tauri 顶到 2.13 并要 rust 1.94，故 `~` 钉在 2.7.3；plugin name `dialog`）；`tauri::Builder::default().plugin(tauri_plugin_dialog::init())`；capabilities `default.json` 加 `dialog:default`（= allow-message/allow-save/allow-open）。`Cargo.lock` 更新：+14 包（439），`tauri-plugin-dialog 2.7.3`、`tauri-plugin-fs 2.5.2`、`tauri-plugin 2.6.3`、`rfd 0.16.1`，tauri 仍 2.11.6 / tauri-build 2.6.3。打开/另存为用 `app.dialog().file().blocking_pick_file()/blocking_save_file()`（`async fn` 命令由 Tauri 丢到线程池执行，不阻塞主线程）；`FilePath::into_path()` 转 `PathBuf`。
 - 前端 `services/tauri-host-bridge.ts`（R1-2/R1-9，`aa43fd4`+`70dc44f`）已按 `{defaultDir}` / `{path}` / 平铺 `{path?, suggestedName, text, expectedMtimeMs?}` 调这 7 条；`host_open_external` 未注册（前端走 `window.open` 兜底）。
 - 数据目录显式钉在 `HEHYMD`（不用 Tauri `app_data_dir()` 的 `com.hehymd.app`，对齐 AGENTS 不动标识）。
 - 未注册的 47 条 command / 18 条 event：R1-9 按契约表接线；菜单/窗口/单实例/打印/协议在 R1-3/R1-4/R1-5 探针后落。
@@ -130,7 +131,8 @@
 - 真壳加载 `dist` 后的真实 invoke 握手与窗口启动仍待 Windows/macOS 真机/runner（Pod 无 GUI；本轮只验证编译 + 出包，未跑窗口；`beforeBuildCommand` 空、由 job 先 `pnpm build:web`）。
 - 文件关联 ProgID `HEHYMD.md` / 右键菜单 / 覆盖升级 / test-docs 门 / 包身份四数：M4（R4-3/R4-5）自写 NSIS 钩子与门禁。
 - `cargo check` 非门禁：失败不拦 job；build 步骤是真实门禁（失败即红，不伪造绿）。
-- 下一步（task-13）：`tauri-plugin-dialog` 接真打开/另存为（Windows/macOS target 依赖 + `dialog:default` capability + `app.dialog().file().blocking_pick_file/save_file`），见 §5 更新。
+- **R1-2（task-13）已落**：`tauri-plugin-dialog` 2.7.3 接真打开/另存为（见 §5）；待 Lead 推送 + 第 3 次 dispatch 验证 Windows/macOS 真壳编译（dialog 插件 + capability）与出包；真对话框行为、取消语义、过滤器、中文路径、另存为覆盖确认待 Windows/macOS 真机验证（Pod 无 GUI）。
+- 前端另存为对话框路径：`tauri-host-bridge.ts` 的 `save()` 在无 path 时传 `{ suggestedName, text, ... }`（不传 path）→ 真壳弹另存为框；返回 `saved` 时带新 `path`/`mtimeMs`。
 
 ## 7. Windows/macOS 首次验证步骤（M1 用；当前未执行）
 

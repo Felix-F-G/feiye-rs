@@ -70,12 +70,15 @@ pub fn run_placeholder() {
 /// Tauri 2 真壳（仅 Windows/macOS 编译；Linux 占位分支不编 tauri）。
 ///
 /// M1 探针（R1-3/R1-7 + R1-2/R1-9 前端桥）：注册 7 条最小 command（见 [`commands`]），其余 45 条 command 与 18 条
-/// event 待 R1-9 按 `docs/architecture/ipc-contract.md` 接线。命令名/参数名与 `fye_ipc` 契约一致：
+/// event 待 R1-9 按 `docs/architecture/ipc-contract.md` 接线。R1-2 起 `host_files_open`/`host_files_save`
+/// 接 `tauri-plugin-dialog` 真打开/另存为（`dialog:default` capability）。命令名/参数名与 `fye_ipc` 契约一致：
 /// Tauri 2 默认把 Rust 形参 `snake_case` 映射为 JS `camelCase`（如 `expected_mtime_ms` → `expectedMtimeMs`）。
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 mod tauri_shell {
     use fye_ipc::files::FilesSaveInput;
     use fye_ipc::types::{HostFileContent, HostInfo, HostSaveOutcome};
+    use std::path::Path;
+    use tauri_plugin_dialog::DialogExt;
 
     /// `host_describe`（旧 `host:describe`）。
     #[tauri::command]
@@ -83,10 +86,39 @@ mod tauri_shell {
         crate::commands::describe()
     }
 
-    /// `host_files_open`（旧 `host:files:open`；M1 探针最小语义，见 [`crate::commands::files_open`]）。
+    /// `host_files_open`（旧 `host:files:open`；R1-2 接 `tauri-plugin-dialog`）：
+    /// 1) `defaultDir` 指向已存在文件 → 直接读（保留 M1 探针语义，便于自动化冒烟）；
+    /// 2) 否则弹系统打开框（`defaultDir` 为目录时作起始目录）；取消返回 `None`。
+    /// 过滤器对齐旧 `main/file-bridge.ts`：Markdown（md/markdown/mdown/mdx/txt）+ 所有文件。
     #[tauri::command]
-    fn host_files_open(default_dir: Option<String>) -> Result<Option<HostFileContent>, String> {
-        crate::commands::files_open(default_dir.as_deref())
+    async fn host_files_open(
+        app: tauri::AppHandle,
+        default_dir: Option<String>,
+    ) -> Result<Option<HostFileContent>, String> {
+        if let Some(file) = default_dir
+            .as_deref()
+            .map(Path::new)
+            .filter(|path| path.is_file())
+        {
+            return crate::commands::files_read(&file.to_string_lossy()).map(Some);
+        }
+        let mut dialog = app
+            .dialog()
+            .file()
+            .add_filter("Markdown", crate::commands::OPEN_FILTER_EXTENSIONS)
+            .add_filter("所有文件", &["*"]);
+        if let Some(dir) = default_dir
+            .as_deref()
+            .map(Path::new)
+            .filter(|path| path.is_dir())
+        {
+            dialog = dialog.set_directory(dir);
+        }
+        let Some(picked) = dialog.blocking_pick_file() else {
+            return Ok(None);
+        };
+        let path = picked.into_path().map_err(|error| error.to_string())?;
+        crate::commands::files_read(&path.to_string_lossy()).map(Some)
     }
 
     /// `host_files_read`（旧 `host:files:read`）。
@@ -107,16 +139,37 @@ mod tauri_shell {
         crate::commands::files_set_dirty(count);
     }
 
-    /// `host_files_save`（旧 `host:files:save`；参数对象 `{ path?, suggestedName, text, expectedMtimeMs? }`）。
+    /// `host_files_save`（旧 `host:files:save`；参数对象 `{ path?, suggestedName, text, expectedMtimeMs? }`）：
+    /// 有 `path` → 原子写 + mtime 冲突；无 `path` → 弹另存为框（建议名 `suggestedName`，过滤器同旧
+    /// `FILTERS`），取消 → `{ kind: "canceled" }`，选中路径后写盘。mtime 基线在另存为路径同样生效
+    /// （对齐旧 `saveDocument`：先定 target 再比对）。
     #[tauri::command]
-    fn host_files_save(
+    async fn host_files_save(
+        app: tauri::AppHandle,
         path: Option<String>,
         suggested_name: String,
         text: String,
         expected_mtime_ms: Option<f64>,
     ) -> Result<HostSaveOutcome, String> {
+        let target = match path {
+            Some(target) => target,
+            None => {
+                let picked = app
+                    .dialog()
+                    .file()
+                    .set_file_name(suggested_name.as_str())
+                    .add_filter("Markdown", crate::commands::OPEN_FILTER_EXTENSIONS)
+                    .add_filter("所有文件", &["*"])
+                    .blocking_save_file();
+                let Some(file) = picked else {
+                    return Ok(HostSaveOutcome::Canceled);
+                };
+                let path = file.into_path().map_err(|error| error.to_string())?;
+                path.to_string_lossy().into_owned()
+            }
+        };
         crate::commands::files_save(&FilesSaveInput {
-            path,
+            path: Some(target),
             suggested_name,
             text,
             expected_mtime_ms,
@@ -129,9 +182,10 @@ mod tauri_shell {
         crate::commands::settings_snapshot()
     }
 
-    /// Tauri 2 真壳入口：注册最小 command 并运行事件循环（M1 起接菜单/窗口/生命周期）。
+    /// Tauri 2 真壳入口：注册 dialog 插件 + 最小 command 并运行事件循环（M1 起接菜单/窗口/生命周期）。
     pub fn run() {
         tauri::Builder::default()
+            .plugin(tauri_plugin_dialog::init())
             .invoke_handler(tauri::generate_handler![
                 host_describe,
                 host_files_open,

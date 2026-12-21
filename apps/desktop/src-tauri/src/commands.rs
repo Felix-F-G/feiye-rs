@@ -10,12 +10,14 @@
 //! - `host_files_initial`：启动参数/`open-file` 文件（旧 `files.initialFile()`；M1 最小实现恒 `None`，argv/open-file 待 R1-5 探针）；
 //! - `host_files_set_dirty`：未保存标签计数（旧 `send('host:files:set-dirty', count)`，单向无返回；关窗确认 R1-2 前只记账）。
 //!
-//! 未接（后续票）：
-//! - 对话框：`host_files_open` 的「弹打开框」与 `host_files_save` 的「另存为」尚未接
-//!   `tauri-plugin-dialog`（R1-2/R1-9）。探针阶段 `host_files_open` 仅在 `defaultDir` 指向已存在文件时
-//!   直接读取该文件（便于真机/自动化冒烟），否则按取消返回 `None`；`host_files_save` 无 `path` 时
-//!   返回明确错误（不假装取消/成功）。
-//! - 其余 47 条 command 与 18 条 event 待 R1-9 按 `docs/architecture/ipc-contract.md` 接线。
+//! 对话框（R1-2，task-13）：真「打开」/「另存为」由 `lib.rs::tauri_shell` 接 `tauri-plugin-dialog`
+//! （仅 Windows/macOS 编译；`app.dialog().file().blocking_pick_file/save_file`）。本模块保持跨平台纯逻辑：
+//! - `files_open`：`defaultDir` 指向已存在文件时直接读（保留探针语义，便于自动化冒烟），否则 `None`；
+//!   真壳在 `None` 时弹打开框（取消返回 `None`）；
+//! - `files_save`：有 `path` 走原子写 + mtime 冲突；无 `path` 在纯逻辑层返回明确错误（真壳另弹另存为框，
+//!   取消返回 `canceled`，选中路径后以 `path` 调本函数）。
+//!
+//! 其余 45 条 command 与 18 条 event 待 R1-9 按 `docs/architecture/ipc-contract.md` 接线。
 
 use fye_host::files::{self, SaveOutcome};
 use fye_host::settings::{JsonFileSettings, SettingsStore};
@@ -26,6 +28,10 @@ use std::sync::atomic::{AtomicU32, Ordering};
 
 /// 产品显示名（旧 `PRODUCT_DISPLAY_NAME`；`host_describe.name`）。
 pub const PRODUCT_DISPLAY_NAME: &str = "扉页";
+
+/// 打开/另存为对话框的文件过滤器扩展名（对齐旧 `shared/documents.ts` 的
+/// `DOCUMENT_OPEN_EXTENSIONS = ['md','markdown','mdown','mdx','txt']`；另配「所有文件」`*`）。
+pub const OPEN_FILTER_EXTENSIONS: &[&str] = &["md", "markdown", "mdown", "mdx", "txt"];
 
 /// 平台名（旧 preload `process.platform` 原值：`win32` / `darwin`；其它为 `linux`）。
 pub fn platform_name() -> &'static str {
@@ -88,7 +94,9 @@ pub fn files_read(path: &str) -> Result<HostFileContent, String> {
     })
 }
 
-/// `host_files_save`：已有路径 → 原子写 + mtime 冲突判定；无路径（另存为）→ 明确报错（对话框未接线）。
+/// `host_files_save` 的纯逻辑部分：已有路径 → 原子写 + mtime 冲突判定；无路径 → 明确报错
+/// （真壳 `tauri_shell::host_files_save` 在无 `path` 时先弹另存为框，取消返回 `canceled`，
+/// 选中路径后以 `path` 调本函数，所以正常路径不会走到这里的错误分支）。
 ///
 /// 返回值严格按 `HostSaveOutcome` 三态：`saved` / `conflict` / `canceled`；冲突不是异常。
 pub fn files_save(input: &FilesSaveInput) -> Result<HostSaveOutcome, String> {
@@ -113,10 +121,11 @@ pub fn files_save(input: &FilesSaveInput) -> Result<HostSaveOutcome, String> {
     }
 }
 
-/// `host_files_open`：**M1 探针最小语义**（未接对话框）。
+/// `host_files_open` 的纯逻辑部分：`defaultDir` 指向已存在的文件时直接读取该文件并返回
+/// `HostFileContent`（探针语义保留，便于真机/自动化冒烟）；否则返回 `None`。
 ///
-/// `defaultDir` 指向已存在的文件时直接读取该文件并返回 `HostFileContent`（供真机/自动化冒烟）；
-/// 否则返回 `None`（等价用户取消）。真正的「弹打开对话框」在 R1-2/R1-9 接 `tauri-plugin-dialog` 后替换。
+/// 真壳 `tauri_shell::host_files_open` 在此返回 `None` 时弹 `tauri-plugin-dialog` 打开框
+/// （`defaultDir` 为目录时作为起始目录）；取消返回 `None`。
 pub fn files_open(default_dir: Option<&str>) -> Result<Option<HostFileContent>, String> {
     let Some(candidate) = default_dir.map(Path::new).filter(|path| path.is_file()) else {
         return Ok(None);

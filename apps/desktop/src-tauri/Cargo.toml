@@ -21,6 +21,9 @@ path = "src/lib.rs"
 # - 真壳编译与运行：待 Windows/macOS runner 验证（M1 出包占位接线时补读数）。
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
 tauri = { version = "2", features = [] }
+# 真打开/另存为（R1-2，task-13）：固定 2.7.x（要求 tauri ^2.10 / rust 1.77.2，兼容当前 tauri 2.11.6；
+# 2.9.0 会把 tauri 顶到 2.13 并要 rust 1.94，故用 ~ 钉在 2.7.3）。
+tauri-plugin-dialog = "~2.7.3"
 
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.build-dependencies]
 tauri-build = { version = "2", features = [] }
