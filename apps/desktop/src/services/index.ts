@@ -28,6 +28,8 @@ import {
   type SearchService,
 } from './search-service'
 import { createSaveFaultStore, type SaveFaultStore } from './save-fault'
+import { createTauriFileService, hasTauriHost, type TauriFileServiceDeps } from './tauri-file-service'
+import { getTauriHostBridge } from './tauri-host-bridge'
 import { createVirtualWorkspaceStore } from './virtual-workspace'
 import {
   createBrowserWorkspaceService,
@@ -133,7 +135,55 @@ function createBrowserExportHtml(): HtmlExporter {
   })
 }
 
-export function createServices(showMessage: (message: string) => void): RendererServices {
+/**
+ * `createServices` 的可注入依赖（仅单测用；产品路径不传）。
+ * `tauri`：Tauri 腿的 invoke/listen 假件；注入时同时替换 `readHostBridge()` 的 Tauri 最小桥，
+ * 保证组合根与 App/main 走同一套假件。
+ */
+export interface CreateServicesDeps {
+  readonly tauri?: TauriFileServiceDeps
+}
+
+/**
+ * Tauri 2 腿（R1-9 / R1-2，M1 最小面）：
+ * - 文件能力走 `createTauriFileService`（`host_files_open` / `host_files_save` /
+ *   `host_files_read` 等），`readHostBridge()` 在 Tauri 下返回最小桥（files + describe）；
+ * - 其余能力按「未接」诚实降级：工作区/图片白名单用浏览器实现（无 md-asset 协议、
+ *   无文件夹选择器）；全局搜索 null（入口不出现）；设置/日志/大纲（Web Worker 腿）/
+ *   菜单/剪贴板走各自无桥分支；
+ * - 导出 HTML 暂用浏览器下载降级（Tauri 侧 `host_files_save_html` 未注册；后续 R1-9 接宿主落盘）；
+ * - 导出 PDF null（WebView2/WKWebView 打印后端待 R1-4 探针）；
+ * - 关窗确认不可用（未接 `host://close/prompt`；`hasNativeFiles()` 在 Tauri 为 false，
+ *   App 的 beforeunload 兜底仍在，不丢未保存内容）。
+ */
+function createTauriServices(
+  showMessage: (message: string) => void,
+  tauriDeps?: TauriFileServiceDeps,
+): RendererServices {
+  // 注入 deps 时刷新 Tauri 桥单例；产品路径（undefined）沿用 main.tsx 已建好的默认桥。
+  getTauriHostBridge(tauriDeps)
+  return {
+    runtime: 'tauri',
+    fileService: createTauriFileService(tauriDeps),
+    exportHtml: createBrowserExportHtml(),
+    exportPdf: null,
+    rendererHost: createRendererHost('tauri', {
+      showMessage,
+      // 与 Electron 同口径：docPath 是绝对路径，走 md-asset://；Tauri 侧协议注册待后续（README §9）
+      toAssetUrl: resolveLocalAssetUrl,
+    }),
+    workspace: createBrowserWorkspaceService(),
+    assets: createBrowserAssetRoots(),
+    search: null,
+    saveFault: null,
+    closeConfirm: UNAVAILABLE_CLOSE_CONFIRM,
+  }
+}
+
+export function createServices(
+  showMessage: (message: string) => void,
+  deps: CreateServicesDeps = {},
+): RendererServices {
   // 预览包在构建时把 __MD_STUDIO_PREVIEW__ 编译为 true，
   // Electron 分支连同 electron-file-service 会被整体 DCE 掉。
   if (__MD_STUDIO_PREVIEW__) {
@@ -144,6 +194,12 @@ export function createServices(showMessage: (message: string) => void): Renderer
     return import.meta.env.DEV
       ? createBrowserServices(showMessage, createBrowserExportHtml())
       : createBrowserServices(showMessage)
+  }
+
+  // R1-9：Tauri 腿优先于 Electron 的 `hasNativeFiles()`（Tauri 下 `window.host` 不存在，
+  // 但 `__TAURI_INTERNALS__` 在场；两者同时在场的混合场景按 Tauri 走）。
+  if (hasTauriHost()) {
+    return createTauriServices(showMessage, deps.tauri)
   }
 
   if (hasNativeFiles()) {

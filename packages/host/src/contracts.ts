@@ -361,7 +361,13 @@ export interface HostMenuSubmenu {
 export type HostMenuSpec = HostMenuItem | HostMenuSeparator | HostMenuSubmenu
 
 export interface RendererHost {
-  readonly runtime: 'electron' | 'browser'
+  /**
+   * 运行时腿（M1 起三值）：`browser` = 浏览器预览/e2e；`electron` = Electron preload 桥；
+   * `tauri` = Tauri 2 壳（R1-9 接线，M1 最小面，见 apps/desktop/README.md §9）。
+   * 只扩联合类型，不改既有分支语义；editor-core 的 `MenuRuntime` 仍只有 electron/browser
+   * ——Tauri 下 `menuHost` 为 null，不会把 `'tauri'` 传进 context-menu。
+   */
+  readonly runtime: 'electron' | 'browser' | 'tauri'
   openExternal(url: string): Promise<void>
   /**
    * 把文档里的相对资源解析成可加载 URL（M1-90 契约）：`docPath` 是**文档文件路径**，

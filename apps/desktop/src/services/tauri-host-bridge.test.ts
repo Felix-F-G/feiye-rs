@@ -1,0 +1,285 @@
+// @vitest-environment jsdom
+import type { InvokeArgs } from '@tauri-apps/api/core'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type { HostApi } from '../shared/api'
+import { hasNativeFiles, readHostBridge } from './electron-file-service'
+import { hasTauriHost } from './tauri-file-service'
+import {
+  createTauriHostBridge,
+  resetTauriHostBridge,
+  TAURI_HOST_COMMANDS,
+  TAURI_HOST_EVENTS,
+  type TauriHostBridgeDeps,
+} from './tauri-host-bridge'
+
+/**
+ * R1-9 / R1-2：Tauri 最小宿主桥（`readHostBridge()` 在 Tauri 下返回的 `HostApi` 形状）。
+ *
+ * 钉三件事：
+ * 1. 命令/事件名与 `crates/ipc` 一致；入参形状按 `docs/architecture/ipc-contract.md`；
+ * 2. 只实现 `files` + `describe`，其余分组保持 undefined（调用点走既有「无桥」降级）；
+ * 3. `readHostBridge()` 的腿选择：Tauri 优先于 Electron，浏览器返回 undefined；
+ *    `hasNativeFiles()` 只认 Electron 的 `window.host.files`（Tauri 下为 false → beforeunload 兜底保留）。
+ */
+
+interface InvokeCall {
+  readonly command: string
+  readonly args: InvokeArgs | undefined
+}
+
+function fakeInvoke(handler: (command: string, args?: InvokeArgs) => unknown): {
+  invoke: TauriHostBridgeDeps['invoke']
+  calls: InvokeCall[]
+} {
+  const calls: InvokeCall[] = []
+  const impl = async (command: string, args?: InvokeArgs): Promise<unknown> => {
+    calls.push({ command, args })
+    return handler(command, args)
+  }
+  return { invoke: impl as unknown as TauriHostBridgeDeps['invoke'], calls }
+}
+
+interface ListenCall {
+  readonly event: string
+  readonly handler: (payload: unknown) => void
+  readonly unlisten: ReturnType<typeof vi.fn>
+}
+
+function fakeListen(): { listen: TauriHostBridgeDeps['listen']; calls: ListenCall[] } {
+  const calls: ListenCall[] = []
+  const impl = async (event: string, handler: (payload: unknown) => void) => {
+    const unlisten = vi.fn()
+    calls.push({ event, handler, unlisten })
+    return unlisten
+  }
+  return { listen: impl as unknown as TauriHostBridgeDeps['listen'], calls }
+}
+
+const FILE = { name: 'a.md', path: 'C:\\docs\\a.md', text: '# 标题\n', mtimeMs: 111 }
+
+function setTauri(invoke?: (command: string, args?: InvokeArgs, options?: unknown) => unknown): void {
+  ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ =
+    invoke === undefined ? {} : { invoke }
+}
+
+function setWindowHost(host: unknown): void {
+  const win = window as { host?: unknown }
+  if (host === undefined) delete win.host
+  else win.host = host
+}
+
+afterEach(() => {
+  delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
+  setWindowHost(undefined)
+  resetTauriHostBridge()
+})
+
+describe('Tauri 最小桥：只实现 files + describe', () => {
+  it('describe → invoke host_describe', async () => {
+    const { invoke, calls } = fakeInvoke(() => ({ name: '扉页', version: '2.0.0-alpha.0', platform: 'win32' }))
+    const bridge = createTauriHostBridge({ invoke })
+
+    await expect(bridge.describe()).resolves.toEqual({
+      name: '扉页',
+      version: '2.0.0-alpha.0',
+      platform: 'win32',
+    })
+    expect(calls).toEqual([{ command: TAURI_HOST_COMMANDS.describe, args: undefined }])
+  })
+
+  it('files.open → host_files_open（{ defaultDir }）', async () => {
+    const { invoke, calls } = fakeInvoke(() => FILE)
+    const bridge = createTauriHostBridge({ invoke })
+
+    await expect(bridge.files?.open('C:\\docs')).resolves.toEqual(FILE)
+    expect(calls).toEqual([
+      { command: 'host_files_open', args: { defaultDir: 'C:\\docs' } },
+    ])
+  })
+
+  it('files.save → host_files_save（{ input }）；files.readText → host_files_read（{ path }）', async () => {
+    const { invoke, calls } = fakeInvoke((command) =>
+      command === 'host_files_save'
+        ? { kind: 'saved', file: { name: 'a.md', path: 'C:\\docs\\a.md', mtimeMs: 222 } }
+        : FILE,
+    )
+    const bridge = createTauriHostBridge({ invoke })
+
+    await bridge.files?.save({ path: 'C:\\docs\\a.md', suggestedName: 'a.md', text: 'new' })
+    await bridge.files?.readText('C:\\docs\\a.md')
+    expect(calls).toEqual([
+      {
+        command: 'host_files_save',
+        args: { input: { path: 'C:\\docs\\a.md', suggestedName: 'a.md', text: 'new' } },
+      },
+      { command: 'host_files_read', args: { path: 'C:\\docs\\a.md' } },
+    ])
+  })
+
+  it('files.initialFile → host_files_initial；命令未注册（reject）时按「无自带文件」返回 null，不炸启动链路', async () => {
+    const ok = fakeInvoke(() => FILE)
+    await expect(createTauriHostBridge({ invoke: ok.invoke }).files?.initialFile()).resolves.toEqual(
+      FILE,
+    )
+    expect(ok.calls).toEqual([{ command: 'host_files_initial', args: undefined }])
+
+    const missing = fakeInvoke(() => {
+      throw 'Command host_files_initial not found'
+    })
+    await expect(
+      createTauriHostBridge({ invoke: missing.invoke }).files?.initialFile(),
+    ).resolves.toBeNull()
+  })
+
+  it('files.setDirtyCount → host_files_set_dirty（{ count }）；失败静默（单向 command 不抛给 UI）', async () => {
+    const { invoke, calls } = fakeInvoke(() => undefined)
+    const bridge = createTauriHostBridge({ invoke })
+
+    bridge.files?.setDirtyCount(3)
+    expect(calls).toEqual([{ command: 'host_files_set_dirty', args: { count: 3 } }])
+
+    const failing = fakeInvoke(() => {
+      throw 'Command host_files_set_dirty not found'
+    })
+    const failingBridge = createTauriHostBridge({ invoke: failing.invoke })
+    expect(() => failingBridge.files?.setDirtyCount(1)).not.toThrow()
+    await Promise.resolve()
+  })
+
+  it('files.openExternal → host_open_external（{ url }）', async () => {
+    const { invoke, calls } = fakeInvoke(() => undefined)
+    const bridge = createTauriHostBridge({ invoke })
+
+    await bridge.files?.openExternal('https://example.com')
+    expect(calls).toEqual([
+      { command: TAURI_HOST_COMMANDS.openExternal, args: { url: 'https://example.com' } },
+    ])
+  })
+
+  it('其余分组保持 undefined（走浏览器/无桥降级）', () => {
+    const bridge = createTauriHostBridge({ invoke: fakeInvoke(() => undefined).invoke })
+
+    expect(bridge.files).toBeTruthy()
+    expect(bridge.describe).toBeTypeOf('function')
+    expect(bridge.workspace).toBeUndefined()
+    expect(bridge.assets).toBeUndefined()
+    expect(bridge.remoteImage).toBeUndefined()
+    expect(bridge.outline).toBeUndefined()
+    expect(bridge.settings).toBeUndefined()
+    expect(bridge.journal).toBeUndefined()
+    expect(bridge.contextMenu).toBeUndefined()
+    expect(bridge.watch).toBeUndefined()
+    expect(bridge.search).toBeUndefined()
+    expect(bridge.shell).toBeUndefined()
+    expect(bridge.diag).toBeUndefined()
+    expect(bridge.attachment).toBeUndefined()
+    expect(bridge.startup).toBeUndefined()
+    expect(bridge.clipboard).toBeUndefined()
+    expect(bridge.close).toBeUndefined()
+    expect(bridge.appMenu).toBeUndefined()
+    expect(bridge.appInfo).toBeUndefined()
+    expect(bridge.platform).toBeUndefined()
+  })
+})
+
+describe('Tauri 最小桥：files 事件订阅（10 条，名称与 crates/ipc/src/events.rs 一致）', () => {
+  it('菜单/关闭意图事件 → listen 对应 host:// 事件；void payload 转调监听者；取消调用 unlisten', async () => {
+    const { invoke } = fakeInvoke(() => undefined)
+    const { listen, calls } = fakeListen()
+    const bridge = createTauriHostBridge({ invoke, listen })
+    const files = bridge.files
+
+    const save = vi.fn()
+    const off = files?.onSaveRequested(save)
+    expect(calls[0]?.event).toBe(TAURI_HOST_EVENTS.saveRequested)
+    await Promise.resolve()
+    await Promise.resolve()
+    calls[0]?.handler(null)
+    expect(save).toHaveBeenCalledTimes(1)
+    off?.()
+    expect(calls[0]?.unlisten).toHaveBeenCalledTimes(1)
+
+    const expected: ReadonlyArray<readonly [keyof typeof TAURI_HOST_EVENTS, (f: NonNullable<typeof files>) => () => void]> = [
+      ['openDialogRequested', (f) => f.onOpenDialogRequested(() => undefined)],
+      ['saveAsRequested', (f) => f.onSaveAsRequested(() => undefined)],
+      ['exportRequested', (f) => f.onExportRequested(() => undefined)],
+      ['exportPdfRequested', (f) => f.onExportPdfRequested(() => undefined)],
+      ['searchRequested', (f) => f.onSearchRequested(() => undefined)],
+      ['focusModeRequested', (f) => f.onFocusModeRequested(() => undefined)],
+      ['typewriterModeRequested', (f) => f.onTypewriterModeRequested(() => undefined)],
+      ['closeDiscarded', (f) => f.onCloseDiscarded(() => undefined)],
+    ]
+    for (const [key, subscribe] of expected) {
+      const before = calls.length
+      subscribe(files as NonNullable<typeof files>)
+      expect(calls[before]?.event).toBe(TAURI_HOST_EVENTS[key])
+    }
+  })
+
+  it('onOpenRequested 把 payload（HostFileContent）原样转给监听者', async () => {
+    const { invoke } = fakeInvoke(() => undefined)
+    const { listen, calls } = fakeListen()
+    const bridge = createTauriHostBridge({ invoke, listen })
+    const listener = vi.fn()
+
+    bridge.files?.onOpenRequested(listener)
+    expect(calls[0]?.event).toBe(TAURI_HOST_EVENTS.openRequested)
+    await Promise.resolve()
+    await Promise.resolve()
+    calls[0]?.handler(FILE)
+    expect(listener).toHaveBeenCalledWith(FILE)
+  })
+})
+
+describe('readHostBridge：腿选择与 hasNativeFiles 语义', () => {
+  it('无 Tauri 无 window.host → undefined（浏览器腿）', () => {
+    expect(hasTauriHost()).toBe(false)
+    expect(readHostBridge()).toBeUndefined()
+    expect(hasNativeFiles()).toBe(false)
+  })
+
+  it('Tauri 在场 → 返回最小桥（files + describe）；hasNativeFiles() 仍为 false（只认 Electron 桥）', async () => {
+    const fake = vi.fn(async (command: string, _args?: unknown) => {
+      if (command === 'host_files_read') return FILE
+      return null
+    })
+    setTauri(fake as unknown as (command: string, args?: InvokeArgs, options?: unknown) => unknown)
+
+    const bridge = readHostBridge()
+    expect(bridge?.files).toBeTruthy()
+    expect(bridge?.describe).toBeTypeOf('function')
+    expect(bridge?.settings).toBeUndefined()
+    expect(hasNativeFiles()).toBe(false)
+    expect(hasTauriHost()).toBe(true)
+
+    // 走真 `@tauri-apps/api/core.invoke` → window.__TAURI_INTERNALS__.invoke 的默认链路。
+    await expect(bridge?.files?.readText('C:\\docs\\a.md')).resolves.toEqual(FILE)
+    expect(fake).toHaveBeenCalledWith('host_files_read', { path: 'C:\\docs\\a.md' }, undefined)
+  })
+
+  it('Tauri 优先于 Electron（两者同时在场的混合场景）：读桥走 Tauri 最小桥', async () => {
+    const fake = vi.fn(async () => ({ name: 'Tauri', version: '2.0.0-alpha.0', platform: 'win32' }))
+    setTauri(fake as unknown as (command: string, args?: InvokeArgs, options?: unknown) => unknown)
+    const electronDescribe = vi.fn(async () => ({ name: 'Electron', version: '1.12.2', platform: 'win32' }))
+    setWindowHost({ describe: electronDescribe, files: {} } as unknown as HostApi)
+
+    const bridge = readHostBridge()
+    await expect(bridge?.describe()).resolves.toEqual({
+      name: 'Tauri',
+      version: '2.0.0-alpha.0',
+      platform: 'win32',
+    })
+    expect(electronDescribe).not.toHaveBeenCalled()
+    // 混合场景下 hasNativeFiles 仍只看 window.host.files（Electron 桥在场）——组合根先判 Tauri 再判它。
+    expect(hasNativeFiles()).toBe(true)
+  })
+
+  it('仅 Electron（window.host）→ 原样返回 window.host（既有行为不变）', () => {
+    const host = { describe: async () => ({ name: 'Electron', version: '1.12.2', platform: 'win32' }), files: {} } as unknown as HostApi
+    setWindowHost(host)
+
+    expect(readHostBridge()).toBe(host)
+    expect(hasNativeFiles()).toBe(true)
+    expect(hasTauriHost()).toBe(false)
+  })
+})

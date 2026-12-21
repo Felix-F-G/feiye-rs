@@ -10,6 +10,8 @@ import type {
   SaveResult,
 } from '@md-studio/host'
 import type { HostApi } from '../shared/api'
+import { hasTauriHost } from './tauri-file-service'
+import { getTauriHostBridge } from './tauri-host-bridge'
 
 /**
  * Electron 适配器（ADR-0006）：渲染层只拿 typed IPC 的窄接口，拿不到 ipcRenderer。
@@ -20,14 +22,31 @@ import type { HostApi } from '../shared/api'
 
 type WindowWithBridge = Window & { readonly host?: HostApi }
 
+/**
+ * 读宿主桥（R1-9 起三腿）：
+ * 1. Tauri：`window.__TAURI_INTERNALS__` 在场时返回最小 Tauri 桥（`tauri-host-bridge.ts`，
+ *    只实现 `files` + `describe`；其余分组 undefined → 各调用点走既有「无桥」降级）。
+ *    优先级与 `createServices` 一致：Tauri 先于 Electron（两者正常不会同时在场）；
+ * 2. Electron：preload 注入的 `window.host`（保持既有行为不变）；
+ * 3. 浏览器：undefined。
+ */
 export function readHostBridge(): HostApi | undefined {
   if (typeof window === 'undefined') return undefined
+  if (hasTauriHost()) return getTauriHostBridge()
   return (window as WindowWithBridge).host
 }
 
-/** 是否具备原生文件能力（W0-5 的 main 进程文件桥）。 */
+/**
+ * 是否具备 Electron main 进程文件桥（W0-5 的 `window.host.files`）。
+ *
+ * **只认 Electron 的 preload 桥**（R1-9 口径）：Tauri 文件能力由 `hasTauriHost()` +
+ * `createTauriFileService()` 判定，不走这里。若把 Tauri 桥也算进来，`App.tsx` 的
+ * `installCloseGuard({ native: hasNativeFiles() })` 会误以为「主进程关窗确认在场」而撤掉
+ * beforeunload 兜底——Tauri 的 close 握手尚未接，会丢未保存内容。
+ */
 export function hasNativeFiles(): boolean {
-  return Boolean(readHostBridge()?.files)
+  if (typeof window === 'undefined') return false
+  return Boolean((window as WindowWithBridge).host?.files)
 }
 
 /**

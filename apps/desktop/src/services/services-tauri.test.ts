@@ -1,0 +1,187 @@
+// @vitest-environment jsdom
+import type { InvokeArgs } from '@tauri-apps/api/core'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { HostApi } from '../shared/api'
+import { hasNativeFiles, readHostBridge } from './electron-file-service'
+import { createServices } from './index'
+import { hasTauriHost, type TauriFileServiceDeps } from './tauri-file-service'
+import { resetTauriHostBridge } from './tauri-host-bridge'
+
+/**
+ * R1-2 / R1-9：组合根三腿选择（Tauri 优先于 Electron，浏览器兜底）。
+ *
+ * 不启真壳（Pod 无 GUI）：Tauri 腿用 `createServices(showMessage, { tauri: { invoke } })`
+ * 注入 invoke 假件；`window.__TAURI_INTERNALS__` 只作「在 Tauri webview 里」的探测信号。
+ * 不破坏既有腿：Electron（window.host 在场）与浏览器（无桥）两条断言照旧。
+ */
+
+interface InvokeCall {
+  readonly command: string
+  readonly args: InvokeArgs | undefined
+}
+
+function fakeInvoke(handler: (command: string, args?: InvokeArgs) => unknown): {
+  invoke: TauriFileServiceDeps['invoke']
+  calls: InvokeCall[]
+} {
+  const calls: InvokeCall[] = []
+  const impl = async (command: string, args?: InvokeArgs): Promise<unknown> => {
+    calls.push({ command, args })
+    return handler(command, args)
+  }
+  return { invoke: impl as unknown as TauriFileServiceDeps['invoke'], calls }
+}
+
+const FILE = { name: 'a.md', path: 'C:\\docs\\a.md', text: '# 标题\n', mtimeMs: 111 }
+
+function setTauri(present: boolean): void {
+  if (present) {
+    ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
+  } else {
+    delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
+  }
+}
+
+function setWindowHost(host: unknown): void {
+  const win = window as { host?: unknown }
+  if (host === undefined) delete win.host
+  else win.host = host
+}
+
+beforeEach(() => {
+  setTauri(false)
+  setWindowHost(undefined)
+  resetTauriHostBridge()
+})
+
+afterEach(() => {
+  setTauri(false)
+  setWindowHost(undefined)
+  resetTauriHostBridge()
+})
+
+describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', () => {
+  it('Tauri 在场：runtime=tauri、rendererHost.runtime=tauri、FileService 走注入 invoke 的 open/save/read', async () => {
+    setTauri(true)
+    const { invoke, calls } = fakeInvoke((command) => {
+      if (command === 'host_files_open') return FILE
+      if (command === 'host_files_save') {
+        return { kind: 'saved', file: { name: 'a.md', path: 'C:\\docs\\a.md', mtimeMs: 222 } }
+      }
+      if (command === 'host_files_read') return FILE
+      return null
+    })
+
+    const services = createServices(() => {}, { tauri: { invoke } })
+
+    expect(services.runtime).toBe('tauri')
+    expect(services.rendererHost.runtime).toBe('tauri')
+    expect(hasTauriHost()).toBe(true)
+    // hasNativeFiles 只认 Electron 的 window.host.files：Tauri 下为 false
+    // → App 的 beforeunload 兜底不会被撤掉（Tauri close 握手尚未接）。
+    expect(hasNativeFiles()).toBe(false)
+
+    const opened = await services.fileService.openFile('C:\\docs')
+    expect(opened).toEqual({
+      name: 'a.md',
+      pathHint: 'C:\\docs\\a.md',
+      text: '# 标题\n',
+      mtimeMs: 111,
+    })
+    const saved = await services.fileService.saveFile(
+      { name: 'a.md', pathHint: 'C:\\docs\\a.md', text: '# 标题\n', mtimeMs: 111 },
+      '# 新标题\n',
+    )
+    expect(saved).toEqual({
+      mode: 'handle',
+      name: 'a.md',
+      pathHint: 'C:\\docs\\a.md',
+      mtimeMs: 222,
+    })
+    const readText = services.fileService.readText
+    expect(readText, 'Tauri FileService 必须实现 readText').toBeTruthy()
+    const read = await readText?.('C:\\docs\\a.md')
+    expect(read).toEqual({ text: '# 标题\n', mtimeMs: 111 })
+
+    expect(calls.map((call) => call.command)).toEqual([
+      'host_files_open',
+      'host_files_save',
+      'host_files_read',
+    ])
+    expect(calls[0]?.args).toEqual({ defaultDir: 'C:\\docs' })
+  })
+
+  it('readHostBridge() 在 Tauri 下返回最小桥，且与组合根共用注入的 invoke（initialFile → host_files_initial）', async () => {
+    setTauri(true)
+    const { invoke, calls } = fakeInvoke(() => FILE)
+
+    createServices(() => {}, { tauri: { invoke } })
+    const bridge = readHostBridge()
+    expect(bridge?.files).toBeTruthy()
+    expect(bridge?.describe).toBeTypeOf('function')
+    // 未实现分组保持 undefined：走既有「无桥」降级
+    expect(bridge?.settings).toBeUndefined()
+    expect(bridge?.journal).toBeUndefined()
+    expect(bridge?.appMenu).toBeUndefined()
+    expect(bridge?.platform).toBeUndefined()
+
+    await expect(bridge?.files?.initialFile()).resolves.toEqual(FILE)
+    expect(calls).toEqual([{ command: 'host_files_initial', args: undefined }])
+  })
+
+  it('Tauri 腿未接能力诚实降级：exportPdf/search/saveFault 为 null、closeConfirm 不可用、workspace 无 picker', () => {
+    setTauri(true)
+    const { invoke } = fakeInvoke(() => null)
+
+    const services = createServices(() => {}, { tauri: { invoke } })
+
+    expect(services.exportPdf).toBeNull()
+    expect(services.search).toBeNull()
+    expect(services.saveFault).toBeNull()
+    expect(services.closeConfirm.available).toBe(false)
+    // 导出 HTML 暂走浏览器下载降级（非 null），不是「假装宿主另存为」
+    expect(services.exportHtml).not.toBeNull()
+    // 工作区走浏览器实现（无文件夹选择器 → available=false；不伪装能开文件夹）
+    expect(services.workspace.available).toBe(false)
+  })
+})
+
+describe('R1-9：腿优先级与既有腿不回退', () => {
+  it('Tauri 与 Electron 同时在场：组合根选 Tauri（hasTauriHost 优先），文件操作走 Tauri invoke', async () => {
+    setTauri(true)
+    const electronOpen = vi.fn(async () => FILE)
+    setWindowHost({ files: { open: electronOpen } } as unknown as HostApi)
+    const { invoke, calls } = fakeInvoke(() => FILE)
+
+    const services = createServices(() => {}, { tauri: { invoke } })
+
+    expect(services.runtime).toBe('tauri')
+    await services.fileService.openFile()
+    expect(calls.map((call) => call.command)).toEqual(['host_files_open'])
+    expect(electronOpen).not.toHaveBeenCalled()
+    // 混合场景下 hasNativeFiles 仍只反映 window.host.files（组合根已先判 Tauri）
+    expect(hasNativeFiles()).toBe(true)
+  })
+
+  it('仅 Electron（window.host 在场，无 Tauri）：仍选 electron 腿（既有行为不变）', () => {
+    setWindowHost({ files: {} } as unknown as HostApi)
+
+    const services = createServices(() => {})
+
+    expect(services.runtime).toBe('electron')
+    expect(services.rendererHost.runtime).toBe('electron')
+    expect(hasNativeFiles()).toBe(true)
+    expect(hasTauriHost()).toBe(false)
+  })
+
+  it('无任何桥：仍选浏览器腿（既有行为不变）', () => {
+    const services = createServices(() => {})
+
+    expect(services.runtime).toBe('browser')
+    expect(services.rendererHost.runtime).toBe('browser')
+    expect(services.exportHtml).not.toBeNull()
+    expect(services.exportPdf).toBeNull()
+    expect(services.closeConfirm.available).toBe(false)
+    expect(hasNativeFiles()).toBe(false)
+  })
+})

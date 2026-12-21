@@ -1,17 +1,18 @@
 /**
- * Tauri 文件服务占位（R0-5，M1 才会接线：R1-9「window.host 适配层改调 Tauri invoke」）。
+ * Tauri 文件服务（R0-5 占位 → R1-9 / R1-2 M1 接线）。
  *
  * 定位：
  * - 实现 `@md-studio/host` 的 `FileService` 接口（与 `electron-file-service.ts` /
  *   `browser-file-service.ts` 并列的第三种宿主适配器）；
  * - 内部只走 Tauri 2 的 `invoke`，**不**碰 `window.host` / `ipcRenderer` / `electron`；
- * - **不接线**：`services/index.ts` 的 `createServices` 仍只选 browser / electron 两条腿，
- *   `services/index.ts` 未改（R0-5 不改渲染层行为）。
+ * - 已接线：`services/index.ts` 的 `createServices` 在 `hasTauriHost()` 时选它
+ *   （优先于 Electron 的 `hasNativeFiles()`）；`readHostBridge()` 在 Tauri 下返回
+ *   `tauri-host-bridge.ts` 的最小 `HostApi` 桥（`files` + `describe`）。
  *
- * 命令名与入参/出参形状是**占位约定**：IPC 契约以 `docs/architecture/ipc-contract.md`
- * 与 Rust 侧 `crates/ipc` 为准，接线前逐条对表。命令名按旧 preload 通道去掉 `host:`
- * 前缀、`:` / `-` 换 `_` 派生（如 `host:files:open` → `host_files_open`），
- * 与 Rust 的 snake_case command 习惯一致；若最终契约不同，只改本文件。
+ * 命令名与 `crates/ipc/src/commands.rs` 逐字一致（`host_<group>_<action>`）；入参形状按
+ * `docs/architecture/ipc-contract.md`：`host_files_open` 传 `{ defaultDir }`、
+ * `host_files_save` 传 `{ input }`、`host_files_read` 传 `{ path }`。Rust 侧 handler 的
+ * 具体签名（平铺参数 vs `input` 包装）以 task-9 / `src-tauri` 实测为准；若不同只改本文件。
  *
  * 「待验证」项（Pod 无 GUI，不能实测）：
  * - invoke 的握手时序：桥不存在时（纯浏览器 / 单测）`invoke` 会抛错，这里统一包成
@@ -35,45 +36,27 @@ import type {
   OpenFile,
   SaveResult,
 } from '@md-studio/host'
+import type { HostFileContent, HostFileSaveInput, HostSaveOutcome } from '../shared/api'
 
-/** 渲染层与 Tauri 侧约定的 command 名（占位；以 crates/ipc + ipc-contract.md 为准）。 */
+/** 渲染层与 Tauri 侧约定的 command 名（与 `crates/ipc/src/commands.rs` 逐字一致）。 */
 export const TAURI_FILE_COMMANDS = {
   open: 'host_files_open',
   save: 'host_files_save',
+  saveHtml: 'host_files_save_html',
+  exportPdf: 'host_files_export_pdf',
   readText: 'host_files_read',
+  initial: 'host_files_initial',
+  setDirty: 'host_files_set_dirty',
   attachmentSave: 'host_attachment_save',
   attachmentImport: 'host_attachment_import',
   watchSync: 'host_watch_sync',
 } as const
 
-/** 渲染层与 Tauri 侧约定的事件名（占位；事件名由 Rust `emit` 侧决定）。 */
+/** 渲染层与 Tauri 侧约定的事件名（与 `crates/ipc/src/events.rs` 逐字一致）。 */
 export const TAURI_FILE_EVENTS = {
   watchExternalChange: 'host://watch/external-change',
   watchDegraded: 'host://watch/degraded',
 } as const
-
-/** 与 `shared/api.ts` 的 `HostFileRef` / `HostFileContent` 同形（R0-5 不迁 shared，故本地声明）。 */
-interface HostFileRef {
-  readonly name: string
-  readonly path: string
-  readonly mtimeMs?: number
-}
-
-interface HostFileContent extends HostFileRef {
-  readonly text: string
-}
-
-interface HostFileSaveInput {
-  readonly path?: string
-  readonly suggestedName: string
-  readonly text: string
-  readonly expectedMtimeMs?: number
-}
-
-type HostSaveOutcome =
-  | { readonly kind: 'saved'; readonly file: HostFileRef }
-  | { readonly kind: 'conflict'; readonly diskMtimeMs: number }
-  | { readonly kind: 'canceled' }
 
 /**
  * 剥掉宿主 IPC 的错误包装（对齐 `electron-file-service.ts` 的 `describeHostError` 口径）：
@@ -92,8 +75,8 @@ export interface TauriFileServiceDeps {
 }
 
 /**
- * 是否运行在 Tauri webview 里（占位探测）：Tauri 2 注入 `window.__TAURI_INTERNALS__`。
- * 组合根（M1 接线时）可据此选 Tauri 腿；**本函数未被任何现有代码调用**。
+ * 是否运行在 Tauri webview 里：Tauri 2 注入 `window.__TAURI_INTERNALS__`。
+ * 组合根（`services/index.ts`）据此优先选 Tauri 腿；`readHostBridge()` 据此返回最小 Tauri 桥。
  */
 export function hasTauriHost(): boolean {
   if (typeof window === 'undefined') return false

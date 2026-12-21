@@ -199,3 +199,64 @@ Rust: apps/desktop/src-tauri + crates/ipc + crates/host（R0-4 骨架）
 - `pnpm install` / `tsc --noEmit` / `vite build` / `vitest`：**本票未跑**（根 `pnpm-workspace.yaml` 尚未含三个新包、无 `pnpm-lock.yaml`/`node_modules`；`apps/desktop/vite.config.ts` 归 rust-host）。由 rust-host（task-8）落根配置后实测并报读数；失败项按实际错误记录，不伪造绿。
 - 已知缺口：根 `package.json` 目前仅 `typescript`，未声明 `vitest`/`@types/node` 等测试/类型依赖；单测需根 `vitest.config.ts` + `vitest`；`@tauri-apps/api@2.13.0` 已在 `apps/desktop/package.json` 声明，待 install 验证。
 - 真机 / Tauri / Electron 运行未验证（Pod 无 GUI）；WebView2/WKWebView 差异仍按 §6 与 R1 探针票执行。
+
+## 9. M1 续（R1-2 / R1-9）Tauri 宿主腿接线 — window.host → Tauri invoke
+
+> 状态：已接线（2026-12-21，task-10）；`apps/desktop/vite.config.ts` 由 rust-host 落（`__MD_STUDIO_PREVIEW__=false`）；根配置/Rust 未改。**Pod 无 GUI：单测/typecheck/build 已跑，真 Tauri 壳加载未验（R1-3/R1-10 真机）。**
+
+### 9.1 改动清单
+
+| 文件 | 改动 |
+|---|---|
+| `services/tauri-file-service.ts` | 占位转接线：命令常量补齐 `saveHtml`/`exportPdf`/`initial`/`setDirty`（与 `crates/ipc/src/commands.rs` 逐字一致）；本地 wire 类型改用 `shared/api.ts`（同形单源）；`hasTauriHost()` 保留；`createTauriFileService` 主体未变 |
+| `services/tauri-host-bridge.ts`（新） | Tauri 最小 `HostApi` 桥：`files`（`HostFileBridge` 全部 18 方法：open/save/saveHtml/exportPdf/readText/initialFile + 10 条事件订阅 + setDirtyCount + openExternal）+ `describe`；其余分组 **undefined**；`getTauriHostBridge()` 单例（`main.tsx`/`App.tsx` 多次 `readHostBridge()` 同份）；`resetTauriHostBridge()` 仅单测 |
+| `services/electron-file-service.ts` | `readHostBridge()` 三腿：**Tauri 优先** → `window.host`（Electron）→ undefined；`hasNativeFiles()` **只认 Electron 的 `window.host.files`**（Tauri 下 false → 见 9.4） |
+| `services/index.ts` | `createServices(showMessage, deps?)`：`hasTauriHost()` 分支**先于** `hasNativeFiles()`；`createTauriServices()` 装配 Tauri 腿；`CreateServicesDeps.tauri` 仅单测注入 invoke/listen 假件 |
+| `packages/host/src/contracts.ts` | `RendererHost['runtime']` 扩为 `'electron' \| 'browser' \| 'tauri'`（M1 临时 TS 基线，Frontend 维护）；`MenuRuntime`（editor-core）仍 `electron \| browser`——Tauri 下 `menuHost` 为 null，`'tauri'` 不会进 context-menu |
+| `App.tsx` | 状态栏运行时标签：`browser`→「浏览器预览」、`tauri`→「Tauri」、`electron`→「Electron」（electron/browser 文案与分支不变） |
+
+Tauri 腿 `createServices` 装配：`runtime: 'tauri'`、`fileService: createTauriFileService`、`rendererHost: createRendererHost('tauri', { showMessage, toAssetUrl: resolveLocalAssetUrl })`、`workspace: createBrowserWorkspaceService()`、`assets: createBrowserAssetRoots()`、`exportHtml: createBrowserExportHtml()`（下载降级）、`exportPdf: null`、`search: null`、`saveFault: null`、`closeConfirm: UNAVAILABLE_CLOSE_CONFIRM`。
+
+### 9.2 命令 / 事件映射（与 `crates/ipc` 一致；入参形状按 `ipc-contract.md`）
+
+| 用途 | command / event | 入参 |
+|---|---|---|
+| 打开 | `host_files_open` | `{ defaultDir: string \| null }` |
+| 保存 / 另存为 | `host_files_save` | `{ input: { path?, suggestedName, text, expectedMtimeMs? } }` |
+| 读文本 | `host_files_read` | `{ path }` |
+| 启动自带文件 | `host_files_initial` | `{}`（未注册时 `initialFile()` 吞错返 null） |
+| 脏计数（单向） | `host_files_set_dirty` | `{ count }`（失败静默） |
+| 导出 HTML / PDF | `host_files_save_html` / `host_files_export_pdf` | `{ input }`（桥已实现；Tauri 腿当前未接导出，见 9.4） |
+| 版本/平台 | `host_describe` | `{}` |
+| 外链 | `host_open_external` | `{ url }` |
+| 文件事件（10 条） | `host://files/{open-requested,open-dialog-requested,save-requested,save-as-requested,export-requested,export-pdf-requested,close-discarded}`、`host://search/open-requested`、`host://view/{focus-mode-requested,typewriter-mode-requested}` | void 事件 payload 按 `null` 转调（待真机实测） |
+
+**Rust 前置（task-9 最小命令集需覆盖）**：`host_describe`、`host_files_open`、`host_files_save`、`host_files_read` 已在 task-9 清单；**另请注册 `host_files_initial`（无启动文件返回 `null` 即可，否则 App 启动时 `initialFile()` 走吞错返 null，不报错但双击打开文件不可用）与 `host_files_set_dirty`（无返回值）**。未注册时的表现：open/save/read → 打开/保存失败提示（真实错误，不伪装成功）；`host_describe` reject → 设置面板版本行/自检版本隐藏；`initialFile`/`setDirtyCount` 吞错不阻塞启动。
+
+### 9.3 Tauri 下未接能力的降级矩阵（其余 `HostApi` 分组 undefined → 走既有「无桥」分支）
+
+| 能力 | Tauri 最小桥 | 行为 / 限制 |
+|---|---|---|
+| `files` 打开/保存/读文本/初始文件/事件订阅 | ✅ 已接 | 走 `host_files_*`；打开/保存对话框在 Rust 侧（task-9 handler） |
+| `describe` | ✅ 已接 | 版本行/自检面板可用（依赖 `host_describe`） |
+| `platform` | ❌ undefined | `main.tsx` 键位/EOL/`data-platform` 落 **win32 默认**；**macOS Tauri 键位/版式会按 win 走**（待 init script 注入 platform，R1-9 后续） |
+| `settings` | ❌ undefined | `settings-runtime` 落 localStorage 后端（**不落** `userData/settings.json`）；首帧用默认 style |
+| `journal` / `close` / `shell` / `diag` / `appMenu` / `appInfo` / `clipboard` / `contextMenu` / `search` / `attachment` / `assets` / `workspace` / `remoteImage` / `outline` / `startup` | ❌ undefined | 崩溃恢复关闭；无原生菜单/关于版本占位/标题栏上报/落盘诊断；纯文本粘贴 reader=null（不插不抛）；无右键原生菜单；全局搜索入口不出现；附件落盘走失败提示；`md-asset://` 协议未注册 → 本地图片不显示；工作区走浏览器实现（无文件夹选择器）；大纲走 Web Worker 腿（Vite `?worker`，WebView 下能否建 worker **待验证**，失败落同步兜底）；启动计时无落盘 |
+| `hasNativeFiles()` | Tauri 下 **false** | `App.tsx` 关窗守卫 `native=false` → **保留 beforeunload 兜底**（未接 `host://close/prompt` 前不丢未保存内容；与 Electron 原生确认框体验不同） |
+| 导出 HTML | 浏览器下载降级 | Tauri WebView 下载行为**待验证**；R1-9 后续切 `host_files_save_html` 宿主落盘 |
+| 导出 PDF | null | WebView2 `PrintToPdf` / WKWebView `createPDF` 后端待 R1-4 探针 |
+
+### 9.4 验证读数（2026-12-21，Pod 单 worker）
+
+- 新增单测 3 文件 / **32 tests passed**：`services/tauri-file-service.test.ts`（13）、`services/tauri-host-bridge.test.ts`（13）、`services/services-tauri.test.ts`（6）；命令 `pnpm exec vitest run --maxWorkers=1 --no-file-parallelism --maxConcurrency=1 <三文件>`。
+- 相邻回归 5 文件 / **36 tests passed**（`services-assembly` 13、`electron-file-service` 8、`AppVersionRow` 2、`SelfCheckPanel` 8、`ErrorBoundary` 5；8 文件（含新 3 文件）/ 68 tests passed）。
+- App 抽样回归：`App.empty-states.test.tsx`（15）+ `App.action-trace.test.tsx`（5）= 20 tests passed。
+- `pnpm typecheck`（`tsc -p tsconfig.json --noEmit`）：**EXIT 0**。
+- `pnpm build:web`（`vite build`，`__MD_STUDIO_PREVIEW__=false`）：**EXIT 0**（30.85s；index chunk 1,490.15 kB，Vite 有 >500 kB 警告；无 Tauri API 解析/打包错误）。
+- 未跑：真 Tauri 壳加载 dist、真实 `invoke` 握手、Windows/macOS 真机（Pod 无 GUI；R1-3/R1-10）；e2e 全量。
+
+### 9.5 未验证 / 下一步
+
+- **真机**：WebView2/WKWebView 下 `invoke('host_files_open'|'save'|'read')` 实际握手、Rust handler 入参签名（平铺 vs `input` 包装）是否与本桥约定一致；`host_files_initial`/`host_files_set_dirty` 注册后行为。
+- **待接**：init script 注入 `platform`/`settings` snapshot/`mica`（首帧同步）；`host://close/prompt` 关窗握手（接后 `hasNativeFiles`/close guard 再按腿调整）；`settings`/`journal` 持久化桥；`md-asset://` 协议；原生菜单（`appMenu`）；`host_files_save_html`/`host_files_export_pdf`；Tauri 集成腿 e2e。
+- **macOS**：`platform` 未注入前键位/版式按 win 默认，属已知限制；真机验证时先确认平台注入再评 mac 两列键位。

@@ -5138,7 +5138,12 @@ export function App(): React.JSX.Element {
           {/* M1-273：首段（运行时·状态）是全行唯一可省的一截——长状态字在窄窗里靠省略号
               收；字数与「重试保存」钮不省（字数要读得出、重试是按钮必须可点）。 */}
           <span className="app__status-text">
-            {services.runtime === 'browser' ? '浏览器预览' : 'Electron'} · {status}
+            {services.runtime === 'browser'
+              ? '浏览器预览'
+              : services.runtime === 'tauri'
+                ? 'Tauri'
+                : 'Electron'}{' '}
+            · {status}
           </span>
           {/* M1-238：字数常驻（口径见 editor/word-count.ts）。aria-live=off：这截每
               停顿一次就可能变一次，别跟着状态一起灌给读屏。 */}
