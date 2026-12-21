@@ -31,6 +31,7 @@
 6. **语义对齐**：TS 侧保留的 remark 解析/helper 与 Rust `fye-md-core` 是两份实现，必须以旧 TS 作 oracle 差分到 0（R2-5：fixture/属性测试，含 CRLF/BOM/编码边界）；**不允许**整篇解析在 TS 与 Rust 长期双实现而不差分。TS 侧的 `compileMatcher`/`searchTargets` 与 Rust 跨文件搜索匹配同语义、差分钉住。
 7. **迁移**：M2 后旧 `packages/markdown-core` 保留为编辑期同步 helper 子集（或把 helper 移入 `editor-core`/`widgets`，由 R2-1 票面定），整篇解析/AST/大纲/TOC/搜索索引/导出 AST 部分由 Rust 接管后删除；旧 TS core 先作 oracle，差分 0 后删对应整篇解析部分。**不允许**整篇解析在 TS 与 Rust 双实现长期并存（oracle 只作测试）。
 8. **演进**：若 M6 性能实测显示 WASM 更优，另立 ADR 评估把编辑期 helper 迁 WASM；本 ADR 不预设、不承诺。
+9. **与 M1 临时 TS 基线（R1-9）的关系**：M1 期间 `packages/host`、`packages/markdown-core`、`packages/export` 作为临时 TS 基线存在（Frontend/Editor-UI 维护；`apps/desktop/vite.config.ts` 由 Rust Host/Platform 维护），**R2 用 `fye-md-core`/`fye-export` 替换、M4 用 Rust host 替换后删除**；本 ADR 的「编辑期同步 helper 留 TS」是长期渲染支撑面，与 R1 临时基线不是同一件事，不要混为一谈（临时基线删掉后，helper 仍按本 ADR 留 TS）。
 
 ## Consequences
 

@@ -189,6 +189,7 @@
 
 ## 9. TS 侧适配（`window.host` → Tauri 桥）
 
+- **M1 临时 TS 基线**（R1-9）：M1 期间 `packages/host` 等三包作为临时 TS 基线保留（Frontend/Editor-UI 维护；R2/M4 替换后删除，见 ADR README §3.6 / crate-boundaries §5.9），`shared/api.ts` 契约单源不变。
 - **保留 `window.host` 对象形状**：`apps/desktop/src` 的 `readHostBridge()` 仍读 `window.host`；由新的桥模块（建议 `services/tauri-host-bridge.ts`）在启动时 `contextBridge` 等价物——WebView 内直接 `invoke`/`listen`——装配出同形对象。旧 `preload/index.ts` 的 453 行**不复制**，按本表重写。
 - **`FileService` / `RendererHost`（ADR-0006）**：接口保留；新增 `tauri-file-service.ts` 与 `tauri-renderer-host.ts` 实现，组合根 `services/index.ts` 按运行时注入（`runtime: 'tauri'`）；`browser-file-service.ts` 保留供 e2e 浏览器腿（ADR-0006 定位更新）。
 - **映射**：`FileService.openFile → host_files_open`；`saveFile → host_files_save`；`saveFileAs → host_files_save`（无 `path`）；`readText → host_files_read`；`saveAttachment → host_attachment_save`；`importAttachment → host_attachment_import`；`watchDocs → host_watch_sync`；`onWatchEvent/onWatchDegraded → host://watch/*`；`search → host_search_start/cancel + host://search/batch`。

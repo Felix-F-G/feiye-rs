@@ -88,6 +88,10 @@
 
 **Lead 2026-12-21 裁定：按 A 作为 M2 基线**——整篇解析/导出/搜索/索引迁 Rust（`fye-md-core`/`fye-export`），**编辑期同步 helper 与 widget 片段投影留 TS** 作渲染支撑面；「M2 生产路径无 TS core」口径改为「整篇解析（导出/大纲/TOC/搜索索引/跨文件搜索）与导出/搜索/索引无 TS core；编辑期同步 helper 允许 TS」。编辑期 find 的 `parseDocument`（`find.ts:131-137`）归编辑期同步 helper，是 TS 侧唯一保留的整篇 remark 解析调用点。B（`md-core` 编 WASM）留 M6 评估（待验证）；C（lezer 重写投影）否。细则与清单见新仓 [ADR-0003](0003-sync-helpers-boundary.md)（**draft**，Accepted 待 R2-1 前评审）；`MdNode`/`BlockInfo` 类型单源在 TS、Rust 同形镜像（草案 §5）。详见 `crate-boundaries.md` §5.8。
 
+### 3.6 M1 临时 TS 基线（R1-9）
+
+M1 期间 `packages/host`、`packages/markdown-core`、`packages/export` 作为**临时 TS 基线**存在（R1-9；由 Frontend/Editor-UI 维护，`apps/desktop/vite.config.ts` 由 Rust Host/Platform 维护；见 `AGENTS.md` 写区表新增行「M1 临时 TS 基线（R2/M4 替换后删除）」），目的是让 M1 的前端/编辑器能跑起来。**R2 用 `fye-md-core`/`fye-export` 替换，M4 用 Rust host（`fye-host` 及子 crate）替换后删除**。它们不是长期双实现，不改变 §3.5/ADR-0003 的 A 方案：编辑期同步 helper 按 ADR-0003 留 TS 作渲染支撑（长期保留），与「R1 临时基线」是两件事——后者到 R2/M4 替换后删除。详见 `crate-boundaries.md` §5.9。
+
 ## 4. 新仓 ADR 索引
 
 | 新号 | 标题 | 状态 | 关联旧 ADR | 落点 |

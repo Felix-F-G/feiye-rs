@@ -8,6 +8,7 @@
 - **目标**：**12 个 crate**（含 `app`：落 `apps/desktop/src-tauri`，包名 `feiye-app`；其余 11 个在 `crates/`）；**M0 先落 5 个**（`feiye-app` + `fye-md-core`/`fye-export`/`fye-host`/`fye-ipc`，见根 `Cargo.toml`）。
 - **现状**（2026-12-21，`feiye-rs/Cargo.toml`）：`members = ["apps/desktop/src-tauri", "crates/md-core", "crates/export", "crates/host", "crates/ipc"]`，crate 名 `feiye-app` / `fye-md-core` / `fye-export` / `fye-host` / `fye-ipc`。其余 crate 在 `crates/` 下**尚无目录**，禁止文档把它们当已存在。
 - **保留 TS**：`packages/editor-core`、`packages/widgets`、`themes/`（旧仓的 `themes` 包，新仓同位置保留）、`apps/desktop/src`（React 壳 + `shared`）。`editor-core`/`widgets`/`themes` **不进 Rust**（CM6 混合预览 18,383 LOC、KaTeX/Mermaid/DOMPurify、主题 token 无 Rust 等价物；ADR-0001/0002/0005）。
+- **M1 临时 TS 基线**：`packages/host`、`packages/markdown-core`、`packages/export` 在 M1 期间作为临时 TS 基线保留（R1-9；Frontend/Editor-UI 维护，`apps/desktop/vite.config.ts` 由 Rust Host/Platform 维护）；**R2 用 `fye-md-core`/`fye-export` 替换，M4 用 Rust host 替换后删除**（§5.9）。
 - **写区对齐**（`AGENTS.md`）：Rust Core = `crates/md-core/**`、`crates/export/**`；Rust Host/Platform = `crates/host/**`、`crates/ipc/**`、`apps/desktop/src-tauri/**`、根配置；其余 crate 落地前写区不变，落地时由 Lead 立票定 owner。
 
 ## 2. 目标 12 crate 划分（M0 先落 5 个，其余 M2/M4 再拆）
@@ -88,6 +89,8 @@ apps/desktop/src-tauri (feiye-app)
 | `scripts/`（59 文件） | — | Release/Packager 重写 | Electron 打包链（electron-builder/asar/PE 图标 patch）不迁；Tauri bundler/NSIS 钩子新建 |
 | `tests/` | — | 保留基线 + 新增 Rust 测试 | 461 单测、122 e2e、142 parity、43 语法为行为基线；e2e 浏览器腿继续跑 |
 
+> **M1 临时 TS 基线（R1-9）**：上表 `packages/host`/`packages/markdown-core`/`packages/export` 三行在 M1 期间以临时 TS 基线形式存在（Frontend/Editor-UI 维护，`apps/desktop/vite.config.ts` 由 Rust Host/Platform 维护）；**R2 用 `fye-md-core`/`fye-export` 替换、M4 用 Rust host 替换后删除**（§5.9）。它们不是长期双实现；编辑期同步 helper 按 ADR-0003 长期留 TS，不属临时基线。
+
 ## 5. 与 TS 保留包的边界（硬约束）
 
 5.1 **所有权**：`editor-core`/`widgets`/`themes`/`apps/desktop/src` 的写区在 `AGENTS.md`（Frontend/Editor-UI、Widgets/Themes）；Rust crate 写区在 Rust Core / Rust Host/Platform。跨边界 interface 变更（`shared/api.ts` 类型、`HostApi` 方法面、IPC 事件名）由 **Architect 文档裁定 + 双方协同**。
@@ -116,6 +119,8 @@ apps/desktop/src-tauri (feiye-app)
 - **类型**：`MdNode`/`BlockInfo`/`BlockKind` 等编辑期类型定义权仍在 TS 侧（旧 ADR-0001「定义权在 markdown-core」由保留的 TS 子集承接）；Rust `fye-md-core` 为同形镜像（草案，ADR-0003 §5）；若 R2-1 需迁移再改 ADR-0003。
 - **演进**：B（`md-core` 编 WASM 供渲染层同步调用）留作 M6 评估项（待验证）；本 ADR 不预设、不承诺。
 
+5.9 **M1 临时 TS 基线（R1-9）**：M1 期间 `packages/host`、`packages/markdown-core`、`packages/export` 作为**临时 TS 基线**存在（R1-9；由 Frontend/Editor-UI 维护，`apps/desktop/vite.config.ts` 由 Rust Host/Platform 维护；写区表见 `AGENTS.md` 新增行「M1 临时 TS 基线（R2/M4 替换后删除）」），目的是让 M1 前端/编辑器能跑。**R2 用 `fye-md-core`/`fye-export` 替换，M4 用 Rust host（`fye-host` 及子 crate）替换后删除**。它们不是长期双实现，不改变 §5.8/ADR-0003 的 A 方案边界——编辑期同步 helper 按 ADR-0003 长期留 TS 作渲染支撑，与 R1 临时基线是两件事（后者 R2/M4 替换后删除）。
+
 ## 6. 安全边界落点（继承 ADR-0006/0011/0014/0025）
 
 | 边界 | 旧仓落点 | 新仓落点 | 约束 |
@@ -135,6 +140,7 @@ apps/desktop/src-tauri (feiye-app)
 | 块模型单源（Rust `BlockInfo` vs TS `BlockInfo`） | 两条解析路线对齐；ADR-0001 块模型契约 | R2-1 前 |
 | `editor-core`/`widgets` 同步 helper 归属（§5.8） | **A 已定**（Lead 2026-12-21）：helper 留 TS 渲染支撑面；ADR-0003 draft 待 R2-1 前评审；目录归属 R2-1 定 | R2-1 前评审 ADR-0003 |
 | `fye-export` 生产路径切换 | 不允许双轨并行进生产 | R2-4 |
+| M1 临时 TS 基线（R1-9） | `packages/host`/`packages/markdown-core`/`packages/export`；R2 用 `fye-md-core`/`fye-export` 替换、M4 用 Rust host 替换后删除；编辑期 helper 按 ADR-0003 留 TS | R2/M4 替换时核对 |
 | ADR-0012 资产纪律在 TS 保留包的重述 | 「入口即资产面」纪律对 `export`/`widgets` 入口仍适用 | R0-5 前端迁入时 |
 | ADR-0015 worker 解析条件 | Tauri 2 下 worker 载体变；若仍保留 Web Worker 需重评 | M1 探针后 |
 | `tauri` 在 Linux 的编译门控 | 现用 `cfg(any(windows, macos))` 门控 + 占位分支；真壳只在 Win/mac runner 编译验证 | M1 出包占位 |
