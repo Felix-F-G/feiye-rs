@@ -1,10 +1,10 @@
-# ADR-0003: 编辑期同步 helper 的 TS 边界（新仓草案）
+# ADR-0003: 编辑期同步 helper 的 TS 边界
 
-- **状态**：draft（M0 草案；Lead 2026-12-21 同意按 **A** 作为 M2 基线；Accepted 待 R2-1 前评审）
+- **状态**：**Accepted**（2026-12-21；Lead 2026-12-21 同意按 **A** 作为 M2 基线；Rust Core R2-1 前置评审 `01477c7` 已合入，评审记录 [`0003-review-rust-core.md`](0003-review-rust-core.md) 保留作过程档）
 - **日期**：2026-12-21
-- **Deciders**：Architect 起草；Lead（Chief）2026-12-21 裁定「按 A 作为 M2 基线」
+- **Deciders**：Architect 起草并合入裁定；Lead（Chief）2026-12-21 同意 A 为 M2 基线；Rust Core 评审（R2-1 前置）
 - **关联旧仓 ADR**：0001（包边界与两条解析路线）、0007（widget 投影引用解析）、0010（行内高亮）、0024（HTML→MD 粘贴转换）
-- **相关文档**：[crate-boundaries](../architecture/crate-boundaries.md) §5.4/§5.8、[ADR README](README.md) §3.5、R2-1/R2-3/R2-4
+- **相关文档**：[crate-boundaries](../architecture/crate-boundaries.md) §5.4/§5.8、[ADR README](README.md) §3.5、[oracle 差分方案](../../crates/md-core/docs/oracle-diff.md)、R2-1/R2-3/R2-4
 
 ## Context
 
@@ -13,36 +13,67 @@
 1. **整篇解析/AST/大纲/TOC/搜索索引/导出 AST**：供导出、大纲、跨文件搜索、索引使用（旧仓 `packages/markdown-core/src/{parse,outline,search,links,footnotes,table,frontmatter,html}.ts`）。
 2. **编辑期同步 helper**：旧 `editor-core`/`widgets` 在**每键同步路径**上从 `@md-studio/markdown-core` 取运行时函数（非仅类型），例如：
    - `projection.ts`：`parseFragmentWithReferences`、`scanInlineMath`、`mathBlockTex`（widget 片段投影，逐键）；
-   - `decorations.ts`：`parseFragment`、`imageWidthOf`、`isHtmlCommentOnly`、`isMathBlockSource`、`normalizeLinkLabel`、`scanInlineHtml`、`scanInlineMath`、`unescapeMarkdownText`；
+   - `decorations.ts`：`parseFragment`、`imageWidthOf`、`isHtmlCommentOnly`、`isMathBlockSource`、`normalizeLinkLabel`、`scanInlineHtml`、`scanInlineMath`、`unescapeMarkdownText`、`decodeCharacterReference`（`decorations.ts:13,1345`）；
    - `scan.ts`：`parseFrontMatter`、`maskCodeRegions`、`htmlUnclosedTags`、`splitMathSegments`、`createLinkReferenceIndex`、`collectLinkDefinitionsFromTree`、`linkReferenceSignature`、`buildFootnotesFromText`；
    - `find.ts`：`parseDocument`（整篇 remark，仅查找面板触发、按 doc 串 memo，`find.ts:131-137`）、`parseTableSource`、`collectSearchTargets`、`compileMatcher`、`searchTargets`；
    - `commands.ts`：`isHtmlCommentOnly`；`context-menu.ts`/`table-edit.ts`：`parseTableSource`、`performTableSurgery`、`locateTableCell`；`supersub.ts`：`scanInlineMath`；`preview-image-resize.ts`：`parseFragment`、`imageWidthOf`、`serializeImage`；
    - `packages/widgets/src/render/html.ts`：`lines`、`scanFenceRanges`；`image.ts`：`imageWidthOf`；`widgets/registry/instance.ts` 等只取 `MdNode`/`FootnoteIndex` 类型。
+
+**`parseDocument` 在 TS 侧不止 `find.ts`**（Rust Core 评审实测，2026-12-21；新仓 R1-9 基线）：
+
+| 调用点 | 说明 | R2 后处置 |
+|---|---|---|
+| `packages/editor-core/src/find.ts:134` | 查找面板，按 doc 串 memo | 保留（编辑期同步 helper） |
+| `apps/desktop/src/editor/anchor-link.ts:16,38` | 锚点跳转兜底（`headingIds`+`parseDocument`），同步、一次性 | 保留为渲染支撑 helper（R3 可改查 Rust outline 结果） |
+| `apps/desktop/src/services/copy-as-html.ts:15,59` | 复制为 HTML（一次性、动态 import export） | 随 R2-4 生产路径裁决 |
+| `packages/host/src/outline.ts:19,81,83` | outline worker（`buildOutline`+`parseDocument`） | 随 R2-3 迁 Rust 后删除 |
+| `packages/export/src/index.ts:9,38`、`render-document.ts` | 导出生产路径（R2-4 前保留） | 随 R2-4 生产路径裁决 |
+
+**`parse.ts` 自身也 import 编辑期 helper 同名函数**：`normalizeLinkLabel`（`parse.ts:17`）、`htmlUnclosedTags`/`maskCodeRegions`（`:18`）、`parseFrontMatter`/`maskFrontMatter`（`:19`）、`spliceImageWidths`（`:20`）——它们不是「只给编辑期用」的纯 helper，是**双边语义原语**（Rust 整篇解析路径内部也要同语义实现，见 Decision 4）。
 
 这些调用不能改走异步 Tauri `invoke`（逐键跨进程会改行为与延迟；widget 片段投影逐块发 IPC 不可行）。因此 `markdown-core` 迁 Rust 时必须拆开两类职责，不能整包删 TS。
 
 ## Decision
 
 1. **A 方案为 M2 基线**（Lead 2026-12-21 裁定）：**整篇解析/AST/大纲/TOC/搜索索引/导出 AST 迁 Rust**（`fye-md-core`/`fye-export`）；**编辑期同步 helper 与 widget 片段投影留 TS**，作为「渲染支撑面」。
-2. **「M2 生产路径无 TS core」口径改写为**：**整篇解析（导出/大纲/TOC/搜索索引/跨文件搜索）与导出/搜索/索引无 TS core；编辑期同步 helper 允许 TS（本 ADR 定案）**。编辑期 find 的 `parseDocument`（`find.ts:131-137`，按 doc 串 memo、仅查找面板触发）归「编辑期同步 helper」，是 TS 侧唯一保留的整篇 remark 解析调用点，登记为渲染支撑面，**不计入「生产路径 TS core」**。
-3. **编辑期同步 helper 清单（留 TS）**：`parseFragment`、`parseFragmentWithReferences`、`mathBlockTex`、`scanInlineMath`、`scanInlineHtml`、`isHtmlCommentOnly`、`isMathBlockSource`、`normalizeLinkLabel`、`unescapeMarkdownText`、`imageWidthOf`、`serializeImage`、`parseFrontMatter`、`maskCodeRegions`、`htmlUnclosedTags`、`splitMathSegments`、`createLinkReferenceIndex`、`collectLinkDefinitionsFromTree`、`linkReferenceSignature`、`buildFootnotesFromText`、`parseTableSource`、`performTableSurgery`、`locateTableCell`、`collectSearchTargets`、`compileMatcher`、`searchTargets`、`lines`、`scanFenceRanges`、`parseDocument`（编辑期 find 用）；类型 `MdNode`/`BlockInfo`/`BlockKind`/`FootnoteIndex`/`LinkReference` 等。**归属**：留在 `packages/editor-core`/`packages/widgets` 或保留一个瘦 `packages/markdown-core` 子集——目录归属由 R2-1 实施票定，但**函数/类型单源仍在 TS**。
-4. **Rust 不复制这些 helper**：`fye-md-core` 不复制编辑期同步 helper；TS 不新增整篇解析的第三份实现。`html-to-markdown.ts`（turndown）按 ADR-0024 优先留 TS。
-5. **类型单源（草案）**：`MdNode`/`BlockInfo`/`BlockKind` 等编辑期类型定义权仍在 TS 侧（旧 ADR-0001「定义权在 markdown-core」由保留的 TS 子集承接）；Rust `fye-md-core` 的对应类型为**同形镜像**，不反向生成 TS。若 R2-1 实测证明 TS 子集无法承载（或 WASM 方案胜出），再改本 ADR。
-6. **语义对齐**：TS 侧保留的 remark 解析/helper 与 Rust `fye-md-core` 是两份实现，必须以旧 TS 作 oracle 差分到 0（R2-5：fixture/属性测试，含 CRLF/BOM/编码边界）；**不允许**整篇解析在 TS 与 Rust 长期双实现而不差分。TS 侧的 `compileMatcher`/`searchTargets` 与 Rust 跨文件搜索匹配同语义、差分钉住。
-7. **迁移**：M2 后旧 `packages/markdown-core` 保留为编辑期同步 helper 子集（或把 helper 移入 `editor-core`/`widgets`，由 R2-1 票面定），整篇解析/AST/大纲/TOC/搜索索引/导出 AST 部分由 Rust 接管后删除；旧 TS core 先作 oracle，差分 0 后删对应整篇解析部分。**不允许**整篇解析在 TS 与 Rust 双实现长期并存（oracle 只作测试）。
+2. **「M2 生产路径无 TS core」口径改写为**：**整篇解析（导出/大纲/TOC/搜索索引/跨文件搜索）与导出/搜索/索引无 TS core；编辑期同步 helper 允许 TS（本 ADR 定案）**。TS 侧保留的整篇 `parseDocument` 调用点**清单**（R2 完成后）：`editor-core/find.ts`（查找面板，按 doc 串 memo）、`apps/desktop/src/editor/anchor-link.ts`（锚点跳转兜底，同步、一次性）；`apps/desktop/src/services/copy-as-html.ts` 随 R2-4 生产路径裁决；`packages/host/src/outline.ts`（outline worker）与 `packages/export` 的导出生产路径在 R2-3/R2-4 迁走后删除。以上均登记为渲染支撑面，**不计入「生产路径 TS core」**。
+3. **编辑期同步 helper 清单（留 TS）**：`parseFragment`、`parseFragmentWithReferences`、`mathBlockTex`、`scanInlineMath`、`scanInlineHtml`、`isHtmlCommentOnly`、`isMathBlockSource`、`normalizeLinkLabel`、`unescapeMarkdownText`、`decodeCharacterReference`、`imageWidthOf`、`serializeImage`、`parseFrontMatter`、`maskCodeRegions`、`htmlUnclosedTags`、`splitMathSegments`、`createLinkReferenceIndex`、`collectLinkDefinitionsFromTree`、`linkReferenceSignature`、`buildFootnotesFromText`、`parseTableSource`、`performTableSurgery`、`locateTableCell`、`collectSearchTargets`、`compileMatcher`、`searchTargets`、`lines`、`scanFenceRanges`、`parseDocument`（调用点见 Decision 2）、`buildOutline`/`headingIds`（`anchor-link.ts` 兜底与 `host/outline.ts`，后者 R2-3 迁走；`export/render-document.ts` R2-4 前保留）、`buildFootnotes`（`export/render-document.ts`，R2-4 前保留）；类型 `MdNode`/`BlockInfo`/`BlockKind`/`FootnoteIndex`/`LinkReference` 等。**归属**：R2 期间保留 `packages/markdown-core` 整包（M1 临时 TS 基线 + oracle 载体，**不裁剪**）；**R2-5 收口时裁剪为瘦 helper 子集**（只留 helper + 类型；整篇解析/导出 AST 部分删除）；改名 `packages/md-edit-helpers` 另立 R2-6/R3 小票（涉及 `editor-core`/`widgets` 的 import、`vitest.config.ts`/`tsconfig.json`/dependency-cruiser 跨写区改动），**不与 R2 差分混做**。**函数/类型单源仍在 TS**。
+4. **Rust 不复制编辑期 helper 的调用路径；M0 骨架清理（R2-1 实施）**：
+   - `crates/md-core/src/parse.rs::parse_fragment`：**删除**（`parseFragment`/`parseFragmentWithReferences` 留 TS）；Rust 内部行内解析保持私有。
+   - `crates/md-core/src/table.rs`：`split_table_row`/`is_table_delimiter_row`/`parse_table_source` **删除**（或降为私有、只保留解析器/导出需要的表格结构辅助）；`parseTableSource`/`performTableSurgery`/`locateTableCell` 是编辑期 helper，留 TS；Rust 没有生产消费者（AST 表格节点由解析器产出；导出表格渲染消费 AST；搜索 targets 抽取留 TS）。若 R2-3 决定 `collectSearchTargets` 迁 Rust，再恢复源码级表格扫描并同步改本 ADR。
+   - `crates/md-core/src/search.rs`：单文件源码级 `search(text, query, opts)` 改为 **target-based 匹配半边**（`SearchTarget`/`SearchSegment`/`SearchHit`/`SearchResult` 与 TS 同形；输入 targets JSON + query/options → hits；**不实现 `collectSearchTargets`**；oracle 用 TS 生成的 targets）。
+   - **双边语义原语**（不是「复制 helper」）：`normalizeLinkLabel`（含 NFC）、`unescapeMarkdownText`（含 HTML 实体）、`decodeCharacterReference`（R2-2；Rust 候选依赖未实测）、front matter 块界 + YAML 校验/`data`、脚注文本扫描（引用/定义遮蔽）、行切分/围栏/HTML 注释判断。它们同时被 TS helper 与 Rust 整篇解析路径需要；Rust 内部实现同语义，以 oracle 向量/快照钉住（`primitives/vectors.json` 等）。
+   - `html-to-markdown.ts`（turndown）按 ADR-0024 优先留 TS；R2 不迁。
+5. **类型单源**：`MdNode`/`BlockInfo`/`BlockKind`/`FootnoteIndex`/`LinkReference` 等编辑期类型定义权在瘦 TS 包（旧 ADR-0001「定义权在 markdown-core」由保留的 TS 子集承接）；Rust `fye-md-core` 为**同形镜像**，不反向生成 TS。**补充**：AST JSON（mdast）形状的契约源 = **oracle 快照**（旧 TS remark 输出，`crates/md-core/tests/oracle/snapshots/parse`）；Rust `ast.rs` 镜像它。`ParsedDocument` 含 `frontMatter` 字段（旧 TS `parse.ts:40-57` 已有；Rust M0 `ParsedDocument` 缺 `frontMatter` 与 `version`，R2-1 补）。`data` 字段（`hName`/`hProperties`/`hChildren`/`mdImageWidth`）**默认纳入镜像**；如 R2-1 裁定不纳入，逐条进 `known-deviations.json` 并写理由，**不得默认剔除**。若 R2-1 实测证明 TS 子集无法承载（或 WASM 方案胜出），再改本 ADR。
+6. **语义对齐（oracle 差分到 0）**：方案见 [`crates/md-core/docs/oracle-diff.md`](../../crates/md-core/docs/oracle-diff.md)——TS 生成快照 → Rust 测试读快照结构深比较；**容差 0**；`known-deviations.json` 默认 `[]`，新增条目须 `{kind, case, jsonPath?, reason, ticket, approvedBy}`（`approvedBy` = Lead/Architect 评审），无「跳过」；`compileMatcher`/`searchTargets` 用「TS 生成 targets + 查询集 → Rust 匹配半边输出 hits」差分。**搜索口径**：Rust 只承接**匹配半边**（`compileMatcher`/`searchTargets` 语义，供 R4-2 `crates/search` 复用）；`collectSearchTargets` 不迁 Rust（R2-3 票面写清，Lead 落票）。**不允许**整篇解析在 TS 与 Rust 长期双实现而不差分。
+7. **迁移时序**：**R2 期间不裁剪/不删 `packages/markdown-core`/`packages/export` 整包**（M1 临时 TS 基线 + oracle 载体；oracle 生成器依赖它们，R2-4 export oracle 内部调 `parseDocument`）；R2-1..R2-4 只把生产调用点切到 Rust；**R2-5 全量差分 0 后一次裁剪**：`packages/markdown-core` 留瘦 helper 子集（删整篇解析/导出 AST 部分）、`packages/export` 按 R2-4 生产路径裁决。**不得在 R2-1 开工时提前删 TS 源码**；**不允许**整篇解析在 TS 与 Rust 长期双实现（oracle 只作测试）。
 8. **演进**：若 M6 性能实测显示 WASM 更优，另立 ADR 评估把编辑期 helper 迁 WASM；本 ADR 不预设、不承诺。
-9. **与 M1 临时 TS 基线（R1-9）的关系**：M1 期间 `packages/host`、`packages/markdown-core`、`packages/export` 作为临时 TS 基线存在（Frontend/Editor-UI 维护；`apps/desktop/vite.config.ts` 由 Rust Host/Platform 维护），**R2 用 `fye-md-core`/`fye-export` 替换、M4 用 Rust host 替换后删除**；本 ADR 的「编辑期同步 helper 留 TS」是长期渲染支撑面，与 R1 临时基线不是同一件事，不要混为一谈（临时基线删掉后，helper 仍按本 ADR 留 TS）。
+9. **与 M1 临时 TS 基线（R1-9）的关系**：M1 期间 `packages/host`、`packages/markdown-core`、`packages/export` 作为临时 TS 基线存在（Frontend/Editor-UI 维护；`apps/desktop/vite.config.ts` 由 Rust Host/Platform 维护），**R2 用 `fye-md-core`/`fye-export` 替换、M4 用 Rust host 替换后删除**；**R2 期间临时基线同时是 oracle 载体**，删除时机 = R2-4/R2-5 完成之后（不是 R2-1 开工时）；本 ADR 的「编辑期同步 helper 留 TS」是长期渲染支撑面，与 R1 临时基线不是同一件事（临时基线删掉后，helper 仍按本 ADR 留 TS）。
+10. **`crates/outline`**：M2 不建；`outline`/`toc` 先落 `fye-md-core`（R2-3，票面写区保持 `crates/md-core/**`），M4 再拆（crate-boundaries §2）。
+11. **export 生产路径 / Tier 2**：由 **R2-4 spec 裁定**（Tier 1 = 固定 oracle profile + fake 渲染器，R2-4 必过；Tier 2 = 真实 KaTeX/Shiki/Mermaid、CSS/主题 token 归属，待 R2-4 spec）；`copy-as-html.ts` 随该裁决；本轮不预设。
+12. **差分目录归属**：生成器/快照/白名单归 **Rust Core 写区** `crates/md-core/tests/oracle/**`、`crates/export/tests/oracle/**`；输入夹具仍归 **QA** `tests/fixtures/**`；**不新建 `tests/oracle/**` 写区**（无需改 `AGENTS.md` 写区表）。
 
 ## Consequences
 
 - R2-1/R2-2/R2-3/R2-4 验收口径：整篇解析/导出/搜索/索引与旧 TS 差分 0；编辑期 helper 单测保留在 TS 侧。
 - 「M2 生产路径无 TS core」按 Decision 2 解释（Lead 2026-12-21 同意）；R2-6 关票时按此口径。
-- 待定：helper 的最终目录归属（`packages/editor-core` vs 保留瘦 `packages/markdown-core`），R2-1 票面定；写区表届时由 Architect 更新（`AGENTS.md`）。
-- `MdNode`/`BlockInfo` 的 TS 类型定义权随 helper 留 TS；Rust 镜像 + 差分测试（R2-5）。若 R2-1 需要迁移类型定义权，先改本 ADR。
+- **待定/另票**：helper 最终目录归属 = 瘦 `packages/markdown-core`（R2 期间整包保留；R2-5 收口裁剪）；改名 `packages/md-edit-helpers` 另立 R2-6/R3 小票（涉及 `editor-core`/`widgets` 的 import、`vitest.config.ts`/`tsconfig.json`/dependency-cruiser 跨写区改动，不与 R2 差分混做）；写区表届时由 Architect 更新（`AGENTS.md`）。
+- `MdNode`/`BlockInfo` 的 TS 类型定义权随 helper 留 TS；Rust 镜像 + oracle 快照差分（R2-5）。若 R2-1 需要迁移类型定义权，先改本 ADR。
 - 旧仓 ADR-0001「两条解析路线」在本仓的对应：lezer（编辑期块扫描/装饰）+ TS remark 子集（编辑期 find/投影）+ Rust md-core（导出/大纲/TOC/搜索索引/跨文件搜索）。三者的块模型语义对齐由 R2-5 差分钉住。
+- **搜索**：Rust 只承接匹配半边（`compileMatcher`/`searchTargets` 语义）；`collectSearchTargets` 留 TS；R2-3 票面按此写清（Lead 写区）。
+- **`crates/outline`**：M2 不建，先落 `fye-md-core::outline`/`toc`；M4 再拆（crate-boundaries §2）。
+- **export**：生产路径与 Tier 2 由 R2-4 spec 裁定；`copy-as-html.ts` 随该裁决。
+- **差分目录**：`crates/md-core/tests/oracle/**`、`crates/export/tests/oracle/**`（Rust Core）；输入夹具 `tests/fixtures/**`（QA）；不新建 `tests/oracle/**`。
+- **风险**：R2 期间 TS 基线同时是 oracle，任何对 TS 基线的「顺手修复」会改 oracle 口径——改基线必须重生成快照并在同票说明；helper 裁剪/改名若与 R2 差分混做会放大 diff 噪声，故另票。
+- **风险**：`parse` 快照体积（`all-syntax` 单文件 179 KB；总计 1.3 MB/176 文件）；若后续增长影响审阅，可改紧凑 JSON（需同步改规范与生成器）。
 
 ## Alternatives considered
 
 - **B：`md-core` 编 WASM 供渲染层同步调用**：单一实现，但引入 WASM 构建/体积/性能不确定性；M6 再评估（**待验证**），M2 不采用。
 - **C：在 lezer 侧重写投影/表格手术**：改行为（投影与表格手术的 remark 语义必须逐项复刻），不可取。
 - **保持旧仓整包 TS**：`md-core` 不迁，M2 的「整篇解析/导出/搜索/索引迁 Rust」目标落空。否。
+
+## 修订记录
+
+- **2026-12-21 初版 draft**：A 方案为 M2 基线（Lead 2026-12-21 同意）；`MdNode`/`BlockInfo` 类型单源、helper 目录归属、差分目录为未决项。
+- **2026-12-21 Accepted（合入 Rust Core R2-1 前置评审 `01477c7`；评审记录 `0003-review-rust-core.md`）**：D1–D9 除 D8 外采纳——D2 改为「保留调用点清单」（删「唯一」）；D3 补漏 `decodeCharacterReference`/`buildOutline`/`headingIds`/`normalizeLinkLabel`/`buildFootnotes` + 目录归属（R2 期间整包保留，R2-5 裁剪为瘦 helper 子集，改名另票）；D4 补 M0 骨架清理（删 `parse_fragment`/`table.rs`、`search.rs` 改匹配半边）+ 双边语义原语；D5 补 AST JSON 契约源 = oracle 快照、`ParsedDocument.frontMatter`（及 `version`）补进 Rust 镜像、`data` 默认纳入镜像；D6 补搜索匹配半边口径；D7 补时序（R2 期间不裁剪 TS 基线，R2-5 全绿后一次裁剪）；D9 补临时基线 = oracle 载体、删除时机 R2-4/R2-5 之后；D10 补 `crates/outline` M2 不建；D11 补 export Tier 1/Tier 2 与 `copy-as-html` 随 R2-4；D12 补差分目录归属。D8（WASM）维持 M6 评估。差分方案见 `crates/md-core/docs/oracle-diff.md`（原型已实测：25 例 176 快照、两次生成逐字节一致、`oracle_diff_smoke` 2 passed）。
