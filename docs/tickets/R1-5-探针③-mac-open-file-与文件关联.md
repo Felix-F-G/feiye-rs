@@ -1,6 +1,6 @@
 # R1-5 探针③ mac open-file 与文件关联
 
-**Status:** pending
+**Status:** in-progress
 **Blocked by:** R1-1
 **写区:** apps/desktop/src-tauri/**、scripts/**
 **Owner:** Rust Host/Platform
@@ -13,9 +13,10 @@
 ## 验收标准
 
 - [ ] mac 双击 .md 冷/热启动时序
-- [ ] Win ProgID/FriendlyAppName/MuiCache 迁移路径
-- [ ] 升级兼容结论
+- [ ] Win ProgID/FriendlyAppName/MuiCache 迁移路径：未做（M4）
+- [ ] 升级兼容结论：未做（M4/R1-8）
 
 ## Notes
 
 - 立票：2026-12-21（M0 开工，设计评审已通过）
+- 2026-12-21：Windows argv 修复 `d7656b9`；run 50812407179 五 job 成功；r2 Release `v2.0.0-alpha.0-r2`（setup 6,351,004 B sha 9f5ced09…b391）；待锋哥真机复验格 6；mac open-file 仍未接。
