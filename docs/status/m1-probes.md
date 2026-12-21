@@ -10,7 +10,7 @@
 | Job | 结果 | 关键读数 |
 |---|---|---|
 | browser smoke（Playwright headless，单 worker） | ✅ | `1 passed (5.1s)`（`tests/e2e/smoke.spec.ts`：`#root` 可见、`.cm-editor`/`.cm-content` 可见、`pageerror` 0、title 非空） |
-| frontend pnpm check | in_progress → 需复核（见下） |
+| frontend pnpm check | ✅ | typecheck + vitest 单 worker + build:web 通过 |
 | rust fmt/clippy/test、tickets | ✅ | 166 passed；46 张 |
 | Windows/macOS 出包探针 | skipped（仅 tag/手动） | — |
 
