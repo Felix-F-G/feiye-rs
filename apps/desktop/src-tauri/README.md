@@ -147,11 +147,11 @@
 - **未验证（真机）**：打开框/另存为框实际弹出与取消语义、`defaultDir` 起始目录、过滤器（Markdown + 所有文件）、中文/长路径、另存为覆盖已有文件确认、`blocking_pick_file/save_file` 在 Tauri async command 线程上的真实行为（插件文档示例同形；Pod 无 GUI）。
 - 产物字节随代码变化（run 2 setup 6,255,737 B → run 3 6,357,353 B；含 dialog 插件）；仍不可复现（不当作同一产物）。
 
-### 6.4 R1-5 argv 修复读数（task-14，第 5 次 run，head `162b80b`/`94d86bd` 链）——**六 job 全 success**
+### 6.4 R1-5 argv 修复读数（task-14，run `50812407179`，head `162b80b`，含 `d7656b9`）——**六 job 全 success**
 
 - 改动：`commands::extract_document_path`（纯逻辑）+ `take_initial_document`/`read_initial_document`（消费一次语义）；`tauri_shell::run` 启动时解析 argv 存 `InitialDocument` 状态槽；`host_files_initial(state)` 消费一次读盘（读失败 `None`）；Linux 占位分支 `files_initial()` 仍 `None`。
 - 单测（`cargo test -p feiye-app`）：17 passed，覆盖 argv 各形态（Windows 绝对/正斜杠/UNC、POSIX 绝对、相对 join cwd、带空格/中文、大小写扩展名、非文档扩展名、`-flag`/空/`.`、无参数、只认首个文档）与槽消费一次/读失败清槽。
-- 第 5 次 run（`workflow_dispatch`，head `94d86bd`，含 `d7656b9`）**六 job 全 success**（rust-checks / docs-checks / frontend-checks / browser-smoke / package-windows / package-macos）：
+- 第 5 次 run **`50812407179`**（`workflow_dispatch`，head `162b80b`，含 `d7656b9` argv 修复）**六 job 全 success**（rust-checks / docs-checks / frontend-checks / browser-smoke / package-windows / package-macos）；r2 Release `v2.0.0-alpha.0-r2` tag 指向 `162b80b`，Windows setup 6,351,004 B sha256 `9f5ced09…b391` 待锋哥真机复验格 6：
 
 | job | 读数 |
 |---|---|
