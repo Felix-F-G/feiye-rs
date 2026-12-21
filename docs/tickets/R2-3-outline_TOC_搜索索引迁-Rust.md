@@ -1,0 +1,21 @@
+# R2-3 outline/TOC/搜索索引迁 Rust
+
+**Status:** pending
+**Blocked by:** R2-1
+**写区:** crates/md-core/**
+**Owner:** Rust Core
+**里程碑:** M2
+
+## 目标
+
+outline/TOC/搜索索引迁 Rust
+
+## 验收标准
+
+- [ ] 大纲/TOC/搜索索引输出与旧实现一致
+- [ ] 重名标题/中文 slug 边界
+- [ ] 性能不退化
+
+## Notes
+
+- 立票：2026-12-21（M0 开工，设计评审已通过）

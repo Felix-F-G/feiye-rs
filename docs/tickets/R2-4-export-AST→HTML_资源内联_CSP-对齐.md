@@ -1,0 +1,21 @@
+# R2-4 export AST→HTML/资源内联/CSP 对齐
+
+**Status:** pending
+**Blocked by:** R2-1
+**写区:** crates/export/**
+**Owner:** Rust Core
+**里程碑:** M2
+
+## 目标
+
+export AST→HTML/资源内联/CSP 对齐
+
+## 验收标准
+
+- [ ] AST→HTML 输出与旧导出一致
+- [ ] 零脚本/CSP/资源内联
+- [ ] 导出样例 diff 0
+
+## Notes
+
+- 立票：2026-12-21（M0 开工，设计评审已通过）

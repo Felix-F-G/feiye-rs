@@ -1,0 +1,21 @@
+# R3-5 U9 大纲/TOC/锚点 + U18 全局搜索/快速打开
+
+**Status:** pending
+**Blocked by:** R2-3
+**写区:** apps/desktop/src/**、packages/editor-core/**
+**Owner:** Frontend/Editor-UI
+**里程碑:** M3
+
+## 目标
+
+U9 大纲/TOC/锚点 + U18 全局搜索/快速打开
+
+## 验收标准
+
+- [ ] 大纲/TOC/锚点回归
+- [ ] 全局搜索/快速打开回归
+- [ ] 性能不退化
+
+## Notes
+
+- 立票：2026-12-21（M0 开工，设计评审已通过）

@@ -1,0 +1,21 @@
+# R2-2 md-core 块模型/链接/脚注/表格/frontmatter 对齐
+
+**Status:** pending
+**Blocked by:** R2-1
+**写区:** crates/md-core/**
+**Owner:** Rust Core
+**里程碑:** M2
+
+## 目标
+
+md-core 块模型/链接/脚注/表格/frontmatter 对齐
+
+## 验收标准
+
+- [ ] 块模型与旧实现等价
+- [ ] 链接/脚注/表格/frontmatter 对齐
+- [ ] all-syntax 夹具对照
+
+## Notes
+
+- 立票：2026-12-21（M0 开工，设计评审已通过）
