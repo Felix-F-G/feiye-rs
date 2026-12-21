@@ -3,7 +3,19 @@
 > 2026-12-21；run `50785675332`（workflow_dispatch，`rewrite` @ `f7a1210`，33 commits）**全部成功**。
 > 说明：本表只记「已跑到的读数」；未跑的探针标「未跑/待真机」，不伪造。
 
-## 1. CI 运行结果（run 50785675332 / run 50790080104）
+## 1. CI 运行结果（run 50785675332 / 50790080104 / 50793609398）
+
+### run 50793609398（第三次，dialog 插件，`rewrite` @ `48ab867`）**五 job 全 success**
+
+| Job | 结果 | 关键读数 |
+|---|---|---|
+| Windows 真壳 + NSIS 探针 | ✅ | `TAURI_CHECK_EXIT=0` 38.5s；`TAURI_CLI_EXIT=0`；`TAURI_BUILD_EXIT=0` 142.8s；`ARTIFACT ...\target\release\bundle\nsis\扉页_2.0.0-alpha.0_x64-setup.exe bytes=6357353 sha256=FE5201A6024249E8EAE19FEBF97730930DB30FBEB907CABCFAA49B38D26F5FF1` |
+| macOS 真壳 + app/dmg 探针 | ✅ | `TAURI_CHECK_EXIT=0` 9s；`TAURI_CLI_EXIT=0`；`TAURI_BUILD_EXIT=0` 74s；`ARTIFACT .../macos/扉页.app/Contents/MacOS/Feiye bytes=14716608 sha256=0360f192ecc067c4753b198dc6006a85eb35581fde4437648c19b00ed12db0cd`；`ARTIFACT .../dmg/扉页_2.0.0-alpha.0_aarch64.dmg bytes=7244017 sha256=585246c7a22bdb1aba175f6d1689890ef021db8a737470d3e0359b39debb4deb` |
+| frontend pnpm check | ✅ | typecheck + vitest 单 worker + build:web |
+| rust fmt · clippy · test | ✅ | 166 passed |
+| tickets · scripts | ✅ | 46 张；10 pass |
+
+> 说明：`tauri-plugin-dialog`（2.7.3）在 Windows/macOS 真壳编译通过、出包成功；真对话框行为（打开/另存为/取消/过滤器/中文路径）待真机（R1-2）。
 
 ### run 50790080104（第二次，7 条 command，`rewrite` @ `36b7523`）**五 job 全 success**
 
