@@ -18,7 +18,13 @@
 
 | # | 格 | 现象（锋哥原话/复现） | 定性 | 转票 | macOS 侧注意 |
 |---|---|---|---|---|---|
-| 1 | 6 | 命令行 `Feiye.exe <某个.md 路径>` 能启动，但没有打开文件 | **M1 未实现（已知缺口，非产品逻辑错）**：`host_files_initial` 恒返回 None，argv 未接；清单判据要求判「不对」 | 已转 **task-14 / R1-5**：真壳接 argv（`extract_document_path` + 状态消费一次）；构建后新 run 重验 | macOS：`open -a 扉页 x.md` 走 `open-file` 事件（不走 argv），M1 同样未接，归 R1-5；Windows 修法（argv 解析/扩展名集合/相对路径 join cwd）只对 Windows 冷启动；mac 侧要单独接 `open-file`（Tauri/objc 或 tauri-plugin-deep-link 评估） |
+| 1 | 6 | 命令行 `Feiye.exe <某个.md 路径>` 能启动，但没有打开文件 | **M1 未实现（已知缺口，非产品逻辑错）**：`host_files_initial` 恒返回 None，argv 未接；清单判据要求判「不对」 | **已修**：`d7656b9`（R1-5，真壳接 argv：`extract_document_path` + `InitialDocumentSlot` 消费一次 + `host_files_initial` 返回 `HostFileContent`；本地 172 passed）；待第 5 次 run 出包 + 锋哥真机复验格 6 | macOS：`open -a 扉页 x.md` 走 `open-file` 事件（不走 argv），M1 同样未接，归 R1-5 后续；Windows 修法（argv 解析/扩展名集合/相对路径 join cwd）只对 Windows 冷启动；mac 侧要单独接 `open-file`（Tauri/objc 或 tauri-plugin-deep-link 评估） |
+
+## 修复记录（2026-12-21）
+
+- `d7656b9`（R1-5/task-14）：`commands.rs` 加 `extract_document_path(args, cwd)`（对齐旧 `shared/argv.ts`：跳 exe/空/`.`/`-` 开头；扩展名 md/markdown/mdown/mdx/txt 大小写不敏感；只认首个；Windows 盘符/UNC 与 POSIX 绝对路径都认；相对路径按旧 joinPath 拼 cwd）；`InitialDocumentSlot = Mutex<Option<PathBuf>>` 消费一次；`tauri_shell::run()` 启动时 `std::env::args()` + `current_dir()` 解析并 `manage(InitialDocument)`；`host_files_initial` 消费槽返回 `HostFileContent`（读失败 None）；本地 172 passed（新增 6 条 argv/槽单测）。
+- 未验证：第 5 次 run 的 Windows/macOS 真壳编译与出包；锋哥真机复验格 6；macOS `open-file` 仍未接（R1-5 后续）。
+- 待办：第 5 次 run 成功后，打新 Release（建议 `v2.0.0-alpha.0-r2` 或 `v2.0.0-alpha.1`）给锋哥复验格 6。
 
 ## 定性说明
 
