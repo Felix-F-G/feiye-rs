@@ -114,8 +114,9 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
       try {
         return await call<HostFileContent | null>(TAURI_FILE_COMMANDS.initial)
       } catch {
-        // M1 最小壳（task-9）尚未注册 `host_files_initial`：按「启动无自带文件」处理，
-        // 不让启动链路因此报「打开失败」；真读盘失败与未注册在此同归 null（限制见 README §9）。
+        // `host_files_initial` 已由真壳注册（rust-host 287b044；M1 最小实现恒 None，argv/open-file 待
+        // R1-5）。仍保留 catch→null：命令缺失/读盘失败时按「启动无自带文件」处理，不让启动链路
+        // 报「打开失败」（限制见 README §9.2）。
         return null
       }
     },
@@ -151,7 +152,7 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
       subscribeEvent<unknown>(subscribe, TAURI_HOST_EVENTS.closeDiscarded, () => listener()),
 
     setDirtyCount(count: number): void {
-      // 单向 command：失败不抛给 UI（关窗确认尚未接，见 README §9）
+      // 单向 command（真壳 287b044 起注册，AtomicU32 记账）：失败不抛给 UI（关窗确认尚未接，见 README §9）
       void call(TAURI_FILE_COMMANDS.setDirty, { count }).catch(() => undefined)
     },
 

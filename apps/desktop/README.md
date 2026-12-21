@@ -231,13 +231,15 @@ Tauri 腿 `createServices` 装配：`runtime: 'tauri'`、`fileService: createTau
 | 外链 | `host_open_external` | `{ url }` |
 | 文件事件（10 条） | `host://files/{open-requested,open-dialog-requested,save-requested,save-as-requested,export-requested,export-pdf-requested,close-discarded}`、`host://search/open-requested`、`host://view/{focus-mode-requested,typewriter-mode-requested}` | void 事件 payload 按 `null` 转调（待真机实测） |
 
-**Rust 侧现状（`apps/desktop/src-tauri/src/lib.rs` / `commands.rs`，task-9 已落）**：已注册 `host_describe`、`host_files_open`、`host_files_read`、`host_files_save`、`host_settings_snapshot`。
+**Rust 侧现状（`apps/desktop/src-tauri/src/lib.rs` / `commands.rs`，task-9 已落）**：已注册 **7 条**——`host_describe`、`host_files_open`、`host_files_read`、`host_files_save`、`host_files_initial`、`host_files_set_dirty`、`host_settings_snapshot`（`host_files_initial`/`host_files_set_dirty` 由 rust-host `287b044` 补齐）。
 - `host_files_save` 是**平铺实参**（`path` / `suggested_name` / `text` / `expected_mtime_ms`），不是 `{ input }` 包装；前端 `toTauriSaveArgs` 已按真壳签名对齐（`tauri-file-service.ts` 与 `tauri-host-bridge.ts` 共用）。
 - `host_files_open` 的 M1 探针语义：`defaultDir` 指向**已存在文件**时直接读它返回，否则返回 `None`（未接 `tauri-plugin-dialog`）→ App 的「打开」对话框在 M1 真机上还不能弹，待 R1-2 接 dialog 插件。
 - `host_files_save` 无 `path`（另存为）→ Rust 返回错误「另存为对话框尚未接线」，前端按真实错误上抛（不伪装成功）。
-- **另请 rust-host 补注册**：`host_files_initial`（无启动文件返回 `null` 即可；未注册时前端 `initialFile()` 吞错返 null，不报错但双击/argv 打开文件不可用）与 `host_files_set_dirty`（无返回值；未注册时静默失败）。`host_open_external` 同样未注册（Tauri 腿当前用默认 `window.open` 兜底，未走该 command）。
+- `host_files_initial`：M1 最小实现恒 `None`（argv/open-file 待 R1-5）→ 前端 `initialFile()` 得 `null`，启动按「无自带文件」继续；前端仍保留 catch→null 兜底（命令缺失/读失败不炸启动链路）。
+- `host_files_set_dirty`：单向 `{ count }`，Rust 侧 `AtomicU32` 记账（真壳关窗确认接线前的计数就位）；前端失败静默。
+- `host_open_external` 仍未注册（Tauri 腿当前用默认 `window.open` 兜底，未走该 command）；`host_files_save_html`/`host_files_export_pdf` 未注册（Tauri 腿当前未接导出）。
 
-未注册时的表现：open/save/read → 打开/保存失败提示（真实错误，不伪装成功）；`host_describe` reject → 设置面板版本行/自检版本隐藏；`initialFile`/`setDirtyCount` 吞错不阻塞启动。
+未注册/失败时的表现：open/save/read → 打开/保存失败提示（真实错误，不伪装成功）；`host_describe` reject → 设置面板版本行/自检版本隐藏；`initialFile`/`setDirtyCount` 吞错不阻塞启动。
 
 ### 9.3 Tauri 下未接能力的降级矩阵（其余 `HostApi` 分组 undefined → 走既有「无桥」分支）
 
@@ -264,6 +266,6 @@ Tauri 腿 `createServices` 装配：`runtime: 'tauri'`、`fileService: createTau
 
 ### 9.5 未验证 / 下一步
 
-- **真机**：WebView2/WKWebView 下 `invoke('host_files_open'|'save'|'read')` 实际握手、Rust handler 入参签名（平铺 vs `input` 包装）是否与本桥约定一致；`host_files_initial`/`host_files_set_dirty` 注册后行为。
+- **真机**：WebView2/WKWebView 下 `invoke('host_files_open'|'save'|'read')` 实际握手、Rust handler 入参签名（平铺 vs `input` 包装）是否与本桥约定一致；`host_files_initial`（恒 `None`，argv/open-file 待 R1-5）与 `host_files_set_dirty` 已在真壳注册（`287b044`），行为待真机/runner 验证（`287b044` 推送 + dispatch 后才会在 Windows/macOS runner 上编译）。
 - **待接**：init script 注入 `platform`/`settings` snapshot/`mica`（首帧同步）；`host://close/prompt` 关窗握手（接后 `hasNativeFiles`/close guard 再按腿调整）；`settings`/`journal` 持久化桥；`md-asset://` 协议；原生菜单（`appMenu`）；`host_files_save_html`/`host_files_export_pdf`；Tauri 集成腿 e2e。
 - **macOS**：`platform` 未注入前键位/版式按 win 默认，属已知限制；真机验证时先确认平台注入再评 mac 两列键位。
