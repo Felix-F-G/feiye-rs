@@ -1,0 +1,98 @@
+{
+  "case": "synthetic-setext-vs-hr",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "heading",
+          "to": 9
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 0,
+            "sTo": 5
+          }
+        ],
+        "text": "Title"
+      }
+    ]
+  },
+  "inputSha256": "dfc9d9dbd9bd437a236a5a6ef0da277730cb6edd79d313fd82acbf9938f51795",
+  "kind": "search",
+  "schemaVersion": 1
+}

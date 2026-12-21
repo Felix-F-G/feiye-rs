@@ -1,0 +1,136 @@
+{
+  "case": "fixture-markdown-footnotes",
+  "expected": {
+    "ast": {
+      "defs": {
+        "A": {
+          "contentFrom": 83,
+          "contentTo": 127,
+          "from": 77,
+          "label": "A",
+          "to": 127
+        },
+        "B": {
+          "contentFrom": 50,
+          "contentTo": 75,
+          "from": 44,
+          "label": "B",
+          "to": 75
+        },
+        "C": {
+          "contentFrom": 135,
+          "contentTo": 160,
+          "from": 129,
+          "label": "C",
+          "to": 160
+        }
+      },
+      "order": [
+        "A",
+        "B"
+      ],
+      "refs": [
+        {
+          "from": 14,
+          "index": 1,
+          "label": "A",
+          "to": 18
+        },
+        {
+          "from": 24,
+          "index": 2,
+          "label": "B",
+          "to": 28
+        },
+        {
+          "from": 37,
+          "index": 1,
+          "label": "A",
+          "to": 41
+        }
+      ],
+      "warnings": [
+        {
+          "from": 162,
+          "keptFrom": 77,
+          "kind": "duplicate",
+          "label": "A",
+          "to": 192
+        },
+        {
+          "from": 129,
+          "kind": "unreferenced",
+          "label": "C",
+          "to": 160
+        }
+      ]
+    },
+    "text": {
+      "defs": {
+        "A": {
+          "contentFrom": 83,
+          "contentTo": 127,
+          "from": 77,
+          "label": "A",
+          "to": 127
+        },
+        "B": {
+          "contentFrom": 50,
+          "contentTo": 75,
+          "from": 44,
+          "label": "B",
+          "to": 75
+        },
+        "C": {
+          "contentFrom": 135,
+          "contentTo": 160,
+          "from": 129,
+          "label": "C",
+          "to": 160
+        }
+      },
+      "order": [
+        "A",
+        "B"
+      ],
+      "refs": [
+        {
+          "from": 14,
+          "index": 1,
+          "label": "A",
+          "to": 18
+        },
+        {
+          "from": 24,
+          "index": 2,
+          "label": "B",
+          "to": 28
+        },
+        {
+          "from": 37,
+          "index": 1,
+          "label": "A",
+          "to": 41
+        }
+      ],
+      "warnings": [
+        {
+          "from": 162,
+          "keptFrom": 77,
+          "kind": "duplicate",
+          "label": "A",
+          "to": 192
+        },
+        {
+          "from": 129,
+          "kind": "unreferenced",
+          "label": "C",
+          "to": 160
+        }
+      ]
+    }
+  },
+  "inputSha256": "7b1cd2ff3fa8664e66a8c37d302dd0346aee06ed59335f90b71bfe0a7ce0f63b",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

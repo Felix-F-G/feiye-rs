@@ -1,0 +1,236 @@
+{
+  "case": "fixture-markdown-indented-code-find",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 10,
+                  "line": 1,
+                  "offset": 9
+                },
+                "start": {
+                  "column": 3,
+                  "line": 1,
+                  "offset": 2
+                }
+              },
+              "type": "text",
+              "value": "缩进块查找样本"
+            }
+          ],
+          "depth": 1,
+          "position": {
+            "end": {
+              "column": 10,
+              "line": 1,
+              "offset": 9
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 24,
+                  "line": 3,
+                  "offset": 34
+                },
+                "start": {
+                  "column": 1,
+                  "line": 3,
+                  "offset": 11
+                }
+              },
+              "type": "text",
+              "value": "首段 caret-anchor，默认光标落点。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 24,
+              "line": 3,
+              "offset": 34
+            },
+            "start": {
+              "column": 1,
+              "line": 3,
+              "offset": 11
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "lang": null,
+          "meta": null,
+          "position": {
+            "end": {
+              "column": 32,
+              "line": 6,
+              "offset": 91
+            },
+            "start": {
+              "column": 1,
+              "line": 5,
+              "offset": 36
+            }
+          },
+          "type": "code",
+          "value": "const indenthit = 1\nconst twice = indenthit * 2"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 28,
+                  "line": 8,
+                  "offset": 120
+                },
+                "start": {
+                  "column": 1,
+                  "line": 8,
+                  "offset": 93
+                }
+              },
+              "type": "text",
+              "value": "段二 blockunique 仅此一处，供块内态对照。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 28,
+              "line": 8,
+              "offset": 120
+            },
+            "start": {
+              "column": 1,
+              "line": 8,
+              "offset": 93
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "lang": "ts",
+          "meta": null,
+          "position": {
+            "end": {
+              "column": 4,
+              "line": 12,
+              "offset": 151
+            },
+            "start": {
+              "column": 1,
+              "line": 10,
+              "offset": 122
+            }
+          },
+          "type": "code",
+          "value": "fenceplain 对照围栏块内容行"
+        },
+        {
+          "lang": null,
+          "meta": null,
+          "position": {
+            "end": {
+              "column": 33,
+              "line": 14,
+              "offset": 185
+            },
+            "start": {
+              "column": 1,
+              "line": 14,
+              "offset": 153
+            }
+          },
+          "type": "code",
+          "value": "tabjsfence 行以 tab 开头、含 fence 字样"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 15,
+          "offset": 186
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {
+          "level": 1
+        },
+        "depth": 0,
+        "from": 0,
+        "kind": "heading",
+        "to": 9
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 11,
+        "kind": "paragraph",
+        "to": 34
+      },
+      {
+        "attrs": {
+          "fenced": false,
+          "lang": ""
+        },
+        "depth": 0,
+        "from": 36,
+        "kind": "code",
+        "to": 91
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 93,
+        "kind": "paragraph",
+        "to": 120
+      },
+      {
+        "attrs": {
+          "fenced": true,
+          "lang": "ts"
+        },
+        "depth": 0,
+        "from": 122,
+        "kind": "code",
+        "to": 151
+      },
+      {
+        "attrs": {
+          "fenced": false,
+          "lang": ""
+        },
+        "depth": 0,
+        "from": 153,
+        "kind": "code",
+        "to": 185
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "90ccb8dca6e803d55470c74a239f40efd25cd620cf5585ecf924480ea6cbc6aa",
+  "kind": "parse",
+  "schemaVersion": 1
+}

@@ -1,0 +1,261 @@
+{
+  "case": "fixture-basic",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 3,
+              "renderedTo": 5,
+              "sourceFrom": 156,
+              "sourceTo": 158,
+              "targetIndex": 3
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 4,
+              "renderedTo": 5,
+              "sourceFrom": 117,
+              "sourceTo": 118,
+              "targetIndex": 2
+            },
+            {
+              "renderedFrom": 6,
+              "renderedTo": 7,
+              "sourceFrom": 119,
+              "sourceTo": 120,
+              "targetIndex": 2
+            },
+            {
+              "renderedFrom": 32,
+              "renderedTo": 33,
+              "sourceFrom": 145,
+              "sourceTo": 146,
+              "targetIndex": 2
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "html",
+          "to": 94
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 95,
+          "kind": "heading",
+          "to": 111
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 14,
+            "sFrom": 97,
+            "sTo": 111
+          }
+        ],
+        "text": "md-studio 冒烟文档"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 113,
+          "kind": "paragraph",
+          "to": 148
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 35,
+            "sFrom": 113,
+            "sTo": 148
+          }
+        ],
+        "text": "这是 W0-7 的共享 fixture，用于单测与浏览器模式 E2E。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 150,
+          "kind": "heading",
+          "to": 158
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 153,
+            "sTo": 158
+          }
+        ],
+        "text": "第二级标题"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 160,
+          "kind": "paragraph",
+          "to": 211
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 160,
+            "sTo": 165
+          },
+          {
+            "rFrom": 5,
+            "rTo": 9,
+            "sFrom": 167,
+            "sTo": 171
+          },
+          {
+            "rFrom": 9,
+            "rTo": 10,
+            "sFrom": 173,
+            "sTo": 174
+          },
+          {
+            "rFrom": 10,
+            "rTo": 14,
+            "sFrom": 175,
+            "sTo": 179
+          },
+          {
+            "rFrom": 14,
+            "rTo": 17,
+            "sFrom": 180,
+            "sTo": 183
+          },
+          {
+            "rFrom": 17,
+            "rTo": 21,
+            "sFrom": 184,
+            "sTo": 188
+          },
+          {
+            "rFrom": 21,
+            "rTo": 22,
+            "sFrom": 210,
+            "sTo": 211
+          }
+        ],
+        "text": "段落里有 强调文本、行内代码 和 示例链接。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 213,
+          "kind": "paragraph",
+          "to": 240
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 27,
+            "sFrom": 213,
+            "sTo": 240
+          }
+        ],
+        "text": "段落的第二行用于验证混合预览下的块边界与光标进入行为。"
+      }
+    ]
+  },
+  "inputSha256": "cf7d243d05fc86f8358969058448ac3015a7e6d363644fb80475c84753be666d",
+  "kind": "search",
+  "schemaVersion": 1
+}

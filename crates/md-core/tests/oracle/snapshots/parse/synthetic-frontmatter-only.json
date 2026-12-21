@@ -1,0 +1,44 @@
+{
+  "case": "synthetic-frontmatter-only",
+  "expected": {
+    "ast": {
+      "children": [],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 4,
+          "offset": 17
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 0,
+        "kind": "frontmatter",
+        "to": 16
+      }
+    ],
+    "frontMatter": {
+      "close": "---",
+      "data": {
+        "title": "x"
+      },
+      "from": 0,
+      "to": 16,
+      "valid": true,
+      "value": "title: x\n"
+    },
+    "version": 0
+  },
+  "inputSha256": "63dbf60796243e002a5a082bcbbac4dd3aa62575880c8935be4a8973534fca8f",
+  "kind": "parse",
+  "schemaVersion": 1
+}

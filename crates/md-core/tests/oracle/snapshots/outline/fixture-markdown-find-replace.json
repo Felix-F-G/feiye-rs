@@ -1,0 +1,104 @@
+{
+  "case": "fixture-markdown-find-replace",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "查找替换样本"
+      ],
+      [
+        129,
+        "粗体与公式"
+      ],
+      [
+        201,
+        "表格"
+      ],
+      [
+        280,
+        "代码块"
+      ],
+      [
+        340,
+        "全词边界对"
+      ],
+      [
+        369,
+        "正则材料"
+      ],
+      [
+        400,
+        "替换与光标"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [
+          {
+            "children": [],
+            "from": 129,
+            "id": "粗体与公式",
+            "level": 2,
+            "line": 10,
+            "text": "粗体与公式",
+            "to": 137
+          },
+          {
+            "children": [],
+            "from": 201,
+            "id": "表格",
+            "level": 2,
+            "line": 18,
+            "text": "表格",
+            "to": 206
+          },
+          {
+            "children": [],
+            "from": 280,
+            "id": "代码块",
+            "level": 2,
+            "line": 25,
+            "text": "代码块",
+            "to": 286
+          },
+          {
+            "children": [],
+            "from": 340,
+            "id": "全词边界对",
+            "level": 2,
+            "line": 32,
+            "text": "全词边界对",
+            "to": 348
+          },
+          {
+            "children": [],
+            "from": 369,
+            "id": "正则材料",
+            "level": 2,
+            "line": 36,
+            "text": "正则材料",
+            "to": 376
+          },
+          {
+            "children": [],
+            "from": 400,
+            "id": "替换与光标",
+            "level": 2,
+            "line": 40,
+            "text": "替换与光标",
+            "to": 408
+          }
+        ],
+        "from": 0,
+        "id": "查找替换样本",
+        "level": 1,
+        "line": 1,
+        "text": "查找替换样本",
+        "to": 8
+      }
+    ]
+  },
+  "inputSha256": "2aa00f198d32c7d2659650802b30e6efa1493c0042807a3820a68646030f0f74",
+  "kind": "outline",
+  "schemaVersion": 1
+}

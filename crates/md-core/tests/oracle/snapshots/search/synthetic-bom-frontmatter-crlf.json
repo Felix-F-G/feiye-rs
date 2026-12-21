@@ -1,0 +1,106 @@
+{
+  "case": "synthetic-bom-frontmatter-crlf",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 1,
+              "renderedTo": 2,
+              "sourceFrom": 26,
+              "sourceTo": 27,
+              "targetIndex": 0
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 23,
+          "kind": "heading",
+          "to": 27
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 2,
+            "sFrom": 25,
+            "sTo": 27
+          }
+        ],
+        "text": "H1"
+      }
+    ]
+  },
+  "inputSha256": "74407c19ba2a9ca0046ff9da0f6c9b3aaf8f008cfcc957f423b2ca2c6f989c0e",
+  "kind": "search",
+  "schemaVersion": 1
+}

@@ -1,0 +1,20 @@
+{
+  "case": "fixture-basic",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "cf7d243d05fc86f8358969058448ac3015a7e6d363644fb80475c84753be666d",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

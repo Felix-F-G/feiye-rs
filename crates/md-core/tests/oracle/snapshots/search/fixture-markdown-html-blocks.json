@@ -1,0 +1,492 @@
+{
+  "case": "fixture-markdown-html-blocks",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 11,
+              "renderedTo": 12,
+              "sourceFrom": 13,
+              "sourceTo": 14,
+              "targetIndex": 0
+            },
+            {
+              "renderedFrom": 13,
+              "renderedTo": 15,
+              "sourceFrom": 15,
+              "sourceTo": 17,
+              "targetIndex": 0
+            },
+            {
+              "renderedFrom": 21,
+              "renderedTo": 22,
+              "sourceFrom": 409,
+              "sourceTo": 410,
+              "targetIndex": 8
+            },
+            {
+              "renderedFrom": 16,
+              "renderedTo": 17,
+              "sourceFrom": 794,
+              "sourceTo": 795,
+              "targetIndex": 17
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "heading",
+          "to": 18
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 16,
+            "sFrom": 2,
+            "sTo": 18
+          }
+        ],
+        "text": "HTML 沙箱样本（M0-23）"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 20,
+          "kind": "paragraph",
+          "to": 92
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 72,
+            "sFrom": 20,
+            "sTo": 92
+          }
+        ],
+        "text": "每段块级 HTML 只出一个 widget；闭合标签不许漏成正文；不进白名单的标签整块退回源码。\n光标停在文末活动行，让上方所有块处于非活动态。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 94,
+          "kind": "heading",
+          "to": 121
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 24,
+            "sFrom": 97,
+            "sTo": 121
+          }
+        ],
+        "text": "details（多行块，到它自己的闭合标签结束）"
+      },
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 123,
+          "kind": "html",
+          "to": 216
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 218,
+          "kind": "heading",
+          "to": 237
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 16,
+            "sFrom": 221,
+            "sTo": 237
+          }
+        ],
+        "text": "div（单行，闭合标签与它同行）"
+      },
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 239,
+          "kind": "html",
+          "to": 282
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 284,
+          "kind": "heading",
+          "to": 297
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 10,
+            "sFrom": 287,
+            "sTo": 297
+          }
+        ],
+        "text": "table（多行块）"
+      },
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 299,
+          "kind": "html",
+          "to": 383
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 385,
+          "kind": "heading",
+          "to": 417
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 29,
+            "sFrom": 388,
+            "sTo": 417
+          }
+        ],
+        "text": "video（不在白名单内：整块退回源码，v1 不扩白名单）"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 477,
+          "kind": "heading",
+          "to": 498
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 18,
+            "sFrom": 480,
+            "sTo": 498
+          }
+        ],
+        "text": "空行分隔的两段（各自成块，互不吞并）"
+      },
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 500,
+          "kind": "html",
+          "to": 532
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 534,
+          "kind": "html",
+          "to": 567
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 569,
+          "kind": "heading",
+          "to": 593
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 21,
+            "sFrom": 572,
+            "sTo": 593
+          }
+        ],
+        "text": "script 块（不执行，整块按源码显示）"
+      },
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 595,
+          "kind": "html",
+          "to": 652
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 654,
+          "kind": "heading",
+          "to": 668
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 11,
+            "sFrom": 657,
+            "sTo": 668
+          }
+        ],
+        "text": "注释块（不占视觉高度）"
+      },
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 670,
+          "kind": "html",
+          "to": 705
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 707,
+          "kind": "heading",
+          "to": 737
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 27,
+            "sFrom": 710,
+            "sTo": 737
+          }
+        ],
+        "text": "行内 HTML（段落内渲染，不整段变块 widget）"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 739,
+          "kind": "paragraph",
+          "to": 840
+        },
+        "kind": "inline",
+        "lossy": true,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 739,
+            "sTo": 743
+          },
+          {
+            "rFrom": 4,
+            "rTo": 5,
+            "sFrom": 758,
+            "sTo": 759
+          },
+          {
+            "rFrom": 5,
+            "rTo": 12,
+            "sFrom": 771,
+            "sTo": 778
+          },
+          {
+            "rFrom": 12,
+            "rTo": 26,
+            "sFrom": 790,
+            "sTo": 804
+          },
+          {
+            "rFrom": 26,
+            "rTo": 41,
+            "sFrom": 825,
+            "sTo": 840
+          }
+        ],
+        "text": "段落里 + 是快捷键，HO 的 2 是上标。内联注释两端文本与光标位置都不受影响。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 842,
+          "kind": "paragraph",
+          "to": 849
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 7,
+            "sFrom": 842,
+            "sTo": 849
+          }
+        ],
+        "text": "光标停在这一行"
+      }
+    ]
+  },
+  "inputSha256": "94ad3a93a9d690af5cabdc32d8585667d6a698edbef6c31a75fe6d3cd5b4082e",
+  "kind": "search",
+  "schemaVersion": 1
+}

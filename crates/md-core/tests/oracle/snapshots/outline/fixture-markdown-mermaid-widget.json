@@ -1,0 +1,25 @@
+{
+  "case": "fixture-markdown-mermaid-widget",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "图表渲染"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 0,
+        "id": "图表渲染",
+        "level": 1,
+        "line": 1,
+        "text": "图表渲染",
+        "to": 6
+      }
+    ]
+  },
+  "inputSha256": "45c5e1d48cdbbaff7dc2e6255b326d62f745cb6807689078663a1d226b308b37",
+  "kind": "outline",
+  "schemaVersion": 1
+}

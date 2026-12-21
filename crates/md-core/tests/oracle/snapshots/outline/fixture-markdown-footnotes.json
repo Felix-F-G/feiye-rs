@@ -1,0 +1,25 @@
+{
+  "case": "fixture-markdown-footnotes",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "脚注样本"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 0,
+        "id": "脚注样本",
+        "level": 1,
+        "line": 1,
+        "text": "脚注样本",
+        "to": 6
+      }
+    ]
+  },
+  "inputSha256": "7b1cd2ff3fa8664e66a8c37d302dd0346aee06ed59335f90b71bfe0a7ce0f63b",
+  "kind": "outline",
+  "schemaVersion": 1
+}

@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-core-basic",
+  "input": "<!--\n  期望行为：P0 语法族的单文件冒烟样本。\n  解析后应有 2 个标题（H1、H2）、1 个引用块、1 个有序列表、1 个任务列表、\n  1 个围栏代码块、1 张表格、1 条分隔线、行内粗体/斜体/行内代码/链接/图片/转义。\n  第 1 行与第 2 行之间是硬换行（行尾两个空格）。\n-->\n# md-studio P0 样本\n\n第一行以两个空格结尾，这是硬换行，  \n这一行应显示在下一行而不是同一段。\n\n## 行内格式\n\n**粗体**、*斜体*、~~删除线~~、`行内代码`、[链接](https://example.com)、\n![图片](../assets/sample.png) 与转义 \\*星号\\*。\n\n> 引用块第一段\n>\n> > 嵌套引用\n\n1. 有序第一项\n2. 有序第二项\n   - 嵌套无序项\n\n- [ ] 未完成任务\n- [x] 已完成任务\n\n```ts\nconst greeting = 'hello'\nconsole.log(greeting)\n```\n\n| 列 A | 列 B |\n| :--- | ---: |\n| 单元格 | `code` |\n\n---\n\n结尾段落。\n",
+  "inputSha256": "ce9554dfe0844df885795a0a07a021858735b01cc2ae6e164d3dd935a339e570",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/core-basic.md"
+}

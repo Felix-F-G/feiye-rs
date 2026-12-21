@@ -1,0 +1,2732 @@
+{
+  "case": "fixture-markdown-all-syntax",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 3,
+              "renderedTo": 5,
+              "sourceFrom": 244,
+              "sourceTo": 246,
+              "targetIndex": 2
+            },
+            {
+              "renderedFrom": 2,
+              "renderedTo": 4,
+              "sourceFrom": 252,
+              "sourceTo": 254,
+              "targetIndex": 3
+            },
+            {
+              "renderedFrom": 2,
+              "renderedTo": 4,
+              "sourceFrom": 261,
+              "sourceTo": 263,
+              "targetIndex": 4
+            },
+            {
+              "renderedFrom": 2,
+              "renderedTo": 4,
+              "sourceFrom": 271,
+              "sourceTo": 273,
+              "targetIndex": 5
+            },
+            {
+              "renderedFrom": 2,
+              "renderedTo": 4,
+              "sourceFrom": 282,
+              "sourceTo": 284,
+              "targetIndex": 6
+            },
+            {
+              "renderedFrom": 2,
+              "renderedTo": 4,
+              "sourceFrom": 294,
+              "sourceTo": 296,
+              "targetIndex": 7
+            },
+            {
+              "renderedFrom": 2,
+              "renderedTo": 4,
+              "sourceFrom": 307,
+              "sourceTo": 309,
+              "targetIndex": 8
+            },
+            {
+              "renderedFrom": 6,
+              "renderedTo": 8,
+              "sourceFrom": 320,
+              "sourceTo": 322,
+              "targetIndex": 9
+            },
+            {
+              "renderedFrom": 9,
+              "renderedTo": 11,
+              "sourceFrom": 336,
+              "sourceTo": 338,
+              "targetIndex": 10
+            },
+            {
+              "renderedFrom": 9,
+              "renderedTo": 11,
+              "sourceFrom": 366,
+              "sourceTo": 368,
+              "targetIndex": 11
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 5,
+              "renderedTo": 6,
+              "sourceFrom": 1629,
+              "sourceTo": 1630,
+              "targetIndex": 49
+            },
+            {
+              "renderedFrom": 5,
+              "renderedTo": 6,
+              "sourceFrom": 1648,
+              "sourceTo": 1649,
+              "targetIndex": 51
+            },
+            {
+              "renderedFrom": 11,
+              "renderedTo": 12,
+              "sourceFrom": 2061,
+              "sourceTo": 2062,
+              "targetIndex": 66
+            },
+            {
+              "renderedFrom": 11,
+              "renderedTo": 12,
+              "sourceFrom": 2816,
+              "sourceTo": 2817,
+              "targetIndex": 78
+            },
+            {
+              "renderedFrom": 24,
+              "renderedTo": 25,
+              "sourceFrom": 2829,
+              "sourceTo": 2830,
+              "targetIndex": 78
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 99,
+              "renderedTo": 100,
+              "sourceFrom": 228,
+              "sourceTo": 229,
+              "targetIndex": 1
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 1,
+              "sourceFrom": 241,
+              "sourceTo": 242,
+              "targetIndex": 2
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 1,
+              "sourceFrom": 390,
+              "sourceTo": 391,
+              "targetIndex": 12
+            },
+            {
+              "renderedFrom": 47,
+              "renderedTo": 49,
+              "sourceFrom": 447,
+              "sourceTo": 449,
+              "targetIndex": 13
+            },
+            {
+              "renderedFrom": 62,
+              "renderedTo": 63,
+              "sourceFrom": 462,
+              "sourceTo": 463,
+              "targetIndex": 13
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 1,
+              "sourceFrom": 541,
+              "sourceTo": 542,
+              "targetIndex": 17
+            },
+            {
+              "renderedFrom": 2,
+              "renderedTo": 3,
+              "sourceFrom": 543,
+              "sourceTo": 544,
+              "targetIndex": 17
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 1,
+              "sourceFrom": 640,
+              "sourceTo": 641,
+              "targetIndex": 20
+            },
+            {
+              "renderedFrom": 2,
+              "renderedTo": 3,
+              "sourceFrom": 642,
+              "sourceTo": 643,
+              "targetIndex": 20
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 1,
+              "sourceFrom": 780,
+              "sourceTo": 781,
+              "targetIndex": 22
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 1,
+              "sourceFrom": 912,
+              "sourceTo": 913,
+              "targetIndex": 26
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 1,
+              "sourceFrom": 1455,
+              "sourceTo": 1456,
+              "targetIndex": 33
+            },
+            {
+              "renderedFrom": 2,
+              "renderedTo": 3,
+              "sourceFrom": 1559,
+              "sourceTo": 1560,
+              "targetIndex": 43
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 1,
+              "sourceFrom": 1664,
+              "sourceTo": 1665,
+              "targetIndex": 53
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 1,
+              "sourceFrom": 1767,
+              "sourceTo": 1768,
+              "targetIndex": 59
+            },
+            {
+              "renderedFrom": 30,
+              "renderedTo": 32,
+              "sourceFrom": 1810,
+              "sourceTo": 1812,
+              "targetIndex": 60
+            },
+            {
+              "renderedFrom": 13,
+              "renderedTo": 14,
+              "sourceFrom": 1923,
+              "sourceTo": 1924,
+              "targetIndex": 63
+            },
+            {
+              "renderedFrom": 15,
+              "renderedTo": 16,
+              "sourceFrom": 1972,
+              "sourceTo": 1973,
+              "targetIndex": 64
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 1,
+              "sourceFrom": 2006,
+              "sourceTo": 2007,
+              "targetIndex": 65
+            },
+            {
+              "renderedFrom": 48,
+              "renderedTo": 49,
+              "sourceFrom": 2127,
+              "sourceTo": 2128,
+              "targetIndex": 66
+            },
+            {
+              "renderedFrom": 57,
+              "renderedTo": 58,
+              "sourceFrom": 2138,
+              "sourceTo": 2139,
+              "targetIndex": 66
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 1,
+              "sourceFrom": 2153,
+              "sourceTo": 2154,
+              "targetIndex": 67
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 2,
+              "sourceFrom": 2179,
+              "sourceTo": 2181,
+              "targetIndex": 68
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 2,
+              "sourceFrom": 2383,
+              "sourceTo": 2385,
+              "targetIndex": 73
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 2,
+              "sourceFrom": 2843,
+              "sourceTo": 2845,
+              "targetIndex": 79
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 2,
+              "sourceFrom": 3158,
+              "sourceTo": 3160,
+              "targetIndex": 82
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 2,
+              "sourceFrom": 3284,
+              "sourceTo": 3286,
+              "targetIndex": 85
+            },
+            {
+              "renderedFrom": 14,
+              "renderedTo": 15,
+              "sourceFrom": 3309,
+              "sourceTo": 3310,
+              "targetIndex": 86
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 2,
+              "sourceFrom": 3357,
+              "sourceTo": 3359,
+              "targetIndex": 88
+            },
+            {
+              "renderedFrom": 0,
+              "renderedTo": 2,
+              "sourceFrom": 3435,
+              "sourceTo": 3437,
+              "targetIndex": 90
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 83,
+          "kind": "heading",
+          "to": 119
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 34,
+            "sFrom": 85,
+            "sTo": 119
+          }
+        ],
+        "text": "全语法样本：CommonMark + GFM + Typora 扩展"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 1,
+          "from": 123,
+          "kind": "paragraph",
+          "to": 236
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 28,
+            "sFrom": 123,
+            "sTo": 151
+          },
+          {
+            "rFrom": 28,
+            "rTo": 58,
+            "sFrom": 152,
+            "sTo": 182
+          },
+          {
+            "rFrom": 58,
+            "rTo": 80,
+            "sFrom": 183,
+            "sTo": 207
+          },
+          {
+            "rFrom": 80,
+            "rTo": 97,
+            "sFrom": 208,
+            "sTo": 225
+          },
+          {
+            "rFrom": 97,
+            "rTo": 107,
+            "sFrom": 226,
+            "sTo": 236
+          }
+        ],
+        "text": "用途：拖进预览包（或 Typora）肉眼比对。每节对应 docs/parity/syntax-coverage.md 的分组，\n同一构造只写一次；最小化版本见 all-syntax.min.md（E2E 断言用）。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 238,
+          "kind": "heading",
+          "to": 246
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 241,
+            "sTo": 246
+          }
+        ],
+        "text": "1. 标题"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 248,
+          "kind": "heading",
+          "to": 254
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 250,
+            "sTo": 254
+          }
+        ],
+        "text": "一级标题"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 256,
+          "kind": "heading",
+          "to": 263
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 259,
+            "sTo": 263
+          }
+        ],
+        "text": "二级标题"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 3
+          },
+          "depth": 0,
+          "from": 265,
+          "kind": "heading",
+          "to": 273
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 269,
+            "sTo": 273
+          }
+        ],
+        "text": "三级标题"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 4
+          },
+          "depth": 0,
+          "from": 275,
+          "kind": "heading",
+          "to": 284
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 280,
+            "sTo": 284
+          }
+        ],
+        "text": "四级标题"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 5
+          },
+          "depth": 0,
+          "from": 286,
+          "kind": "heading",
+          "to": 296
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 292,
+            "sTo": 296
+          }
+        ],
+        "text": "五级标题"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 6
+          },
+          "depth": 0,
+          "from": 298,
+          "kind": "heading",
+          "to": 309
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 305,
+            "sTo": 309
+          }
+        ],
+        "text": "六级标题"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 311,
+          "kind": "heading",
+          "to": 325
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 8,
+            "sFrom": 314,
+            "sTo": 322
+          }
+        ],
+        "text": "带闭合序列的标题"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 327,
+          "kind": "heading",
+          "to": 355
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 11,
+            "sFrom": 327,
+            "sTo": 338
+          }
+        ],
+        "text": "Setext 一级标题"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 357,
+          "kind": "heading",
+          "to": 385
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 11,
+            "sFrom": 357,
+            "sTo": 368
+          }
+        ],
+        "text": "Setext 二级标题"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 387,
+          "kind": "heading",
+          "to": 398
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 8,
+            "sFrom": 390,
+            "sTo": 398
+          }
+        ],
+        "text": "2. 段落与换行"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 400,
+          "kind": "paragraph",
+          "to": 465
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 65,
+            "sFrom": 400,
+            "sTo": 465
+          }
+        ],
+        "text": "普通段落。同一段落里的软换行\n在 Typora 里渲染成一个空格，不产生新行（此口径待 Win11 真机确认，见矩阵 CB-3）。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 467,
+          "kind": "paragraph",
+          "to": 491
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 11,
+            "sFrom": 467,
+            "sTo": 478
+          },
+          {
+            "rFrom": 12,
+            "rTo": 22,
+            "sFrom": 481,
+            "sTo": 491
+          }
+        ],
+        "text": "行尾两个空格产生硬换行\n这是硬换行的第二行。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 493,
+          "kind": "paragraph",
+          "to": 519
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 11,
+            "sFrom": 493,
+            "sTo": 504
+          },
+          {
+            "rFrom": 12,
+            "rTo": 25,
+            "sFrom": 506,
+            "sTo": 519
+          }
+        ],
+        "text": "行尾反斜杠也产生硬换行\n这是反斜杠硬换行的第二行。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 521,
+          "kind": "paragraph",
+          "to": 535
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 14,
+            "sFrom": 521,
+            "sTo": 535
+          }
+        ],
+        "text": "普通段落与下一段之间有空行。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 3
+          },
+          "depth": 0,
+          "from": 537,
+          "kind": "heading",
+          "to": 550
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 9,
+            "sFrom": 541,
+            "sTo": 550
+          }
+        ],
+        "text": "2.1 转义与实体"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 552,
+          "kind": "paragraph",
+          "to": 583
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 26,
+            "sFrom": 552,
+            "sTo": 583
+          }
+        ],
+        "text": "转义：*不是斜体*、`不是代码`、\\ 是反斜杠本身。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 585,
+          "kind": "paragraph",
+          "to": 634
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 17,
+            "sFrom": 585,
+            "sTo": 634
+          }
+        ],
+        "text": "实体：& < > \" © © 😀"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 3
+          },
+          "depth": 0,
+          "from": 636,
+          "kind": "heading",
+          "to": 651
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 11,
+            "sFrom": 640,
+            "sTo": 651
+          }
+        ],
+        "text": "2.2 行内 HTML"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 653,
+          "kind": "paragraph",
+          "to": 775
+        },
+        "kind": "inline",
+        "lossy": true,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 2,
+            "sFrom": 653,
+            "sTo": 655
+          },
+          {
+            "rFrom": 2,
+            "rTo": 5,
+            "sFrom": 670,
+            "sTo": 673
+          },
+          {
+            "rFrom": 5,
+            "rTo": 9,
+            "sFrom": 685,
+            "sTo": 689
+          },
+          {
+            "rFrom": 9,
+            "rTo": 11,
+            "sFrom": 706,
+            "sTo": 708
+          },
+          {
+            "rFrom": 11,
+            "rTo": 17,
+            "sFrom": 750,
+            "sTo": 756
+          },
+          {
+            "rFrom": 17,
+            "rTo": 23,
+            "sFrom": 769,
+            "sTo": 775
+          }
+        ],
+        "text": "按  +  保存，，\n，以及注释  后的文字。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 777,
+          "kind": "heading",
+          "to": 790
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 10,
+            "sFrom": 780,
+            "sTo": 790
+          }
+        ],
+        "text": "3. 强调与行内样式"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 792,
+          "kind": "paragraph",
+          "to": 829
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 2,
+            "sFrom": 794,
+            "sTo": 796
+          },
+          {
+            "rFrom": 2,
+            "rTo": 3,
+            "sFrom": 798,
+            "sTo": 799
+          },
+          {
+            "rFrom": 3,
+            "rTo": 5,
+            "sFrom": 800,
+            "sTo": 802
+          },
+          {
+            "rFrom": 5,
+            "rTo": 6,
+            "sFrom": 803,
+            "sTo": 804
+          },
+          {
+            "rFrom": 6,
+            "rTo": 9,
+            "sFrom": 807,
+            "sTo": 810
+          },
+          {
+            "rFrom": 9,
+            "rTo": 10,
+            "sFrom": 813,
+            "sTo": 814
+          },
+          {
+            "rFrom": 10,
+            "rTo": 13,
+            "sFrom": 816,
+            "sTo": 819
+          },
+          {
+            "rFrom": 13,
+            "rTo": 14,
+            "sFrom": 821,
+            "sTo": 822
+          },
+          {
+            "rFrom": 14,
+            "rTo": 18,
+            "sFrom": 823,
+            "sTo": 827
+          },
+          {
+            "rFrom": 18,
+            "rTo": 19,
+            "sFrom": 828,
+            "sTo": 829
+          }
+        ],
+        "text": "粗体、斜体、粗斜体、删除线、行内代码。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 831,
+          "kind": "paragraph",
+          "to": 871
+        },
+        "kind": "inline",
+        "lossy": true,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 2,
+            "sFrom": 837,
+            "sTo": 839
+          },
+          {
+            "rFrom": 2,
+            "rTo": 8,
+            "sFrom": 842,
+            "sTo": 848
+          },
+          {
+            "rFrom": 8,
+            "rTo": 17,
+            "sFrom": 851,
+            "sTo": 860
+          },
+          {
+            "rFrom": 17,
+            "rTo": 18,
+            "sFrom": 870,
+            "sTo": 871
+          }
+        ],
+        "text": "、HO 下标、x 上标、行内公式 。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 873,
+          "kind": "paragraph",
+          "to": 907
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 10,
+            "sFrom": 873,
+            "sTo": 883
+          },
+          {
+            "rFrom": 10,
+            "rTo": 17,
+            "sFrom": 884,
+            "sTo": 891
+          },
+          {
+            "rFrom": 17,
+            "rTo": 20,
+            "sFrom": 892,
+            "sTo": 895
+          },
+          {
+            "rFrom": 20,
+            "rTo": 25,
+            "sFrom": 898,
+            "sTo": 903
+          },
+          {
+            "rFrom": 25,
+            "rTo": 26,
+            "sFrom": 906,
+            "sTo": 907
+          }
+        ],
+        "text": "反引号代码里可以放 **不解析** 与 `反引号`。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 909,
+          "kind": "heading",
+          "to": 920
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 8,
+            "sFrom": 912,
+            "sTo": 920
+          }
+        ],
+        "text": "4. 链接与图片"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 922,
+          "kind": "paragraph",
+          "to": 980
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 922,
+            "sTo": 927
+          },
+          {
+            "rFrom": 5,
+            "rTo": 17,
+            "sFrom": 928,
+            "sTo": 940
+          },
+          {
+            "rFrom": 17,
+            "rTo": 18,
+            "sFrom": 979,
+            "sTo": 980
+          }
+        ],
+        "text": "行内链接：md-studio 仓库。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 982,
+          "kind": "paragraph",
+          "to": 1017
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 982,
+            "sTo": 988
+          },
+          {
+            "rFrom": 6,
+            "rTo": 7,
+            "sFrom": 1000,
+            "sTo": 1001
+          },
+          {
+            "rFrom": 7,
+            "rTo": 8,
+            "sFrom": 1009,
+            "sTo": 1010
+          },
+          {
+            "rFrom": 8,
+            "rTo": 9,
+            "sFrom": 1016,
+            "sTo": 1017
+          }
+        ],
+        "text": "引用式链接：、、。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 1134,
+          "kind": "paragraph",
+          "to": 1183
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 1134,
+            "sTo": 1139
+          },
+          {
+            "rFrom": 5,
+            "rTo": 29,
+            "sFrom": 1140,
+            "sTo": 1164
+          },
+          {
+            "rFrom": 29,
+            "rTo": 30,
+            "sFrom": 1165,
+            "sTo": 1166
+          },
+          {
+            "rFrom": 30,
+            "rTo": 44,
+            "sFrom": 1167,
+            "sTo": 1181
+          },
+          {
+            "rFrom": 44,
+            "rTo": 45,
+            "sFrom": 1182,
+            "sTo": 1183
+          }
+        ],
+        "text": "自动链接：https://example.com/auto、qa@example.com。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 1185,
+          "kind": "paragraph",
+          "to": 1240
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 13,
+            "sFrom": 1185,
+            "sTo": 1198
+          },
+          {
+            "rFrom": 13,
+            "rTo": 37,
+            "sFrom": 1198,
+            "sTo": 1222
+          },
+          {
+            "rFrom": 37,
+            "rTo": 40,
+            "sFrom": 1222,
+            "sTo": 1225
+          },
+          {
+            "rFrom": 40,
+            "rTo": 54,
+            "sFrom": 1225,
+            "sTo": 1239
+          },
+          {
+            "rFrom": 54,
+            "rTo": 55,
+            "sFrom": 1239,
+            "sTo": 1240
+          }
+        ],
+        "text": "自动链接字面量（GFM）：https://example.com/bare 与 qa@example.com。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 1242,
+          "kind": "paragraph",
+          "to": 1342
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 1242,
+            "sTo": 1247
+          },
+          {
+            "rFrom": 5,
+            "rTo": 6,
+            "sFrom": 1341,
+            "sTo": 1342
+          }
+        ],
+        "text": "行内图片：。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 1344,
+          "kind": "paragraph",
+          "to": 1363
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1344,
+            "sTo": 1350
+          }
+        ],
+        "text": "引用式图片："
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 1452,
+          "kind": "heading",
+          "to": 1460
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 1455,
+            "sTo": 1460
+          }
+        ],
+        "text": "5. 列表"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1464,
+          "kind": "paragraph",
+          "to": 1470
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1464,
+            "sTo": 1470
+          }
+        ],
+        "text": "无序列表项一"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1473,
+          "kind": "paragraph",
+          "to": 1479
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1473,
+            "sTo": 1479
+          }
+        ],
+        "text": "无序列表项二"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 4,
+          "from": 1484,
+          "kind": "paragraph",
+          "to": 1489
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 1484,
+            "sTo": 1489
+          }
+        ],
+        "text": "嵌套列表项"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 6,
+          "from": 1496,
+          "kind": "paragraph",
+          "to": 1500
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 1496,
+            "sTo": 1500
+          }
+        ],
+        "text": "更深一层"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1503,
+          "kind": "paragraph",
+          "to": 1509
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1503,
+            "sTo": 1509
+          }
+        ],
+        "text": "无序列表项三"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1514,
+          "kind": "paragraph",
+          "to": 1520
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1514,
+            "sTo": 1520
+          }
+        ],
+        "text": "有序列表项一"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1524,
+          "kind": "paragraph",
+          "to": 1530
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1524,
+            "sTo": 1530
+          }
+        ],
+        "text": "有序列表项二"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 4,
+          "from": 1537,
+          "kind": "paragraph",
+          "to": 1542
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 1537,
+            "sTo": 1542
+          }
+        ],
+        "text": "嵌套有序项"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1546,
+          "kind": "paragraph",
+          "to": 1552
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1546,
+            "sTo": 1552
+          }
+        ],
+        "text": "有序列表项三"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1557,
+          "kind": "paragraph",
+          "to": 1568
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 11,
+            "sFrom": 1557,
+            "sTo": 1568
+          }
+        ],
+        "text": "从 3 开始的有序列表"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1572,
+          "kind": "paragraph",
+          "to": 1575
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 1572,
+            "sTo": 1575
+          }
+        ],
+        "text": "第二项"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1580,
+          "kind": "paragraph",
+          "to": 1586
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1580,
+            "sTo": 1586
+          }
+        ],
+        "text": "右括号分隔符"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1590,
+          "kind": "paragraph",
+          "to": 1593
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 1590,
+            "sTo": 1593
+          }
+        ],
+        "text": "第二项"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1601,
+          "kind": "paragraph",
+          "to": 1607
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1601,
+            "sTo": 1607
+          }
+        ],
+        "text": "已完成的任务"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1614,
+          "kind": "paragraph",
+          "to": 1620
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1614,
+            "sTo": 1620
+          }
+        ],
+        "text": "未完成的任务"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1624,
+          "kind": "paragraph",
+          "to": 1630
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1624,
+            "sTo": 1630
+          }
+        ],
+        "text": "紧凑列表 A"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1633,
+          "kind": "paragraph",
+          "to": 1639
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1633,
+            "sTo": 1639
+          }
+        ],
+        "text": "紧凑列表 B"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1643,
+          "kind": "paragraph",
+          "to": 1649
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1643,
+            "sTo": 1649
+          }
+        ],
+        "text": "宽松列表 A"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1653,
+          "kind": "paragraph",
+          "to": 1659
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1653,
+            "sTo": 1659
+          }
+        ],
+        "text": "宽松列表 B"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 1661,
+          "kind": "heading",
+          "to": 1669
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 1664,
+            "sTo": 1669
+          }
+        ],
+        "text": "6. 引用"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 1,
+          "from": 1673,
+          "kind": "paragraph",
+          "to": 1678
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 1673,
+            "sTo": 1678
+          }
+        ],
+        "text": "单层引用。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 1685,
+          "kind": "paragraph",
+          "to": 1690
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 1685,
+            "sTo": 1690
+          }
+        ],
+        "text": "嵌套引用。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 3,
+          "from": 1697,
+          "kind": "paragraph",
+          "to": 1703
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 1697,
+            "sTo": 1703
+          }
+        ],
+        "text": "引用里的列表"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 3,
+          "from": 1708,
+          "kind": "paragraph",
+          "to": 1711
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 1708,
+            "sTo": 1711
+          }
+        ],
+        "text": "第二项"
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": true,
+            "lang": "js"
+          },
+          "depth": 1,
+          "from": 1716,
+          "kind": "code",
+          "to": 1762
+        },
+        "kind": "code",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 12,
+            "sFrom": 1722,
+            "sTo": 1734
+          },
+          {
+            "rFrom": 13,
+            "rTo": 34,
+            "sFrom": 1735,
+            "sTo": 1756
+          },
+          {
+            "rFrom": 35,
+            "rTo": 40,
+            "sFrom": 1757,
+            "sTo": 1762
+          }
+        ],
+        "text": "> // 引用里的代码块\n> const quoted = true\n> ```"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 1764,
+          "kind": "heading",
+          "to": 1772
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 1767,
+            "sTo": 1772
+          }
+        ],
+        "text": "7. 代码"
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": true,
+            "lang": "js"
+          },
+          "depth": 0,
+          "from": 1774,
+          "kind": "code",
+          "to": 1845
+        },
+        "kind": "code",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 14,
+            "sFrom": 1780,
+            "sTo": 1794
+          },
+          {
+            "rFrom": 15,
+            "rTo": 32,
+            "sFrom": 1795,
+            "sTo": 1812
+          },
+          {
+            "rFrom": 33,
+            "rTo": 61,
+            "sFrom": 1813,
+            "sTo": 1841
+          }
+        ],
+        "text": "// 围栏代码块，带语言标记\nconst answer = 42\nconsole.log(`答案是 ${answer}`)"
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": true,
+            "lang": "text"
+          },
+          "depth": 0,
+          "from": 1847,
+          "kind": "code",
+          "to": 1870
+        },
+        "kind": "code",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 11,
+            "sFrom": 1855,
+            "sTo": 1866
+          }
+        ],
+        "text": "无语法高亮的纯文本围栏"
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": true,
+            "lang": "python"
+          },
+          "depth": 0,
+          "from": 1872,
+          "kind": "code",
+          "to": 1908
+        },
+        "kind": "code",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 7,
+            "sFrom": 1882,
+            "sTo": 1889
+          },
+          {
+            "rFrom": 8,
+            "rTo": 22,
+            "sFrom": 1890,
+            "sTo": 1904
+          }
+        ],
+        "text": "# 波浪号围栏\nprint(\"hello\")"
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": false,
+            "lang": ""
+          },
+          "depth": 0,
+          "from": 1910,
+          "kind": "code",
+          "to": 1954
+        },
+        "kind": "code",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 18,
+            "sFrom": 1910,
+            "sTo": 1928
+          },
+          {
+            "rFrom": 19,
+            "rTo": 44,
+            "sFrom": 1929,
+            "sTo": 1954
+          }
+        ],
+        "text": "    // 缩进代码块（4 空格）\n    const indented = true"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 1956,
+          "kind": "paragraph",
+          "to": 2001
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 1956,
+            "sTo": 1961
+          },
+          {
+            "rFrom": 5,
+            "rTo": 16,
+            "sFrom": 1962,
+            "sTo": 1973
+          },
+          {
+            "rFrom": 16,
+            "rTo": 17,
+            "sFrom": 1974,
+            "sTo": 1975
+          },
+          {
+            "rFrom": 17,
+            "rTo": 25,
+            "sFrom": 1977,
+            "sTo": 1985
+          },
+          {
+            "rFrom": 25,
+            "rTo": 26,
+            "sFrom": 1987,
+            "sTo": 1988
+          },
+          {
+            "rFrom": 26,
+            "rTo": 31,
+            "sFrom": 1989,
+            "sTo": 1994
+          },
+          {
+            "rFrom": 31,
+            "rTo": 37,
+            "sFrom": 1995,
+            "sTo": 2001
+          }
+        ],
+        "text": "行内代码：const x = 1、包含 ` 反引号、<div> 转义显示。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 2003,
+          "kind": "heading",
+          "to": 2011
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 2006,
+            "sTo": 2011
+          }
+        ],
+        "text": "8. 表格"
+      },
+      {
+        "block": {
+          "attrs": {
+            "align": [
+              "left",
+              "center",
+              "right"
+            ],
+            "columns": 3
+          },
+          "depth": 0,
+          "from": 2013,
+          "kind": "table",
+          "to": 2148
+        },
+        "kind": "table",
+        "lossy": true,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 2015,
+            "sTo": 2018
+          },
+          {
+            "rFrom": 4,
+            "rTo": 6,
+            "sFrom": 2021,
+            "sTo": 2023
+          },
+          {
+            "rFrom": 7,
+            "rTo": 10,
+            "sFrom": 2026,
+            "sTo": 2029
+          },
+          {
+            "rFrom": 11,
+            "rTo": 12,
+            "sFrom": 2061,
+            "sTo": 2062
+          },
+          {
+            "rFrom": 13,
+            "rTo": 14,
+            "sFrom": 2071,
+            "sTo": 2072
+          },
+          {
+            "rFrom": 15,
+            "rTo": 16,
+            "sFrom": 2082,
+            "sTo": 2083
+          },
+          {
+            "rFrom": 17,
+            "rTo": 25,
+            "sFrom": 2088,
+            "sTo": 2096
+          },
+          {
+            "rFrom": 26,
+            "rTo": 32,
+            "sFrom": 2099,
+            "sTo": 2105
+          },
+          {
+            "rFrom": 33,
+            "rTo": 39,
+            "sFrom": 2108,
+            "sTo": 2114
+          },
+          {
+            "rFrom": 40,
+            "rTo": 50,
+            "sFrom": 2119,
+            "sTo": 2129
+          },
+          {
+            "rFrom": 51,
+            "rTo": 63,
+            "sFrom": 2132,
+            "sTo": 2144
+          }
+        ],
+        "text": "左对齐\n居中\n右对齐\na\nb\nc\n竖线 \\| 转义\n`code`\n**粗体**\n行内公式 $x^2$\n[链接](#9-分隔线)\n"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 2150,
+          "kind": "heading",
+          "to": 2159
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 2153,
+            "sTo": 2159
+          }
+        ],
+        "text": "9. 分隔线"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 2176,
+          "kind": "heading",
+          "to": 2187
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 8,
+            "sFrom": 2179,
+            "sTo": 2187
+          }
+        ],
+        "text": "10. 数学公式"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 2189,
+          "kind": "paragraph",
+          "to": 2256
+        },
+        "kind": "inline",
+        "lossy": true,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 2189,
+            "sTo": 2194
+          },
+          {
+            "rFrom": 5,
+            "rTo": 9,
+            "sFrom": 2211,
+            "sTo": 2215
+          },
+          {
+            "rFrom": 9,
+            "rTo": 15,
+            "sFrom": 2233,
+            "sTo": 2239
+          },
+          {
+            "rFrom": 15,
+            "rTo": 16,
+            "sFrom": 2255,
+            "sTo": 2256
+          }
+        ],
+        "text": "行内公式 ，求和 ，希腊字母 。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 2258,
+          "kind": "paragraph",
+          "to": 2263
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 2258,
+            "sTo": 2263
+          }
+        ],
+        "text": "块级公式："
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 2265,
+          "kind": "mathBlock",
+          "to": 2316
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 2318,
+          "kind": "mathBlock",
+          "to": 2378
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 2380,
+          "kind": "heading",
+          "to": 2389
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 2383,
+            "sTo": 2389
+          }
+        ],
+        "text": "11. 图表"
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": true,
+            "lang": "mermaid"
+          },
+          "depth": 0,
+          "from": 2391,
+          "kind": "code",
+          "to": 2476
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": true,
+            "lang": "mermaid"
+          },
+          "depth": 0,
+          "from": 2478,
+          "kind": "code",
+          "to": 2585
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": true,
+            "lang": "mermaid"
+          },
+          "depth": 0,
+          "from": 2587,
+          "kind": "code",
+          "to": 2725
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": true,
+            "lang": "flow"
+          },
+          "depth": 0,
+          "from": 2727,
+          "kind": "code",
+          "to": 2791
+        },
+        "kind": "code",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 13,
+            "sFrom": 2735,
+            "sTo": 2748
+          },
+          {
+            "rFrom": 14,
+            "rTo": 24,
+            "sFrom": 2749,
+            "sTo": 2759
+          },
+          {
+            "rFrom": 25,
+            "rTo": 42,
+            "sFrom": 2760,
+            "sTo": 2777
+          },
+          {
+            "rFrom": 43,
+            "rTo": 52,
+            "sFrom": 2778,
+            "sTo": 2787
+          }
+        ],
+        "text": "st=>start: 开始\ne=>end: 结束\nop=>operation: 处理\nst->op->e"
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": true,
+            "lang": "sequence"
+          },
+          "depth": 0,
+          "from": 2793,
+          "kind": "code",
+          "to": 2838
+        },
+        "kind": "code",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 10,
+            "sFrom": 2805,
+            "sTo": 2815
+          },
+          {
+            "rFrom": 11,
+            "rTo": 19,
+            "sFrom": 2816,
+            "sTo": 2824
+          },
+          {
+            "rFrom": 20,
+            "rTo": 29,
+            "sFrom": 2825,
+            "sTo": 2834
+          }
+        ],
+        "text": "Title: 序列图\nA->B: 请求\nB-->A: 响应"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 2840,
+          "kind": "heading",
+          "to": 2851
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 8,
+            "sFrom": 2843,
+            "sTo": 2851
+          }
+        ],
+        "text": "12. HTML"
+      },
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 2853,
+          "kind": "html",
+          "to": 3017
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 3019,
+          "kind": "html",
+          "to": 3153
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 3155,
+          "kind": "heading",
+          "to": 3167
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 9,
+            "sFrom": 3158,
+            "sTo": 3167
+          }
+        ],
+        "text": "13. 目录与脚注"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 3169,
+          "kind": "paragraph",
+          "to": 3174
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 3169,
+            "sTo": 3174
+          }
+        ],
+        "text": "[TOC]"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 3176,
+          "kind": "paragraph",
+          "to": 3201
+        },
+        "kind": "inline",
+        "lossy": true,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 3176,
+            "sTo": 3180
+          },
+          {
+            "rFrom": 4,
+            "rTo": 10,
+            "sFrom": 3187,
+            "sTo": 3193
+          },
+          {
+            "rFrom": 10,
+            "rTo": 11,
+            "sFrom": 3200,
+            "sTo": 3201
+          }
+        ],
+        "text": "脚注引用，第二个脚注。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 3281,
+          "kind": "heading",
+          "to": 3293
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 9,
+            "sFrom": 3284,
+            "sTo": 3293
+          }
+        ],
+        "text": "14. Emoji"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 3295,
+          "kind": "paragraph",
+          "to": 3330
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 35,
+            "sFrom": 3295,
+            "sTo": 3330
+          }
+        ],
+        "text": "短代码：:smile: :+1: :warning: :rocket:"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 3332,
+          "kind": "paragraph",
+          "to": 3352
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 20,
+            "sFrom": 3332,
+            "sTo": 3352
+          }
+        ],
+        "text": "原生 Emoji：😀 👍 ⚠️ 🚀"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 3354,
+          "kind": "heading",
+          "to": 3382
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 25,
+            "sFrom": 3357,
+            "sTo": 3382
+          }
+        ],
+        "text": "15. 定义列表（非 Typora 语法，对照用）"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 3384,
+          "kind": "paragraph",
+          "to": 3430
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 24,
+            "sFrom": 3384,
+            "sTo": 3408
+          },
+          {
+            "rFrom": 24,
+            "rTo": 28,
+            "sFrom": 3409,
+            "sTo": 3413
+          },
+          {
+            "rFrom": 28,
+            "rTo": 44,
+            "sFrom": 3414,
+            "sTo": 3430
+          }
+        ],
+        "text": "术语\n: 定义列表在 Typora 中不渲染为 <dl>，这里用于确认我们也不擅自扩展。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 3432,
+          "kind": "heading",
+          "to": 3443
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 8,
+            "sFrom": 3435,
+            "sTo": 3443
+          }
+        ],
+        "text": "16. 结尾段落"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 3445,
+          "kind": "paragraph",
+          "to": 3482
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 37,
+            "sFrom": 3445,
+            "sTo": 3482
+          }
+        ],
+        "text": "全文结束。桥取回的 Markdown 应与原始文本一致，渲染不得污染文档。"
+      }
+    ]
+  },
+  "inputSha256": "a8cb48438a7150196ae0ff05de807eb13d3772ec10a162136ddd6828210c8cbd",
+  "kind": "search",
+  "schemaVersion": 1
+}

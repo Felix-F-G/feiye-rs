@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-find-replace",
+  "input": "# 查找替换样本\n\n本文件供 M1-3 find.spec.ts 使用。样本词刻意不进前两块：光标默认落在文档\n开头，首块是活动块（源码态），渲染态断言前先把光标移出首行。\n\n计数样本：delta delta。\n\n第二段再来两枚：delta delta。\n\n## 粗体与公式\n\n粗体样本：**boldmark**。\n\n加粗替换样本：**omegatoken**。\n\n公式样本：$E = mc^2$。\n\n## 表格\n\n| 列甲 | 列乙 |\n| --- | --- |\n| cellhit 在格内 | 普通格 |\n| omegatoken 格 | 普通格 |\n\n## 代码块\n\n```ts\nconst codehit = 1;\nconst omegatoken = 2;\n```\n\n## 全词边界对\n\nword wordly sword\n\n## 正则材料\n\nitem-1、item-2、item-3\n\n## 替换与光标\n\nreplaceme\n\nomegatoken\n",
+  "inputSha256": "2aa00f198d32c7d2659650802b30e6efa1493c0042807a3820a68646030f0f74",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/find-replace.md"
+}

@@ -1,0 +1,20 @@
+{
+  "case": "synthetic-mixed-eol",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "c6434ba0c368b3a6e07fa5dc88050b1e29fcf195eab64fd748ab882d48c3a5bc",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

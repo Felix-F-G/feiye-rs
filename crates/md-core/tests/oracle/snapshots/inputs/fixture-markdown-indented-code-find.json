@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-indented-code-find",
+  "input": "# 缩进块查找样本\n\n首段 caret-anchor，默认光标落点。\n\n    const indenthit = 1\n    const twice = indenthit * 2\n\n段二 blockunique 仅此一处，供块内态对照。\n\n```ts\nfenceplain 对照围栏块内容行\n```\n\n\ttabjsfence 行以 tab 开头、含 fence 字样\n",
+  "inputSha256": "90ccb8dca6e803d55470c74a239f40efd25cd620cf5585ecf924480ea6cbc6aa",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/indented-code-find.md"
+}

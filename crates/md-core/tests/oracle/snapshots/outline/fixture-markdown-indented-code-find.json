@@ -1,0 +1,25 @@
+{
+  "case": "fixture-markdown-indented-code-find",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "缩进块查找样本"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 0,
+        "id": "缩进块查找样本",
+        "level": 1,
+        "line": 1,
+        "text": "缩进块查找样本",
+        "to": 9
+      }
+    ]
+  },
+  "inputSha256": "90ccb8dca6e803d55470c74a239f40efd25cd620cf5585ecf924480ea6cbc6aa",
+  "kind": "outline",
+  "schemaVersion": 1
+}

@@ -1,0 +1,10 @@
+{
+  "case": "synthetic-bom",
+  "expected": {
+    "definitions": [],
+    "references": {}
+  },
+  "inputSha256": "f06b4eef613a8b5d8388bfa0fcb52799178857cc75a7336ff3306c1647da538a",
+  "kind": "links",
+  "schemaVersion": 1
+}

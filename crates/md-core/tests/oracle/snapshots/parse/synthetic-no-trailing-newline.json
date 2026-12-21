@@ -1,0 +1,112 @@
+{
+  "case": "synthetic-no-trailing-newline",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 5,
+                  "line": 1,
+                  "offset": 4
+                },
+                "start": {
+                  "column": 3,
+                  "line": 1,
+                  "offset": 2
+                }
+              },
+              "type": "text",
+              "value": "H1"
+            }
+          ],
+          "depth": 1,
+          "position": {
+            "end": {
+              "column": 5,
+              "line": 1,
+              "offset": 4
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 5,
+                  "line": 3,
+                  "offset": 10
+                },
+                "start": {
+                  "column": 1,
+                  "line": 3,
+                  "offset": 6
+                }
+              },
+              "type": "text",
+              "value": "para"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 5,
+              "line": 3,
+              "offset": 10
+            },
+            "start": {
+              "column": 1,
+              "line": 3,
+              "offset": 6
+            }
+          },
+          "type": "paragraph"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 5,
+          "line": 3,
+          "offset": 10
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {
+          "level": 1
+        },
+        "depth": 0,
+        "from": 0,
+        "kind": "heading",
+        "to": 4
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 6,
+        "kind": "paragraph",
+        "to": 10
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "f89db61986b3515eeedfa1a7d274ffc5bad3b1349ad2e6750ee23cbe4d4a70e4",
+  "kind": "parse",
+  "schemaVersion": 1
+}

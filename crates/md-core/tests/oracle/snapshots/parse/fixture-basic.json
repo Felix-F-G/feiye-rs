@@ -1,0 +1,392 @@
+{
+  "case": "fixture-basic",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "position": {
+            "end": {
+              "column": 4,
+              "line": 4,
+              "offset": 94
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "html",
+          "value": "<!--\n  W0-7 共享 fixture：单测与 E2E 共用（QA 维护）。\n  期望：1 个 H1 标题、1 个 H2、1 段正文、1 处强调、1 处行内代码、1 个链接。\n-->"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 17,
+                  "line": 5,
+                  "offset": 111
+                },
+                "start": {
+                  "column": 3,
+                  "line": 5,
+                  "offset": 97
+                }
+              },
+              "type": "text",
+              "value": "md-studio 冒烟文档"
+            }
+          ],
+          "depth": 1,
+          "position": {
+            "end": {
+              "column": 17,
+              "line": 5,
+              "offset": 111
+            },
+            "start": {
+              "column": 1,
+              "line": 5,
+              "offset": 95
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 36,
+                  "line": 7,
+                  "offset": 148
+                },
+                "start": {
+                  "column": 1,
+                  "line": 7,
+                  "offset": 113
+                }
+              },
+              "type": "text",
+              "value": "这是 W0-7 的共享 fixture，用于单测与浏览器模式 E2E。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 36,
+              "line": 7,
+              "offset": 148
+            },
+            "start": {
+              "column": 1,
+              "line": 7,
+              "offset": 113
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 9,
+                  "line": 9,
+                  "offset": 158
+                },
+                "start": {
+                  "column": 4,
+                  "line": 9,
+                  "offset": 153
+                }
+              },
+              "type": "text",
+              "value": "第二级标题"
+            }
+          ],
+          "depth": 2,
+          "position": {
+            "end": {
+              "column": 9,
+              "line": 9,
+              "offset": 158
+            },
+            "start": {
+              "column": 1,
+              "line": 9,
+              "offset": 150
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 6,
+                  "line": 11,
+                  "offset": 165
+                },
+                "start": {
+                  "column": 1,
+                  "line": 11,
+                  "offset": 160
+                }
+              },
+              "type": "text",
+              "value": "段落里有 "
+            },
+            {
+              "children": [
+                {
+                  "position": {
+                    "end": {
+                      "column": 12,
+                      "line": 11,
+                      "offset": 171
+                    },
+                    "start": {
+                      "column": 8,
+                      "line": 11,
+                      "offset": 167
+                    }
+                  },
+                  "type": "text",
+                  "value": "强调文本"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 14,
+                  "line": 11,
+                  "offset": 173
+                },
+                "start": {
+                  "column": 6,
+                  "line": 11,
+                  "offset": 165
+                }
+              },
+              "type": "strong"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 15,
+                  "line": 11,
+                  "offset": 174
+                },
+                "start": {
+                  "column": 14,
+                  "line": 11,
+                  "offset": 173
+                }
+              },
+              "type": "text",
+              "value": "、"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 21,
+                  "line": 11,
+                  "offset": 180
+                },
+                "start": {
+                  "column": 15,
+                  "line": 11,
+                  "offset": 174
+                }
+              },
+              "type": "inlineCode",
+              "value": "行内代码"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 24,
+                  "line": 11,
+                  "offset": 183
+                },
+                "start": {
+                  "column": 21,
+                  "line": 11,
+                  "offset": 180
+                }
+              },
+              "type": "text",
+              "value": " 和 "
+            },
+            {
+              "children": [
+                {
+                  "position": {
+                    "end": {
+                      "column": 29,
+                      "line": 11,
+                      "offset": 188
+                    },
+                    "start": {
+                      "column": 25,
+                      "line": 11,
+                      "offset": 184
+                    }
+                  },
+                  "type": "text",
+                  "value": "示例链接"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 51,
+                  "line": 11,
+                  "offset": 210
+                },
+                "start": {
+                  "column": 24,
+                  "line": 11,
+                  "offset": 183
+                }
+              },
+              "title": null,
+              "type": "link",
+              "url": "https://example.com"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 52,
+                  "line": 11,
+                  "offset": 211
+                },
+                "start": {
+                  "column": 51,
+                  "line": 11,
+                  "offset": 210
+                }
+              },
+              "type": "text",
+              "value": "。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 52,
+              "line": 11,
+              "offset": 211
+            },
+            "start": {
+              "column": 1,
+              "line": 11,
+              "offset": 160
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 28,
+                  "line": 13,
+                  "offset": 240
+                },
+                "start": {
+                  "column": 1,
+                  "line": 13,
+                  "offset": 213
+                }
+              },
+              "type": "text",
+              "value": "段落的第二行用于验证混合预览下的块边界与光标进入行为。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 28,
+              "line": 13,
+              "offset": 240
+            },
+            "start": {
+              "column": 1,
+              "line": 13,
+              "offset": 213
+            }
+          },
+          "type": "paragraph"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 14,
+          "offset": 241
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {
+          "block": true
+        },
+        "depth": 0,
+        "from": 0,
+        "kind": "html",
+        "to": 94
+      },
+      {
+        "attrs": {
+          "level": 1
+        },
+        "depth": 0,
+        "from": 95,
+        "kind": "heading",
+        "to": 111
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 113,
+        "kind": "paragraph",
+        "to": 148
+      },
+      {
+        "attrs": {
+          "level": 2
+        },
+        "depth": 0,
+        "from": 150,
+        "kind": "heading",
+        "to": 158
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 160,
+        "kind": "paragraph",
+        "to": 211
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 213,
+        "kind": "paragraph",
+        "to": 240
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "cf7d243d05fc86f8358969058448ac3015a7e6d363644fb80475c84753be666d",
+  "kind": "parse",
+  "schemaVersion": 1
+}

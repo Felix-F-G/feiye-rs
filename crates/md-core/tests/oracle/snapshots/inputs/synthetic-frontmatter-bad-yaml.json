@@ -1,0 +1,7 @@
+{
+  "case": "synthetic-frontmatter-bad-yaml",
+  "input": "---\ntitle: [unclosed\n---\nbody\n",
+  "inputSha256": "01abac29c266792408a34107da6675910a2ea4b249fee5be6a19d3f428b95c79",
+  "schemaVersion": 1,
+  "source": null
+}

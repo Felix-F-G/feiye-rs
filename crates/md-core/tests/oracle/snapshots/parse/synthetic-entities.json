@@ -1,0 +1,104 @@
+{
+  "case": "synthetic-entities",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 21,
+                  "line": 1,
+                  "offset": 20
+                },
+                "start": {
+                  "column": 1,
+                  "line": 1,
+                  "offset": 0
+                }
+              },
+              "type": "text",
+              "value": "a & b 😀 "
+            },
+            {
+              "children": [
+                {
+                  "position": {
+                    "end": {
+                      "column": 23,
+                      "line": 1,
+                      "offset": 22
+                    },
+                    "start": {
+                      "column": 22,
+                      "line": 1,
+                      "offset": 21
+                    }
+                  },
+                  "type": "text",
+                  "value": "x"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 31,
+                  "line": 1,
+                  "offset": 30
+                },
+                "start": {
+                  "column": 21,
+                  "line": 1,
+                  "offset": 20
+                }
+              },
+              "title": null,
+              "type": "link",
+              "url": "a b"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 31,
+              "line": 1,
+              "offset": 30
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "paragraph"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 2,
+          "offset": 31
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 0,
+        "kind": "paragraph",
+        "to": 30
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "bd38b99f17b231f3287108b57965901e0f7601073291cedf3edbbfc045843648",
+  "kind": "parse",
+  "schemaVersion": 1
+}

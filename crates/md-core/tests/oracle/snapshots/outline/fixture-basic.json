@@ -1,0 +1,39 @@
+{
+  "case": "fixture-basic",
+  "expected": {
+    "headingIds": [
+      [
+        95,
+        "md-studio-冒烟文档"
+      ],
+      [
+        150,
+        "第二级标题"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [
+          {
+            "children": [],
+            "from": 150,
+            "id": "第二级标题",
+            "level": 2,
+            "line": 9,
+            "text": "第二级标题",
+            "to": 158
+          }
+        ],
+        "from": 95,
+        "id": "md-studio-冒烟文档",
+        "level": 1,
+        "line": 5,
+        "text": "md-studio 冒烟文档",
+        "to": 111
+      }
+    ]
+  },
+  "inputSha256": "cf7d243d05fc86f8358969058448ac3015a7e6d363644fb80475c84753be666d",
+  "kind": "outline",
+  "schemaVersion": 1
+}

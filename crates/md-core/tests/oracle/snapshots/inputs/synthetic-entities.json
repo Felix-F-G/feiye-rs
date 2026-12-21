@@ -1,0 +1,7 @@
+{
+  "case": "synthetic-entities",
+  "input": "a &amp; b &#x1F600; [x](<a b>)\n",
+  "inputSha256": "bd38b99f17b231f3287108b57965901e0f7601073291cedf3edbbfc045843648",
+  "schemaVersion": 1,
+  "source": null
+}

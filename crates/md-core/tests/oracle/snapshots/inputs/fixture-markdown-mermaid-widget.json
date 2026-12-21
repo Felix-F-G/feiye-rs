@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-mermaid-widget",
+  "input": "# 图表渲染\n\n说明：本 fixture 用于 M0-4 的浏览器链路验收。光标落在文档开头，所以下面的图块是非活动块，\n应当渲染成真 SVG（`data-md-state=\"ready\"`），且 SVG 自带 `<style>`（颜色随图走，不依赖本页 CSS）。\n\n```mermaid\nflowchart LR\n  A[开始] --> B{判断}\n  B -->|是| C[结束]\n```\n",
+  "inputSha256": "45c5e1d48cdbbaff7dc2e6255b326d62f745cb6807689078663a1d226b308b37",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/mermaid-widget.md"
+}

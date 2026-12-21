@@ -1,0 +1,10 @@
+{
+  "case": "fixture-markdown-core-basic",
+  "expected": {
+    "definitions": [],
+    "references": {}
+  },
+  "inputSha256": "ce9554dfe0844df885795a0a07a021858735b01cc2ae6e164d3dd935a339e570",
+  "kind": "links",
+  "schemaVersion": 1
+}

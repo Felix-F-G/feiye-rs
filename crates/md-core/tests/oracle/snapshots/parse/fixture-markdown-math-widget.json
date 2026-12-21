@@ -1,0 +1,229 @@
+{
+  "case": "fixture-markdown-math-widget",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "position": {
+            "end": {
+              "column": 4,
+              "line": 7,
+              "offset": 265
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "html",
+          "value": "<!--\n  M0-3 fixture：公式 widget 真渲染。\n  期望：非活动块里 1 个行内 KaTeX + 1 个块级 KaTeX；\n       占位注册表（已删的 createPlaceholderWidgetRegistry）产不出 .katex / .md-widget--math-* 节点，\n       所以本 fixture 同时是「组合根接真 registry」的回归证据。\n  注意：块级公式必须写成 $$ 独占的 fenced 形式，且与上一行留空行（与 remark-math 对齐）。\n-->"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 7,
+                  "line": 8,
+                  "offset": 272
+                },
+                "start": {
+                  "column": 3,
+                  "line": 8,
+                  "offset": 268
+                }
+              },
+              "type": "text",
+              "value": "公式渲染"
+            }
+          ],
+          "depth": 1,
+          "position": {
+            "end": {
+              "column": 7,
+              "line": 8,
+              "offset": 272
+            },
+            "start": {
+              "column": 1,
+              "line": 8,
+              "offset": 266
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 6,
+                  "line": 10,
+                  "offset": 279
+                },
+                "start": {
+                  "column": 1,
+                  "line": 10,
+                  "offset": 274
+                }
+              },
+              "type": "text",
+              "value": "行内公式 "
+            },
+            {
+              "data": {
+                "hChildren": [
+                  {
+                    "type": "text",
+                    "value": "a^2 + b^2 = c^2"
+                  }
+                ],
+                "hName": "code",
+                "hProperties": {
+                  "className": [
+                    "language-math",
+                    "math-inline"
+                  ]
+                }
+              },
+              "position": {
+                "end": {
+                  "column": 23,
+                  "line": 10,
+                  "offset": 296
+                },
+                "start": {
+                  "column": 6,
+                  "line": 10,
+                  "offset": 279
+                }
+              },
+              "type": "inlineMath",
+              "value": "a^2 + b^2 = c^2"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 41,
+                  "line": 10,
+                  "offset": 314
+                },
+                "start": {
+                  "column": 23,
+                  "line": 10,
+                  "offset": 296
+                }
+              },
+              "type": "text",
+              "value": " 在非活动块里应渲染成 KaTeX。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 41,
+              "line": 10,
+              "offset": 314
+            },
+            "start": {
+              "column": 1,
+              "line": 10,
+              "offset": 274
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "data": {
+            "hChildren": [
+              {
+                "children": [
+                  {
+                    "type": "text",
+                    "value": "\\frac{a}{b}"
+                  }
+                ],
+                "properties": {
+                  "className": [
+                    "language-math",
+                    "math-display"
+                  ]
+                },
+                "tagName": "code",
+                "type": "element"
+              }
+            ],
+            "hName": "pre"
+          },
+          "meta": null,
+          "position": {
+            "end": {
+              "column": 3,
+              "line": 14,
+              "offset": 333
+            },
+            "start": {
+              "column": 1,
+              "line": 12,
+              "offset": 316
+            }
+          },
+          "type": "math",
+          "value": "\\frac{a}{b}"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 15,
+          "offset": 334
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {
+          "block": true
+        },
+        "depth": 0,
+        "from": 0,
+        "kind": "html",
+        "to": 265
+      },
+      {
+        "attrs": {
+          "level": 1
+        },
+        "depth": 0,
+        "from": 266,
+        "kind": "heading",
+        "to": 272
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 274,
+        "kind": "paragraph",
+        "to": 314
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 316,
+        "kind": "mathBlock",
+        "to": 333
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "9d5b361dbf55d174eaff47b73626176ea4a8b21c0c1a086da503e5b6878a1d4a",
+  "kind": "parse",
+  "schemaVersion": 1
+}

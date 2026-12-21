@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-html-blocks",
+  "input": "# HTML 沙箱样本（M0-23）\n\n每段块级 HTML 只出一个 widget；闭合标签不许漏成正文；不进白名单的标签整块退回源码。\n光标停在文末活动行，让上方所有块处于非活动态。\n\n## details（多行块，到它自己的闭合标签结束）\n\n<details>\n<summary>点我展开</summary>\n\n折叠段落一：块内有空行，仍属于同一个 details 块。\n\n折叠段落二：闭合标签在最后一行。\n</details>\n\n## div（单行，闭合标签与它同行）\n\n<div class=\"callout\">单行 div，闭合标签与它同行。</div>\n\n## table（多行块）\n\n<table>\n  <tr><th>列 A</th><th>列 B</th></tr>\n  <tr><td>1</td><td>2</td></tr>\n</table>\n\n## video（不在白名单内：整块退回源码，v1 不扩白名单）\n\n<video controls src=\"./missing.mp4\" width=\"320\"></video>\n\n## 空行分隔的两段（各自成块，互不吞并）\n\n<div class=\"first\">第一段 div</div>\n\n<div class=\"second\">第二段 div</div>\n\n## script 块（不执行，整块按源码显示）\n\n<script>\ndocument.body.dataset.injected = 'yes'\n</script>\n\n## 注释块（不占视觉高度）\n\n<!-- note: 这一行不应出现在 innerText 里 -->\n\n## 行内 HTML（段落内渲染，不整段变块 widget）\n\n段落里 <kbd>Ctrl</kbd>+<kbd>B</kbd> 是快捷键，H<sup>2</sup>O 的 2 是上标。内联注释<!-- inline: 夹在句中 -->两端文本与光标位置都不受影响。\n\n光标停在这一行\n",
+  "inputSha256": "94ad3a93a9d690af5cabdc32d8585667d6a698edbef6c31a75fe6d3cd5b4082e",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/html-blocks.md"
+}

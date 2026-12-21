@@ -1,0 +1,10 @@
+{
+  "case": "fixture-markdown-indented-code-find",
+  "expected": {
+    "definitions": [],
+    "references": {}
+  },
+  "inputSha256": "90ccb8dca6e803d55470c74a239f40efd25cd620cf5585ecf924480ea6cbc6aa",
+  "kind": "links",
+  "schemaVersion": 1
+}

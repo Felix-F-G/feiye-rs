@@ -1,0 +1,20 @@
+{
+  "case": "synthetic-crlf",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "dbae9ce52c6164d3bda54ced5c102c8230c2fd60ebecbdc67939b5b71298354f",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

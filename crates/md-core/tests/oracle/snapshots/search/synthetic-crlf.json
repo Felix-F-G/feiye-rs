@@ -1,0 +1,126 @@
+{
+  "case": "synthetic-crlf",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 1,
+              "renderedTo": 2,
+              "sourceFrom": 3,
+              "sourceTo": 4,
+              "targetIndex": 0
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "heading",
+          "to": 4
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 2,
+            "sFrom": 2,
+            "sTo": 4
+          }
+        ],
+        "text": "H1"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 8,
+          "kind": "paragraph",
+          "to": 26
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 18,
+            "sFrom": 8,
+            "sTo": 26
+          }
+        ],
+        "text": "para one\r\npara two"
+      }
+    ]
+  },
+  "inputSha256": "dbae9ce52c6164d3bda54ced5c102c8230c2fd60ebecbdc67939b5b71298354f",
+  "kind": "search",
+  "schemaVersion": 1
+}

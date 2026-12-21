@@ -1,0 +1,176 @@
+{
+  "case": "synthetic-nested",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {},
+          "depth": 1,
+          "from": 2,
+          "kind": "paragraph",
+          "to": 7
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 2,
+            "sTo": 7
+          }
+        ],
+        "text": "quote"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 3,
+          "from": 14,
+          "kind": "paragraph",
+          "to": 18
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 14,
+            "sTo": 18
+          }
+        ],
+        "text": "item"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 5,
+          "from": 25,
+          "kind": "paragraph",
+          "to": 31
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 25,
+            "sTo": 31
+          }
+        ],
+        "text": "nested"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 36,
+          "kind": "paragraph",
+          "to": 39
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 36,
+            "sTo": 39
+          }
+        ],
+        "text": "one"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 43,
+          "kind": "paragraph",
+          "to": 46
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 43,
+            "sTo": 46
+          }
+        ],
+        "text": "two"
+      }
+    ]
+  },
+  "inputSha256": "ade042b4fc57399ab47c33f9492de098ddb7e7c4c7c8402eae5d196d5bb1f1ad",
+  "kind": "search",
+  "schemaVersion": 1
+}

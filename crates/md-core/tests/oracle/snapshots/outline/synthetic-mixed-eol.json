@@ -1,0 +1,25 @@
+{
+  "case": "synthetic-mixed-eol",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "h1"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 0,
+        "id": "h1",
+        "level": 1,
+        "line": 1,
+        "text": "H1",
+        "to": 4
+      }
+    ]
+  },
+  "inputSha256": "c6434ba0c368b3a6e07fa5dc88050b1e29fcf195eab64fd748ab882d48c3a5bc",
+  "kind": "outline",
+  "schemaVersion": 1
+}

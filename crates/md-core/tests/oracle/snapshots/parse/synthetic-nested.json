@@ -1,0 +1,452 @@
+{
+  "case": "synthetic-nested",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "position": {
+                    "end": {
+                      "column": 8,
+                      "line": 1,
+                      "offset": 7
+                    },
+                    "start": {
+                      "column": 3,
+                      "line": 1,
+                      "offset": 2
+                    }
+                  },
+                  "type": "text",
+                  "value": "quote"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 8,
+                  "line": 1,
+                  "offset": 7
+                },
+                "start": {
+                  "column": 3,
+                  "line": 1,
+                  "offset": 2
+                }
+              },
+              "type": "paragraph"
+            },
+            {
+              "children": [
+                {
+                  "checked": null,
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "position": {
+                            "end": {
+                              "column": 9,
+                              "line": 3,
+                              "offset": 18
+                            },
+                            "start": {
+                              "column": 5,
+                              "line": 3,
+                              "offset": 14
+                            }
+                          },
+                          "type": "text",
+                          "value": "item"
+                        }
+                      ],
+                      "position": {
+                        "end": {
+                          "column": 9,
+                          "line": 3,
+                          "offset": 18
+                        },
+                        "start": {
+                          "column": 5,
+                          "line": 3,
+                          "offset": 14
+                        }
+                      },
+                      "type": "paragraph"
+                    },
+                    {
+                      "children": [
+                        {
+                          "checked": null,
+                          "children": [
+                            {
+                              "children": [
+                                {
+                                  "position": {
+                                    "end": {
+                                      "column": 13,
+                                      "line": 4,
+                                      "offset": 31
+                                    },
+                                    "start": {
+                                      "column": 7,
+                                      "line": 4,
+                                      "offset": 25
+                                    }
+                                  },
+                                  "type": "text",
+                                  "value": "nested"
+                                }
+                              ],
+                              "position": {
+                                "end": {
+                                  "column": 13,
+                                  "line": 4,
+                                  "offset": 31
+                                },
+                                "start": {
+                                  "column": 7,
+                                  "line": 4,
+                                  "offset": 25
+                                }
+                              },
+                              "type": "paragraph"
+                            }
+                          ],
+                          "position": {
+                            "end": {
+                              "column": 13,
+                              "line": 4,
+                              "offset": 31
+                            },
+                            "start": {
+                              "column": 5,
+                              "line": 4,
+                              "offset": 23
+                            }
+                          },
+                          "spread": false,
+                          "type": "listItem"
+                        }
+                      ],
+                      "ordered": false,
+                      "position": {
+                        "end": {
+                          "column": 13,
+                          "line": 4,
+                          "offset": 31
+                        },
+                        "start": {
+                          "column": 5,
+                          "line": 4,
+                          "offset": 23
+                        }
+                      },
+                      "spread": false,
+                      "start": null,
+                      "type": "list"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 13,
+                      "line": 4,
+                      "offset": 31
+                    },
+                    "start": {
+                      "column": 3,
+                      "line": 3,
+                      "offset": 12
+                    }
+                  },
+                  "spread": false,
+                  "type": "listItem"
+                }
+              ],
+              "ordered": false,
+              "position": {
+                "end": {
+                  "column": 13,
+                  "line": 4,
+                  "offset": 31
+                },
+                "start": {
+                  "column": 3,
+                  "line": 3,
+                  "offset": 12
+                }
+              },
+              "spread": false,
+              "start": null,
+              "type": "list"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 13,
+              "line": 4,
+              "offset": 31
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "blockquote"
+        },
+        {
+          "children": [
+            {
+              "checked": null,
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 7,
+                          "line": 6,
+                          "offset": 39
+                        },
+                        "start": {
+                          "column": 4,
+                          "line": 6,
+                          "offset": 36
+                        }
+                      },
+                      "type": "text",
+                      "value": "one"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 7,
+                      "line": 6,
+                      "offset": 39
+                    },
+                    "start": {
+                      "column": 4,
+                      "line": 6,
+                      "offset": 36
+                    }
+                  },
+                  "type": "paragraph"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 7,
+                  "line": 6,
+                  "offset": 39
+                },
+                "start": {
+                  "column": 1,
+                  "line": 6,
+                  "offset": 33
+                }
+              },
+              "spread": false,
+              "type": "listItem"
+            },
+            {
+              "checked": null,
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 7,
+                          "line": 7,
+                          "offset": 46
+                        },
+                        "start": {
+                          "column": 4,
+                          "line": 7,
+                          "offset": 43
+                        }
+                      },
+                      "type": "text",
+                      "value": "two"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 7,
+                      "line": 7,
+                      "offset": 46
+                    },
+                    "start": {
+                      "column": 4,
+                      "line": 7,
+                      "offset": 43
+                    }
+                  },
+                  "type": "paragraph"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 7,
+                  "line": 7,
+                  "offset": 46
+                },
+                "start": {
+                  "column": 1,
+                  "line": 7,
+                  "offset": 40
+                }
+              },
+              "spread": false,
+              "type": "listItem"
+            }
+          ],
+          "ordered": true,
+          "position": {
+            "end": {
+              "column": 7,
+              "line": 7,
+              "offset": 46
+            },
+            "start": {
+              "column": 1,
+              "line": 6,
+              "offset": 33
+            }
+          },
+          "spread": false,
+          "start": 1,
+          "type": "list"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 8,
+          "offset": 47
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 0,
+        "kind": "blockquote",
+        "to": 31
+      },
+      {
+        "attrs": {},
+        "depth": 1,
+        "from": 2,
+        "kind": "paragraph",
+        "to": 7
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 1,
+        "from": 12,
+        "kind": "list",
+        "to": 31
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 2,
+        "from": 12,
+        "kind": "listItem",
+        "to": 31
+      },
+      {
+        "attrs": {},
+        "depth": 3,
+        "from": 14,
+        "kind": "paragraph",
+        "to": 18
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 3,
+        "from": 23,
+        "kind": "list",
+        "to": 31
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 4,
+        "from": 23,
+        "kind": "listItem",
+        "to": 31
+      },
+      {
+        "attrs": {},
+        "depth": 5,
+        "from": 25,
+        "kind": "paragraph",
+        "to": 31
+      },
+      {
+        "attrs": {
+          "ordered": true
+        },
+        "depth": 0,
+        "from": 33,
+        "kind": "list",
+        "to": 46
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 1,
+        "from": 33,
+        "kind": "listItem",
+        "to": 39
+      },
+      {
+        "attrs": {},
+        "depth": 2,
+        "from": 36,
+        "kind": "paragraph",
+        "to": 39
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 1,
+        "from": 40,
+        "kind": "listItem",
+        "to": 46
+      },
+      {
+        "attrs": {},
+        "depth": 2,
+        "from": 43,
+        "kind": "paragraph",
+        "to": 46
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "ade042b4fc57399ab47c33f9492de098ddb7e7c4c7c8402eae5d196d5bb1f1ad",
+  "kind": "parse",
+  "schemaVersion": 1
+}

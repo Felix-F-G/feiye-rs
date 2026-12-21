@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-block-markers",
+  "input": "# 块级标记隐藏样本（S1）\n\n分隔线在下面：\n\n---\n\n星号分隔线：\n\n***\n\n下划线分隔线：\n\n___\n\n## 引用\n\n> 单层引用正文\n>\n> 引用里的第二段\n\n## Setext 标题\n\nSetext 一级\n===\n\nSetext 二级\n---\n\n## 代码围栏\n\n```js\nconst a = 1\n```\n\n## 列表\n\n- 无序短横\n* 无序星号\n+ 无序加号\n\n1. 有序一点\n1. 有序二点（编号不重排）\n\n## 活动行控制\n\n光标停在这一行，让上面的块都变成非活动块。\n",
+  "inputSha256": "af3ff80d429a60636e4006cba60c4176aae6f4e3a58f48663d0401aec64c4047",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/block-markers.md"
+}

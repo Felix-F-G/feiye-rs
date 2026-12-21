@@ -1,0 +1,58 @@
+{
+  "case": "fixture-markdown-all-syntax",
+  "expected": {
+    "definitions": [
+      {
+        "from": 1019,
+        "label": "full",
+        "title": "完整引用标题",
+        "to": 1060,
+        "url": "https://example.com/full"
+      },
+      {
+        "from": 1061,
+        "label": "折叠引用",
+        "to": 1098,
+        "url": "https://example.com/collapsed"
+      },
+      {
+        "from": 1099,
+        "label": "简短引用",
+        "to": 1132,
+        "url": "https://example.com/short"
+      },
+      {
+        "from": 1365,
+        "label": "img",
+        "to": 1450,
+        "url": "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+      }
+    ],
+    "references": {
+      "FULL": {
+        "from": 1019,
+        "title": "完整引用标题",
+        "to": 1060,
+        "url": "https://example.com/full"
+      },
+      "IMG": {
+        "from": 1365,
+        "to": 1450,
+        "url": "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+      },
+      "折叠引用": {
+        "from": 1061,
+        "to": 1098,
+        "url": "https://example.com/collapsed"
+      },
+      "简短引用": {
+        "from": 1099,
+        "to": 1132,
+        "url": "https://example.com/short"
+      }
+    }
+  },
+  "inputSha256": "a8cb48438a7150196ae0ff05de807eb13d3772ec10a162136ddd6828210c8cbd",
+  "kind": "links",
+  "schemaVersion": 1
+}

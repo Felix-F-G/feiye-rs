@@ -1,0 +1,94 @@
+{
+  "case": "synthetic-setext-vs-hr",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 6,
+                  "line": 1,
+                  "offset": 5
+                },
+                "start": {
+                  "column": 1,
+                  "line": 1,
+                  "offset": 0
+                }
+              },
+              "type": "text",
+              "value": "Title"
+            }
+          ],
+          "depth": 2,
+          "position": {
+            "end": {
+              "column": 4,
+              "line": 2,
+              "offset": 9
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "position": {
+            "end": {
+              "column": 4,
+              "line": 4,
+              "offset": 14
+            },
+            "start": {
+              "column": 1,
+              "line": 4,
+              "offset": 11
+            }
+          },
+          "type": "thematicBreak"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 5,
+          "offset": 15
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {
+          "level": 2
+        },
+        "depth": 0,
+        "from": 0,
+        "kind": "heading",
+        "to": 9
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 11,
+        "kind": "thematicBreak",
+        "to": 14
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "dfc9d9dbd9bd437a236a5a6ef0da277730cb6edd79d313fd82acbf9938f51795",
+  "kind": "parse",
+  "schemaVersion": 1
+}

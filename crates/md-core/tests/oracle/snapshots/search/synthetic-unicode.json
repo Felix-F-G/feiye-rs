@@ -1,0 +1,162 @@
+{
+  "case": "synthetic-unicode",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 0,
+              "renderedTo": 2,
+              "sourceFrom": 2,
+              "sourceTo": 4,
+              "targetIndex": 0
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "heading",
+          "to": 7
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 2,
+            "sTo": 7
+          }
+        ],
+        "text": "标题 😀"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 9,
+          "kind": "paragraph",
+          "to": 69
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 9,
+            "sTo": 12
+          },
+          {
+            "rFrom": 3,
+            "rTo": 5,
+            "sFrom": 14,
+            "sTo": 16
+          },
+          {
+            "rFrom": 5,
+            "rTo": 6,
+            "sFrom": 18,
+            "sTo": 19
+          },
+          {
+            "rFrom": 6,
+            "rTo": 8,
+            "sFrom": 20,
+            "sTo": 22
+          },
+          {
+            "rFrom": 8,
+            "rTo": 9,
+            "sFrom": 23,
+            "sTo": 24
+          },
+          {
+            "rFrom": 9,
+            "rTo": 11,
+            "sFrom": 25,
+            "sTo": 27
+          },
+          {
+            "rFrom": 11,
+            "rTo": 12,
+            "sFrom": 52,
+            "sTo": 53
+          }
+        ],
+        "text": "中文 加粗 代码 链接 "
+      }
+    ]
+  },
+  "inputSha256": "def4c60fc220b1521c2f7c0fc1056d7cea8c61ab28468ae8a1b04d51a5aaa509",
+  "kind": "search",
+  "schemaVersion": 1
+}

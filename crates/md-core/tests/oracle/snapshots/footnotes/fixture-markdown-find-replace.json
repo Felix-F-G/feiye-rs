@@ -1,0 +1,20 @@
+{
+  "case": "fixture-markdown-find-replace",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "2aa00f198d32c7d2659650802b30e6efa1493c0042807a3820a68646030f0f74",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

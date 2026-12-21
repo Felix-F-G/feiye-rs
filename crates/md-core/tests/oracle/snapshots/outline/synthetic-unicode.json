@@ -1,0 +1,25 @@
+{
+  "case": "synthetic-unicode",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "标题-"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 0,
+        "id": "标题-",
+        "level": 1,
+        "line": 1,
+        "text": "标题 😀",
+        "to": 7
+      }
+    ]
+  },
+  "inputSha256": "def4c60fc220b1521c2f7c0fc1056d7cea8c61ab28468ae8a1b04d51a5aaa509",
+  "kind": "outline",
+  "schemaVersion": 1
+}

@@ -1,0 +1,82 @@
+{
+  "case": "fixture-markdown-all-syntax",
+  "expected": {
+    "ast": {
+      "defs": {
+        "LONG": {
+          "contentFrom": 3243,
+          "contentTo": 3279,
+          "from": 3234,
+          "label": "LONG",
+          "to": 3279
+        },
+        "NOTE": {
+          "contentFrom": 3212,
+          "contentTo": 3232,
+          "from": 3203,
+          "label": "NOTE",
+          "to": 3232
+        }
+      },
+      "order": [
+        "NOTE",
+        "LONG"
+      ],
+      "refs": [
+        {
+          "from": 3180,
+          "index": 1,
+          "label": "NOTE",
+          "to": 3187
+        },
+        {
+          "from": 3193,
+          "index": 2,
+          "label": "LONG",
+          "to": 3200
+        }
+      ],
+      "warnings": []
+    },
+    "text": {
+      "defs": {
+        "LONG": {
+          "contentFrom": 3243,
+          "contentTo": 3279,
+          "from": 3234,
+          "label": "LONG",
+          "to": 3279
+        },
+        "NOTE": {
+          "contentFrom": 3212,
+          "contentTo": 3232,
+          "from": 3203,
+          "label": "NOTE",
+          "to": 3232
+        }
+      },
+      "order": [
+        "NOTE",
+        "LONG"
+      ],
+      "refs": [
+        {
+          "from": 3180,
+          "index": 1,
+          "label": "NOTE",
+          "to": 3187
+        },
+        {
+          "from": 3193,
+          "index": 2,
+          "label": "LONG",
+          "to": 3200
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "inputSha256": "a8cb48438a7150196ae0ff05de807eb13d3772ec10a162136ddd6828210c8cbd",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

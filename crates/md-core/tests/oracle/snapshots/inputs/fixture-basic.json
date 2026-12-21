@@ -1,0 +1,7 @@
+{
+  "case": "fixture-basic",
+  "input": "<!--\n  W0-7 共享 fixture：单测与 E2E 共用（QA 维护）。\n  期望：1 个 H1 标题、1 个 H2、1 段正文、1 处强调、1 处行内代码、1 个链接。\n-->\n# md-studio 冒烟文档\n\n这是 W0-7 的共享 fixture，用于单测与浏览器模式 E2E。\n\n## 第二级标题\n\n段落里有 **强调文本**、`行内代码` 和 [示例链接](https://example.com)。\n\n段落的第二行用于验证混合预览下的块边界与光标进入行为。\n",
+  "inputSha256": "cf7d243d05fc86f8358969058448ac3015a7e6d363644fb80475c84753be666d",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/basic.md"
+}

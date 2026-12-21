@@ -1,0 +1,10 @@
+{
+  "case": "fixture-markdown-html-blocks",
+  "expected": {
+    "definitions": [],
+    "references": {}
+  },
+  "inputSha256": "94ad3a93a9d690af5cabdc32d8585667d6a698edbef6c31a75fe6d3cd5b4082e",
+  "kind": "links",
+  "schemaVersion": 1
+}

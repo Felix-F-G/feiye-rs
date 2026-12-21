@@ -1,0 +1,20 @@
+{
+  "case": "synthetic-no-trailing-newline",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "f89db61986b3515eeedfa1a7d274ffc5bad3b1349ad2e6750ee23cbe4d4a70e4",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

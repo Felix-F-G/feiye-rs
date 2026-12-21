@@ -1,0 +1,20 @@
+{
+  "case": "synthetic-bom-frontmatter-crlf",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "74407c19ba2a9ca0046ff9da0f6c9b3aaf8f008cfcc957f423b2ca2c6f989c0e",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

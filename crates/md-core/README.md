@@ -1,8 +1,9 @@
 # `fye-md-core`（旧仓 `packages/markdown-core` 的 Rust 对应物）
 
-> 里程碑：M0 骨架（R0-3）→ M2 等价（R2-1/R2-2/R2-3）
+> 里程碑：M0 骨架（R0-3）→ R2-1 前置（oracle 差分方案，task-12）→ M2 等价（R2-1/R2-2/R2-3）
 > 写区：`crates/md-core/**`（Rust Core）
 > 对齐基准：旧仓 1.12.2 `packages/markdown-core` 的实际行为（`docs/baseline/`、`HEHY/src/packages/markdown-core`）
+> R2-1 前置文档：[oracle 差分方案](docs/oracle-diff.md)、[ADR-0003 评审草案](../../docs/adr/0003-review-rust-core.md)
 
 ## 1. 定位与边界
 
@@ -14,8 +15,10 @@
   行号/列号 1 基，列按 UTF-16 code unit 计。与旧仓 `position.offset` / CodeMirror 6 一致，
   前端拿到后可 `text.slice(from, to)`。换行 `\r\n`/`\n`/`\r` 三种识别、原文不归一化；
   BOM 由 Host 打开时剥离（与旧仓 DESIGN §0.1 一致）。
-- **公共入口**：`fye_md_core::{parse_document, parse_fragment, build_outline, heading_ids,
+- **公共入口**：`fye_md_core::{parse_document, build_outline, heading_ids,
   build_toc, collect_toc_blocks, ...}`，类型全部 re-export 在 crate 根（见 `src/lib.rs`）。
+  M0 的 `parse_fragment` 与 `table.rs`/`search.rs` 的部分接口按 ADR-0003 评审草案 §2.D4 在 R2-1
+  删除/改为匹配半边（见 §5.2）；R2 的完整公共 API 以 oracle 差分对齐为准（[oracle-diff.md](docs/oracle-diff.md) §7）。
 
 ## 2. 模块 ↔ 旧仓文件映射
 
@@ -24,15 +27,15 @@
 | `text.rs` | （新增）`position.offset` 口径 | UTF-16 ↔ 字节转换、行列、`\r\n`/`\n`/`\r` 切行、围栏识别 | — |
 | `ast.rs` | `parse.ts` 的 mdast 形状 | 文档/块/行内子集：`Document`、`Heading`、`Paragraph`、`CodeBlock`、`ThematicBreak`、`FrontMatter`、`Text/Code/InlineMath/Emphasis/Strong/Link/Image/SoftBreak/HardBreak/Html`；serde camelCase；`strip_html`/`inline_text` | 列表/引用/表格/HTML 块/公式块/脚注节点/引用式链接节点；mdast JSON 逐字段契约（R2-1） |
 | `blocks.rs` | `blocks.ts` | `BlockKind` 11 值、`BlockAttrs`、`BlockInfo`（camelCase JSON） | 嵌套 `depth`、容器块（M0 仅顶层 `depth=0`） |
-| `parse.rs` | `parse.ts` | `parse_document`、`parse_fragment`：front matter、ATX/setext 标题、围栏代码块、分隔线、段落与行内（代码/公式/强调/加粗/链接/图片/HTML/软硬换行/转义） | **换 pulldown-cmark（已实测 0.13.6）+ 旧 TS oracle 逐夹具差分**；列表/引用/表格/缩进代码/HTML 块；`parseFragmentWithReferences`（R2-1） |
+| `parse.rs` | `parse.ts` | `parse_document`、`parse_fragment`：front matter、ATX/setext 标题、围栏代码块、分隔线、段落与行内（代码/公式/强调/加粗/链接/图片/HTML/软硬换行/转义） | **换 pulldown-cmark（已实测 0.13.6）或自研管线 + oracle 差分 0 diff**（`parse` 快照 25 例，[oracle-diff.md](docs/oracle-diff.md) §7.1）；mdast JSON 逐字段镜像（position/data/自定义节点）；`parse_fragment` 按 ADR-0003 评审草案删除（R2-1） |
 | `outline.rs` | `outline.ts` | `heading_ids`（`from` → id）、`build_outline`（层级归一化、空标题占位、纯标点兜底 `section`、重复 `-1/-2`） | 容器内标题；github-slugger 完整 Unicode 口径差分（R2-2） |
 | `slug.rs`（私有） | `github-slugger@2.0.0` | 小写/空格→`-`/仅保留字母数字 `- _`/去重 | 与 github-slugger 逐例差分（R2-2） |
 | `toc.rs` | 导出 `[TOC]` 的数据半边（旧仓在 `export` + `index.test.ts`） | `build_toc`、`collect_toc_blocks`（顶层段落 trim 后大小写不敏感 `[TOC]`；转义不算） | 无标题空态由调用方按 `has_nav()` 处理；nav HTML 归 `crates/export`（R2-4） |
-| `search.rs` | `search.ts` | `search`（字面量/正则子集、大小写折叠、整词、`max_results`、invalid）、`escape_regex`、`FindOptions`/`SearchHit`/`SearchResult`、`SearchResult::to_json` | 渲染文本↔源码映射（`collectSearchTargets`/`searchTargets`）；换 `regex` crate（已实测 1.13.2）（R2-3） |
-| `table.rs` | `table.ts` | `split_table_row`、`is_table_delimiter_row`、`parse_table_source`（旧仓 M1-2 10 条切分用例部分覆盖） | `locateTableCell`、`performTableSurgery`、`performTableSurgery` 归属（R2-2） |
-| `footnotes.rs` | `footnotes.ts` | `build_footnotes_from_text`、`scan_footnote_refs`：首次引用编号、重复首个胜、missing/unreferenced 告警（收进 `warnings`，旧仓是 `onWarning` 回调）、围栏/行内代码/注释/front matter/转义遮蔽 | AST 路线 `buildFootnotes(ast)`；行内 HTML 元素遮蔽；Unicode 空白 label（R2-2） |
-| `frontmatter.rs` | `frontmatter.ts` | `parse_front_matter`（`from/to/value/close`，BOM 归块内，`---`/`...` 闭合）、`mask_front_matter`（等长遮蔽，保留换行） | YAML 合法性校验与 `data`（旧仓用 `yaml` 库；Rust 侧需新增依赖，**未实测**）→ R2-2 |
-| `links.rs` | `links.ts` | `normalize_link_label`（去空白/折叠/大写；**不做 NFC**）、`collect_link_definitions`（顶层 + 跳过围栏）、`build_link_references`/`create_link_reference_index`（重复首个胜 + `duplicates`） | AST 路线、NFC、字符引用反转义、容器内定义（R2-2） |
+| `search.rs` | `search.ts` | `search`（字面量/正则子集、大小写折叠、整词、`max_results`、invalid）、`escape_regex`、`FindOptions`/`SearchHit`/`SearchResult`、`SearchResult::to_json` | R2-3 改为**匹配半边**（target-based：`SearchTarget`/`SearchSegment`/`SearchHit`/`SearchResult` 与 TS 同形；输入 targets JSON + query/options → hits）；`collectSearchTargets` 留 TS；换 `regex` crate（已实测 1.13.2）；oracle `search` 快照（[oracle-diff.md](docs/oracle-diff.md) §7.5） |
+| `table.rs` | `table.ts` | `split_table_row`、`is_table_delimiter_row`、`parse_table_source`（旧仓 M1-2 10 条切分用例部分覆盖） | 编辑期 helper（`parseTableSource`/`performTableSurgery`/`locateTableCell`）留 TS；Rust 无生产消费者 → R2-1 删除 `table.rs`（ADR-0003 评审草案 §2.D4）；R2-2「表格对齐」= AST 表格节点 + `BlockInfo` 表格块 + 导出表格 HTML（R2-4） |
+| `footnotes.rs` | `footnotes.ts` | `build_footnotes_from_text`、`scan_footnote_refs`：首次引用编号、重复首个胜、missing/unreferenced 告警（收进 `warnings`，旧仓是 `onWarning` 回调）、围栏/行内代码/注释/front matter/转义遮蔽 | AST 路线 `buildFootnotes(ast, { text })` 为 Rust 主交付（`footnotes` 快照 `ast` 路线）；文本路线 `text` 快照作双边原语核验；行内 HTML 元素遮蔽/Unicode 空白 label（R2-2） |
+| `frontmatter.rs` | `frontmatter.ts` | `parse_front_matter`（`from/to/value/close`，BOM 归块内，`---`/`...` 闭合）、`mask_front_matter`（等长遮蔽，保留换行） | YAML 合法性校验与 `data`/`error`（旧仓用 `yaml 2.9.1`；Rust 侧需新增依赖，**未实测**）→ R2-2；`parse` 快照 `frontMatter` 钉住 |
+| `links.rs` | `links.ts` | `normalize_link_label`（去空白/折叠/大写；**不做 NFC**）、`collect_link_definitions`（顶层 + 跳过围栏）、`build_link_references`/`create_link_reference_index`（重复首个胜 + `duplicates`） | AST 路线 `buildLinkReferences(ast)`、NFC（实测 `e\u0301`→`É`）、HTML 实体反转义（实测 `&amp;`/`&#x1F600;`）、容器内定义（R2-2）；`links` 快照 + `primitives` 向量 |
 
 旧仓里 M0 **未建**的模块（归后续票，不在此处伪造）：`math.ts`、`html.ts`、`regions.ts`、
 `char-ref.ts`、`image-width.ts`、`highlight.ts`、`html-to-markdown.ts`、`supersub.ts`、`micromark-shim.ts`。
@@ -47,7 +50,8 @@
 
 ## 4. 测试
 
-`cargo test -p fye-md-core` 当前 **87 passed / 0 failed**（0 ignored；0 个 doc-test）。
+`cargo test -p fye-md-core` 当前 **87 个单元测试 + 2 个 oracle 冒烟测试**（`tests/oracle_diff_smoke.rs`；
+0 failed、0 ignored、0 个 doc-test；2026-12-21 R2-1 前置读数）。
 测试直接沿用旧仓用例的口径，逐模块存在：`text`（UTF-16/换行）、`blocks`（JSON 契约）、
 `parse`（块偏移/围栏/setext vs hr/front matter/CRLF/行内/转义）、`outline`（旧仓
 `outline.test.ts` 的标题/层级/空标题/重复/setext/代码块伪标题/中文 slug 用例）、
@@ -55,18 +59,41 @@
 `frontmatter`（旧仓 `frontmatter.test.ts` 块界/遮蔽/BOM/CRLF 用例）、`links`（旧仓 `links.test.ts`
 归一化/重复/围栏用例）。
 
-## 5. M2 计划（R2-1/R2-2/R2-3）
+## 5. M2 计划（R2-1..R2-6）
 
-1. **R2-1 解析/AST 对齐**：引入 `pulldown-cmark`（0.13.6，已实测可拉取）作为解析器；建
-   mdast 形状的完整 AST 与 `BlockInfo[]`（含 `depth`）；用旧仓 `parse.test.ts`/`all-syntax.md`
-   夹具做 oracle 差分（0 diff 才关票）；CRLF/BOM/编码边界用例。
-2. **R2-2 块模型/链接/脚注/表格/frontmatter**：`blockquote`/`list`/`listItem`/`table`/`html`/
-   `mathBlock` 块；`locateTableCell`/`performTableSurgery`；AST 路线脚注与链接；frontmatter
-   YAML 校验（需评估 `serde_yaml`/`saphyr` 等依赖与旧 `yaml` 库行为差异）；github-slugger 差分。
-3. **R2-3 outline/TOC/搜索索引**：`regex` crate（1.13.2，已实测）替换手写正则子集；
-   渲染文本↔源码映射（`SearchSegment`）；大纲/TOC 与旧仓 `outline.test.ts`/`toc.test.ts` 对齐；
-   跨文件索引接口移交 `crates/search`（Host）。
-4. **性能**：解析器切换后按旧仓口径建 10k 行基线；P0 门由真锋哥真机判定，容器读数只做不退化对照。
+> 方案全文：[`docs/oracle-diff.md`](docs/oracle-diff.md)（数据格式、夹具、运行方式、0 diff 判定、各 kind 形状、
+> 拆票契约与风险）；ADR-0003 评审与 helper 清单：[`docs/adr/0003-review-rust-core.md`](../../docs/adr/0003-review-rust-core.md)。
+> **R2 期间 TS 基线不删**：`packages/markdown-core`/`packages/export` 同时是 oracle 载体（生成器要用），
+> R2-1..R2-4 只切生产调用点到 Rust；R2-5 全量差分 0 后再裁剪为「瘦 helper 子集 + 删整篇解析/导出」。
+> `parse_fragment`/`table.rs`/`search.rs` 的 M0 接口按 ADR-0003 评审草案 §2.D4 在 R2-1 删除/改匹配半边。
+
+### 5.1 oracle 差分（已落原型，R2-1 起扩全量）
+
+- 旧 TS core 作 oracle：生成器 `crates/md-core/tests/oracle/gen.oracle.test.ts`（+ `crates/export/tests/oracle/gen.oracle.test.ts`）
+  产规范 JSON 快照到 `crates/md-core/tests/oracle/snapshots/{inputs,parse,outline,links,footnotes,search,primitives}` 与
+  `crates/export/tests/oracle/snapshots/export`；Rust 测试读快照对比，**不调 Node**。
+- 当前原型：25 例（11 夹具 + 14 合成 CRLF/BOM/混合换行/空文档等）× 7 类 + primitives = 151 个 md-core 快照 + 25 个 export 快照；
+  两次生成 176 文件逐字节一致（见 §6.5）。
+- 冒烟：`crates/md-core/tests/oracle_diff_smoke.rs` 只对 `fixture-basic` 的 M0 已建模子集做结构对照（2 passed；
+  `known_gaps=["[UNMODELED_NODE:html]"]`），**不是对齐证明**。
+- 0 diff 判定：`expected` 与 Rust 输出 `serde_json::Value` 深比较（对象键序无关、数组顺序敏感、数字按数值）；
+  差异只能修 Rust 或进 `known-deviations.json`（默认空，需 Lead/Architect 评审），无第三种「跳过」。
+
+### 5.2 M2 拆票输入/输出契约与风险
+
+| 票 | 输入（依赖） | 输出（交付） | 验收（oracle） | 主要风险 |
+|---|---|---|---|---|
+| **R2-1** parse/AST | `parse` 25 例快照（[oracle-diff.md](docs/oracle-diff.md) §7.1）；pulldown-cmark 0.13.6（已实测可达）或自研管线 | `parse_document` 返回 `ParsedDocument { ast, blocks, version, text, frontMatter }`；AST JSON 与 TS 同形（含 position/data）；`tests/oracle_diff.rs` | `parse` 25 例 **0 diff**（含 CRLF/BOM/混合换行/无尾换行）；冒烟保留 | remark/micromark 与 pulldown-cmark 语义差（highlight/supersub 自定义节点、math `data`、未闭合 HTML 合并、图片宽度 splice、position 逐节点）；先做 1 个夹具再扩 |
+| **R2-2** 块模型/链接/脚注/frontmatter | `parse.blocks` + `links`/`footnotes` 快照 + `primitives` 向量 | 全量 `blocks`（嵌套 `depth`/容器块）；AST 路线 links/footnotes；frontmatter YAML `valid`/`data`/`error`；NFC 与 HTML 实体解码 | `blocks`+`links`+`footnotes`+`primitives` **0 diff**；`all-syntax` 夹具 | YAML 库差异（TS `yaml 2.9.1` vs Rust 候选**未实测**）；NFC（`unicode-normalization` 未实测）；HTML 实体表选型；块扫描 from/to 口径；github-slugger 完整规则 |
+| **R2-3** outline/TOC/搜索匹配 | `outline`/`search` 快照（§7.2/§7.5） | `outline`/`heading_ids`/`toc` 与 TS 0 diff；`search` 匹配半边（targets JSON → `SearchResult`）；`collectSearchTargets` 不迁 Rust；`crates/outline` 不建（先落 `fye-md-core`） | `outline` 25 例 + `search` 25 例 × 7 查询 **0 diff**；重名/中文/空标题 | github-slugger 完整规则；targets 输入由 TS 生成；性能基线（R2-6） |
+| **R2-4** export AST→HTML/资源内联/CSP | `export` 25 例 + 固定 profile（§7.7）；生产路径裁决（crate-boundaries §5.7）；`copy-as-html.ts` 调用点 | `fye-export` AST→HTML/CSP/资源内联/打印；Tier 1 与 TS 0 diff；Tier 2 按 R2-4 裁定 | export 25 例（Tier 1）**0 diff**；零脚本/CSP 字面量；导出样例 diff 0 | widget 渲染（KaTeX/Mermaid/Shiki）TS 保留 vs Rust 自包含；CSS/theme token 归属；HTML 块白名单；TS export 与 Rust export 不能双轨进生产 |
+| **R2-5** 全量差分/属性测试 | 全部快照 + `known-deviations.json` + 夹具；R2-1..R2-4 完成 | 全量 `oracle_diff.rs`、白名单审计、属性测试、CRLF/BOM 夹具 | 全 kind **0 diff**；白名单逐条有据；不跳过；`cargo test --workspace` 绿 | 生成器/快照维护；快照体积（当前 1.3 MB/176 文件）；基线依赖漂移；属性测试与 oracle 重复 |
+| **R2-6** 性能不退化 + alpha.1 | 性能基线（旧仓 10k 行口径、P0 门）；R2 完成证据 | 解析/大纲/搜索/导出耗时基线；2.0.0-alpha.1 读数；TS core 退场核对 | 整篇解析/导出/搜索/索引无 TS core（helper 允许，ADR-0003）；性能不退化；P0 门真机 | P0 真机（锋哥）；Rust 侧性能 M2 才测；helper 长期维护成本 |
+
+**跨票依赖**：`oracle_diff.rs` 共用 `tests/support`（结构比较 + diff 报告 + 白名单读取）在 R2-1 落地；R2-5 做全量收口与白名单审计。
+**性能**：解析器切换后按旧仓口径建 10k 行基线；P0 门由锋哥真机判定，容器读数只做不退化对照。
+**未决项**（详见 ADR-0003 评审草案 §4）：helper 目录归属、类型单源、差分目录归属、`crates/outline` 是否 M2 建、
+R2-3 搜索口径、`parse_fragment`/`table.rs`/`search.rs` 处置、TS 基线删除时机、export 生产路径/Tier 2、`copy-as-html.ts`。
 
 ## 6. 工具链验证（R0-3 实测，2026-12-21，dsh Pod）
 
@@ -152,7 +179,19 @@
 - 未验证项：Windows/macOS 目标上 tauri 2 编译；`pulldown-cmark`/`regex` 实际接入后的行为；
   `notify` 定向 fetch 耗时；`reqwest`/`tauri` 全量 fetch 耗时；`ureq` 带 TLS 特性。
 
+### 6.5 R2-1 前置（oracle 差分原型）实测读数（2026-12-21，dsh Pod）
+
+| 项 | 读数 |
+|---|---|
+| 工具 | Node v24.21.0、pnpm 11.25.0、vitest 5.1.0（根 devDependencies） |
+| 生成器命令 | `pnpm exec vitest run -c crates/md-core/tests/oracle/vitest.oracle.config.ts` → **EXIT=0**；2 生成器 test 通过；25 例 × 7 类 + primitives = **151** md-core 快照 + **25** export 快照 = **176** JSON；约 10.7–15.9s |
+| 快照体积 | md-core `1.1 MB`（151 文件；最大 `parse/fixture-markdown-all-syntax.json` 179 KB）；export `228 KB`（25 文件） |
+| 确定性 | 连续两次生成后 176 文件 sha256 **逐字节一致**；无时间戳/随机数/环境路径 |
+| 冒烟测试 | `cargo test -p fye-md-core --test oracle_diff_smoke`（镜像 config + `CARGO_TARGET_DIR=/tmp/r2-1-target`）→ **2 passed / 0 failed**；`fixture-basic`：`compared=5 ts_blocks=6 rust_blocks=6 known_gaps=["[UNMODELED_NODE:html]"] mismatches=[]` |
+| 已知缺口 | `fixture-basic` 的 TS `html` 块（M0 无 HTML 块）→ R2-1 补齐；其余已建模节点按块 `from` 对齐后结构相等 |
+| 未验证 | 全量 Rust 对齐（R2-1..R2-4）；export Tier 2（真实 KaTeX/Shiki/Mermaid、CSS/主题 token）；Rust YAML/NFC/HTML 实体依赖选型；属性测试（R2-5） |
+
 ## 7. 写区与提交
 
-- 写区：`crates/md-core/**`、`crates/export/**`；不改根 `Cargo.toml`/`Cargo.lock`（由 Rust Host/Platform 落）。
-- 票：R0-3（本骨架）、R2-1/R2-2/R2-3（M2 对齐）。
+- 写区：`crates/md-core/**`、`crates/export/**`、`docs/adr/**`（仅草案）；不改根 `Cargo.toml`/`Cargo.lock`（由 Rust Host/Platform 落）。
+- 票：R0-3（M0 骨架）、R2-1 前置（oracle 方案 + ADR-0003 评审草案）、R2-1/R2-2/R2-3/R2-4（M2 对齐）。

@@ -1,0 +1,7 @@
+{
+  "case": "synthetic-crlf",
+  "input": "# H1\r\n\r\npara one\r\npara two\r\n",
+  "inputSha256": "dbae9ce52c6164d3bda54ced5c102c8230c2fd60ebecbdc67939b5b71298354f",
+  "schemaVersion": 1,
+  "source": null
+}

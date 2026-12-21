@@ -1,0 +1,24 @@
+{
+  "case": "synthetic-crlf",
+  "expected": {
+    "ok": true,
+    "value": {
+      "html": "<!doctype html>\n<html lang=\"zh-CN\" data-theme=\"light\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'\">\n<meta name=\"generator\" content=\"扉页\">\n<title>H1</title>\n<style>:root {\n  --md-font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", sans-serif;\n  --md-mono-font-family: \"Cascadia Code\", \"Consolas\", \"JetBrains Mono\", \"Menlo\", \"Monaco\", \"Courier New\", monospace;\n  --md-math-font-family: \"Latin Modern Math\", \"Cambria Math\", \"STIX Two Math\", serif;\n  --md-font-size: 16px;\n  --md-line-height: 1.8;\n  --md-block-gap: 16px;\n  --editor-measure: 40em;\n  --md-blank-line-height: 12px;\n  --md-typewriter-margin: 50vh;\n  --md-fg: #2b2a27;\n  --md-bg: #faf9f7;\n  --md-bg-raised: #faf9f7;\n  --md-fg-muted: #6e6c66;\n  --md-border: #7a7566;\n  --md-divider: #bbb7ae;\n  --md-bg-subtle: #f1efeb;\n  --md-bg-hover: #eae7e0;\n  --md-scrim: rgb(0 0 0 / 40%);\n  --md-link-fg: #3d6a8f;\n  --md-link-decoration: underline;\n  --md-accent: #3d6a8f;\n  --md-caret: #2b2a27;\n  --md-selection-bg: #dbd6cd;\n  --md-highlight-bg: #f6e27a;\n  --md-active-line-bg: #f1efeb;\n  --md-line-padding-inline: 6px;\n  --md-heading-weight: 700;\n  --md-heading-line-height: 1.3;\n  --md-heading-space-before: 1.2em;\n  --md-heading-space-after: 0.5em;\n  --md-h1-size: 1.9em;\n  --md-h2-size: 1.55em;\n  --md-h3-size: 1.3em;\n  --md-h4-size: 1.15em;\n  --md-h5-size: 1.05em;\n  --md-h6-size: 1em;\n  --md-sup-size: 0.75em;\n  --md-sup-offset: 0.5em;\n  --md-sub-size: 0.75em;\n  --md-sub-offset: -0.2em;\n  --md-quote-border-width: 4px;\n  --md-quote-border: #c9c6bf;\n  --md-quote-padding: 1em;\n  --md-quote-fg: #5d5b55;\n  --md-quote-bg: transparent;\n  --md-list-indent: 1.6em;\n  --md-marker-fg: #6e6c66;\n  --md-marker-gap: 0.5em;\n  --md-marker-ordered-width: 2.2em;\n  --md-code-font-size: 0.875em;\n  --md-code-radius: 6px;\n  --md-code-block-bg: #f1efeb;\n  --md-code-block-padding-inline: 1em;\n  --md-code-block-padding-block: 0.75em;\n  --md-inline-code-bg: #eceae5;\n  --md-code-lang-size: 11px;\n  --md-code-lang-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);\n  --md-strong-weight: 600;\n  --md-space-1: 4px;\n  --md-space-2: 8px;\n  --md-table-width: 100%;\n  --md-table-border-width: 1px;\n  --md-table-head-weight: 600;\n  --md-table-cell-min-width: 3.5em;\n  --md-table-radius: 0;\n  --md-image-radius: 4px;\n  --md-math-block-bg: transparent;\n  --md-skeleton: #e7e4df;\n  --md-skeleton-shine: #f1efeb;\n  --md-danger: #cf222e;\n  --md-danger-bg: #ffebe9;\n  --md-syn-comment: #6e6c66;\n  --md-syn-keyword: #cf222e;\n  --md-syn-string: #0a3069;\n  --md-syn-number: #0550ae;\n  --md-syn-function: #7f4cde;\n  --md-syn-type: #953800;\n  --md-syn-variable: #953800;\n  --md-syn-constant: #0550ae;\n  --md-syn-operator: #0550ae;\n  --md-syn-punctuation: #2b2a27;\n  --md-syn-tag: #116329;\n  --md-syn-attribute: #0550ae;\n  --md-mermaid-bg: #faf9f7;\n  --md-mermaid-fg: #2b2a27;\n  --md-mermaid-primary: #f1efeb;\n  --md-mermaid-primary-fg: #2b2a27;\n  --md-mermaid-secondary: #e8e5e0;\n  --md-mermaid-tertiary: #f1efeb;\n  --md-mermaid-line: #5d5b55;\n  --md-mermaid-edge-label-bg: #faf9f7;\n  --md-mermaid-note-bg: #fff8c5;\n  --md-mermaid-note-fg: #2b2a27;\n  --md-mermaid-font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", sans-serif;\n  --md-mermaid-font-size: 16px;\n  --md-print-margin: 20mm 18mm;\n  --md-print-font-size: 11pt;\n}\n</style>\n</head>\n<body class=\"md-export\">\n<main class=\"md-document\" data-md-mode=\"export\">\n<h1 id=\"h1\">H1</h1><p>para one\r\npara two</p>\n</main>\n</body>\n</html>\n",
+      "title": "H1",
+      "warnings": []
+    }
+  },
+  "inputSha256": "dbae9ce52c6164d3bda54ced5c102c8230c2fd60ebecbdc67939b5b71298354f",
+  "kind": "export",
+  "profile": {
+    "assetLoader": "none",
+    "code": "fake-empty-fallback",
+    "diagram": "fake-svg",
+    "docPath": "C:\\docs\\oracle.md",
+    "lang": "zh-CN",
+    "math": "fake-span",
+    "sanitize": "none",
+    "theme": "light"
+  },
+  "schemaVersion": 1
+}

@@ -1,0 +1,228 @@
+{
+  "case": "fixture-markdown-indented-code-find",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 22,
+              "renderedTo": 23,
+              "sourceFrom": 58,
+              "sourceTo": 59,
+              "targetIndex": 2
+            },
+            {
+              "renderedFrom": 54,
+              "renderedTo": 55,
+              "sourceFrom": 90,
+              "sourceTo": 91,
+              "targetIndex": 2
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "heading",
+          "to": 9
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 7,
+            "sFrom": 2,
+            "sTo": 9
+          }
+        ],
+        "text": "缩进块查找样本"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 11,
+          "kind": "paragraph",
+          "to": 34
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 23,
+            "sFrom": 11,
+            "sTo": 34
+          }
+        ],
+        "text": "首段 caret-anchor，默认光标落点。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": false,
+            "lang": ""
+          },
+          "depth": 0,
+          "from": 36,
+          "kind": "code",
+          "to": 91
+        },
+        "kind": "code",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 23,
+            "sFrom": 36,
+            "sTo": 59
+          },
+          {
+            "rFrom": 24,
+            "rTo": 55,
+            "sFrom": 60,
+            "sTo": 91
+          }
+        ],
+        "text": "    const indenthit = 1\n    const twice = indenthit * 2"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 93,
+          "kind": "paragraph",
+          "to": 120
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 27,
+            "sFrom": 93,
+            "sTo": 120
+          }
+        ],
+        "text": "段二 blockunique 仅此一处，供块内态对照。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": true,
+            "lang": "ts"
+          },
+          "depth": 0,
+          "from": 122,
+          "kind": "code",
+          "to": 151
+        },
+        "kind": "code",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 19,
+            "sFrom": 128,
+            "sTo": 147
+          }
+        ],
+        "text": "fenceplain 对照围栏块内容行"
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": false,
+            "lang": ""
+          },
+          "depth": 0,
+          "from": 153,
+          "kind": "code",
+          "to": 185
+        },
+        "kind": "code",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 32,
+            "sFrom": 153,
+            "sTo": 185
+          }
+        ],
+        "text": "\ttabjsfence 行以 tab 开头、含 fence 字样"
+      }
+    ]
+  },
+  "inputSha256": "90ccb8dca6e803d55470c74a239f40efd25cd620cf5585ecf924480ea6cbc6aa",
+  "kind": "search",
+  "schemaVersion": 1
+}

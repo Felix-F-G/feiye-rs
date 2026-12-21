@@ -1,0 +1,7 @@
+{
+  "case": "synthetic-frontmatter-only",
+  "input": "---\ntitle: x\n---\n",
+  "inputSha256": "63dbf60796243e002a5a082bcbbac4dd3aa62575880c8935be4a8973534fca8f",
+  "schemaVersion": 1,
+  "source": null
+}

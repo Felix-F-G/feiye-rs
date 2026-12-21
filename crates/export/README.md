@@ -1,7 +1,8 @@
 # `fye-export`（旧仓 `packages/export` 的 Rust 对应物）
 
-> 里程碑：M0 骨架（R0-3）→ M2 等价（R2-4）
+> 里程碑：M0 骨架（R0-3）→ R2-1 前置（oracle 差分方案）→ M2 等价（R2-4）
 > 写区：`crates/export/**`（Rust Core）
+> R2-1 前置文档：[oracle 差分方案](../md-core/docs/oracle-diff.md)（export 快照 profile 见 §7.7）、[ADR-0003 评审草案](../../docs/adr/0003-review-rust-core.md)
 > 对齐基准：旧仓 1.12.2 `packages/export` 的实际行为（`HEHY/src/packages/export`、`docs/parity/`）
 
 ## 1. 定位与边界
@@ -66,8 +67,15 @@ M0 行为（逐条有测试）：
 2. `compose-html`：`EXPORT_CSP` 逐字、`<html data-theme>`、`<title>`、`<style>` 与打印变体。
 3. 资源内联（CSS/字体/图片 data URI）、远程图警告、`print` CSS/页眉页脚。
 4. 告警/错误码（`ExportWarningCode`/`ExportErrorCode`）与 `ExportResult` 形状对齐 `shared/api.ts`。
-5. 用旧仓 `packages/export` 测试与 `all-syntax` 夹具做差分；KaTeX/Shiki 仍在 TS 侧，Rust 只编排。
+5. 用旧仓 `packages/export` 测试与 `all-syntax` 夹具做 oracle 差分到 **0 diff**；KaTeX/Shiki 仍在 TS 侧，Rust 只编排。
 6. 不复制旧仓测试/实现代码，只对齐行为。
+
+**oracle 差分（R2-1 前置已落原型，R2-4 扩全量）**：旧 TS `exportHtml` 用**固定 profile**
+（`theme=light`、`docPath=C:\docs\oracle.md`、`lang=zh-CN`、fake math/diagram/code、无 assetLoader/sanitize）
+生成 25 例快照到 `crates/export/tests/oracle/snapshots/export/`；Rust 测试读快照对比
+（`crates/export/tests/oracle_diff.rs`，R2-4 落）。快照含完整 `html`/`warnings`/`title`；
+实测 25 例全 `ok:true`，告警 `CODE_HIGHLIGHT_FAILED 17`、`HTML_BLOCK_DROPPED 9`、`IMAGE_NOT_EMBEDDED 2`、
+`FOOTNOTE_DUPLICATE 1`。Tier 1/Tier 2 与生产路径裁决见 [oracle-diff.md](../md-core/docs/oracle-diff.md) §7.7。
 
 ## 6. 写区与提交
 

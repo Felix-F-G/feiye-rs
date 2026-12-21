@@ -1,0 +1,25 @@
+{
+  "case": "synthetic-setext-vs-hr",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "title"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 0,
+        "id": "title",
+        "level": 2,
+        "line": 1,
+        "text": "Title",
+        "to": 9
+      }
+    ]
+  },
+  "inputSha256": "dfc9d9dbd9bd437a236a5a6ef0da277730cb6edd79d313fd82acbf9938f51795",
+  "kind": "outline",
+  "schemaVersion": 1
+}

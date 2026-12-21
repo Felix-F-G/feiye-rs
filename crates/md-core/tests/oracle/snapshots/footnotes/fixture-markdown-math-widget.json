@@ -1,0 +1,20 @@
+{
+  "case": "fixture-markdown-math-widget",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "9d5b361dbf55d174eaff47b73626176ea4a8b21c0c1a086da503e5b6878a1d4a",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

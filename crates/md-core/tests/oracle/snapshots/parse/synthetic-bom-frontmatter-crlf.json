@@ -1,0 +1,88 @@
+{
+  "case": "synthetic-bom-frontmatter-crlf",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 5,
+                  "line": 5,
+                  "offset": 27
+                },
+                "start": {
+                  "column": 3,
+                  "line": 5,
+                  "offset": 25
+                }
+              },
+              "type": "text",
+              "value": "H1"
+            }
+          ],
+          "depth": 1,
+          "position": {
+            "end": {
+              "column": 5,
+              "line": 5,
+              "offset": 27
+            },
+            "start": {
+              "column": 1,
+              "line": 5,
+              "offset": 23
+            }
+          },
+          "type": "heading"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 6,
+          "offset": 29
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 0,
+        "kind": "frontmatter",
+        "to": 19
+      },
+      {
+        "attrs": {
+          "level": 1
+        },
+        "depth": 0,
+        "from": 23,
+        "kind": "heading",
+        "to": 27
+      }
+    ],
+    "frontMatter": {
+      "close": "---",
+      "data": {
+        "title": "x"
+      },
+      "from": 0,
+      "to": 19,
+      "valid": true,
+      "value": "title: x\r\n"
+    },
+    "version": 0
+  },
+  "inputSha256": "74407c19ba2a9ca0046ff9da0f6c9b3aaf8f008cfcc957f423b2ca2c6f989c0e",
+  "kind": "parse",
+  "schemaVersion": 1
+}

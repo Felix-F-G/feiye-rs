@@ -1,0 +1,20 @@
+{
+  "case": "synthetic-unicode",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "def4c60fc220b1521c2f7c0fc1056d7cea8c61ab28468ae8a1b04d51a5aaa509",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

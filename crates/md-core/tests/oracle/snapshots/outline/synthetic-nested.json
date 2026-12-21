@@ -1,0 +1,10 @@
+{
+  "case": "synthetic-nested",
+  "expected": {
+    "headingIds": [],
+    "outline": []
+  },
+  "inputSha256": "ade042b4fc57399ab47c33f9492de098ddb7e7c4c7c8402eae5d196d5bb1f1ad",
+  "kind": "outline",
+  "schemaVersion": 1
+}

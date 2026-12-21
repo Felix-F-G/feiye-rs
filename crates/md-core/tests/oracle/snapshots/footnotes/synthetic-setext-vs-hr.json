@@ -1,0 +1,20 @@
+{
+  "case": "synthetic-setext-vs-hr",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "dfc9d9dbd9bd437a236a5a6ef0da277730cb6edd79d313fd82acbf9938f51795",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

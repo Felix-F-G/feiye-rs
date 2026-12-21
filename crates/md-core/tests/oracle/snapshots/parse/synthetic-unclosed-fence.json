@@ -1,0 +1,57 @@
+{
+  "case": "synthetic-unclosed-fence",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "lang": "md",
+          "meta": null,
+          "position": {
+            "end": {
+              "column": 1,
+              "line": 3,
+              "offset": 20
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "code",
+          "value": "# not heading"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 3,
+          "offset": 20
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {
+          "fenced": true,
+          "lang": "md"
+        },
+        "depth": 0,
+        "from": 0,
+        "kind": "code",
+        "to": 20
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "28062dc8a779ca5258ec2c51acd5adfeb23320631c4a2e7b01037ed2df2d6549",
+  "kind": "parse",
+  "schemaVersion": 1
+}

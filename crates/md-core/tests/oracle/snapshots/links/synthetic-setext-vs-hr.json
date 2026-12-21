@@ -1,0 +1,10 @@
+{
+  "case": "synthetic-setext-vs-hr",
+  "expected": {
+    "definitions": [],
+    "references": {}
+  },
+  "inputSha256": "dfc9d9dbd9bd437a236a5a6ef0da277730cb6edd79d313fd82acbf9938f51795",
+  "kind": "links",
+  "schemaVersion": 1
+}

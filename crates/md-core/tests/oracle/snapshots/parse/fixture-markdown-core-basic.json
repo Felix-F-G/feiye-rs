@@ -1,0 +1,1346 @@
+{
+  "case": "fixture-markdown-core-basic",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "position": {
+            "end": {
+              "column": 4,
+              "line": 6,
+              "offset": 152
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "html",
+          "value": "<!--\n  期望行为：P0 语法族的单文件冒烟样本。\n  解析后应有 2 个标题（H1、H2）、1 个引用块、1 个有序列表、1 个任务列表、\n  1 个围栏代码块、1 张表格、1 条分隔线、行内粗体/斜体/行内代码/链接/图片/转义。\n  第 1 行与第 2 行之间是硬换行（行尾两个空格）。\n-->"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 18,
+                  "line": 7,
+                  "offset": 170
+                },
+                "start": {
+                  "column": 3,
+                  "line": 7,
+                  "offset": 155
+                }
+              },
+              "type": "text",
+              "value": "md-studio P0 样本"
+            }
+          ],
+          "depth": 1,
+          "position": {
+            "end": {
+              "column": 18,
+              "line": 7,
+              "offset": 170
+            },
+            "start": {
+              "column": 1,
+              "line": 7,
+              "offset": 153
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 18,
+                  "line": 9,
+                  "offset": 189
+                },
+                "start": {
+                  "column": 1,
+                  "line": 9,
+                  "offset": 172
+                }
+              },
+              "type": "text",
+              "value": "第一行以两个空格结尾，这是硬换行，"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 1,
+                  "line": 10,
+                  "offset": 192
+                },
+                "start": {
+                  "column": 18,
+                  "line": 9,
+                  "offset": 189
+                }
+              },
+              "type": "break"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 18,
+                  "line": 10,
+                  "offset": 209
+                },
+                "start": {
+                  "column": 1,
+                  "line": 10,
+                  "offset": 192
+                }
+              },
+              "type": "text",
+              "value": "这一行应显示在下一行而不是同一段。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 18,
+              "line": 10,
+              "offset": 209
+            },
+            "start": {
+              "column": 1,
+              "line": 9,
+              "offset": 172
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 8,
+                  "line": 12,
+                  "offset": 218
+                },
+                "start": {
+                  "column": 4,
+                  "line": 12,
+                  "offset": 214
+                }
+              },
+              "type": "text",
+              "value": "行内格式"
+            }
+          ],
+          "depth": 2,
+          "position": {
+            "end": {
+              "column": 8,
+              "line": 12,
+              "offset": 218
+            },
+            "start": {
+              "column": 1,
+              "line": 12,
+              "offset": 211
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "position": {
+                    "end": {
+                      "column": 5,
+                      "line": 14,
+                      "offset": 224
+                    },
+                    "start": {
+                      "column": 3,
+                      "line": 14,
+                      "offset": 222
+                    }
+                  },
+                  "type": "text",
+                  "value": "粗体"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 7,
+                  "line": 14,
+                  "offset": 226
+                },
+                "start": {
+                  "column": 1,
+                  "line": 14,
+                  "offset": 220
+                }
+              },
+              "type": "strong"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 8,
+                  "line": 14,
+                  "offset": 227
+                },
+                "start": {
+                  "column": 7,
+                  "line": 14,
+                  "offset": 226
+                }
+              },
+              "type": "text",
+              "value": "、"
+            },
+            {
+              "children": [
+                {
+                  "position": {
+                    "end": {
+                      "column": 11,
+                      "line": 14,
+                      "offset": 230
+                    },
+                    "start": {
+                      "column": 9,
+                      "line": 14,
+                      "offset": 228
+                    }
+                  },
+                  "type": "text",
+                  "value": "斜体"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 12,
+                  "line": 14,
+                  "offset": 231
+                },
+                "start": {
+                  "column": 8,
+                  "line": 14,
+                  "offset": 227
+                }
+              },
+              "type": "emphasis"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 13,
+                  "line": 14,
+                  "offset": 232
+                },
+                "start": {
+                  "column": 12,
+                  "line": 14,
+                  "offset": 231
+                }
+              },
+              "type": "text",
+              "value": "、"
+            },
+            {
+              "children": [
+                {
+                  "position": {
+                    "end": {
+                      "column": 18,
+                      "line": 14,
+                      "offset": 237
+                    },
+                    "start": {
+                      "column": 15,
+                      "line": 14,
+                      "offset": 234
+                    }
+                  },
+                  "type": "text",
+                  "value": "删除线"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 20,
+                  "line": 14,
+                  "offset": 239
+                },
+                "start": {
+                  "column": 13,
+                  "line": 14,
+                  "offset": 232
+                }
+              },
+              "type": "delete"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 21,
+                  "line": 14,
+                  "offset": 240
+                },
+                "start": {
+                  "column": 20,
+                  "line": 14,
+                  "offset": 239
+                }
+              },
+              "type": "text",
+              "value": "、"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 27,
+                  "line": 14,
+                  "offset": 246
+                },
+                "start": {
+                  "column": 21,
+                  "line": 14,
+                  "offset": 240
+                }
+              },
+              "type": "inlineCode",
+              "value": "行内代码"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 28,
+                  "line": 14,
+                  "offset": 247
+                },
+                "start": {
+                  "column": 27,
+                  "line": 14,
+                  "offset": 246
+                }
+              },
+              "type": "text",
+              "value": "、"
+            },
+            {
+              "children": [
+                {
+                  "position": {
+                    "end": {
+                      "column": 31,
+                      "line": 14,
+                      "offset": 250
+                    },
+                    "start": {
+                      "column": 29,
+                      "line": 14,
+                      "offset": 248
+                    }
+                  },
+                  "type": "text",
+                  "value": "链接"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 53,
+                  "line": 14,
+                  "offset": 272
+                },
+                "start": {
+                  "column": 28,
+                  "line": 14,
+                  "offset": 247
+                }
+              },
+              "title": null,
+              "type": "link",
+              "url": "https://example.com"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 1,
+                  "line": 15,
+                  "offset": 274
+                },
+                "start": {
+                  "column": 53,
+                  "line": 14,
+                  "offset": 272
+                }
+              },
+              "type": "text",
+              "value": "、\n"
+            },
+            {
+              "alt": "图片",
+              "position": {
+                "end": {
+                  "column": 28,
+                  "line": 15,
+                  "offset": 301
+                },
+                "start": {
+                  "column": 1,
+                  "line": 15,
+                  "offset": 274
+                }
+              },
+              "title": null,
+              "type": "image",
+              "url": "../assets/sample.png"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 40,
+                  "line": 15,
+                  "offset": 313
+                },
+                "start": {
+                  "column": 28,
+                  "line": 15,
+                  "offset": 301
+                }
+              },
+              "type": "text",
+              "value": " 与转义 *星号*。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 40,
+              "line": 15,
+              "offset": 313
+            },
+            "start": {
+              "column": 1,
+              "line": 14,
+              "offset": 220
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "position": {
+                    "end": {
+                      "column": 9,
+                      "line": 17,
+                      "offset": 323
+                    },
+                    "start": {
+                      "column": 3,
+                      "line": 17,
+                      "offset": 317
+                    }
+                  },
+                  "type": "text",
+                  "value": "引用块第一段"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 9,
+                  "line": 17,
+                  "offset": 323
+                },
+                "start": {
+                  "column": 3,
+                  "line": 17,
+                  "offset": 317
+                }
+              },
+              "type": "paragraph"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 9,
+                          "line": 19,
+                          "offset": 334
+                        },
+                        "start": {
+                          "column": 5,
+                          "line": 19,
+                          "offset": 330
+                        }
+                      },
+                      "type": "text",
+                      "value": "嵌套引用"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 9,
+                      "line": 19,
+                      "offset": 334
+                    },
+                    "start": {
+                      "column": 5,
+                      "line": 19,
+                      "offset": 330
+                    }
+                  },
+                  "type": "paragraph"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 9,
+                  "line": 19,
+                  "offset": 334
+                },
+                "start": {
+                  "column": 3,
+                  "line": 19,
+                  "offset": 328
+                }
+              },
+              "type": "blockquote"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 9,
+              "line": 19,
+              "offset": 334
+            },
+            "start": {
+              "column": 1,
+              "line": 17,
+              "offset": 315
+            }
+          },
+          "type": "blockquote"
+        },
+        {
+          "children": [
+            {
+              "checked": null,
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 9,
+                          "line": 21,
+                          "offset": 344
+                        },
+                        "start": {
+                          "column": 4,
+                          "line": 21,
+                          "offset": 339
+                        }
+                      },
+                      "type": "text",
+                      "value": "有序第一项"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 9,
+                      "line": 21,
+                      "offset": 344
+                    },
+                    "start": {
+                      "column": 4,
+                      "line": 21,
+                      "offset": 339
+                    }
+                  },
+                  "type": "paragraph"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 9,
+                  "line": 21,
+                  "offset": 344
+                },
+                "start": {
+                  "column": 1,
+                  "line": 21,
+                  "offset": 336
+                }
+              },
+              "spread": false,
+              "type": "listItem"
+            },
+            {
+              "checked": null,
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 9,
+                          "line": 22,
+                          "offset": 353
+                        },
+                        "start": {
+                          "column": 4,
+                          "line": 22,
+                          "offset": 348
+                        }
+                      },
+                      "type": "text",
+                      "value": "有序第二项"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 9,
+                      "line": 22,
+                      "offset": 353
+                    },
+                    "start": {
+                      "column": 4,
+                      "line": 22,
+                      "offset": 348
+                    }
+                  },
+                  "type": "paragraph"
+                },
+                {
+                  "children": [
+                    {
+                      "checked": null,
+                      "children": [
+                        {
+                          "children": [
+                            {
+                              "position": {
+                                "end": {
+                                  "column": 11,
+                                  "line": 23,
+                                  "offset": 364
+                                },
+                                "start": {
+                                  "column": 6,
+                                  "line": 23,
+                                  "offset": 359
+                                }
+                              },
+                              "type": "text",
+                              "value": "嵌套无序项"
+                            }
+                          ],
+                          "position": {
+                            "end": {
+                              "column": 11,
+                              "line": 23,
+                              "offset": 364
+                            },
+                            "start": {
+                              "column": 6,
+                              "line": 23,
+                              "offset": 359
+                            }
+                          },
+                          "type": "paragraph"
+                        }
+                      ],
+                      "position": {
+                        "end": {
+                          "column": 11,
+                          "line": 23,
+                          "offset": 364
+                        },
+                        "start": {
+                          "column": 4,
+                          "line": 23,
+                          "offset": 357
+                        }
+                      },
+                      "spread": false,
+                      "type": "listItem"
+                    }
+                  ],
+                  "ordered": false,
+                  "position": {
+                    "end": {
+                      "column": 11,
+                      "line": 23,
+                      "offset": 364
+                    },
+                    "start": {
+                      "column": 4,
+                      "line": 23,
+                      "offset": 357
+                    }
+                  },
+                  "spread": false,
+                  "start": null,
+                  "type": "list"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 11,
+                  "line": 23,
+                  "offset": 364
+                },
+                "start": {
+                  "column": 1,
+                  "line": 22,
+                  "offset": 345
+                }
+              },
+              "spread": false,
+              "type": "listItem"
+            }
+          ],
+          "ordered": true,
+          "position": {
+            "end": {
+              "column": 11,
+              "line": 23,
+              "offset": 364
+            },
+            "start": {
+              "column": 1,
+              "line": 21,
+              "offset": 336
+            }
+          },
+          "spread": false,
+          "start": 1,
+          "type": "list"
+        },
+        {
+          "children": [
+            {
+              "checked": false,
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 12,
+                          "line": 25,
+                          "offset": 377
+                        },
+                        "start": {
+                          "column": 7,
+                          "line": 25,
+                          "offset": 372
+                        }
+                      },
+                      "type": "text",
+                      "value": "未完成任务"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 12,
+                      "line": 25,
+                      "offset": 377
+                    },
+                    "start": {
+                      "column": 7,
+                      "line": 25,
+                      "offset": 372
+                    }
+                  },
+                  "type": "paragraph"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 12,
+                  "line": 25,
+                  "offset": 377
+                },
+                "start": {
+                  "column": 1,
+                  "line": 25,
+                  "offset": 366
+                }
+              },
+              "spread": false,
+              "type": "listItem"
+            },
+            {
+              "checked": true,
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 12,
+                          "line": 26,
+                          "offset": 389
+                        },
+                        "start": {
+                          "column": 7,
+                          "line": 26,
+                          "offset": 384
+                        }
+                      },
+                      "type": "text",
+                      "value": "已完成任务"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 12,
+                      "line": 26,
+                      "offset": 389
+                    },
+                    "start": {
+                      "column": 7,
+                      "line": 26,
+                      "offset": 384
+                    }
+                  },
+                  "type": "paragraph"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 12,
+                  "line": 26,
+                  "offset": 389
+                },
+                "start": {
+                  "column": 1,
+                  "line": 26,
+                  "offset": 378
+                }
+              },
+              "spread": false,
+              "type": "listItem"
+            }
+          ],
+          "ordered": false,
+          "position": {
+            "end": {
+              "column": 12,
+              "line": 26,
+              "offset": 389
+            },
+            "start": {
+              "column": 1,
+              "line": 25,
+              "offset": 366
+            }
+          },
+          "spread": false,
+          "start": null,
+          "type": "list"
+        },
+        {
+          "lang": "ts",
+          "meta": null,
+          "position": {
+            "end": {
+              "column": 4,
+              "line": 31,
+              "offset": 447
+            },
+            "start": {
+              "column": 1,
+              "line": 28,
+              "offset": 391
+            }
+          },
+          "type": "code",
+          "value": "const greeting = 'hello'\nconsole.log(greeting)"
+        },
+        {
+          "align": [
+            "left",
+            "right"
+          ],
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 6,
+                          "line": 33,
+                          "offset": 454
+                        },
+                        "start": {
+                          "column": 3,
+                          "line": 33,
+                          "offset": 451
+                        }
+                      },
+                      "type": "text",
+                      "value": "列 A"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 7,
+                      "line": 33,
+                      "offset": 455
+                    },
+                    "start": {
+                      "column": 1,
+                      "line": 33,
+                      "offset": 449
+                    }
+                  },
+                  "type": "tableCell"
+                },
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 12,
+                          "line": 33,
+                          "offset": 460
+                        },
+                        "start": {
+                          "column": 9,
+                          "line": 33,
+                          "offset": 457
+                        }
+                      },
+                      "type": "text",
+                      "value": "列 B"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 14,
+                      "line": 33,
+                      "offset": 462
+                    },
+                    "start": {
+                      "column": 7,
+                      "line": 33,
+                      "offset": 455
+                    }
+                  },
+                  "type": "tableCell"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 14,
+                  "line": 33,
+                  "offset": 462
+                },
+                "start": {
+                  "column": 1,
+                  "line": 33,
+                  "offset": 449
+                }
+              },
+              "type": "tableRow"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 6,
+                          "line": 35,
+                          "offset": 484
+                        },
+                        "start": {
+                          "column": 3,
+                          "line": 35,
+                          "offset": 481
+                        }
+                      },
+                      "type": "text",
+                      "value": "单元格"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 7,
+                      "line": 35,
+                      "offset": 485
+                    },
+                    "start": {
+                      "column": 1,
+                      "line": 35,
+                      "offset": 479
+                    }
+                  },
+                  "type": "tableCell"
+                },
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 15,
+                          "line": 35,
+                          "offset": 493
+                        },
+                        "start": {
+                          "column": 9,
+                          "line": 35,
+                          "offset": 487
+                        }
+                      },
+                      "type": "inlineCode",
+                      "value": "code"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 17,
+                      "line": 35,
+                      "offset": 495
+                    },
+                    "start": {
+                      "column": 7,
+                      "line": 35,
+                      "offset": 485
+                    }
+                  },
+                  "type": "tableCell"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 17,
+                  "line": 35,
+                  "offset": 495
+                },
+                "start": {
+                  "column": 1,
+                  "line": 35,
+                  "offset": 479
+                }
+              },
+              "type": "tableRow"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 17,
+              "line": 35,
+              "offset": 495
+            },
+            "start": {
+              "column": 1,
+              "line": 33,
+              "offset": 449
+            }
+          },
+          "type": "table"
+        },
+        {
+          "position": {
+            "end": {
+              "column": 4,
+              "line": 37,
+              "offset": 500
+            },
+            "start": {
+              "column": 1,
+              "line": 37,
+              "offset": 497
+            }
+          },
+          "type": "thematicBreak"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 6,
+                  "line": 39,
+                  "offset": 507
+                },
+                "start": {
+                  "column": 1,
+                  "line": 39,
+                  "offset": 502
+                }
+              },
+              "type": "text",
+              "value": "结尾段落。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 6,
+              "line": 39,
+              "offset": 507
+            },
+            "start": {
+              "column": 1,
+              "line": 39,
+              "offset": 502
+            }
+          },
+          "type": "paragraph"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 40,
+          "offset": 508
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {
+          "block": true
+        },
+        "depth": 0,
+        "from": 0,
+        "kind": "html",
+        "to": 152
+      },
+      {
+        "attrs": {
+          "level": 1
+        },
+        "depth": 0,
+        "from": 153,
+        "kind": "heading",
+        "to": 170
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 172,
+        "kind": "paragraph",
+        "to": 209
+      },
+      {
+        "attrs": {
+          "level": 2
+        },
+        "depth": 0,
+        "from": 211,
+        "kind": "heading",
+        "to": 218
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 220,
+        "kind": "paragraph",
+        "to": 313
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 315,
+        "kind": "blockquote",
+        "to": 334
+      },
+      {
+        "attrs": {},
+        "depth": 1,
+        "from": 317,
+        "kind": "paragraph",
+        "to": 323
+      },
+      {
+        "attrs": {},
+        "depth": 1,
+        "from": 328,
+        "kind": "blockquote",
+        "to": 334
+      },
+      {
+        "attrs": {},
+        "depth": 2,
+        "from": 330,
+        "kind": "paragraph",
+        "to": 334
+      },
+      {
+        "attrs": {
+          "ordered": true
+        },
+        "depth": 0,
+        "from": 336,
+        "kind": "list",
+        "to": 364
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 1,
+        "from": 336,
+        "kind": "listItem",
+        "to": 344
+      },
+      {
+        "attrs": {},
+        "depth": 2,
+        "from": 339,
+        "kind": "paragraph",
+        "to": 344
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 1,
+        "from": 345,
+        "kind": "listItem",
+        "to": 364
+      },
+      {
+        "attrs": {},
+        "depth": 2,
+        "from": 348,
+        "kind": "paragraph",
+        "to": 353
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 2,
+        "from": 357,
+        "kind": "list",
+        "to": 364
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 3,
+        "from": 357,
+        "kind": "listItem",
+        "to": 364
+      },
+      {
+        "attrs": {},
+        "depth": 4,
+        "from": 359,
+        "kind": "paragraph",
+        "to": 364
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 0,
+        "from": 366,
+        "kind": "list",
+        "to": 389
+      },
+      {
+        "attrs": {
+          "checked": false,
+          "task": true
+        },
+        "depth": 1,
+        "from": 366,
+        "kind": "listItem",
+        "to": 377
+      },
+      {
+        "attrs": {},
+        "depth": 2,
+        "from": 372,
+        "kind": "paragraph",
+        "to": 377
+      },
+      {
+        "attrs": {
+          "checked": true,
+          "task": true
+        },
+        "depth": 1,
+        "from": 378,
+        "kind": "listItem",
+        "to": 389
+      },
+      {
+        "attrs": {},
+        "depth": 2,
+        "from": 384,
+        "kind": "paragraph",
+        "to": 389
+      },
+      {
+        "attrs": {
+          "fenced": true,
+          "lang": "ts"
+        },
+        "depth": 0,
+        "from": 391,
+        "kind": "code",
+        "to": 447
+      },
+      {
+        "attrs": {
+          "align": [
+            "left",
+            "right"
+          ],
+          "columns": 2
+        },
+        "depth": 0,
+        "from": 449,
+        "kind": "table",
+        "to": 495
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 497,
+        "kind": "thematicBreak",
+        "to": 500
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 502,
+        "kind": "paragraph",
+        "to": 507
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "ce9554dfe0844df885795a0a07a021858735b01cc2ae6e164d3dd935a339e570",
+  "kind": "parse",
+  "schemaVersion": 1
+}

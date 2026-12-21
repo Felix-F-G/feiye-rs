@@ -1,0 +1,7 @@
+{
+  "case": "synthetic-unicode",
+  "input": "# 标题 😀\n\n中文 **加粗** `代码` [链接](https://example.com/路径) ![图](a.png =320)\n",
+  "inputSha256": "def4c60fc220b1521c2f7c0fc1056d7cea8c61ab28468ae8a1b04d51a5aaa509",
+  "schemaVersion": 1,
+  "source": null
+}

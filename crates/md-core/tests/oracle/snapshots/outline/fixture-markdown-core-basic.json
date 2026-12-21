@@ -1,0 +1,39 @@
+{
+  "case": "fixture-markdown-core-basic",
+  "expected": {
+    "headingIds": [
+      [
+        153,
+        "md-studio-p0-样本"
+      ],
+      [
+        211,
+        "行内格式"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [
+          {
+            "children": [],
+            "from": 211,
+            "id": "行内格式",
+            "level": 2,
+            "line": 12,
+            "text": "行内格式",
+            "to": 218
+          }
+        ],
+        "from": 153,
+        "id": "md-studio-p0-样本",
+        "level": 1,
+        "line": 7,
+        "text": "md-studio P0 样本",
+        "to": 170
+      }
+    ]
+  },
+  "inputSha256": "ce9554dfe0844df885795a0a07a021858735b01cc2ae6e164d3dd935a339e570",
+  "kind": "outline",
+  "schemaVersion": 1
+}

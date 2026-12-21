@@ -1,0 +1,83 @@
+{
+  "case": "vectors",
+  "expected": {
+    "normalizeLinkLabel": [
+      [
+        "  Foo \t  Bar  ",
+        "FOO BAR"
+      ],
+      [
+        "foo bar",
+        "FOO BAR"
+      ],
+      [
+        "fOO bAR",
+        "FOO BAR"
+      ],
+      [
+        "é",
+        "É"
+      ],
+      [
+        "é",
+        "É"
+      ],
+      [
+        "   ",
+        ""
+      ],
+      [
+        "中文 标签",
+        "中文 标签"
+      ],
+      [
+        "constructor",
+        "CONSTRUCTOR"
+      ],
+      [
+        "a\nb\rc",
+        "A B C"
+      ],
+      [
+        "Å",
+        "Å"
+      ]
+    ],
+    "unescapeMarkdownText": [
+      [
+        "a\\*b",
+        "a*b"
+      ],
+      [
+        "\\[x\\]",
+        "[x]"
+      ],
+      [
+        "a\\\\b",
+        "a\\b"
+      ],
+      [
+        "&amp;",
+        "&"
+      ],
+      [
+        "&#x1F600;",
+        "😀"
+      ],
+      [
+        "&nope;",
+        "&nope;"
+      ],
+      [
+        "\\a",
+        "\\a"
+      ],
+      [
+        "plain",
+        "plain"
+      ]
+    ]
+  },
+  "kind": "primitives",
+  "schemaVersion": 1
+}

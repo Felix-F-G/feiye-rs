@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-footnotes",
+  "input": "# 脚注样本\n\n正文先引用 [^a]，随后引用 [^b]，再重复引用一次 [^a]。\n\n[^b]: 第二号脚注，定义写在前面（编号仍按首次引用顺序）。\n\n[^a]: 第一号脚注，先被引用。\n\n    这是第一号脚注的续行段落，缩进四空格，属于同一个定义。\n\n[^c]: 未被引用的定义，不应出现在文末脚注区，也不占编号。\n\n[^a]: 重复定义，第一个胜出；这一行保留源码但不进索引。\n\n光标停在这一行\n",
+  "inputSha256": "7b1cd2ff3fa8664e66a8c37d302dd0346aee06ed59335f90b71bfe0a7ce0f63b",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/footnotes.md"
+}

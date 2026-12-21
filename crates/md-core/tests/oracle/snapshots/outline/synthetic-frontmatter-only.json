@@ -1,0 +1,10 @@
+{
+  "case": "synthetic-frontmatter-only",
+  "expected": {
+    "headingIds": [],
+    "outline": []
+  },
+  "inputSha256": "63dbf60796243e002a5a082bcbbac4dd3aa62575880c8935be4a8973534fca8f",
+  "kind": "outline",
+  "schemaVersion": 1
+}

@@ -1,0 +1,25 @@
+{
+  "case": "fixture-markdown-math-widget",
+  "expected": {
+    "headingIds": [
+      [
+        266,
+        "公式渲染"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 266,
+        "id": "公式渲染",
+        "level": 1,
+        "line": 8,
+        "text": "公式渲染",
+        "to": 272
+      }
+    ]
+  },
+  "inputSha256": "9d5b361dbf55d174eaff47b73626176ea4a8b21c0c1a086da503e5b6878a1d4a",
+  "kind": "outline",
+  "schemaVersion": 1
+}

@@ -1,0 +1,110 @@
+{
+  "case": "synthetic-entities",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 0,
+              "renderedTo": 1,
+              "sourceFrom": 0,
+              "sourceTo": 1,
+              "targetIndex": 0
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 0,
+          "kind": "paragraph",
+          "to": 30
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 9,
+            "sFrom": 0,
+            "sTo": 20
+          },
+          {
+            "rFrom": 9,
+            "rTo": 10,
+            "sFrom": 21,
+            "sTo": 22
+          }
+        ],
+        "text": "a & b 😀 x"
+      }
+    ]
+  },
+  "inputSha256": "bd38b99f17b231f3287108b57965901e0f7601073291cedf3edbbfc045843648",
+  "kind": "search",
+  "schemaVersion": 1
+}

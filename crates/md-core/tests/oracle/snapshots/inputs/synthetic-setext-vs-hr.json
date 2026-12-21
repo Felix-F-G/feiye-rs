@@ -1,0 +1,7 @@
+{
+  "case": "synthetic-setext-vs-hr",
+  "input": "Title\n---\n\n---\n",
+  "inputSha256": "dfc9d9dbd9bd437a236a5a6ef0da277730cb6edd79d313fd82acbf9938f51795",
+  "schemaVersion": 1,
+  "source": null
+}

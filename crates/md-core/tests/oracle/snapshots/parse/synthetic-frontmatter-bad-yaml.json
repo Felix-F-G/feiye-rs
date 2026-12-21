@@ -1,0 +1,83 @@
+{
+  "case": "synthetic-frontmatter-bad-yaml",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 5,
+                  "line": 4,
+                  "offset": 29
+                },
+                "start": {
+                  "column": 1,
+                  "line": 4,
+                  "offset": 25
+                }
+              },
+              "type": "text",
+              "value": "body"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 5,
+              "line": 4,
+              "offset": 29
+            },
+            "start": {
+              "column": 1,
+              "line": 4,
+              "offset": 25
+            }
+          },
+          "type": "paragraph"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 5,
+          "offset": 30
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 0,
+        "kind": "frontmatter",
+        "to": 24
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 25,
+        "kind": "paragraph",
+        "to": 29
+      }
+    ],
+    "frontMatter": {
+      "close": "---",
+      "error": "front matter YAML 非法（第 2 行：Flow sequence in block collection must be sufficiently indented and end with a ] at line 2, column 1:\n\ntitle: [unclosed\n\n^\n）",
+      "from": 0,
+      "to": 24,
+      "valid": false,
+      "value": "title: [unclosed\n"
+    },
+    "version": 0
+  },
+  "inputSha256": "01abac29c266792408a34107da6675910a2ea4b249fee5be6a19d3f428b95c79",
+  "kind": "parse",
+  "schemaVersion": 1
+}

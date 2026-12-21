@@ -1,0 +1,25 @@
+{
+  "case": "synthetic-bom",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "h1"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 0,
+        "id": "h1",
+        "level": 1,
+        "line": 1,
+        "text": "H1",
+        "to": 4
+      }
+    ]
+  },
+  "inputSha256": "f06b4eef613a8b5d8388bfa0fcb52799178857cc75a7336ff3306c1647da538a",
+  "kind": "outline",
+  "schemaVersion": 1
+}

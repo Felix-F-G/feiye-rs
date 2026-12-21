@@ -1,0 +1,20 @@
+{
+  "case": "synthetic-whitespace",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "1762d6d63ecd87e9fcb669ec51fac387ad14997361dd0db83472d2c92a0a9f17",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

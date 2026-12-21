@@ -1,0 +1,30 @@
+{
+  "case": "fixture-markdown-find-replace",
+  "expected": {
+    "ok": true,
+    "value": {
+      "html": "<!doctype html>\n<html lang=\"zh-CN\" data-theme=\"light\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'\">\n<meta name=\"generator\" content=\"扉页\">\n<title>查找替换样本</title>\n<style>:root {\n  --md-font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", sans-serif;\n  --md-mono-font-family: \"Cascadia Code\", \"Consolas\", \"JetBrains Mono\", \"Menlo\", \"Monaco\", \"Courier New\", monospace;\n  --md-math-font-family: \"Latin Modern Math\", \"Cambria Math\", \"STIX Two Math\", serif;\n  --md-font-size: 16px;\n  --md-line-height: 1.8;\n  --md-block-gap: 16px;\n  --editor-measure: 40em;\n  --md-blank-line-height: 12px;\n  --md-typewriter-margin: 50vh;\n  --md-fg: #2b2a27;\n  --md-bg: #faf9f7;\n  --md-bg-raised: #faf9f7;\n  --md-fg-muted: #6e6c66;\n  --md-border: #7a7566;\n  --md-divider: #bbb7ae;\n  --md-bg-subtle: #f1efeb;\n  --md-bg-hover: #eae7e0;\n  --md-scrim: rgb(0 0 0 / 40%);\n  --md-link-fg: #3d6a8f;\n  --md-link-decoration: underline;\n  --md-accent: #3d6a8f;\n  --md-caret: #2b2a27;\n  --md-selection-bg: #dbd6cd;\n  --md-highlight-bg: #f6e27a;\n  --md-active-line-bg: #f1efeb;\n  --md-line-padding-inline: 6px;\n  --md-heading-weight: 700;\n  --md-heading-line-height: 1.3;\n  --md-heading-space-before: 1.2em;\n  --md-heading-space-after: 0.5em;\n  --md-h1-size: 1.9em;\n  --md-h2-size: 1.55em;\n  --md-h3-size: 1.3em;\n  --md-h4-size: 1.15em;\n  --md-h5-size: 1.05em;\n  --md-h6-size: 1em;\n  --md-sup-size: 0.75em;\n  --md-sup-offset: 0.5em;\n  --md-sub-size: 0.75em;\n  --md-sub-offset: -0.2em;\n  --md-quote-border-width: 4px;\n  --md-quote-border: #c9c6bf;\n  --md-quote-padding: 1em;\n  --md-quote-fg: #5d5b55;\n  --md-quote-bg: transparent;\n  --md-list-indent: 1.6em;\n  --md-marker-fg: #6e6c66;\n  --md-marker-gap: 0.5em;\n  --md-marker-ordered-width: 2.2em;\n  --md-code-font-size: 0.875em;\n  --md-code-radius: 6px;\n  --md-code-block-bg: #f1efeb;\n  --md-code-block-padding-inline: 1em;\n  --md-code-block-padding-block: 0.75em;\n  --md-inline-code-bg: #eceae5;\n  --md-code-lang-size: 11px;\n  --md-code-lang-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);\n  --md-strong-weight: 600;\n  --md-space-1: 4px;\n  --md-space-2: 8px;\n  --md-table-width: 100%;\n  --md-table-border-width: 1px;\n  --md-table-head-weight: 600;\n  --md-table-cell-min-width: 3.5em;\n  --md-table-radius: 0;\n  --md-image-radius: 4px;\n  --md-math-block-bg: transparent;\n  --md-skeleton: #e7e4df;\n  --md-skeleton-shine: #f1efeb;\n  --md-danger: #cf222e;\n  --md-danger-bg: #ffebe9;\n  --md-syn-comment: #6e6c66;\n  --md-syn-keyword: #cf222e;\n  --md-syn-string: #0a3069;\n  --md-syn-number: #0550ae;\n  --md-syn-function: #7f4cde;\n  --md-syn-type: #953800;\n  --md-syn-variable: #953800;\n  --md-syn-constant: #0550ae;\n  --md-syn-operator: #0550ae;\n  --md-syn-punctuation: #2b2a27;\n  --md-syn-tag: #116329;\n  --md-syn-attribute: #0550ae;\n  --md-mermaid-bg: #faf9f7;\n  --md-mermaid-fg: #2b2a27;\n  --md-mermaid-primary: #f1efeb;\n  --md-mermaid-primary-fg: #2b2a27;\n  --md-mermaid-secondary: #e8e5e0;\n  --md-mermaid-tertiary: #f1efeb;\n  --md-mermaid-line: #5d5b55;\n  --md-mermaid-edge-label-bg: #faf9f7;\n  --md-mermaid-note-bg: #fff8c5;\n  --md-mermaid-note-fg: #2b2a27;\n  --md-mermaid-font-family: -apple-system, BlinkMacSystemFont, \"Segoe UI\", \"Microsoft YaHei\", \"PingFang SC\", \"Hiragino Sans GB\", sans-serif;\n  --md-mermaid-font-size: 16px;\n  --md-print-margin: 20mm 18mm;\n  --md-print-font-size: 11pt;\n}\n</style>\n</head>\n<body class=\"md-export\">\n<main class=\"md-document\" data-md-mode=\"export\">\n<h1 id=\"查找替换样本\">查找替换样本</h1><p>本文件供 M1-3 find.spec.ts 使用。样本词刻意不进前两块：光标默认落在文档\n开头，首块是活动块（源码态），渲染态断言前先把光标移出首行。</p><p>计数样本：delta delta。</p><p>第二段再来两枚：delta delta。</p><h2 id=\"粗体与公式\">粗体与公式</h2><p>粗体样本：<strong>boldmark</strong>。</p><p>加粗替换样本：<strong>omegatoken</strong>。</p><p>公式样本：<span class=\"md-math md-math--inline\"><span class=\"oracle-math\">E = mc^2</span></span>。</p><h2 id=\"表格\">表格</h2><div class=\"md-table md-table--scroll\"><table class=\"md-table__grid\"><thead><tr class=\"md-table__row\"><th class=\"md-table__cell md-table__cell--head\" scope=\"col\">列甲</th><th class=\"md-table__cell md-table__cell--head\" scope=\"col\">列乙</th></tr></thead><tbody><tr class=\"md-table__row\"><td class=\"md-table__cell\">cellhit 在格内</td><td class=\"md-table__cell\">普通格</td></tr><tr class=\"md-table__row\"><td class=\"md-table__cell\">omegatoken 格</td><td class=\"md-table__cell\">普通格</td></tr></tbody></table></div><h2 id=\"代码块\">代码块</h2><pre class=\"md-code\"><code class=\"language-ts\">const codehit = 1;\nconst omegatoken = 2;</code></pre><h2 id=\"全词边界对\">全词边界对</h2><p>word wordly sword</p><h2 id=\"正则材料\">正则材料</h2><p>item-1、item-2、item-3</p><h2 id=\"替换与光标\">替换与光标</h2><p>replaceme</p><p>omegatoken</p>\n</main>\n</body>\n</html>\n",
+      "title": "查找替换样本",
+      "warnings": [
+        {
+          "code": "CODE_HIGHLIGHT_FAILED",
+          "message": "代码高亮失败，已降级为纯文本（ts）",
+          "source": "const codehit = 1;\nconst omegatoken = 2;"
+        }
+      ]
+    }
+  },
+  "inputSha256": "2aa00f198d32c7d2659650802b30e6efa1493c0042807a3820a68646030f0f74",
+  "kind": "export",
+  "profile": {
+    "assetLoader": "none",
+    "code": "fake-empty-fallback",
+    "diagram": "fake-svg",
+    "docPath": "C:\\docs\\oracle.md",
+    "lang": "zh-CN",
+    "math": "fake-span",
+    "sanitize": "none",
+    "theme": "light"
+  },
+  "schemaVersion": 1
+}

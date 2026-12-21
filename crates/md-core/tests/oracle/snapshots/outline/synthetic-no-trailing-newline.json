@@ -1,0 +1,25 @@
+{
+  "case": "synthetic-no-trailing-newline",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "h1"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 0,
+        "id": "h1",
+        "level": 1,
+        "line": 1,
+        "text": "H1",
+        "to": 4
+      }
+    ]
+  },
+  "inputSha256": "f89db61986b3515eeedfa1a7d274ffc5bad3b1349ad2e6750ee23cbe4d4a70e4",
+  "kind": "outline",
+  "schemaVersion": 1
+}

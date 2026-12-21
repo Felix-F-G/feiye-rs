@@ -1,0 +1,25 @@
+{
+  "case": "synthetic-bom-frontmatter-crlf",
+  "expected": {
+    "headingIds": [
+      [
+        23,
+        "h1"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 23,
+        "id": "h1",
+        "level": 1,
+        "line": 5,
+        "text": "H1",
+        "to": 27
+      }
+    ]
+  },
+  "inputSha256": "74407c19ba2a9ca0046ff9da0f6c9b3aaf8f008cfcc957f423b2ca2c6f989c0e",
+  "kind": "outline",
+  "schemaVersion": 1
+}

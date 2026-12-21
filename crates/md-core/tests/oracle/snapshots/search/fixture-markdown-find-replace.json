@@ -1,0 +1,595 @@
+{
+  "case": "fixture-markdown-find-replace",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 6,
+              "renderedTo": 7,
+              "sourceFrom": 16,
+              "sourceTo": 17,
+              "targetIndex": 1
+            },
+            {
+              "renderedFrom": 8,
+              "renderedTo": 9,
+              "sourceFrom": 18,
+              "sourceTo": 19,
+              "targetIndex": 1
+            },
+            {
+              "renderedFrom": 16,
+              "renderedTo": 17,
+              "sourceFrom": 310,
+              "sourceTo": 311,
+              "targetIndex": 11
+            },
+            {
+              "renderedFrom": 38,
+              "renderedTo": 39,
+              "sourceFrom": 332,
+              "sourceTo": 333,
+              "targetIndex": 11
+            },
+            {
+              "renderedFrom": 5,
+              "renderedTo": 6,
+              "sourceFrom": 383,
+              "sourceTo": 384,
+              "targetIndex": 15
+            },
+            {
+              "renderedFrom": 12,
+              "renderedTo": 13,
+              "sourceFrom": 390,
+              "sourceTo": 391,
+              "targetIndex": 15
+            },
+            {
+              "renderedFrom": 19,
+              "renderedTo": 20,
+              "sourceFrom": 397,
+              "sourceTo": 398,
+              "targetIndex": 15
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "heading",
+          "to": 8
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 2,
+            "sTo": 8
+          }
+        ],
+        "text": "查找替换样本"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 10,
+          "kind": "paragraph",
+          "to": 86
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 76,
+            "sFrom": 10,
+            "sTo": 86
+          }
+        ],
+        "text": "本文件供 M1-3 find.spec.ts 使用。样本词刻意不进前两块：光标默认落在文档\n开头，首块是活动块（源码态），渲染态断言前先把光标移出首行。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 88,
+          "kind": "paragraph",
+          "to": 105
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 17,
+            "sFrom": 88,
+            "sTo": 105
+          }
+        ],
+        "text": "计数样本：delta delta。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 107,
+          "kind": "paragraph",
+          "to": 127
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 20,
+            "sFrom": 107,
+            "sTo": 127
+          }
+        ],
+        "text": "第二段再来两枚：delta delta。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 129,
+          "kind": "heading",
+          "to": 137
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 132,
+            "sTo": 137
+          }
+        ],
+        "text": "粗体与公式"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 139,
+          "kind": "paragraph",
+          "to": 157
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 139,
+            "sTo": 144
+          },
+          {
+            "rFrom": 5,
+            "rTo": 13,
+            "sFrom": 146,
+            "sTo": 154
+          },
+          {
+            "rFrom": 13,
+            "rTo": 14,
+            "sFrom": 156,
+            "sTo": 157
+          }
+        ],
+        "text": "粗体样本：boldmark。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 159,
+          "kind": "paragraph",
+          "to": 181
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 7,
+            "sFrom": 159,
+            "sTo": 166
+          },
+          {
+            "rFrom": 7,
+            "rTo": 17,
+            "sFrom": 168,
+            "sTo": 178
+          },
+          {
+            "rFrom": 17,
+            "rTo": 18,
+            "sFrom": 180,
+            "sTo": 181
+          }
+        ],
+        "text": "加粗替换样本：omegatoken。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 183,
+          "kind": "paragraph",
+          "to": 199
+        },
+        "kind": "inline",
+        "lossy": true,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 183,
+            "sTo": 188
+          },
+          {
+            "rFrom": 5,
+            "rTo": 6,
+            "sFrom": 198,
+            "sTo": 199
+          }
+        ],
+        "text": "公式样本：。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 201,
+          "kind": "heading",
+          "to": 206
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 2,
+            "sFrom": 204,
+            "sTo": 206
+          }
+        ],
+        "text": "表格"
+      },
+      {
+        "block": {
+          "attrs": {
+            "align": [
+              null,
+              null
+            ],
+            "columns": 2
+          },
+          "depth": 0,
+          "from": 208,
+          "kind": "table",
+          "to": 278
+        },
+        "kind": "table",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 2,
+            "sFrom": 210,
+            "sTo": 212
+          },
+          {
+            "rFrom": 3,
+            "rTo": 5,
+            "sFrom": 215,
+            "sTo": 217
+          },
+          {
+            "rFrom": 6,
+            "rTo": 17,
+            "sFrom": 236,
+            "sTo": 247
+          },
+          {
+            "rFrom": 18,
+            "rTo": 21,
+            "sFrom": 250,
+            "sTo": 253
+          },
+          {
+            "rFrom": 22,
+            "rTo": 34,
+            "sFrom": 258,
+            "sTo": 270
+          },
+          {
+            "rFrom": 35,
+            "rTo": 38,
+            "sFrom": 273,
+            "sTo": 276
+          }
+        ],
+        "text": "列甲\n列乙\ncellhit 在格内\n普通格\nomegatoken 格\n普通格"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 280,
+          "kind": "heading",
+          "to": 286
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 283,
+            "sTo": 286
+          }
+        ],
+        "text": "代码块"
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": true,
+            "lang": "ts"
+          },
+          "depth": 0,
+          "from": 288,
+          "kind": "code",
+          "to": 338
+        },
+        "kind": "code",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 18,
+            "sFrom": 294,
+            "sTo": 312
+          },
+          {
+            "rFrom": 19,
+            "rTo": 40,
+            "sFrom": 313,
+            "sTo": 334
+          }
+        ],
+        "text": "const codehit = 1;\nconst omegatoken = 2;"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 340,
+          "kind": "heading",
+          "to": 348
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 343,
+            "sTo": 348
+          }
+        ],
+        "text": "全词边界对"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 350,
+          "kind": "paragraph",
+          "to": 367
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 17,
+            "sFrom": 350,
+            "sTo": 367
+          }
+        ],
+        "text": "word wordly sword"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 369,
+          "kind": "heading",
+          "to": 376
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 372,
+            "sTo": 376
+          }
+        ],
+        "text": "正则材料"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 378,
+          "kind": "paragraph",
+          "to": 398
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 20,
+            "sFrom": 378,
+            "sTo": 398
+          }
+        ],
+        "text": "item-1、item-2、item-3"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 400,
+          "kind": "heading",
+          "to": 408
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 403,
+            "sTo": 408
+          }
+        ],
+        "text": "替换与光标"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 410,
+          "kind": "paragraph",
+          "to": 419
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 9,
+            "sFrom": 410,
+            "sTo": 419
+          }
+        ],
+        "text": "replaceme"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 421,
+          "kind": "paragraph",
+          "to": 431
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 10,
+            "sFrom": 421,
+            "sTo": 431
+          }
+        ],
+        "text": "omegatoken"
+      }
+    ]
+  },
+  "inputSha256": "2aa00f198d32c7d2659650802b30e6efa1493c0042807a3820a68646030f0f74",
+  "kind": "search",
+  "schemaVersion": 1
+}

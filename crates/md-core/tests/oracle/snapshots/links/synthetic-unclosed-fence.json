@@ -1,0 +1,10 @@
+{
+  "case": "synthetic-unclosed-fence",
+  "expected": {
+    "definitions": [],
+    "references": {}
+  },
+  "inputSha256": "28062dc8a779ca5258ec2c51acd5adfeb23320631c4a2e7b01037ed2df2d6549",
+  "kind": "links",
+  "schemaVersion": 1
+}

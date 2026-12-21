@@ -1,0 +1,152 @@
+{
+  "case": "fixture-markdown-math-widget",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "html",
+          "to": 265
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 266,
+          "kind": "heading",
+          "to": 272
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 268,
+            "sTo": 272
+          }
+        ],
+        "text": "公式渲染"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 274,
+          "kind": "paragraph",
+          "to": 314
+        },
+        "kind": "inline",
+        "lossy": true,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 274,
+            "sTo": 279
+          },
+          {
+            "rFrom": 5,
+            "rTo": 23,
+            "sFrom": 296,
+            "sTo": 314
+          }
+        ],
+        "text": "行内公式  在非活动块里应渲染成 KaTeX。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 316,
+          "kind": "mathBlock",
+          "to": 333
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      }
+    ]
+  },
+  "inputSha256": "9d5b361dbf55d174eaff47b73626176ea4a8b21c0c1a086da503e5b6878a1d4a",
+  "kind": "search",
+  "schemaVersion": 1
+}

@@ -1,0 +1,156 @@
+{
+  "case": "fixture-markdown-footnotes",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "heading",
+          "to": 6
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 2,
+            "sTo": 6
+          }
+        ],
+        "text": "脚注样本"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 8,
+          "kind": "paragraph",
+          "to": 42
+        },
+        "kind": "inline",
+        "lossy": true,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 8,
+            "sTo": 14
+          },
+          {
+            "rFrom": 6,
+            "rTo": 12,
+            "sFrom": 18,
+            "sTo": 24
+          },
+          {
+            "rFrom": 12,
+            "rTo": 21,
+            "sFrom": 28,
+            "sTo": 37
+          },
+          {
+            "rFrom": 21,
+            "rTo": 22,
+            "sFrom": 41,
+            "sTo": 42
+          }
+        ],
+        "text": "正文先引用 ，随后引用 ，再重复引用一次 。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 194,
+          "kind": "paragraph",
+          "to": 201
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 7,
+            "sFrom": 194,
+            "sTo": 201
+          }
+        ],
+        "text": "光标停在这一行"
+      }
+    ]
+  },
+  "inputSha256": "7b1cd2ff3fa8664e66a8c37d302dd0346aee06ed59335f90b71bfe0a7ce0f63b",
+  "kind": "search",
+  "schemaVersion": 1
+}

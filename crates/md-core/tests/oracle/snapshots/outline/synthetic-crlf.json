@@ -1,0 +1,25 @@
+{
+  "case": "synthetic-crlf",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "h1"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 0,
+        "id": "h1",
+        "level": 1,
+        "line": 1,
+        "text": "H1",
+        "to": 4
+      }
+    ]
+  },
+  "inputSha256": "dbae9ce52c6164d3bda54ced5c102c8230c2fd60ebecbdc67939b5b71298354f",
+  "kind": "outline",
+  "schemaVersion": 1
+}

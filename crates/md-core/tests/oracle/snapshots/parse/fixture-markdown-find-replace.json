@@ -1,0 +1,1186 @@
+{
+  "case": "fixture-markdown-find-replace",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 9,
+                  "line": 1,
+                  "offset": 8
+                },
+                "start": {
+                  "column": 3,
+                  "line": 1,
+                  "offset": 2
+                }
+              },
+              "type": "text",
+              "value": "查找替换样本"
+            }
+          ],
+          "depth": 1,
+          "position": {
+            "end": {
+              "column": 9,
+              "line": 1,
+              "offset": 8
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 31,
+                  "line": 4,
+                  "offset": 86
+                },
+                "start": {
+                  "column": 1,
+                  "line": 3,
+                  "offset": 10
+                }
+              },
+              "type": "text",
+              "value": "本文件供 M1-3 find.spec.ts 使用。样本词刻意不进前两块：光标默认落在文档\n开头，首块是活动块（源码态），渲染态断言前先把光标移出首行。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 31,
+              "line": 4,
+              "offset": 86
+            },
+            "start": {
+              "column": 1,
+              "line": 3,
+              "offset": 10
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 18,
+                  "line": 6,
+                  "offset": 105
+                },
+                "start": {
+                  "column": 1,
+                  "line": 6,
+                  "offset": 88
+                }
+              },
+              "type": "text",
+              "value": "计数样本：delta delta。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 18,
+              "line": 6,
+              "offset": 105
+            },
+            "start": {
+              "column": 1,
+              "line": 6,
+              "offset": 88
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 21,
+                  "line": 8,
+                  "offset": 127
+                },
+                "start": {
+                  "column": 1,
+                  "line": 8,
+                  "offset": 107
+                }
+              },
+              "type": "text",
+              "value": "第二段再来两枚：delta delta。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 21,
+              "line": 8,
+              "offset": 127
+            },
+            "start": {
+              "column": 1,
+              "line": 8,
+              "offset": 107
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 9,
+                  "line": 10,
+                  "offset": 137
+                },
+                "start": {
+                  "column": 4,
+                  "line": 10,
+                  "offset": 132
+                }
+              },
+              "type": "text",
+              "value": "粗体与公式"
+            }
+          ],
+          "depth": 2,
+          "position": {
+            "end": {
+              "column": 9,
+              "line": 10,
+              "offset": 137
+            },
+            "start": {
+              "column": 1,
+              "line": 10,
+              "offset": 129
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 6,
+                  "line": 12,
+                  "offset": 144
+                },
+                "start": {
+                  "column": 1,
+                  "line": 12,
+                  "offset": 139
+                }
+              },
+              "type": "text",
+              "value": "粗体样本："
+            },
+            {
+              "children": [
+                {
+                  "position": {
+                    "end": {
+                      "column": 16,
+                      "line": 12,
+                      "offset": 154
+                    },
+                    "start": {
+                      "column": 8,
+                      "line": 12,
+                      "offset": 146
+                    }
+                  },
+                  "type": "text",
+                  "value": "boldmark"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 18,
+                  "line": 12,
+                  "offset": 156
+                },
+                "start": {
+                  "column": 6,
+                  "line": 12,
+                  "offset": 144
+                }
+              },
+              "type": "strong"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 19,
+                  "line": 12,
+                  "offset": 157
+                },
+                "start": {
+                  "column": 18,
+                  "line": 12,
+                  "offset": 156
+                }
+              },
+              "type": "text",
+              "value": "。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 19,
+              "line": 12,
+              "offset": 157
+            },
+            "start": {
+              "column": 1,
+              "line": 12,
+              "offset": 139
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 8,
+                  "line": 14,
+                  "offset": 166
+                },
+                "start": {
+                  "column": 1,
+                  "line": 14,
+                  "offset": 159
+                }
+              },
+              "type": "text",
+              "value": "加粗替换样本："
+            },
+            {
+              "children": [
+                {
+                  "position": {
+                    "end": {
+                      "column": 20,
+                      "line": 14,
+                      "offset": 178
+                    },
+                    "start": {
+                      "column": 10,
+                      "line": 14,
+                      "offset": 168
+                    }
+                  },
+                  "type": "text",
+                  "value": "omegatoken"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 22,
+                  "line": 14,
+                  "offset": 180
+                },
+                "start": {
+                  "column": 8,
+                  "line": 14,
+                  "offset": 166
+                }
+              },
+              "type": "strong"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 23,
+                  "line": 14,
+                  "offset": 181
+                },
+                "start": {
+                  "column": 22,
+                  "line": 14,
+                  "offset": 180
+                }
+              },
+              "type": "text",
+              "value": "。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 23,
+              "line": 14,
+              "offset": 181
+            },
+            "start": {
+              "column": 1,
+              "line": 14,
+              "offset": 159
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 6,
+                  "line": 16,
+                  "offset": 188
+                },
+                "start": {
+                  "column": 1,
+                  "line": 16,
+                  "offset": 183
+                }
+              },
+              "type": "text",
+              "value": "公式样本："
+            },
+            {
+              "data": {
+                "hChildren": [
+                  {
+                    "type": "text",
+                    "value": "E = mc^2"
+                  }
+                ],
+                "hName": "code",
+                "hProperties": {
+                  "className": [
+                    "language-math",
+                    "math-inline"
+                  ]
+                }
+              },
+              "position": {
+                "end": {
+                  "column": 16,
+                  "line": 16,
+                  "offset": 198
+                },
+                "start": {
+                  "column": 6,
+                  "line": 16,
+                  "offset": 188
+                }
+              },
+              "type": "inlineMath",
+              "value": "E = mc^2"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 17,
+                  "line": 16,
+                  "offset": 199
+                },
+                "start": {
+                  "column": 16,
+                  "line": 16,
+                  "offset": 198
+                }
+              },
+              "type": "text",
+              "value": "。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 17,
+              "line": 16,
+              "offset": 199
+            },
+            "start": {
+              "column": 1,
+              "line": 16,
+              "offset": 183
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 6,
+                  "line": 18,
+                  "offset": 206
+                },
+                "start": {
+                  "column": 4,
+                  "line": 18,
+                  "offset": 204
+                }
+              },
+              "type": "text",
+              "value": "表格"
+            }
+          ],
+          "depth": 2,
+          "position": {
+            "end": {
+              "column": 6,
+              "line": 18,
+              "offset": 206
+            },
+            "start": {
+              "column": 1,
+              "line": 18,
+              "offset": 201
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "align": [
+            null,
+            null
+          ],
+          "children": [
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 5,
+                          "line": 20,
+                          "offset": 212
+                        },
+                        "start": {
+                          "column": 3,
+                          "line": 20,
+                          "offset": 210
+                        }
+                      },
+                      "type": "text",
+                      "value": "列甲"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 6,
+                      "line": 20,
+                      "offset": 213
+                    },
+                    "start": {
+                      "column": 1,
+                      "line": 20,
+                      "offset": 208
+                    }
+                  },
+                  "type": "tableCell"
+                },
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 10,
+                          "line": 20,
+                          "offset": 217
+                        },
+                        "start": {
+                          "column": 8,
+                          "line": 20,
+                          "offset": 215
+                        }
+                      },
+                      "type": "text",
+                      "value": "列乙"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 12,
+                      "line": 20,
+                      "offset": 219
+                    },
+                    "start": {
+                      "column": 6,
+                      "line": 20,
+                      "offset": 213
+                    }
+                  },
+                  "type": "tableCell"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 12,
+                  "line": 20,
+                  "offset": 219
+                },
+                "start": {
+                  "column": 1,
+                  "line": 20,
+                  "offset": 208
+                }
+              },
+              "type": "tableRow"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 14,
+                          "line": 22,
+                          "offset": 247
+                        },
+                        "start": {
+                          "column": 3,
+                          "line": 22,
+                          "offset": 236
+                        }
+                      },
+                      "type": "text",
+                      "value": "cellhit 在格内"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 15,
+                      "line": 22,
+                      "offset": 248
+                    },
+                    "start": {
+                      "column": 1,
+                      "line": 22,
+                      "offset": 234
+                    }
+                  },
+                  "type": "tableCell"
+                },
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 20,
+                          "line": 22,
+                          "offset": 253
+                        },
+                        "start": {
+                          "column": 17,
+                          "line": 22,
+                          "offset": 250
+                        }
+                      },
+                      "type": "text",
+                      "value": "普通格"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 22,
+                      "line": 22,
+                      "offset": 255
+                    },
+                    "start": {
+                      "column": 15,
+                      "line": 22,
+                      "offset": 248
+                    }
+                  },
+                  "type": "tableCell"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 22,
+                  "line": 22,
+                  "offset": 255
+                },
+                "start": {
+                  "column": 1,
+                  "line": 22,
+                  "offset": 234
+                }
+              },
+              "type": "tableRow"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 15,
+                          "line": 23,
+                          "offset": 270
+                        },
+                        "start": {
+                          "column": 3,
+                          "line": 23,
+                          "offset": 258
+                        }
+                      },
+                      "type": "text",
+                      "value": "omegatoken 格"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 16,
+                      "line": 23,
+                      "offset": 271
+                    },
+                    "start": {
+                      "column": 1,
+                      "line": 23,
+                      "offset": 256
+                    }
+                  },
+                  "type": "tableCell"
+                },
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 21,
+                          "line": 23,
+                          "offset": 276
+                        },
+                        "start": {
+                          "column": 18,
+                          "line": 23,
+                          "offset": 273
+                        }
+                      },
+                      "type": "text",
+                      "value": "普通格"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 23,
+                      "line": 23,
+                      "offset": 278
+                    },
+                    "start": {
+                      "column": 16,
+                      "line": 23,
+                      "offset": 271
+                    }
+                  },
+                  "type": "tableCell"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 23,
+                  "line": 23,
+                  "offset": 278
+                },
+                "start": {
+                  "column": 1,
+                  "line": 23,
+                  "offset": 256
+                }
+              },
+              "type": "tableRow"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 23,
+              "line": 23,
+              "offset": 278
+            },
+            "start": {
+              "column": 1,
+              "line": 20,
+              "offset": 208
+            }
+          },
+          "type": "table"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 7,
+                  "line": 25,
+                  "offset": 286
+                },
+                "start": {
+                  "column": 4,
+                  "line": 25,
+                  "offset": 283
+                }
+              },
+              "type": "text",
+              "value": "代码块"
+            }
+          ],
+          "depth": 2,
+          "position": {
+            "end": {
+              "column": 7,
+              "line": 25,
+              "offset": 286
+            },
+            "start": {
+              "column": 1,
+              "line": 25,
+              "offset": 280
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "lang": "ts",
+          "meta": null,
+          "position": {
+            "end": {
+              "column": 4,
+              "line": 30,
+              "offset": 338
+            },
+            "start": {
+              "column": 1,
+              "line": 27,
+              "offset": 288
+            }
+          },
+          "type": "code",
+          "value": "const codehit = 1;\nconst omegatoken = 2;"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 9,
+                  "line": 32,
+                  "offset": 348
+                },
+                "start": {
+                  "column": 4,
+                  "line": 32,
+                  "offset": 343
+                }
+              },
+              "type": "text",
+              "value": "全词边界对"
+            }
+          ],
+          "depth": 2,
+          "position": {
+            "end": {
+              "column": 9,
+              "line": 32,
+              "offset": 348
+            },
+            "start": {
+              "column": 1,
+              "line": 32,
+              "offset": 340
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 18,
+                  "line": 34,
+                  "offset": 367
+                },
+                "start": {
+                  "column": 1,
+                  "line": 34,
+                  "offset": 350
+                }
+              },
+              "type": "text",
+              "value": "word wordly sword"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 18,
+              "line": 34,
+              "offset": 367
+            },
+            "start": {
+              "column": 1,
+              "line": 34,
+              "offset": 350
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 8,
+                  "line": 36,
+                  "offset": 376
+                },
+                "start": {
+                  "column": 4,
+                  "line": 36,
+                  "offset": 372
+                }
+              },
+              "type": "text",
+              "value": "正则材料"
+            }
+          ],
+          "depth": 2,
+          "position": {
+            "end": {
+              "column": 8,
+              "line": 36,
+              "offset": 376
+            },
+            "start": {
+              "column": 1,
+              "line": 36,
+              "offset": 369
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 21,
+                  "line": 38,
+                  "offset": 398
+                },
+                "start": {
+                  "column": 1,
+                  "line": 38,
+                  "offset": 378
+                }
+              },
+              "type": "text",
+              "value": "item-1、item-2、item-3"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 21,
+              "line": 38,
+              "offset": 398
+            },
+            "start": {
+              "column": 1,
+              "line": 38,
+              "offset": 378
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 9,
+                  "line": 40,
+                  "offset": 408
+                },
+                "start": {
+                  "column": 4,
+                  "line": 40,
+                  "offset": 403
+                }
+              },
+              "type": "text",
+              "value": "替换与光标"
+            }
+          ],
+          "depth": 2,
+          "position": {
+            "end": {
+              "column": 9,
+              "line": 40,
+              "offset": 408
+            },
+            "start": {
+              "column": 1,
+              "line": 40,
+              "offset": 400
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 10,
+                  "line": 42,
+                  "offset": 419
+                },
+                "start": {
+                  "column": 1,
+                  "line": 42,
+                  "offset": 410
+                }
+              },
+              "type": "text",
+              "value": "replaceme"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 10,
+              "line": 42,
+              "offset": 419
+            },
+            "start": {
+              "column": 1,
+              "line": 42,
+              "offset": 410
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 11,
+                  "line": 44,
+                  "offset": 431
+                },
+                "start": {
+                  "column": 1,
+                  "line": 44,
+                  "offset": 421
+                }
+              },
+              "type": "text",
+              "value": "omegatoken"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 11,
+              "line": 44,
+              "offset": 431
+            },
+            "start": {
+              "column": 1,
+              "line": 44,
+              "offset": 421
+            }
+          },
+          "type": "paragraph"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 45,
+          "offset": 432
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {
+          "level": 1
+        },
+        "depth": 0,
+        "from": 0,
+        "kind": "heading",
+        "to": 8
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 10,
+        "kind": "paragraph",
+        "to": 86
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 88,
+        "kind": "paragraph",
+        "to": 105
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 107,
+        "kind": "paragraph",
+        "to": 127
+      },
+      {
+        "attrs": {
+          "level": 2
+        },
+        "depth": 0,
+        "from": 129,
+        "kind": "heading",
+        "to": 137
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 139,
+        "kind": "paragraph",
+        "to": 157
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 159,
+        "kind": "paragraph",
+        "to": 181
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 183,
+        "kind": "paragraph",
+        "to": 199
+      },
+      {
+        "attrs": {
+          "level": 2
+        },
+        "depth": 0,
+        "from": 201,
+        "kind": "heading",
+        "to": 206
+      },
+      {
+        "attrs": {
+          "align": [
+            null,
+            null
+          ],
+          "columns": 2
+        },
+        "depth": 0,
+        "from": 208,
+        "kind": "table",
+        "to": 278
+      },
+      {
+        "attrs": {
+          "level": 2
+        },
+        "depth": 0,
+        "from": 280,
+        "kind": "heading",
+        "to": 286
+      },
+      {
+        "attrs": {
+          "fenced": true,
+          "lang": "ts"
+        },
+        "depth": 0,
+        "from": 288,
+        "kind": "code",
+        "to": 338
+      },
+      {
+        "attrs": {
+          "level": 2
+        },
+        "depth": 0,
+        "from": 340,
+        "kind": "heading",
+        "to": 348
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 350,
+        "kind": "paragraph",
+        "to": 367
+      },
+      {
+        "attrs": {
+          "level": 2
+        },
+        "depth": 0,
+        "from": 369,
+        "kind": "heading",
+        "to": 376
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 378,
+        "kind": "paragraph",
+        "to": 398
+      },
+      {
+        "attrs": {
+          "level": 2
+        },
+        "depth": 0,
+        "from": 400,
+        "kind": "heading",
+        "to": 408
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 410,
+        "kind": "paragraph",
+        "to": 419
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 421,
+        "kind": "paragraph",
+        "to": 431
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "2aa00f198d32c7d2659650802b30e6efa1493c0042807a3820a68646030f0f74",
+  "kind": "parse",
+  "schemaVersion": 1
+}

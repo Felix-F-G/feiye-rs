@@ -1,0 +1,130 @@
+{
+  "case": "fixture-markdown-html-blocks",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "html-沙箱样本m0-23"
+      ],
+      [
+        94,
+        "details多行块到它自己的闭合标签结束"
+      ],
+      [
+        218,
+        "div单行闭合标签与它同行"
+      ],
+      [
+        284,
+        "table多行块"
+      ],
+      [
+        385,
+        "video不在白名单内整块退回源码v1-不扩白名单"
+      ],
+      [
+        477,
+        "空行分隔的两段各自成块互不吞并"
+      ],
+      [
+        569,
+        "script-块不执行整块按源码显示"
+      ],
+      [
+        654,
+        "注释块不占视觉高度"
+      ],
+      [
+        707,
+        "行内-html段落内渲染不整段变块-widget"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [
+          {
+            "children": [],
+            "from": 94,
+            "id": "details多行块到它自己的闭合标签结束",
+            "level": 2,
+            "line": 6,
+            "text": "details（多行块，到它自己的闭合标签结束）",
+            "to": 121
+          },
+          {
+            "children": [],
+            "from": 218,
+            "id": "div单行闭合标签与它同行",
+            "level": 2,
+            "line": 16,
+            "text": "div（单行，闭合标签与它同行）",
+            "to": 237
+          },
+          {
+            "children": [],
+            "from": 284,
+            "id": "table多行块",
+            "level": 2,
+            "line": 20,
+            "text": "table（多行块）",
+            "to": 297
+          },
+          {
+            "children": [],
+            "from": 385,
+            "id": "video不在白名单内整块退回源码v1-不扩白名单",
+            "level": 2,
+            "line": 27,
+            "text": "video（不在白名单内：整块退回源码，v1 不扩白名单）",
+            "to": 417
+          },
+          {
+            "children": [],
+            "from": 477,
+            "id": "空行分隔的两段各自成块互不吞并",
+            "level": 2,
+            "line": 31,
+            "text": "空行分隔的两段（各自成块，互不吞并）",
+            "to": 498
+          },
+          {
+            "children": [],
+            "from": 569,
+            "id": "script-块不执行整块按源码显示",
+            "level": 2,
+            "line": 37,
+            "text": "script 块（不执行，整块按源码显示）",
+            "to": 593
+          },
+          {
+            "children": [],
+            "from": 654,
+            "id": "注释块不占视觉高度",
+            "level": 2,
+            "line": 43,
+            "text": "注释块（不占视觉高度）",
+            "to": 668
+          },
+          {
+            "children": [],
+            "from": 707,
+            "id": "行内-html段落内渲染不整段变块-widget",
+            "level": 2,
+            "line": 47,
+            "text": "行内 HTML（段落内渲染，不整段变块 widget）",
+            "to": 737
+          }
+        ],
+        "from": 0,
+        "id": "html-沙箱样本m0-23",
+        "level": 1,
+        "line": 1,
+        "text": "HTML 沙箱样本（M0-23）",
+        "to": 18
+      }
+    ]
+  },
+  "inputSha256": "94ad3a93a9d690af5cabdc32d8585667d6a698edbef6c31a75fe6d3cd5b4082e",
+  "kind": "outline",
+  "schemaVersion": 1
+}

@@ -1,0 +1,204 @@
+{
+  "case": "fixture-markdown-mermaid-widget",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 7,
+                  "line": 1,
+                  "offset": 6
+                },
+                "start": {
+                  "column": 3,
+                  "line": 1,
+                  "offset": 2
+                }
+              },
+              "type": "text",
+              "value": "图表渲染"
+            }
+          ],
+          "depth": 1,
+          "position": {
+            "end": {
+              "column": 7,
+              "line": 1,
+              "offset": 6
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 12,
+                  "line": 4,
+                  "offset": 72
+                },
+                "start": {
+                  "column": 1,
+                  "line": 3,
+                  "offset": 8
+                }
+              },
+              "type": "text",
+              "value": "说明：本 fixture 用于 M0-4 的浏览器链路验收。光标落在文档开头，所以下面的图块是非活动块，\n应当渲染成真 SVG（"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 35,
+                  "line": 4,
+                  "offset": 95
+                },
+                "start": {
+                  "column": 12,
+                  "line": 4,
+                  "offset": 72
+                }
+              },
+              "type": "inlineCode",
+              "value": "data-md-state=\"ready\""
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 46,
+                  "line": 4,
+                  "offset": 106
+                },
+                "start": {
+                  "column": 35,
+                  "line": 4,
+                  "offset": 95
+                }
+              },
+              "type": "text",
+              "value": "），且 SVG 自带 "
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 55,
+                  "line": 4,
+                  "offset": 115
+                },
+                "start": {
+                  "column": 46,
+                  "line": 4,
+                  "offset": 106
+                }
+              },
+              "type": "inlineCode",
+              "value": "<style>"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 73,
+                  "line": 4,
+                  "offset": 133
+                },
+                "start": {
+                  "column": 55,
+                  "line": 4,
+                  "offset": 115
+                }
+              },
+              "type": "text",
+              "value": "（颜色随图走，不依赖本页 CSS）。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 73,
+              "line": 4,
+              "offset": 133
+            },
+            "start": {
+              "column": 1,
+              "line": 3,
+              "offset": 8
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "lang": "mermaid",
+          "meta": null,
+          "position": {
+            "end": {
+              "column": 4,
+              "line": 10,
+              "offset": 197
+            },
+            "start": {
+              "column": 1,
+              "line": 6,
+              "offset": 135
+            }
+          },
+          "type": "code",
+          "value": "flowchart LR\n  A[开始] --> B{判断}\n  B -->|是| C[结束]"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 11,
+          "offset": 198
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {
+          "level": 1
+        },
+        "depth": 0,
+        "from": 0,
+        "kind": "heading",
+        "to": 6
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 8,
+        "kind": "paragraph",
+        "to": 133
+      },
+      {
+        "attrs": {
+          "fenced": true,
+          "lang": "mermaid"
+        },
+        "depth": 0,
+        "from": 135,
+        "kind": "code",
+        "to": 197
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "45c5e1d48cdbbaff7dc2e6255b326d62f745cb6807689078663a1d226b308b37",
+  "kind": "parse",
+  "schemaVersion": 1
+}
