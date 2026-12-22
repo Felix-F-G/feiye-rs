@@ -33,6 +33,9 @@ tauri = { version = "2", features = ["devtools", "macos-private-api"] }
 # 真打开/另存为（R1-2，task-13）：固定 2.7.x（要求 tauri ^2.10 / rust 1.77.2，兼容当前 tauri 2.11.6；
 # 2.9.0 会把 tauri 顶到 2.13 并要 rust 1.94，故用 ~ 钉在 2.7.3）。
 tauri-plugin-dialog = "~2.7.3"
+# Windows/macOS 单实例（R3-13）：二次启动聚焦已有窗口 + argv 文档经 host://files/open-requested 转发；
+# 2.4.5 兼容 tauri ^2.10（当前 2.11.6）；2.5.x 需 tauri ^2.12 会顶版，故 ~ 钉在 2.4.x。
+tauri-plugin-single-instance.workspace = true
 
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.build-dependencies]
 tauri-build = { version = "2", features = [] }

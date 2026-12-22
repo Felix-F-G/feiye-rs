@@ -225,6 +225,14 @@ pub fn read_initial_document(slot: &InitialDocumentSlot) -> Option<HostFileConte
     files_read(&path.to_string_lossy()).ok()
 }
 
+/// second-instance 的启动文件（R3-13）：按旧 `main/index.ts` 的 `second-instance` 口径，
+/// 用二次实例的 argv + workingDirectory 解析文档路径并读盘；无文档/读失败返回 `None`
+/// （调用方仍会聚焦已有窗口；读失败不推空事件）。纯逻辑，Linux 单测可跑。
+pub fn second_instance_document(args: &[String], cwd: &Path) -> Option<HostFileContent> {
+    let path = extract_document_path(args, cwd)?;
+    files_read(&path.to_string_lossy()).ok()
+}
+
 /// 非真壳占位：Linux 占位分支不消费启动文件，恒 `None`（真壳走 `read_initial_document` + 状态槽）。
 ///
 /// 真壳（Windows/macOS）在 `tauri_shell::run` 启动时用 [`extract_document_path`] 解析 argv 存槽；
@@ -806,6 +814,33 @@ mod tests {
         assert_eq!(first.text, "# 标题");
         assert!(read_initial_document(&slot).is_none(), "只消费一次");
         assert!(take_initial_document(&slot).is_none(), "槽已清空");
+    }
+
+    #[test]
+    fn second_instance_document_parses_argv_with_cwd_and_reads() {
+        let dir = TempDir::new("second-instance");
+        let path = dir.path().join("二次 打开.md");
+        fs::write(&path, "# 二次启动").unwrap();
+        // 相对路径按 second-instance 的 workingDirectory 解析（旧 second-instance(argv, workingDirectory)）
+        let relative = argv(&["Feiye.exe", "二次 打开.md"]);
+        let file = second_instance_document(&relative, dir.path()).expect("应读到二次启动文档");
+        assert_eq!(file.name, "二次 打开.md");
+        assert_eq!(file.text, "# 二次启动");
+        // 绝对路径原样读
+        let absolute = argv(&["Feiye.exe", &path.to_string_lossy()]);
+        assert_eq!(
+            second_instance_document(&absolute, Path::new("C:\\unrelated")).map(|f| f.text),
+            Some("# 二次启动".to_string())
+        );
+        // 无文档参数（只聚焦窗口）：None；不存在的文档：None
+        assert!(second_instance_document(&argv(&["Feiye.exe"]), dir.path()).is_none());
+        assert!(
+            second_instance_document(&argv(&["Feiye.exe", "missing.md"]), dir.path()).is_none()
+        );
+        assert!(
+            second_instance_document(&argv(&["Feiye.exe", "--inspect", "a.png"]), dir.path())
+                .is_none()
+        );
     }
 
     #[test]

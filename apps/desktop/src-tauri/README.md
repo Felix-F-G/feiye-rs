@@ -298,7 +298,7 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 | 14 | 卸载器文件名 `uninstall-Feiye.exe`（NSIS 44） | Tauri `uninstall.exe` | **接受差异**（Tauri 模板固定名；无配置项） |
 | 15 | 安装器界面简体中文（NSIS 129 `MUI_LANGUAGE "SimpChinese"`） | `bundle.windows.nsis.languages: ["SimpChinese"]`（`displayLanguageSelector` 缺省 false → 不弹语言选择，与旧单语言一致） | **已对齐** |
 | 16 | 安装器 PE 版本信息 ProductName=Feiye、Publisher/CompanyName=扉页、Copyright（NSIS 40-51、104-109） | `bundle.publisher`=扉页、`bundle.copyright`；Tauri 模板 VIProductVersion/ProductName 取 productName | **部分**（ProductName 为「扉页」非旧「Feiye」；不阻塞安装） |
-| 17 | Windows 单实例锁 + `second-instance`：聚焦已有窗口并打开第二个实例 argv 的文档（`main/index.ts:649-680`，`openPathInWindow`） | 需 `tauri-plugin-single-instance` 2.x（回调 `(app, argv, cwd)` → 聚焦 + `emit host://files/open-requested`）或手工命名锁 | **未实现**：需加依赖 + 改 `src-tauri/src/**`（Frontend 写区）—— 等 R3-2 落码后单独提交或 R3-11/R4；已评估：插件 2.x 的 MSRV/tauri 2.11 兼容待选版本（2.3.x 约需 tauri ^2.2，安全） |
+| 17 | Windows 单实例锁 + `second-instance`：聚焦已有窗口并打开第二个实例 argv 的文档（`main/index.ts:649-680`，`openPathInWindow`） | **R3-13 已落**：`tauri-plugin-single-instance ~2.4.5`（兼容 tauri ^2.10 / 2.11.6；2.5.x 需 tauri ^2.12 会顶版，故 `~` 钉 2.4.x）；回调 `(app, argv, cwd)` → `unminimize/show/set_focus` 主窗 + `commands::second_instance_document(argv, cwd)`（复用 R1-5 `extract_document_path`）读盘 → `emit host://files/open-requested`（前端 `files.onOpenRequested` 已订阅）；无文档/读失败只聚焦不推空事件；冷启动 `host_files_initial` 不变 | **已实现（见 §10）**；真机二次启动行为待 R3-10 |
 | 18 | `RequestSingleInstanceLock` 失败退出；`open-file`（mac，冷启动排队进 `initial`、已就绪直接打开、`preventDefault`）；冷启动初始文件与 argv 共用 `pendingInitialPath`（`main/index.ts:652-668`、`open-file.ts`） | Tauri 2.11 无 `open-file` 事件 API（macOS Apple Event 需 objc/`tauri-plugin-deep-link` 或 `RunEvent::Opened`）；argv 冷启动已由 R1-5 处理 | **macOS `open-file` 未接**（R1-5 后续，本轮不做）；`builder.run` → `app.run` + `RunEvent::Opened` 接线需 `src-tauri/src/**` |
 | 19 | 任务栏身份 `app.setAppUserModelId('com.hehymd.app')`（`main/index.ts:695`） | Tauri NSIS 模板 `DeleteAppUserModelId`/`SetAppUserModelId`（BUNDLEID=com.hehymd.app）；可执行文件直接启动时任务栏图标/固定可能按 exe 路径 | **部分**（安装快捷键路径有 AUMID；直接运行 exe 未显式设）—— 留真机观察 |
 | 20 | mac 显示名三层：CFBundleDisplayName 扉页、CFBundleName/可执行 Feiye（`electron-builder.yml` extendInfo + 三层名字口径） | `Info.plist` 覆盖：`CFBundleDisplayName=扉页`、`CFBundleName=Feiye`（Tauri 默认即 productName/扉页，显式钉住） | **已对齐**（`src-tauri/Info.plist`，Tauri CLI 自动合并且覆盖默认；`CFBundleExecutable` 仍 `mainBinaryName=Feiye`） |
@@ -322,3 +322,28 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 - **Pod 静态验证（2026-12-22）**：`node scripts/check-r38-installer.mjs` EXIT 0（`R38_INSTALLER_OK`）；`node --test scripts/check-r38-installer.test.mjs` 2 passed；`peer`/键名按 `tauri-utils 2.9.3` `NsisConfig`（`installMode`/`installerHooks`/`languages`/`displayLanguageSelector`/`startMenuFolder`）、`BundleConfig`（`publisher`/`copyright`/`fileAssociations`）、`MacConfig`（`minimumSystemVersion`）字段逐项核对；hooks 按 `tauri-bundler 2.11.1` `installer.nsi` 的 `NSIS_HOOK_*` 插入点（`!ifmacrodef`）与 `${UNINSTKEY}`/`${VERSION}`/`$INSTDIR` 变量核对；`Info.plist` 合并逻辑按 `tauri-cli 2.11.5` `tauri_config_to_bundle_settings`（`tauri_dir/Info.plist` + `config.macos.info_plist` → `merge_plist`，bundler `create_info_plist` 最后写入覆盖）。
 - **未验证（需 runner/真机）**：`makensis` 编译 hooks（第 7 次 run Windows 出包，失败即红）；mac 出包后 `Info.plist` 合并结果与 Finder 关联/冲突（R3-10）；安装/升级/卸载注册表逐项（用 `reg query` 对照 §9.1）、「打开方式」显示扉页、双击 .md 冷启动打开、已有默认程序不被抢、重置默认后卸载还原、`Applications\Feiye.exe` 清账、快捷方式、卸载保留 `%APPDATA%\HEHYMD`、中文界面/中文安装目录（`$LOCALAPPDATA\扉页`）、WebView2 bootstrapper 下载（离线环境行为）。
 - **留给后续票**：#1 默认目录/升级读旧目录、#3 卸载键名、#12 装前运行探测、#16 PE 版本信息、#17 Windows 单实例、#18/#22 mac `open-file`、#26 旧版升级策略 —— 需自定义 NSIS 模板（`bundle.windows.nsis.template`）或 `src-tauri/src/**` 代码 + 依赖（`tauri-plugin-single-instance` 评估结论见 #17）。
+
+
+## 10. R3-13 Windows 单实例与 second-instance argv 转发（M3，2026-12-22，Rust Host/Platform）
+
+> 对齐旧 `main/index.ts:649-680`：`app.requestSingleInstanceLock()` 失败退出；`second-instance` 里恢复/显示/聚焦已有窗口，并用 `extractDocumentPath(argv, workingDirectory)` 取文档 → `openPathInWindow`。
+
+### 10.1 选版与依赖
+
+- **`tauri-plugin-single-instance = "~2.4.5"`**（crates.io 实测）：2.4.5 需 `tauri ^2.10` / rust 1.77.2，兼容当前 `tauri 2.11.6` / `tauri-build 2.6.3`；2.5.x 需 `tauri ^2.12`（会顶版）且 rust 1.90，故 `~` 钉在 2.4.x。2.4.5 的传递依赖：`tokio`/`tracing`（已在 lock）、Windows `windows-sys ^0.60`（已在 lock）、Linux `zbus ^5.9`（仅 Linux 目标；其 `zvariant_derive 5.9.2` 等要 rust 1.87——**仅解析进 lock、本仓 Linux 占位分支不编 tauri/插件**；runner 用 stable 1.100+ 不受影响；若将来在 Linux 编 tauri 需 ≥1.87）。
+- 根 `Cargo.toml` `[workspace.dependencies]` 加 `tauri-plugin-single-instance = "~2.4.5"`；`apps/desktop/src-tauri/Cargo.toml` 的 `[target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]` 用 `tauri-plugin-single-instance.workspace = true`。
+- `Cargo.lock`：444→**481 包**（+`tauri-plugin-single-instance 2.4.5` 与 zbus/async-* 等 36 个 Linux 传递包；`tauri 2.11.6`、`tauri-build 2.6.3`、`tauri-plugin-dialog 2.7.3` 不变；source 全 canonical crates.io）。
+
+### 10.2 实现
+
+- `src/commands.rs`：新增纯逻辑 `second_instance_document(args, cwd)` = `extract_document_path(args, cwd)` + `files_read`（读失败/无文档 `None`）；单测 `second_instance_document_parses_argv_with_cwd_and_reads`（相对路径按 workingDirectory、绝对路径、带空格/中文、无文档、不存在、`--inspect`/`a.png` 跳过）。
+- `src/lib.rs` `tauri_shell`：
+  - `handle_second_instance(app, argv, cwd)`：`app.get_webview_window("main")` → `unminimize()` → `show()` → `set_focus()`（旧 `restore/show/focus`）；`second_instance_document` 成功 → `app.emit("host://files/open-requested", HostFileContent)`（既有事件，前端 `tauri-host-bridge.ts` `files.onOpenRequested` 已订阅；不新增事件/command）。
+  - `run()` 先注册 `.plugin(tauri_plugin_single_instance::init(|app, argv, cwd| handle_second_instance(app, &argv, &cwd)))`（插件在二次实例 setup 里通知单例后 `exit(0)`；Windows 走命名互斥体 + `WM_COPYDATA` 传 `cwd|args`，macOS 走 Unix socket + `RunEvent::Exit` 清理；插件源码 2.4.5 `platform_impl/{windows,macos}.rs` 核对）。
+  - 冷启动路径不变：`std::env::args()` + `current_dir()` → `InitialDocument` → `host_files_initial` 消费一次（R1-5）。
+- 未新增/修改 52 条 command 与 18 条 event 常量；`REGISTERED_COMMANDS` 仍 8 条。
+
+### 10.3 验证 / 未验证
+
+- **Pod（2026-12-22，-j 2，RUST_TEST_THREADS=2，USTC 镜像离线）**：`cargo check -p feiye-app -j 2` EXIT 0（Linux 占位分支不编插件；lock 解析成功）；`cargo metadata --offline --filter-platform x86_64-unknown-linux-gnu` EXIT 0；`cargo fmt --all -- --check` EXIT 0；`cargo clippy --workspace --all-targets -- -D warnings` EXIT 0；`cargo test --workspace` EXIT 0（**246 passed / 0 failed / 0 ignored**：feiye-app 38、export 38+9、host 23、ipc 38、md-core 89+7、browser smoke 1、export 属性 3）。
+- **未验证（真壳/真机，不伪造）**：第 8 次 run 的 Windows/macOS 真壳编译与出包（插件 + 回调代码仅 Win/mac 编译；插件源码 API 已核对：`init(|&AppHandle, Vec<String>, String|)`、`Emitter::emit`、`Manager::get_webview_window`、`Window::unminimize/show/set_focus`）；真机二次启动：不新开窗、已有窗口从最小化恢复并聚焦、argv 文档被打开（`host://files/open-requested` 前端已订阅）；无参数二次启动只聚焦；冷启动 `Feiye.exe <path.md>` 不回归；macOS 二次启动（Unix socket）与 `open`/Finder 的 `open-file`（R1-5 仍不接，`RunEvent::Opened` 待后续）；插件 `WM_COPYDATA` 传参 `cwd|args` 对含 `|` 路径（Windows 文件名非法字符，实际不会出现）与超长 argv 的边界。

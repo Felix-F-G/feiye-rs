@@ -86,11 +86,28 @@ mod tauri_shell {
     use fye_ipc::types::{HostFileContent, HostInfo, HostSaveOutcome};
     use std::path::{Path, PathBuf};
     use std::sync::Mutex;
-    use tauri::Manager;
+    use tauri::{Emitter, Manager};
     use tauri_plugin_dialog::DialogExt;
 
     /// 启动文件槽（R1-5）：`run()` 启动时解析 argv 存一次；`host_files_initial` 消费一次。
     struct InitialDocument(Mutex<Option<PathBuf>>);
+
+    /// R3-13：二次启动（second-instance）处理——对齐旧 `main/index.ts:670-680`：
+    /// 1) 聚焦/还原已有主窗口（`unminimize` → `show` → `set_focus`；旧 `restore/show/focus`）；
+    /// 2) 用二次实例的 argv + workingDirectory 解析文档（`commands::second_instance_document`，复用
+    ///    R1-5 的 `extract_document_path` 口径），读盘成功则经既有事件 `host://files/open-requested`
+    ///    （`HostFileContent`）推给渲染层（前端 `tauri-host-bridge.ts` 的 `files.onOpenRequested` 已订阅）。
+    /// 无文档/读失败只聚焦窗口、不推空事件；冷启动 `host_files_initial` 路径不受影响。
+    fn handle_second_instance(app: &tauri::AppHandle, argv: &[String], cwd: &str) {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+        if let Some(file) = crate::commands::second_instance_document(argv, Path::new(cwd)) {
+            let _ = app.emit(fye_ipc::events::files::OPEN_REQUESTED, file);
+        }
+    }
 
     /// `host_describe`（旧 `host:describe`）。
     #[tauri::command]
@@ -210,6 +227,9 @@ mod tauri_shell {
     /// R1-5：启动时用 `std::env::args()` + `current_dir()` 解析文档路径（Windows 双击/命令行
     /// `Feiye.exe <path.md>`），存进 [`InitialDocument`] 状态槽；`host_files_initial` 消费一次。
     ///
+    /// R3-13：注册 `tauri-plugin-single-instance`（`~2.4.5`）——二次启动不新开窗；回调里聚焦已有窗口，
+    /// 并把二次实例 argv 的文档经 `host://files/open-requested` 推给渲染层（`handle_second_instance`）。
+    ///
     /// R3-1：`setup` 里装窗口外壳（`window_runtime`：标题/尺寸/最小尺寸/居中 + 平台 chrome 尝试）
     /// 与原生菜单（`menu_runtime`：菜单/快捷键单表对齐旧 `menu-template.ts`；点击 → `app.emit`）；
     /// Windows 隐藏菜单栏（只留快捷键，可见入口仍是渲染层顶栏下拉）；全屏变化经 Resized 去重后
@@ -228,6 +248,11 @@ mod tauri_shell {
             ..Default::default()
         };
         tauri::Builder::default()
+            // R3-13：单实例插件须尽早注册（二次实例在其 setup 里通知单例后 exit(0)）；
+            // 回调 = 聚焦已有窗口 + argv 文档经 host://files/open-requested 转发。
+            .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
+                handle_second_instance(app, &argv, &cwd);
+            }))
             .plugin(tauri_plugin_dialog::init())
             .manage(InitialDocument(Mutex::new(initial)))
             .manage(crate::menu_runtime::FullscreenState::default())

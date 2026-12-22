@@ -29,3 +29,6 @@ html-escape = "0.3"
 # R2-3：TOC / search target-based 匹配半边（旧 TS compileMatcher/escapeRegExp 同源）；fye-host 已在用同版本。
 # 唯一真相在根；子 crate 用 `regex.workspace = true`。
 regex = "1"
+# R3-13：Windows/macOS 单实例（second-instance argv 转发；tauri 2.11.6 兼容选 2.4.x——2.4.5 需 tauri ^2.10 /
+# rust 1.77.2；2.5.x 需 tauri ^2.12 会顶版，故 ~ 钉在 2.4.x）。唯一真相在根；子 crate 用 .workspace = true。
+tauri-plugin-single-instance = "~2.4.5"
