@@ -22,3 +22,4 @@
 
 - 立票：2026-12-22（Architect 裁定 `328f34e`：R2-5 不裁剪；裁剪延后 M3/M4 前端切 Rust core 后另票；ADR-0003 D3/D7/D9 已修订）
 - 依赖 R3-11（前端生产切 Rust）与 R4-1（host 迁 Rust）；开工前复核前端生产 import 实况。
+- 2026-12-22 Architect 裁定 `70d2c00`：browser/e2e 腿保留 ⇒ TS 整篇解析/导出不删；「瘦 helper 子集」口径需重定（或先裁 browser 腿去留）；R4-6 以 browser/e2e 腿去留 + Tier 2 裁决（ADR-0004）为前提，开工前重评。

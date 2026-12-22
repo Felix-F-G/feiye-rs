@@ -23,14 +23,14 @@
 8. **R3-8 文件关联/安装/macOS 外壳**：Win 文件关联/右键/打开方式；mac 标题栏/菜单/文件关联；安装/卸载/升级真机格。
 9. **R3-9 视觉差异清单与 122 e2e 等价覆盖**：122 e2e 等价覆盖或登记绊线清零；视觉差异清单关闭；0 failed/0 skipped。
 10. **R3-10 2.0.0-beta.1 出包与验收**：beta.1 出包；真机 3–5 格（锋哥 Windows）；release notes 与读数一致。
-11. **R3-11 前端生产切 Rust core**：`anchor-link.ts`/`copy-as-html.ts`/`export-html.ts`/`frontmatter-warning.ts`/`host/outline`/`search-engine` 消费点切 Rust core；生产 import 不再引用 TS 整篇解析/导出；编辑期 helper 留 TS（ADR-0003 D2/D3）。
+11. **R3-11 前端生产切 Rust core（Tauri 生产分支，2026-12-22 裁定）**：可切点 = `outline`（R3-2 `host_outline_build`）与 `anchor-link.ts` 快路径（用 outline 数据）；**不判/延后**：`anchor-link.ts` 兜底 `headingIds`/`parseDocument`（留 TS，ADR-0003 D2/D3）、`frontmatter-warning.ts`（helper 留 TS）、`search-engine.ts`（归 R4-2）、`export-html.ts`/`copy-as-html.ts`（ADR-0004：Tier 1 不降级，Tier 2/生产切换归 M4）、browser/e2e 腿（保留 TS，不计入）；**不新增 command、52 条不变**；TS 整篇不删（R4-6 口径重定）。「生产 import 不再引用 TS 整篇解析/导出」限定为 **Tauri 真壳生产分支**，逐项有结论。
 12. **R3-12 性能热点收尾**：export 大文档 ≤1.00×（或明显降低 1.09×）；search 34 例 238 查询 ≤2ms 或明显下降；oracle 34/34 0 diff。
 13. **门禁**：fmt/clippy/test -j 2（Pod 内存上限）；`pnpm check` 单 worker；CI 全绿；oracle 不可改；TS 基线在 R3-11/R4-6 之前不裁剪。
 
 ## 3. 明确不做（M3 不做）
 
 - 不裁剪/删除 TS 基线（R3-11 之后由 R4-6 做；改名 `md-edit-helpers` 归 R4-6）。
-- 不做 host 全面迁 Rust（R4-1/R4-2；M3 只到前端消费点与真壳外壳）。
+- 不做 host 全面迁 Rust（R4-1/R4-2；M3 只到前端消费点与真壳外壳）；**search Rust 接线归 R4-2**（R3-5 U18 先回归浏览器/worker 腿；beta.1 不要求 Tauri 搜索）；**export 生产切换不归 M3**（ADR-0004：Tier 1 不降级；Tier 2 归 M4）。
 - 不做 mac 真机验证（留正式版）；不做签名/公证/自动更新（M4/out of scope）。
 - 不新增功能/新语法；不改 UI 设计（除非「更好」且经锋哥评审）；不改旧仓 `HEHY`。
 
@@ -56,7 +56,7 @@
 | # | 出口项 | 证据 |
 |---|---|---|
 | 1 | R3-1..R3-8 逐票验收 | 各票尾读数（CI/单测/e2e 抽样/真机格） |
-| 2 | R3-11 前端生产切 Rust core | 生产 import 清单清零 + build/typecheck/单测绿 |
+| 2 | R3-11 前端 Tauri 生产分支切 Rust core | outline + anchor 快路径切 Rust；不判/延后项逐条登记（export/search-engine/frontmatter/helper/browser 腿）；不新增 command；build/typecheck/单测绿 |
 | 3 | R3-9 视觉差异清单 + 122 e2e 等价覆盖 | `docs/parity/` + e2e 报告（0 failed/0 skipped 或逐条登记绊线） |
 | 4 | R3-10 beta.1 出包 + 真机 3–5 格 | Release + 锋哥回填 |
 | 5 | R3-12 性能读数 | `docs/status/m3-perf.md` |
