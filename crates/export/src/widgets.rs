@@ -141,7 +141,7 @@ fn image_width_style(node: &Value) -> String {
     let Some(width) = crate::ctx::image_width_of(node) else {
         return String::new();
     };
-    if !(width > 0.0) {
+    if width <= 0.0 {
         return String::new();
     }
     let px = format_js_number(width);
@@ -430,9 +430,11 @@ mod tests {
                 ))
             }
         }
-        let mut options = crate::types::ExportOptions::default();
-        options.math = Some(Box::new(Fake));
         let assets = std::collections::BTreeMap::new();
+        let options = crate::types::ExportOptions {
+            math: Some(Box::new(Fake)),
+            ..crate::types::ExportOptions::default()
+        };
         let view = View::from_options(&options, std::collections::BTreeMap::new(), &assets);
         assert_eq!(
             render_math_value("x^2", &view, false),
@@ -446,10 +448,7 @@ mod tests {
             render_math_value("bad", &view, false),
             "<span class=\"md-math md-math--inline md-math--error\" data-md-state=\"error\" role=\"alert\"><span class=\"md-math-error__summary\">语法错误</span><span class=\"md-math-error__source\">b<span class=\"md-math-error__token\">a</span>d</span></span>"
         );
-        assert_eq!(
-            render_math_value("x", &view, true).contains("md-math--error"),
-            false
-        );
+        assert!(!render_math_value("x", &view, true).contains("md-math--error"));
     }
 
     #[test]

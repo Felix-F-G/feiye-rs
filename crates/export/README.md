@@ -1,83 +1,106 @@
 # `fye-export`（旧仓 `packages/export` 的 Rust 对应物）
 
-> 里程碑：M0 骨架（R0-3）→ R2-1 前置（oracle 差分方案）→ M2 等价（R2-4）
+> 里程碑：M0 骨架（R0-3）→ R2-1 前置（oracle 差分方案）→ **M2 等价（R2-4 已交付 Tier 1）**
 > 写区：`crates/export/**`（Rust Core）
 > R2-1 前置文档：[oracle 差分方案](../md-core/docs/oracle-diff.md)（export 快照 profile 见 §7.7）、[ADR-0003 评审草案](../../docs/adr/0003-review-rust-core.md)
-> 对齐基准：旧仓 1.12.2 `packages/export` 的实际行为（`HEHY/src/packages/export`、`docs/parity/`）
+> 对齐基准：旧仓 1.12.2 `packages/export` + `packages/widgets/src/render` 的实际行为（`HEHY/src/packages/export`、`HEHY/src/packages/widgets/src/render`）
 
 ## 1. 定位与边界
 
-- **是什么**：`Document`（来自 `fye-md-core`）→ HTML 的 Rust 侧入口。M0 只交付最小渲染：
-  标题、段落、代码块、分隔线、行内节点、HTML 转义、标题 id 与大纲同源。
-- **不是什么**：M0 **不是**完整导出管线——不含 `walk` 的完整节点覆盖、资源内联、CSP 模板、
-  打印 CSS、KaTeX/Shiki 适配器、脚注区、`[TOC]` nav、告警收集；这些归 R2-4。
-- **与旧仓的硬约束**（ADR-0003/0004/0011）：
-  - 预览与导出同源（单一渲染器）；Rust 侧不另起渲染语义；
-  - 导出 HTML **零脚本**：M0 把行内原始 HTML 一律转义为文本；白名单净化器归 R2-4；
-  - 标题 `id` 只取 `fye_md_core::heading_ids`，**不在本 crate 另写 slug**（旧仓 `walk.ts` 同纪律）；
-  - 与旧仓 `walk.ts` 已实现子集的 class 形状对齐：`<pre class="md-code">`、`<hr class="md-hr">`、
-    `<code class="language-x">`、`<hN id="...">`、`<p>`。
+- **是什么**：`Document`/mdast AST → HTML 的 Rust 侧入口。R2-4 交付完整导出管线：
+  `walk` 全节点（标题/段落/引用/列表/表格/脚注区/HTML 块/数学块/`[TOC]` nav）、
+  `compose-html`（CSP 逐字、`<html data-theme>`、`<title>`、`<style>`）、资源内联
+  （CSS/字体/图片 data URI）、`print` CSS/页眉页脚、告警/错误码与 `ExportResult` 形状。
+- **不内置重依赖**：真实 KaTeX / Shiki / Mermaid / DOMPurify / 资源读取留 TS 侧注入；
+  Rust 只编排与产出与旧仓同构的 HTML。R2-4 Tier 1 用固定 profile 的 fake 渲染器验结构/转义/
+  TOC/脚注/资源占位/告警/模板/CSP。
+- **硬约束**（ADR-0003/0004/0011）：
+  - 导出 HTML **零脚本**：块级 HTML 一律降级 `<pre class="md-html-source">` + `HTML_BLOCK_DROPPED`
+    （整块就是一条完整注释时保留字面注释）；行内 HTML 走注入 `Sanitizer`（不注入则转义为文本）；
+  - 标题 `id` 只取 `fye_md_core::heading_ids`；`[TOC]` 只取 `fye_md_core::build_outline`；
+    脚注编号只取 `fye_md_core::build_footnotes_from_text`（`crates/export/src/text.rs` 的
+    `normalize_link_label` 镜像同规则，`lib.rs` 单测钉住与 md-core 一致）；
+  - CSP 字面量逐字写死（`EXPORT_CSP`），不按模式动态拼接。
 
 ## 2. 文件 ↔ 旧仓映射
 
-| 旧仓 `packages/export/src/` | Rust 落点 | M0 状态 |
+| 旧仓 | Rust 落点 | R2-4 状态 |
 |---|---|---|
-| `index.ts`（`exportHtml` 入口） | `lib.rs`：`export_html(markdown)`、`render_document(&Document)` | 已交付最小入口 |
-| `walk.ts`（块/行内渲染） | `lib.rs`：`render_document`、`render_inlines` | 子集：标题/段落/代码/分隔线/行内 |
-| `render-document.ts`（AST→`RenderedDocument` 编排） | 待 R2-4 | 未做 |
-| `compose-html.ts`（CSP/模板/`EXPORT_CSP`） | 待 R2-4 | 未做 |
-| `assets.ts`（CSS/字体 URL 内联） | 待 R2-4 | 未做 |
-| `print.ts`（打印 CSS/页眉页脚） | 待 R2-4 | 未做 |
-| `errors.ts`（`ExportError`/`ExportResult`） | 待 R2-4 | 未做 |
-| `katex.ts`、`katex-css.ts`、`shiki.ts` | 适配器与渲染物料留 TS；Rust 侧只做编排（待 R2-4 评估） | 未做 |
-| `types.ts`（`RenderedDocument`/`ExportRenderOptions`/告警） | 待 R2-4 | 未做 |
-| `*.test.ts`（export/toc/footnotes/highlight/katex/print/asset） | 以旧仓为 oracle 的差分测试归 R2-4/R2-5 | 未做 |
+| `export/src/index.ts`（`exportHtml`） | `lib.rs`：`export_html(markdown, &options) -> ExportResult` | 已对齐 |
+| `export/src/walk.ts`（块/行内渲染） | `walk.rs`（块级）+ `inline.rs`（行内）+ `widgets.rs`（图片/公式/表格/图表） | 已对齐 |
+| `export/src/render-document.ts`（编排） | `render.rs`：`render_document_with(&RenderInput, &ExportOptions)` | 已对齐 |
+| `export/src/compose-html.ts`（CSP/模板） | `compose.rs`：`EXPORT_CSP`、`compose_html`、`guard_css` | 已对齐 |
+| `export/src/assets.ts`（CSS `url()` 内联/字体裁剪） | `assets.rs`：`collect_css_urls`、`prune_legacy_font_formats`、`warn_remote_css_urls`、`inline_css_urls` | 已对齐（同步 loader） |
+| `export/src/print.ts`（打印 CSS/页眉页脚） | `print.rs`：`PRINT_CSS`、`PRINT_PAGE_DEFAULTS`、`compose_print_header_footer` | 已对齐 |
+| `export/src/errors.ts` + `types.ts` | `types.rs`：`ExportWarningCode`/`ExportErrorCode`/`ExportResult`/`ExportArtifact`/`ExportOptions` | 已对齐 |
+| `themes/src/tokens.ts` + `to-css.ts` + `to-mermaid.ts` | `tokens.rs`（light/dark token 镜像、`:root` CSS、Mermaid themeVariables） | 已镜像（oracle 快照钉住 light） |
+| `widgets/src/render/{inline,math,image,table,mermaid,footnotes}.ts` | `inline.rs`、`widgets.rs` | 已对齐（结构/转义/占位/错误态） |
+| `export/src/katex*.ts`、`shiki.ts`、`impl/*` | 留 TS 侧注入；Rust 侧只经 trait 编排（`MathRenderer`/`CodeHighlighter`/`DiagramRenderer`/`Sanitizer`/`AssetLoader`） | Tier 2 按 R2-4 裁定留 TS |
 
-## 3. M0 公共 API
+## 3. 公共 API
 
 ```rust
-pub fn escape_html(value: &str) -> String;
-pub fn render_document(doc: &fye_md_core::Document) -> String; // 正文 HTML 片段
-pub fn export_html(markdown: &str) -> String;                 // parse + render 便捷入口
+// 完整文档（旧仓 exportHtml）：跨边界只回 ExportResult，不抛裸异常
+pub fn export_html(markdown: &str, options: &ExportOptions) -> ExportResult;
+
+// 便捷入口
+pub fn export_body(markdown: &str) -> String;               // 正文片段，默认选项
+pub fn render_document(doc: &fye_md_core::Document) -> String; // 正文片段，无原文（[TOC] 不识别）
+
+// 分步 API（与旧仓 renderDocument/composeHtml 对应）
+pub fn render_document_with(input: &RenderInput, options: &ExportOptions)
+    -> Result<RenderedDocument, ExportError>;
+pub fn compose_html(doc: &RenderedDocument, theme_mode: ThemeMode, options: ComposeHtmlOptions) -> String;
+
+// 常量/单源
+pub const EXPORT_CSP: &str;            // ADR-0004 五项逐字
+pub const PRINT_CSS: &str;             // 打印变体独占片段（print: true 时内联）
+pub const PRINT_PAGE_DEFAULTS: PrintPageDefaults;
+pub fn compose_print_header_footer(mode: ThemeMode) -> PrintHeaderFooter;
 ```
 
-M0 行为（逐条有测试）：
+`ExportOptions`：`theme`（默认 light）、`doc_path`（默认空串）、`lang`（默认 `zh-CN`）、
+`math`/`diagram`/`code`/`sanitize`/`asset_loader`（可选注入；缺省行为见下）、`image_mode`
+（`Embed`/`Link`）、`max_image_bytes`、`style_sheets`（`structural`/`katex`/`code`）、`print`。
+`ExportOptions::oracle_base()` 给出 oracle profile 骨架（theme=light、docPath=`C:\docs\oracle.md`、lang=zh-CN）。
 
-- 标题：`<hN id="...">`；`id` 取 `heading_ids`；`level` clamp 到 1–6；无 id 时省略 `id` 属性；
-- 段落：`<p>...</p>`；代码块：`<pre class="md-code"><code[ class="language-x"]>...</code></pre>`；
-  分隔线：`<hr class="md-hr">`；front matter 不进正文（M0 无 `meta`）；
-- 行内：文本/属性转义 `& < > "`；`<code>`/`<em>`/`<strong>`/`<a href title>`/`<img src alt title>`；
-  行内公式占位 `<span class="md-math-inline">TeX</span>`（无 KaTeX，R2-4 接）；
-  软换行 `\n`、硬换行 `<br>\n`；原始行内 HTML 转义为文本（零脚本优先）。
+缺省注入语义（Rust 无内置重依赖）：
+- `math` 缺省 → 公式落错误面板（通用文案「渲染失败」），不告警；真实 KaTeX 由 TS 侧注入；
+- `code` 缺省 → 普通代码块直接转义源码（不记 `CODE_HIGHLIGHT_FAILED`）；注入了但返回空/错误才记告警；
+- `diagram` 缺省 → 图块降级源码错误态 + `DIAGRAM_FAILED`（同旧仓「未注入图表渲染器」路径）；
+- `sanitize` 缺省 → 行内 HTML 转义为文本；块级 HTML 始终降级源码（注入 sanitize 也不改变）；
+- `asset_loader` 缺省 + embed → 图片占位 + 文档级 `IMAGE_NOT_EMBEDDED`（首张外链图 URL 作 source）。
+- 同步接口：无 `AbortSignal`/`assetTimeoutMs`/`diagramTimeoutMs`；`DIAGRAM_TIMEOUT` 码位保留，取消由调用方在调用前判断。
 
-## 4. 测试与门禁读数（2026-12-21，dsh Pod）
+## 4. oracle 差分（R2-4，Tier 1）
 
-`cargo test -p fye-md-core -p fye-export`：**export 5 passed / 0 failed**、md-core 87 passed /
-0 failed（`CARGO_TARGET_DIR=/tmp/r0-3-target`，清华镜像 config，EXIT=0）。
-`cargo clippy -p fye-md-core -p fye-export --all-targets -- -D warnings`：EXIT=0，无 warning。
-`cargo fmt --all -- --check`：EXIT=0。
+- 快照：`crates/export/tests/oracle/snapshots/export/` **25 例**（固定 profile：theme=light、docPath=`C:\docs\oracle.md`、
+  lang=zh-CN、fake math/diagram/code、无 assetLoader/sanitize；见 oracle-diff.md §7.7）。**快照不可改**。
+- 测试：`crates/export/tests/oracle_diff.rs` + `tests/support/mod.rs`（结构深比较 + 首个差异路径 +
+  `known-deviations.json` 读取/校验 `ticket`+`approvedBy`；实际输出写 `target/oracle-actual/export*/<case>.json`）。
+  两条路线：
+  1. **契约输入路线**：md-core 快照（`inputs` 原文 + `parse` AST + `outline` headingIds/大纲 +
+     `footnotes` 索引）→ `render_document_with` + `compose_html`；验证 export 自身渲染 **25/25 0 diff**；
+  2. **端到端**：`export_html(原文, oracle_options)` 走 md-core `parse_document` → 导出全链路；**25/25 0 diff**
+     （R2-1 已落；若未来端到端差异先查 R2-1..R2-3，不塞 export 白名单）。
+- `known-deviations.json`：当前 **0 条**（默认空）；新增必须带 `ticket`+`approvedBy` 并经 Lead/Architect 批准。
+- 读数（2026-12-22，dsh Pod）：`cargo test -p fye-export` → lib **38 passed** + `oracle_diff` **9 passed**
+  （契约输入 25/25 0 diff、端到端 25/25 0 diff、known-deviations 0 条）；`cargo clippy -p fye-export --all-targets --no-deps -- -D warnings` EXIT 0；
+  `cargo fmt -p fye-export -- --check` EXIT 0。
 
-测试覆盖：标题/段落/代码/分隔线渲染；标题 id 与 `heading_ids` 同源（重名 `-1/-2`）；
-文本/属性/原始行内 HTML 转义（`<script>` 不出现）；front matter 不进正文；链接/图片/公式/软换行。
+## 5. Tier 2 / 未验证项
 
-## 5. M2 计划（R2-4 / R2-5）
-
-1. 引入 `walk` 完整节点渲染：列表/引用/表格/脚注区/HTML 块白名单/数学块/`[TOC]` nav
-   （`<nav class="md-toc" data-md-toc="true">`，口径见旧仓 `toc.test.ts`）。
-2. `compose-html`：`EXPORT_CSP` 逐字、`<html data-theme>`、`<title>`、`<style>` 与打印变体。
-3. 资源内联（CSS/字体/图片 data URI）、远程图警告、`print` CSS/页眉页脚。
-4. 告警/错误码（`ExportWarningCode`/`ExportErrorCode`）与 `ExportResult` 形状对齐 `shared/api.ts`。
-5. 用旧仓 `packages/export` 测试与 `all-syntax` 夹具做 oracle 差分到 **0 diff**；KaTeX/Shiki 仍在 TS 侧，Rust 只编排。
-6. 不复制旧仓测试/实现代码，只对齐行为。
-
-**oracle 差分（R2-1 前置已落原型，R2-4 扩全量）**：旧 TS `exportHtml` 用**固定 profile**
-（`theme=light`、`docPath=C:\docs\oracle.md`、`lang=zh-CN`、fake math/diagram/code、无 assetLoader/sanitize）
-生成 25 例快照到 `crates/export/tests/oracle/snapshots/export/`；Rust 测试读快照对比
-（`crates/export/tests/oracle_diff.rs`，R2-4 落）。快照含完整 `html`/`warnings`/`title`；
-实测 25 例全 `ok:true`，告警 `CODE_HIGHLIGHT_FAILED 17`、`HTML_BLOCK_DROPPED 9`、`IMAGE_NOT_EMBEDDED 2`、
-`FOOTNOTE_DUPLICATE 1`。Tier 1/Tier 2 与生产路径裁决见 [oracle-diff.md](../md-core/docs/oracle-diff.md) §7.7。
+1. **真实 KaTeX/Shiki/Mermaid/DOMPurify/资源读取**：留 TS 侧注入，Rust 不内置；真实输出（非 fake）未与 TS 逐字对比。
+2. **dark 主题 / print 变体**：`ThemeMode::Dark` 的 `:root` 镜像、`print: true` 的 `PRINT_CSS`/body 类、
+   `compose_print_header_footer`、`PRINT_PAGE_DEFAULTS` 已实现并有单测；oracle 快照只覆盖 light 非 print，未做快照差分。
+3. **CSS 字体/图片内联与 `IMAGE_TOO_LARGE`/`CSS_ASSET_NOT_EMBEDDED`/`DIAGRAM_FAILED`/`CODE_HIGHLIGHT_FAILED`/
+   `FOOTNOTE_MISSING`/`HEADING_ID_MISSING`**：有单测覆盖；oracle 25 例只覆盖 `IMAGE_NOT_EMBEDDED`/`HTML_BLOCK_DROPPED`/
+   `CODE_HIGHLIGHT_FAILED`/`FOOTNOTE_DUPLICATE`。
+4. **超时语义**：同步注入接口无法表达 `assetTimeoutMs`/`diagramTimeoutMs`；`DIAGRAM_TIMEOUT` 告警码保留未触发。
+5. **`export_html` 端到端依赖 md-core R2-1..R2-3**：R2-1（parse/outline）+ text 脚注路线当前对 25 例导出 0 diff；
+   R2-2 的 AST 脚注路线/搜索匹配等后续变更需复跑本 crate 的端到端测试。
 
 ## 6. 写区与提交
 
 - 写区：`crates/export/**`；不改根 `Cargo.toml`/`Cargo.lock`（Rust Host/Platform 落）。
-- 票：R0-3（本骨架）、R2-4（导出对齐）。
+- 票：R0-3（骨架）、R2-4（export oracle 对齐；提交 `7051603` + 本 README/clippy 收口提交）。

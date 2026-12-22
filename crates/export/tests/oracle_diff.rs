@@ -188,9 +188,7 @@ fn check_case(
     deviations: &[support::Deviation],
     route: &str,
 ) -> Option<support::FirstDiff> {
-    let Some(diff) = support::first_diff(expected, actual, "$") else {
-        return None;
-    };
+    let diff = support::first_diff(expected, actual, "$")?;
     if support::allows(deviations, "export", case, &diff.path) {
         return None;
     }

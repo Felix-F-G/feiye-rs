@@ -415,11 +415,15 @@ mod tests {
     fn document_title_chain() {
         let h1 = json!({"type":"heading","depth":1,"children":[{"type":"text","value":"  标题 "},{"type":"emphasis","children":[{"type":"text","value":"X"}]}]});
         assert_eq!(
-            document_title(&[h1.clone()], "C:\\docs\\oracle.md", Some(" fm ")),
+            document_title(
+                std::slice::from_ref(&h1),
+                "C:\\docs\\oracle.md",
+                Some(" fm ")
+            ),
             "fm"
         );
         assert_eq!(
-            document_title(&[h1.clone()], "C:\\docs\\oracle.md", Some("  ")),
+            document_title(std::slice::from_ref(&h1), "C:\\docs\\oracle.md", Some("  ")),
             "标题 X"
         );
         assert_eq!(document_title(&[], "C:\\docs\\oracle.md", None), "oracle");
@@ -477,7 +481,7 @@ mod tests {
         assert_eq!(escape_widget("'"), "&#39;");
         assert_eq!(utf16_len("😀"), 2);
         assert_eq!(slice_utf16("a😀b", 1, 3), "😀");
-        assert_eq!(is_remote_css_url("//cdn"), true);
+        assert!(is_remote_css_url("//cdn"));
         assert_eq!(
             token_value(ThemeMode::Light, "--md-print-margin"),
             Some("20mm 18mm")

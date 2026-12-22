@@ -251,19 +251,17 @@ pub fn document_to_json(doc: &Document) -> Result<Value, ExportError> {
     })
 }
 
-/// 测试/诊断用：`ParsedDocument` → (`ast` JSON, `heading_ids`, `outline`, `footnotes`, `title`)。
-pub fn context_from_parsed(
-    parsed: &ParsedDocument,
-) -> Result<
-    (
-        Value,
-        BTreeMap<u32, String>,
-        Vec<OutlineNode>,
-        FootnoteIndex,
-        Option<String>,
-    ),
-    ExportError,
-> {
+/// `ParsedDocument` 装配出的渲染上下文：(`ast` JSON, `heading_ids`, `outline`, `footnotes`, `title`)。
+pub type ParsedContext = (
+    Value,
+    BTreeMap<u32, String>,
+    Vec<OutlineNode>,
+    FootnoteIndex,
+    Option<String>,
+);
+
+/// 测试/诊断用：`ParsedDocument` → [`ParsedContext`]。
+pub fn context_from_parsed(parsed: &ParsedDocument) -> Result<ParsedContext, ExportError> {
     let ast = document_to_json(&parsed.ast)?;
     let ids = heading_ids(&parsed.ast);
     let outline = build_outline(&parsed.ast)
@@ -711,7 +709,7 @@ mod tests {
         assert_eq!(json["code"], "EXPORT_BAD_AST");
         assert!(json.get("details").is_none());
         // 成功形状：{ok:true, value:{html,warnings,title}}。
-        let json = serde_json::to_value(&ExportResult::ok(ExportArtifact {
+        let json = serde_json::to_value(ExportResult::ok(ExportArtifact {
             html: "h".to_string(),
             warnings: vec![ExportWarning::new(ExportWarningCode::ImageNotEmbedded, "m")],
             title: "t".to_string(),
