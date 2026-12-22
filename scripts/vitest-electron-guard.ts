@@ -48,3 +48,32 @@ vi.mock('electron', () => {
     },
   )
 })
+
+/**
+ * 2026-12-22 alpha.1 出包 run 实证（run 50958797763 frontend job）：
+ * 全套 289 文件 / 3994 用例通过后仍报 1 个 unhandled error：
+ * `TypeError: textRange(...).getClientRects is not a function`（CodeMirror 6 measure 在 jsdom 里
+ * 走 `Range.getClientRects`；jsdom 的 Range 没有该方法，CM 在 view 卸载后的延迟 measure 里触发，
+ * 变成「用例全绿但进程退出码 1」的红，属基线 flaky）。
+ * 这里只给 jsdom 环境的 `Range.prototype` 补 `getClientRects`/`getBoundingClientRect`
+ * （返回空列表/零矩形），不改任何被测行为；node 环境没有 `Range` 全局，直接跳过。
+ */
+if (typeof Range !== 'undefined') {
+  const proto = Range.prototype as unknown as Record<string, unknown>
+  if (typeof proto.getClientRects !== 'function') {
+    proto.getClientRects = () => []
+  }
+  if (typeof proto.getBoundingClientRect !== 'function') {
+    proto.getBoundingClientRect = () => ({
+      x: 0,
+      y: 0,
+      width: 0,
+      height: 0,
+      top: 0,
+      left: 0,
+      right: 0,
+      bottom: 0,
+      toJSON: () => ({}),
+    })
+  }
+}
