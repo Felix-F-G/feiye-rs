@@ -19,3 +19,6 @@ publish = false
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
+# R2-1：wooorm/markdown-rs（Rust 版 micromark+mdast，对齐旧 remark 规范；依赖仅 unicode-id + 可选 serde）。
+# 唯一真相在根；子 crate 用 `markdown.workspace = true`（md-core 是当前唯一消费者）。
+markdown = { version = "1", features = ["serde"] }
