@@ -42,7 +42,7 @@
 | 18 | `host:workspace:delete-hard` | `host_workspace_delete_hard` | `path: string` | `WorkspaceMutationResult` | invoke | 唯一不可恢复口，二次确认后（ADR-0025） |
 | 19 | `host:assets:sync` | `host_assets_sync` | `docPaths: string[]` | — | one-way | 整体替换 `md-asset://` 白名单 |
 | 20 | `host:remote-image:fetch` | `host_remote_image_fetch` | `url: string` | `RemoteImageResult` | invoke | 失败 `ok:false` 不 reject（ADR-0014） |
-| 21 | `host:outline:build` | `host_outline_build` | `{tabId, text}` | `OutlineData` | invoke | 替代 outline worker；**R3-2 接**：handler 落 `apps/desktop/src-tauri/src/**`（Rust Host 写区，`generate_handler!` 现 7 条，待注册）；语义照旧 `packages/host/src/outline.ts:76-85`（`document-empty`/`no-headings`/`ready`；`loading` 只由渲染层产出；`flat` DFS 前序；`from`/`to` UTF-16） |
+| 21 | `host:outline:build` | `host_outline_build` | `{tabId, text}` | `OutlineData` | invoke | 替代 outline worker；**R3-2 已接（`0a244aa`）**：handler 落 `apps/desktop/src-tauri/src/**`（`generate_handler!` 7→8，`REGISTERED_COMMANDS` 7→8）；语义照旧 `packages/host/src/outline.ts:76-85`（`document-empty`/`no-headings`/`ready`；`loading` 只由渲染层产出；`flat` DFS 前序；`from`/`to` UTF-16）；`outline_data` 有 oracle 34 例对拍（`src-tauri/src/commands.rs`）；前端桥 `outline.build` 已接（Tauri 腿），browser/e2e 腿仍 worker + TS `buildOutlineData` |
 | 22 | `host:watch:sync` | `host_watch_sync` | `HostWatchTargets` | — | one-way | 整体替换监听面 |
 | 23 | `host:settings:snapshot` | `host_settings_snapshot` | — | `string \| null` | sync* | 首帧同步快照；M1 待验证（§5） |
 | 24 | `host:settings:read` | `host_settings_read` | — | `{raw: string \| null, problem: SettingsProblem}` | invoke | 启动诊断 |
