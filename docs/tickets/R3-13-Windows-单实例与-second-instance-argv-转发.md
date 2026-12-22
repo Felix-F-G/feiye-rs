@@ -1,0 +1,24 @@
+# R3-13 Windows 单实例与 second-instance argv 转发
+
+**Status:** pending
+**Blocked by:** R3-1、R3-8
+**写区:** apps/desktop/src-tauri/src/**、apps/desktop/src-tauri/Cargo.toml、Cargo.lock、apps/desktop/src-tauri/README.md
+**Owner:** Rust Host/Platform + Frontend
+**里程碑:** M3
+
+## 目标
+
+对齐旧 Electron 的 Windows 单实例行为：重复启动时聚焦已有窗口，并把本次 argv 里的文档路径转给已运行实例（旧 `app.requestSingleInstanceLock()` + `app.on('second-instance')` + `extractDocumentPath(argv, cwd)`）。
+
+## 验收标准
+
+- [ ] 评估并接入 `tauri-plugin-single-instance`（选版与 tauri 2.11.6 兼容；加依赖先报 Lead/落根 `Cargo.toml`/`Cargo.lock`）
+- [ ] 第二次启动 `Feiye.exe <path.md>`：不新开窗口、聚焦已有窗口、经 `host://files/open-requested` 或既有事件把 path 交给渲染层打开
+- [ ] 冷启动 argv 仍走 `host_files_initial`（R1-5 已接，不回归）
+- [ ] 单实例锁释放/异常退出后可再次启动；Linux 占位分支可编
+- [ ] 本地 fmt/clippy/test -j 2 绿；真机由 R3-10/锋哥验（Pod 无 GUI，不伪造）
+
+## Notes
+
+- 立票：2026-12-22（R3-8 第一波差距表：Windows 单实例/second-instance 未实现；旧行为见 `HEHY/src/apps/desktop/src/main/index.ts` 单实例段与 `shared/argv.ts`）
+- 与 R3-8 的分工：R3-8 做文件关联/安装器/hooks/Info.plist/静态门禁；本票做运行期单实例+二次实例转发。
