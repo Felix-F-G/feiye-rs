@@ -124,6 +124,28 @@ jobs:
       - name: 浏览器最小冒烟（R1-2）
         run: pnpm exec playwright test -c tests/e2e/playwright.smoke.config.ts
 
+  browser-smoke-heavy:
+    name: browser smoke heavy（Playwright headless，单 worker · 重腿 16 条）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: 安装依赖（锁文件必须一致）
+        run: pnpm install --frozen-lockfile
+
+      - name: 安装 Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # R3-9：重腿（m1-99 ④/m1-103-build-scope 13/m1-103-load-frame-readout 1）拆独立 job（快腿 43 + 重腿 16 = 59 条；两档都须绿）。
+      - name: 重腿浏览器 smoke（单 worker）
+        run: pnpm exec playwright test -c tests/e2e/playwright.heavy.config.ts
+
   # ── 出包探针：只在 v* tag 或手动触发跑（M1 R1-3/R1-7 首次读数；M4 再接 WiX/ProgID/test-docs/包身份四数）──
   # Tauri CLI 走 npm 预编译二进制 `pnpm dlx @tauri-apps/cli@2.11.5`（对齐 tauri crate 2.11.x；
   # 不 `cargo install tauri-cli`，省 5–10 分钟源码编译）。`beforeBuildCommand` 留空：
