@@ -14,8 +14,12 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
  * - `m1-103-build-scope`（13 条）：装载期装饰构建范围判据（含 5000 档穿越；
  *   单条超时 180s–900s；run 9 全量跑 ~118s，L2-B 一条 48.1s）；
  * - `m1-103-load-frame-readout`（1 条）：只读数不判门的装置（1200/5000 块）。
- * 合计 **3 文件 16 条**；快腿 14 文件 43 条留在 `playwright.smoke.config.ts`；
- * 两档合计 17 文件 59 条。
+ * 第十二批并入大文档腿（`m1-143`，R3-9 第十二批；单条 `test.setTimeout(300_000)`）：
+ * - `m1-143-delta-invariance`（1 条）：δ 恒定性（四类锚各两条采样）；
+ * - `m1-143-reload-scroll-top`（1 条）：reload 回顶部（桥 `reloadFromDisk`）；
+ * - `m1-143-tab-switch-large-doc`（2 条）：5000 块大文档切标签回滚光标块。
+ * 合计 **6 文件 20 条**；快腿 88 文件 360 条留在 `playwright.smoke.config.ts`；
+ * 两档合计 94 文件 380 条。
  *
  * 拆开理由（run 9，51016122336，2026-12-22）：
  * - 全量 59 条单 job 3.3m、`loadavg` 3.06；重腿占 ~2.1m；`m1-99-extreme` ④ 的
@@ -34,7 +38,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
  */
 export default defineConfig({
   testDir: '.',
-  testMatch: /(m1-99-extreme-convergence|m1-103-build-scope|m1-103-load-frame-readout)\.spec\.ts$/,
+  testMatch: /(m1-99-extreme-convergence|m1-103-build-scope|m1-103-load-frame-readout|m1-143-delta-invariance|m1-143-reload-scroll-top|m1-143-tab-switch-large-doc)\.spec\.ts$/,
   workers: 1,
   fullyParallel: false,
   timeout: 60_000,
