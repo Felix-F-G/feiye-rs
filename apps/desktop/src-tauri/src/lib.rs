@@ -86,6 +86,7 @@ mod tauri_shell {
     use fye_ipc::types::{HostFileContent, HostInfo, HostSaveOutcome};
     use std::path::{Path, PathBuf};
     use std::sync::Mutex;
+    use tauri::Manager;
     use tauri_plugin_dialog::DialogExt;
 
     /// 启动文件槽（R1-5）：`run()` 启动时解析 argv 存一次；`host_files_initial` 消费一次。

@@ -232,17 +232,15 @@ pub fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
             }
         }
         MenuAction::ToggleDevtools => {
-            // `open_devtools`/`close_devtools` 只在 debug 构建或启用 `devtools` feature 时存在
-            // （tauri 2.11：`#[cfg(any(debug_assertions, feature = "devtools"))]`）；Rust Host `7b4345d`
-            // 已给 `tauri` 加 `devtools` feature（release 可用，待真机）；未加时本分支为空操作（cfg 守卫仍可编）。
-            #[cfg(any(debug_assertions, feature = "devtools"))]
-            {
-                if let Some(window) = app.get_webview_window("main") {
-                    if window.is_devtools_open() {
-                        window.close_devtools();
-                    } else {
-                        window.open_devtools();
-                    }
+            // `open_devtools`/`close_devtools` 在 tauri 2.11 的可用性由 **tauri 依赖 crate 的 feature**
+            // 决定（`tauri` 侧 `#[cfg(any(debug_assertions, feature = "devtools"))]`），不是本 crate 的
+            // cfg：Rust Host `7b4345d` 已给 `tauri` 加 `devtools` feature → release 也有这两个方法，
+            // 直接调用即可（此前写 `feature = "devtools"` 会触发 unexpected_cfgs；第 6 次 run 实证）。
+            if let Some(window) = app.get_webview_window("main") {
+                if window.is_devtools_open() {
+                    window.close_devtools();
+                } else {
+                    window.open_devtools();
                 }
             }
         }
