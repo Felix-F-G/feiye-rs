@@ -17,6 +17,13 @@
 - R3-1 编译红修复（`ffa04eb`）+ `macOSPrivateApi`（`2cd5568`）+ R3-2 `host_outline_build`（`0a244aa`）+ R3-8 第一波（`970e7ca`）全部真壳编译通过。
 - 仍待：R3-10 真机（Mica/Overlay/hiddenTitle/show 时序/hide_menu 快捷键/安装/卸载/文件关联/打开方式/中文界面/WebView2）；R3-13 单实例；R1-5 mac open-file；R3-9 全量 e2e/视觉。
 
+## 第 9/10 次 run（beta.1 出包 + e2e 全绿）
+
+- run 9（51016122336，head 095f9f1）：Windows/macOS beta.1 出包 success；Windows setup `扉页_2.0.0-beta.1_x64-setup.exe` **6,628,500 B** sha `ad96d5bc…1ec5`；mac dmg 7,680,616 B；Release `v2.0.0-beta.1`（id 492522757）；browser-smoke 58/59（m1-99 ④ 装置红）。
+- QA-2 诊断 `df110e4`：m1-99 ④ 是采样窗竞态（设备侧，非产品回归；新仓 loadMs 266 vs 旧 699，syntaxReady 异步帧落在立即快照后）；只加有界等待（判据未放宽）+ 拆重腿；CI 加 `browser-smoke-heavy` job（`75b04c0`）。
+- run 10（51022181479，head f915069）：**browser-smoke 43 passed (1.0m) + browser-smoke-heavy 16 passed (2.4m) = 59 条全绿**；m1-99 ④：immediate 0 / duringLoad 1 / quietWindow 0，loadMs 262；其余 job 进行中/已绿。
+- R3-3/R3-4/R3-5/R3-6/R3-11/R3-12/R3-2 已关票；R3-1/R3-7/R3-8/R3-13/R3-9/R3-10 待真机或待补 e2e。
+
 ## 第二波落码（待第 8 次 run）
 
 | 票 | 提交 | 说明 |
