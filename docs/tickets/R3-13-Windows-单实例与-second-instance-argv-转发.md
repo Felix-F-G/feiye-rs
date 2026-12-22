@@ -27,3 +27,4 @@
 - 2026-12-22 第 8 次 run（51006618662，head 2bbf481）实证：macOS 真壳编译/出包 success；Windows job 步骤 9 `cargo check`/10 NSIS 出包/11 产物清单/12 留产物 均 success、artifact `feiye-windows-probe` 12,946,192 B 已上传（post-cache 收尾中；具体 setup 字节/SHA 待日志回填）。即 `tauri-plugin-single-instance 2.4.5` 在 Windows/macOS 真壳编译通过。真机二次启动（不新开窗/聚焦/argv 文档打开/无参数只聚焦/冷启动不回归）留 R3-10；mac open-file 仍 R1-5。
 - 2026-12-22 第 8 次 run 全绿：Windows `TAURI_CHECK_EXIT=0` 114.7s、`TAURI_BUILD_EXIT=0` 323.4s、setup `扉页_2.0.0-alpha.1_x64-setup.exe` **6,623,105 B** sha `6B3EF089…D8CF`；macOS `TAURI_CHECK_EXIT=0` 24s、`TAURI_BUILD_EXIT=0` 122s、dmg **7,668,288 B** sha `8ae81bb9…6773`。单实例插件在 Windows/macOS 真壳编译通过；真机二次启动（不新开窗/聚焦/argv 文档打开/无参数只聚焦/冷启动不回归）留 R3-10。
 - 2026-12-22 run 9（51016122336，head 095f9f1）beta.1 出包 success（Windows setup 6,628,500 B sha `ad96d5bc…1ec5`；mac dmg 7,680,616 B）；真机待 R3-10/锋哥（R3-10 清单 8 格已发 Release）。
+- 2026-12-22 锋哥 beta.1 真机：格 5 单实例+命令行 **对**（不新开窗、聚焦并打开文件；冷启动回归）；R3-13 真机项通过，可关票。
