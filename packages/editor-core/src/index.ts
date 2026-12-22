@@ -60,6 +60,12 @@ export { isCellEditActive } from './table-edit'
 export { setTableEdit } from './table-edit'
 
 /**
+ * R3-14/R3-15：保存 / 切模式前把活动格内编辑面的未提交值写回 doc（保持编辑态与焦点；
+ * 值未变/无编辑面不派发）。App 的 `saveById` 与 MarkdownEditor 的 reconfigure 前调用。
+ */
+export { flushActiveTableCellEdit } from './table-edit'
+
+/**
  * #W758：菜单／原生 IPC 侧的行内命令路由出口。渲染层 `runEditorCommand` 先问本函数：
  * true ＝ 已就地改掉活跃格内编辑面（不要再走 CM6 命令）；false ＝ 无活跃编辑面或该命令
  * 不属行内层（走原路径，本函数不动 doc／焦点／textarea）。判定全在 `inline-format.ts`。

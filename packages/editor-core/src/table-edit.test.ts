@@ -24,7 +24,7 @@ import { history, undo } from '@codemirror/commands'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { createPreviewExtension } from './preview'
 import { contextMenuExtension } from './context-menu'
-import { CELL_EDIT_KEEP_ATTR, isCellEditActive, resolveTableEditField, setTableEdit, tableEditField, tableEditFieldSlot, TABLE_CELL_EDITOR_CLASS, writeBackTableCell } from './table-edit'
+import { CELL_EDIT_KEEP_ATTR, flushActiveTableCellEdit, isCellEditActive, resolveTableEditField, setTableEdit, tableEditField, tableEditFieldSlot, TABLE_CELL_EDITOR_CLASS, writeBackTableCell } from './table-edit'
 import type { WidgetDescriptor, WidgetRegistry } from './widget-api'
 
 // jsdom 没有布局：CM6 measure 走 `Range.getClientRects`，补空实现（find.test 同款）。
@@ -912,5 +912,82 @@ describe('#W764：格内编辑时应用外框的点击与焦点转移不算离�
     )
     expect(view.state.doc.toString()).toBe(DOC.replace('丙三', '丙三改'))
     expect(view.state.field(tableEditField)).toBeNull()
+  })
+})
+
+/**
+ * R3-14 / R3-15：保存与切源码模式前把活动格内编辑面的未提交值写回 doc。
+ *
+ * beta.1 真机格 4（`docs/status/m3-windows-issues.md`）：格内编辑态（textarea 持焦）时
+ * 一次 Ctrl+S 写的是旧 doc、Ctrl+/ 切源码直接丢未提交值——根因都是没先 flush。
+ * `flushActiveTableCellEdit` 只写回、**保持编辑态与焦点**（区别于 Enter/Tab/点格外收尾的
+ * `commitTableCellEdit`：那条会退态），调用方（App 保存 / MarkdownEditor 切模式）再继续
+ * 自己的读 doc 保存或 `setTableEdit.of(null)`+reconfigure。
+ */
+describe('R3-14/R3-15：flushActiveTableCellEdit（写回未提交格内编辑，保持编辑态）', () => {
+  function editFirstBodyCell(): { view: EditorView; editor: HTMLTextAreaElement } {
+    const view = makeView(DOC, tableRegistry())
+    const td = cellsOf(view)[2]!
+    spyCoords(view, 21, T_FROM)
+    clickCell(view, td, 21)
+    const editor = view.contentDOM.querySelector(
+      `textarea.${TABLE_CELL_EDITOR_CLASS}`,
+    ) as HTMLTextAreaElement
+    return { view, editor }
+  }
+
+  test('未提交值写回 doc，编辑态/焦点保持（不退出、不丢字）', () => {
+    const { view, editor } = editFirstBodyCell()
+    editor.value = '丙三改'
+    const anchorBefore = view.state.selection.main.anchor
+
+    expect(flushActiveTableCellEdit(view)).toBe(true)
+
+    expect(view.state.doc.toString()).toBe(DOC.replace('丙三', '丙三改'))
+    // 编辑态仍活着：field 非空、新编辑面在、值是新值、焦点在新编辑面
+    expect(view.state.field(tableEditField)).not.toBeNull()
+    const next = view.contentDOM.querySelector(
+      `textarea.${TABLE_CELL_EDITOR_CLASS}`,
+    ) as HTMLTextAreaElement
+    expect(next).toBeTruthy()
+    expect(next.value).toBe('丙三改')
+    expect(document.activeElement).toBe(next)
+    // 主选区不因 flush 被改动（保持编辑态 = 不碰光标语义；区别于 commitTableCellEdit 落块外）
+    expect(view.state.selection.main.anchor).toBe(anchorBefore)
+  })
+
+  test('写回后再次 flush：无未提交改动 → false、不再派发（不重复写）', () => {
+    const { view, editor } = editFirstBodyCell()
+    editor.value = '丙三改'
+    expect(flushActiveTableCellEdit(view)).toBe(true)
+    const dispatch = vi.spyOn(view, 'dispatch')
+    expect(flushActiveTableCellEdit(view)).toBe(false)
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(view.state.doc.toString()).toBe(DOC.replace('丙三', '丙三改'))
+    expect(view.state.field(tableEditField)).not.toBeNull()
+  })
+
+  test('值未变：false、不派发、编辑态保持', () => {
+    const { view, editor } = editFirstBodyCell()
+    editor.value = '丙三'
+    const dispatch = vi.spyOn(view, 'dispatch')
+    expect(flushActiveTableCellEdit(view)).toBe(false)
+    expect(dispatch).not.toHaveBeenCalled()
+    expect(view.state.field(tableEditField)).not.toBeNull()
+  })
+
+  test('无活动编辑面：false、不派发', () => {
+    const view = makeView(DOC, tableRegistry())
+    const dispatch = vi.spyOn(view, 'dispatch')
+    expect(flushActiveTableCellEdit(view)).toBe(false)
+    expect(dispatch).not.toHaveBeenCalled()
+  })
+
+  test('转义规则同写回：竖线转义、换行折空格；编辑态保持', () => {
+    const { view, editor } = editFirstBodyCell()
+    editor.value = 'a|b\nc'
+    expect(flushActiveTableCellEdit(view)).toBe(true)
+    expect(view.state.doc.toString()).toBe(DOC.replace('丙三', 'a\\|b c'))
+    expect(view.state.field(tableEditField)).not.toBeNull()
   })
 })

@@ -10,6 +10,7 @@ import {
   createPreviewExtension,
   findExtension,
   findSnapshot,
+  flushActiveTableCellEdit,
   focusMode as focusModeExtension,
   goToBlock,
   phaseBegin,
@@ -864,6 +865,11 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       logModeSwitchStage('mode-reconfigure-begin', { mode: diagMode, docLen: view.state.doc.length })
       const reconfigureStartedAt = performance.now()
       try {
+        // R3-15：切模式/换 docPath 前先把活动格内编辑面的未提交值写回 doc（保持编辑态与
+        // 焦点，`flushActiveTableCellEdit`）；否则下面 `setTableEdit.of(null)` 直接清态，
+        // textarea 里刚敲的字没进 doc 就被丢掉（锋哥 beta.1 真机格 4②：Ctrl+/ 丢最后一行）。
+        // 写回是独立一笔事务（doc 变化），随后仍按 m1-267① 同笔预清 + 重配。
+        flushActiveTableCellEdit(view)
         // m1-267①：切模式同笔预清格内编辑态——预清 effect 排在重配之前、同一笔
         // 事务，终结不排微任务（微任务赶不上进行中的 CM6 update）。②（编辑态 field
         // 随装配实例）落地后本笔定位＝同拍显式终结的保险，不许当作重复代码摘除。

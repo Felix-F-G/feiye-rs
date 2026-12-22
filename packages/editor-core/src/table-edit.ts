@@ -490,6 +490,41 @@ export function activeCellEditor(view: EditorView): HTMLTextAreaElement | null {
 }
 
 /**
+ * R3-14/R3-15：保存 / 切模式前把活动格内编辑面的未提交值写回 doc，**保持编辑态与焦点**
+ * （区别于 Enter/Tab/点格外收尾的 `commitTableCellEdit`：那条会退态并落块外光标）。
+ *
+ * - 无编辑面 / 无编辑态 / 解析失败 / 值未变：返回 false，不派发（不制造无谓事务）；
+ * - 写回：只替换目标格区间（`writeBackTableCell` 同一套转义与缺格规则），编辑态 ref 的 `to`
+ *   按 delta 修正、`row/col` 不变 → tile 重建后 `focusTableCellEditor` 把焦点交回新编辑面，
+ *   用户仍留在同一格继续编辑；写回后再次调用因值已一致直接 false（不重复写）。
+ *
+ * 调用点：`App.tsx` 保存前（`saveById`，Ctrl+S/自动保存/另存为共用）与 `MarkdownEditor.tsx`
+ * 切模式/换 docPath 的 reconfigure 前——否则保存读到旧 doc、`setTableEdit.of(null)` 直接丢字。
+ */
+export function flushActiveTableCellEdit(view: EditorView): boolean {
+  const editor = activeCellEditor(view)
+  if (editor === null) return false
+  const edit = view.state.field(resolveTableEditField(view.state), false)
+  if (!edit) return false
+  const source = view.state.doc.sliceString(edit.from, edit.to)
+  const parsed = parseTableSource(source)
+  const change = parsed ? writeBackTableCell(source, edit, editor.value) : null
+  if (!change) return false
+  const from = edit.from + change.from
+  const to = edit.from + change.to
+  // 值未变（含「刚 flush 过」）：不派发、不退态（不重复写）
+  if (view.state.doc.sliceString(from, to) === change.insert) return false
+  const delta = change.insert.length - (to - from)
+  view.dispatch({
+    changes: { from, to, insert: change.insert },
+    effects: setTableEdit.of({ from: edit.from, to: edit.to + delta, row: edit.row, col: edit.col }),
+  })
+  // tile 按新 doc 重建 → 新编辑面须显式聚焦（与 Tab 跳格同法）
+  focusTableCellEditor(view)
+  return true
+}
+
+/**
  * 格内键位 → 行内命令名（m1-308）。键位真值只有一张表：`commands.ts` 的
  * `DEFAULT_COMMANDS` 按平台解析后的那一列（`commandRegistry().keyFor`），本处
  * 不新造键、不写死组合。未命中返回 null，调用方一律放行给后续既有分支。

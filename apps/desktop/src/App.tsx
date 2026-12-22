@@ -5,6 +5,7 @@ import {
   CELL_EDIT_KEEP_ATTR,
   commandByName,
   currentKeymapPlatform,
+  flushActiveTableCellEdit,
   isCellEditActive,
 } from '@md-studio/editor-core'
 import type { FindSnapshot } from '@md-studio/editor-core'
@@ -1412,6 +1413,14 @@ export function App(): React.JSX.Element {
       const silent = options.silent === true
       const forceDialog = options.forceDialog === true
 
+      // R3-14：表格格内编辑态（textarea 持焦）时未提交值还不在 doc 里——保存前先写回
+      // （`flushActiveTableCellEdit`：只写回、保持编辑态与焦点，不退出编辑；写回后读到的才是
+      // 真值），否则第一次 Ctrl+S 写的是旧内容、第二次才含新值（beta.1 真机格 4①）。
+      // 只对激活标签做：后台标签的格内编辑在切标签时已按 #W594 写回。
+      if (id === current.tabs.activeId) {
+        const view = editorRef.current?.getView()
+        if (view) flushActiveTableCellEdit(view)
+      }
       // 只有激活标签的 CM6 是真值源；后台标签用 React 镜像（两边由 onChange 同步）
       const text = id === current.tabs.activeId ? (editorRef.current?.getText() ?? doc.text) : doc.text
       // CM6 把换行归一成 LF，写盘前按原文件贴回去：CRLF / 混合换行不许被抹平
