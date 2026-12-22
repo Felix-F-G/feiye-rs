@@ -78,8 +78,13 @@ export interface AboutHistoryEntry {
  * 这两行随票一起删——说明里不出现没实现的快捷键。表里也不许提前塞下一版的键。
  */
 export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
-  // 2.0.0-alpha.0（2026-12-21）：Rust 重构内部基线；功能未对齐，不对外发布。
-  // 只记一句事实口径，不写未实现的功能说明（关于页只写已验行为）。
+  // 2.0.0-alpha.1（2026-12-22，R2-6）：M2 收口内部基线——Rust 核心迁移（fye-md-core/fye-export）
+  // 的 oracle 对齐，功能尚未切到前端生产，不对外发布。只记事实口径，不写未实现的功能说明。
+  '2.0.0-alpha.1': [
+    'Rust 核心迁移内部基线：md-core/export oracle 34/34 对齐，功能尚未切到前端生产，不对外发布',
+  ],
+  // 2.0.0-alpha.0（2026-12-21）随 alpha.1 升版降为历史组第一、原字面一字不动：
+  // Rust 重构内部基线；功能未对齐，不对外发布。只记一句事实口径，不写未实现的功能说明。
   '2.0.0-alpha.0': [
     'Rust 重构内部基线：工程骨架已建，功能尚在迁移，不对外发布',
   ],

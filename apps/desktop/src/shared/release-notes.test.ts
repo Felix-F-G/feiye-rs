@@ -13,8 +13,9 @@ import { describe, expect, it } from 'vitest'
 import { compareVersionDesc, historyFor, notesFor, RELEASE_NOTES } from './release-notes'
 
 describe('release-notes（M1-188 数据源）', () => {
-  it('单表：当前版本 2.0.0-alpha.0 与历史 1.12.1／1.12.0／1.11.0／1.10.2／1.10.1／1.10.0／1.9.2／1.9.1／1.9.0／1.8.0／1.7.1／1.7.0／1.6.1／1.6.0／1.5.4／1.5.3／1.5.2／1.5.1／1.5.0／1.4.3／1.4.2／1.4.1／1.4.0／1.3.2／1.3.1／1.3.0／1.2.0／1.1.0／1.0.1／1.0.0／0.32.1／0.31.0／0.30.0／0.29.0／0.28.0／0.25.0 同住一张表', () => {
+  it('单表：当前版本 2.0.0-alpha.1 与历史 2.0.0-alpha.0／1.12.2／1.12.1／1.12.0／1.11.0／1.10.2／1.10.1／1.10.0／1.9.2／1.9.1／1.9.0／1.8.0／1.7.1／1.7.0／1.6.1／1.6.0／1.5.4／1.5.3／1.5.2／1.5.1／1.5.0／1.4.3／1.4.2／1.4.1／1.4.0／1.3.2／1.3.1／1.3.0／1.2.0／1.1.0／1.0.1／1.0.0／0.32.1／0.31.0／0.30.0／0.29.0／0.28.0／0.25.0 同住一张表', () => {
     expect(Object.keys(RELEASE_NOTES)).toEqual([
+      '2.0.0-alpha.1',
       '2.0.0-alpha.0',
       '1.12.2',
       '1.12.1',
@@ -53,6 +54,15 @@ describe('release-notes（M1-188 数据源）', () => {
       '0.29.0',
       '0.28.0',
       '0.25.0',
+    ])
+    // 2.0.0-alpha.1 一条（R2-6，2026-12-22）：只写事实——Rust 核心迁移内部基线，md-core/export
+    // oracle 34/34 对齐、功能尚未切到前端生产、不对外发布；不写未实现的功能说明。
+    expect(RELEASE_NOTES['2.0.0-alpha.1']).toEqual([
+      'Rust 核心迁移内部基线：md-core/export oracle 34/34 对齐，功能尚未切到前端生产，不对外发布',
+    ])
+    // 2.0.0-alpha.0 一条随 alpha.1 升版降为历史组第一、原字面一字不动（2026-12-21 内部基线）。
+    expect(RELEASE_NOTES['2.0.0-alpha.0']).toEqual([
+      'Rust 重构内部基线：工程骨架已建，功能尚在迁移，不对外发布',
     ])
     // 1.12.2 三条（内容源＝Chief 2026-12-09 北京令 #W768，逐字照抄、不改字不加句不合并、顺序不动）：
     // ①格内点命令栏「格式」不退格态、七条行内命令作用在选中的字上 ②光标不出格、正文不被改到
@@ -262,10 +272,12 @@ describe('release-notes（M1-188 数据源）', () => {
   })
 
   it('notesFor 精确命中当前版本，返回表里那一组（不复制、不排序、不过滤）', () => {
+    expect(notesFor('2.0.0-alpha.1')).toBe(RELEASE_NOTES['2.0.0-alpha.1'])
     expect(notesFor('0.29.0')).toBe(RELEASE_NOTES['0.29.0'])
   })
 
   it('历史组同样能按精确键取到（数据层不按「是不是当前版」做区分）', () => {
+    expect(notesFor('2.0.0-alpha.0')).toBe(RELEASE_NOTES['2.0.0-alpha.0'])
     expect(notesFor('0.25.0')).toBe(RELEASE_NOTES['0.25.0'])
   })
 
@@ -286,8 +298,9 @@ describe('release-notes（M1-188 数据源）', () => {
     expect(notesFor('0.29.0-beta')).toBeNull()
   })
 
-  it('historyFor 排除当前版本：2.0.0-alpha.0 下剩 1.12.2／1.12.1／1.12.0／1.11.0／1.10.2／1.10.1／1.10.0／1.9.2／1.9.1／1.9.0／1.8.0／1.7.1／1.7.0／1.6.1／1.6.0／1.5.4／1.5.3／1.5.2／1.5.1／1.5.0／1.4.3／1.4.2／1.4.1／1.4.0／1.3.2／1.3.1／1.3.0／1.2.0／1.1.0／1.0.1／1.0.0／0.32.1／0.31.0／0.30.0／0.29.0／0.28.0／0.25.0 三十六组，新→旧', () => {
-    expect(historyFor('2.0.0-alpha.0')).toEqual([
+  it('historyFor 排除当前版本：2.0.0-alpha.1 下剩 2.0.0-alpha.0／1.12.2／1.12.1／1.12.0／1.11.0／1.10.2／1.10.1／1.10.0／1.9.2／1.9.1／1.9.0／1.8.0／1.7.1／1.7.0／1.6.1／1.6.0／1.5.4／1.5.3／1.5.2／1.5.1／1.5.0／1.4.3／1.4.2／1.4.1／1.4.0／1.3.2／1.3.1／1.3.0／1.2.0／1.1.0／1.0.1／1.0.0／0.32.1／0.31.0／0.30.0／0.29.0／0.28.0／0.25.0 三十七组，新→旧', () => {
+    expect(historyFor('2.0.0-alpha.1')).toEqual([
+      { version: '2.0.0-alpha.0', notes: RELEASE_NOTES['2.0.0-alpha.0'] },
       { version: '1.12.2', notes: RELEASE_NOTES['1.12.2'] },
       { version: '1.12.1', notes: RELEASE_NOTES['1.12.1'] },
       { version: '1.12.0', notes: RELEASE_NOTES['1.12.0'] },
@@ -326,8 +339,9 @@ describe('release-notes（M1-188 数据源）', () => {
       { version: '0.28.0', notes: RELEASE_NOTES['0.28.0'] },
       { version: '0.25.0', notes: RELEASE_NOTES['0.25.0'] },
     ])
-    // 当前版本自己不会出现在历史里（反向也成立：0.25.0 视角下剩 1.12.2／1.12.1／1.12.0／1.11.0／1.10.2／1.10.1／1.10.0／1.9.2／1.9.1／1.9.0／1.8.0／1.7.1／1.7.0／1.6.1／1.6.0／1.5.4／1.5.3／1.5.2／1.5.1／1.5.0／1.4.3／1.4.2／1.4.1／1.4.0／1.3.2／1.3.1／1.3.0／1.2.0／1.1.0／1.0.1／1.0.0／0.32.1／0.31.0／0.30.0／0.29.0／0.28.0）。
+    // 当前版本自己不会出现在历史里（反向也成立：0.25.0 视角下剩 2.0.0-alpha.1／2.0.0-alpha.0／1.12.2／1.12.1／1.12.0／1.11.0／1.10.2／1.10.1／1.10.0／1.9.2／1.9.1／1.9.0／1.8.0／1.7.1／1.7.0／1.6.1／1.6.0／1.5.4／1.5.3／1.5.2／1.5.1／1.5.0／1.4.3／1.4.2／1.4.1／1.4.0／1.3.2／1.3.1／1.3.0／1.2.0／1.1.0／1.0.1／1.0.0／0.32.1／0.31.0／0.30.0／0.29.0／0.28.0）。
     expect(historyFor('0.25.0').map((entry) => entry.version)).toEqual([
+      '2.0.0-alpha.1',
       '2.0.0-alpha.0',
       '1.12.2',
       '1.12.1',
@@ -370,6 +384,7 @@ describe('release-notes（M1-188 数据源）', () => {
 
   it('historyFor 从同一张表派生：非表内版本拿到全部键、新→旧', () => {
     expect(historyFor('0.27.0')).toEqual([
+      { version: '2.0.0-alpha.1', notes: RELEASE_NOTES['2.0.0-alpha.1'] },
       { version: '2.0.0-alpha.0', notes: RELEASE_NOTES['2.0.0-alpha.0'] },
       { version: '1.12.2', notes: RELEASE_NOTES['1.12.2'] },
       { version: '1.12.1', notes: RELEASE_NOTES['1.12.1'] },
@@ -413,6 +428,7 @@ describe('release-notes（M1-188 数据源）', () => {
 
   it('historyFor(null) 也把表里所有键当历史（无当前版本时不排除任何键）', () => {
     expect(historyFor(null).map((entry) => entry.version)).toEqual([
+      '2.0.0-alpha.1',
       '2.0.0-alpha.0',
       '1.12.2',
       '1.12.1',
@@ -461,11 +477,20 @@ describe('release-notes（M1-188 数据源）', () => {
     expect(compareVersionDesc('0.28.0', '0.28.0')).toBe(0)
     // 段数不同时缺位按 0 比：1.0 与 1.0.0 等价
     expect(compareVersionDesc('1.0', '1.0.0')).toBe(0)
+    // 2.0.0-alpha.1 排在 2.0.0-alpha.0 前，2.0.0-alpha.0 排在 1.12.2 前（alpha 段按数值逐段比）
+    expect(compareVersionDesc('2.0.0-alpha.1', '2.0.0-alpha.0')).toBeLessThan(0)
+    expect(compareVersionDesc('2.0.0-alpha.0', '2.0.0-alpha.1')).toBeGreaterThan(0)
+    expect(compareVersionDesc('2.0.0-alpha.0', '1.12.2')).toBeLessThan(0)
     // 组合验证：数组排序后就是倒序
     expect(['0.9.0', '0.10.0', '0.28.0'].sort(compareVersionDesc)).toEqual([
       '0.28.0',
       '0.10.0',
       '0.9.0',
+    ])
+    expect(['1.12.2', '2.0.0-alpha.0', '2.0.0-alpha.1'].sort(compareVersionDesc)).toEqual([
+      '2.0.0-alpha.1',
+      '2.0.0-alpha.0',
+      '1.12.2',
     ])
   })
 })
