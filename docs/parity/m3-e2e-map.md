@@ -93,7 +93,7 @@
 | 42 | `m1-17-list-loose.spec.ts` | 3 | U6 | R3-3 | `tests/e2e/m1-17-list-loose.spec.ts`（待补） | 待补 | 列表松紧；Tauri 重测 |
 | 43 | `m1-178-ctrl-alt-menubar.spec.ts` | 3 | U2 | R3-1/R3-8（Tauri 重做） | — | 不适用 | 旧 Electron 菜单栏显隐机制（Ctrl+Alt）；Tauri 原生菜单 → R3-1 重做 |
 | 44 | `m1-202-settings-panel-fit.spec.ts` | 2 | U15 | R3-7 | `tests/e2e/m1-202-settings-panel-fit.spec.ts`（待补） | 待补 | 设置面板适配；Tauri 重测 |
-| 45 | `m1-208-in-page-anchor.spec.ts` | 4 | U9 | R3-5 | `tests/e2e/m1-208-in-page-anchor.spec.ts`（待补） | 待补 | 文内锚点；Tauri 重测 |
+| 45 | `m1-208-in-page-anchor.spec.ts` | 4 | U9 | R3-5 | `tests/e2e/m1-208-in-page-anchor.spec.ts`（待补） | 待补 | **暂缓（非不适用）**：旧 spec 读 `../manual/fixtures-0.30.0/格6-无障碍.md`，新仓无 `tests/manual/fixtures-0.30.0/`（本批写区不含 `tests/manual/**`）；补 fixture 后再迁（§5 #11） |
 | 46 | `m1-221-chrome-two-tier-pixels.spec.ts` | 4 | U1 | R3-1/R3-9 | `tests/e2e/m1-221-chrome-two-tier-pixels.spec.ts`（待补） | 待补 | 旧像素主证；Tauri 像素基线需重测（R3-1/R3-9） |
 | 47 | `m1-229-editor-measure.spec.ts` | 5 | U5 | R3-7/R3-9 | `tests/e2e/m1-229-editor-measure.spec.ts`（已迁入） | 已有 | R3-9 第二波：原样复制（`cmp` 一致）；run 8 已绿；视觉像素另见 `m3-visual-diff` |
 | 48 | `m1-23-hit-region-offset.spec.ts` | 2 | U5 | R3-2/R3-3 | `tests/e2e/m1-23-hit-region-offset.spec.ts`（已迁入） | 已有 | R3-9 第二波：原样复制（`cmp` 一致）；run 8 已绿 |
