@@ -20,3 +20,4 @@ outline/TOC/搜索索引迁 Rust
 
 - 立票：2026-12-21（M0 开工，设计评审已通过）
 - 2026-12-21：搜索只承接匹配半边（`collectSearchTargets` 留 TS）；`outline`/`toc` 落 `fye-md-core`，**不建 `crates/outline`**（M4 再拆）；差分目录 `crates/md-core/tests/oracle/**`；`known-deviations.json` 需 `ticket`+`approvedBy`。
+- 2026-12-22：R2-1 后接；`outline`/`toc` 落 fye-md-core，不建 crates/outline；搜索只承接匹配半边。
