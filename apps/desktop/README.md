@@ -304,3 +304,53 @@ Tauri 腿 `createServices` 装配：`runtime: 'tauri'`、`fileService: createTau
 - `apps/desktop/src/editor/anchor-link.test.ts`：**15 tests passed**（12→15；新增 3 条：`host_outline_build` Rust `OutlineData` 直喂快路径且 `text` 空仍命中；Rust `flat` 不含空标题 `section` id → TS `headingIds` 兜底；Rust 大纲滞后 → TS 兜底与 R3-11 前一致）。
 - `pnpm typecheck`：**EXIT 0**；`pnpm build:web`：**EXIT 0**（见票尾/报告读数）；定向单测（anchor-link + frontmatter-warning + copy-as-html + export-html + search-service + outline + tauri-host-bridge + services-tauri）见 commit 报告。
 - 未验证：真机（R3-10）anchor 跳转/`#section` 兜底；e2e U5 待补（R3-9）；export Tier 2 归 M4；search Rust 归 R4-2。
+
+## 11. R3-3 / R3-4 / R3-5 回归验证读数（M3 第二波，2026-12-22）
+
+> 口径：旧代码 1:1 迁入（R0-5 `8ebafc7`），本轮**只跑本仓对应单测 + 对照旧仓 diff 证等价**，不改装饰实现；真机/e2e 留 R3-9/R3-10。**单 worker**（`--maxWorkers=1 --no-file-parallelism --maxConcurrency=1`），分批跑，未跑全量 vitest 并发。旧仓对照：`HEHY/src`（基线 `ff6d0453`）。
+
+**等价前提（先证代码无漂移）**
+- `packages/{widgets,markdown-core,export,host}/src` 与旧仓逐文件 diff：**widgets/markdown-core/export 0 差异**；host 仅 `contracts.ts`（`RendererHost['runtime']` 加 `'tauri'`，R1-9）；`packages/editor-core/src` 仅 2 个测试文件路径适配（`active-line-highlight.test.ts`、`scan.alignment.test.ts`，`6da895c`）；`apps/desktop/src/{outline,search,quick-open}` 与 `editor/` 仅 R1-9/R3-2/R3-11 的桥/注释差异（`outline-async*`/`outline.worker.ts`/`anchor-link*`/`MarkdownEditor.tsx`〔Tauri 状态标签〕/`key-probe*`），无功能改动。
+- 旧 U5/U6/U7/U8/U11 的 e2e spec 在本仓仍「待补」（`docs/parity/m3-e2e-map.md`；新仓 `tests/e2e` 仅 smoke+m3-baseline）→ 本票只给**单测层**回归；e2e 层归 R3-9。
+
+### 11.1 R3-3 语法/装饰（43 条 syntax-coverage）
+
+| 域 | 文件数 | 用例数 | 失败 | 备注 |
+|---|---|---|---|---|
+| `packages/editor-core`（全 100 个测试文件：U5 期已跑 67 + 本轮余 33） | 100 | 673+405+310＝**1388** | 0 | preview*/decorations*/scan*/table*/format*/syntax*/code-lang*/comment-command/focus-mode/typewriter-mode/measure/task/top-spans 等 |
+| `packages/widgets`（impl/mermaid/registry/render 全 9 文件） | 9 | **221** | 0 | 表格/脚注/HTML/Mermaid/图片尺寸/widget 注册 |
+| `packages/markdown-core`（全 16 文件） | 16 | **399** | 0 | parse/outline/links/footnotes/toc/frontmatter/highlight/supersub/table/search/html/char-ref/… |
+| `packages/export`（全 9 文件） | 9 | **145** | 0 | export/footnotes/highlight/katex/print/toc/inline-html/assets |
+| Rust oracle（all-syntax 夹具 + 全量） | — | md-core `oracle_diff` **7 passed**（34 例含 `all-syntax`/`all-syntax.min`）、export `oracle_diff` **9 passed**（含 all-syntax 2 例） | 0 | R2-1/R2-4 既有；本轮重跑确认未回退 |
+
+- **43 条语法**：per-entry 的旧 e2e 探针不在本轮；以单测覆盖 + 旧 diff 0 证等价。`docs/parity/syntax-coverage.md` 状态保持：38 已支持 / 3 未支持（TY-4 `flow`、TY-5 `sequence`、TY-12 Emoji）/ 1 已知偏差（**CB-3 软换行**，有意保留）；TY-14 定义列表 out。**CB-3 偏差保留**（未改；`packages/markdown-core/src/parse.test.ts`「软换行不拆块，切片保留原样」、`highlight.test.ts`「soft break 内仍成节点」仍绿）。
+- **差距/未验证**：旧 `all-syntax.spec.ts` 的浏览器/真机冒烟（文本零漂移、DOM 断言、flow/sequence/emoji fixme）待 R3-9 移植；TY-1/TY-2 KaTeX、TY-13 Shiki 高亮在真机 WebView 的渲染/字体未验（R3-10）。
+
+### 11.2 R3-4 表格编辑 + 查找替换 + 格内命令栏
+
+| 域 | 文件数 | 用例数 | 失败 |
+|---|---|---|---|
+| `packages/editor-core`（table-edit/table-mouse-selection/table-scroll-guard/table-blank-line/table-cell-format/find/context-menu/commands/edit/keymap/shortcuts/shortcuts.ime-keys/input-rules/autoclose/paste-html/paste-plain/supersub*/format-supersub/format-select-format-text/format-underline/comment-command） | 22 | **611** | 0 |
+| `apps/desktop/src`（App.cell-format-menu/cell-inline-command/commandbar-caret/commandbar-find-entry/format-menu/body-shortcut + FormatMenu + services/find-entry/command-groups/command-layout） | 10 | **73** | 0 |
+
+- 无真实差距；表格 GUI 编辑、Tab 导航、Enter 不续行、鼠标选区、查找/替换、格内命令栏/格式命令/命令栏 caret 全部绿；e2e 表格/查找（旧 `m1-*` 表格 spec）待 R3-9。
+
+### 11.3 R3-5 大纲/TOC/锚点 + 全局搜索/快速打开
+
+| 域 | 文件数 | 用例数 | 失败 |
+|---|---|---|---|
+| `apps/desktop/src`（outline/OutlinePanel/outline-async/outline-model + editor/anchor-link + App.quick-open/quick-open/QuickOpenPanel/filter + services/search-service/services-tauri/tauri-host-bridge） | 10 | **122** | 0 |
+| `packages/host`（outline/search-engine/search-node） | 3 | **49** | 0 |
+| `packages/editor-core`（anchor/toc/footnotes） | 3 | **45** | 0 |
+| `packages/markdown-core`（outline/search） | 2 | **45** | 0 |
+| `packages/export`（toc） | 1 | **14** | 0 |
+
+- **与旧 1.12.2 差异**：outline 腿 Tauri＝Rust `host_outline_build`（R3-2，oracle 34 例对拍）；browser/worker 腿仍 TS（保留）；anchor 快路径 Rust outline + `#section` TS 兜底（R3-11）；**Tauri 跨文件搜索未接**（`search: null`，R4-2，beta.1 记延后/未验）；Tauri 搜索面板入口不出现（与 R1-9 降级矩阵一致）。其余无差异。
+- 未验证：R3-10 真机 outline 高亮/跳转、anchor 跳转 + `#section` 兜底；R3-9 e2e 大纲/搜索/快速打开 spec（旧 `m1-*` 待移植）。
+
+### 11.4 汇总读数
+
+- **R3-3**：editor-core 100 文件 1388 tests；widgets 9 文件 221；markdown-core 16 文件 399；export 9 文件 145；Rust oracle 重跑 16 passed（md-core 7 + export 9）→ **0 failed**。
+- **R3-4**：32 文件 684 tests → **0 failed**。
+- **R3-5**：19 文件 275 tests → **0 failed**。
+- 本轮**未改产品代码/未改装饰实现/未加测试**（既有单测已覆盖；缺的是 e2e/真机，归 R3-9/R3-10）；**未验证**：43 条逐条 e2e 探针、WebView 渲染/IME/字体、Tauri 搜索（R4-2）。缺口如实列：43 条语法目前只有单测层覆盖 + 旧仓 diff 0 等价证据，无 per-entry 浏览器断言。
