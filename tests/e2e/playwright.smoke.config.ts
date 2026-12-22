@@ -10,8 +10,13 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
  *   无 Tauri/Electron 桥时走 browser runtime；不启动 Electron/Tauri 窗口）；
  * - `testMatch` 分档：当前收 `smoke`（R1-2，1 条）＋ `m3-baseline`（R3-9 第一波，3 条）
  *   ＋ U5 第一批 8 个旧 spec 等价（R3-9 第二波，21 条：tracer/widgets/m1-15/m1-229/
- *   m1-23-hit/m1-23-spacing/m1-254/m1-37）＝ **10 文件 25 条**；**不跑旧仓 122 全量**
- *   （全量另立 config/job，需报 Lead；Pod 无 Chromium，跑批走 CI ubuntu `browser-smoke`）；
+ *   m1-23-hit/m1-23-spacing/m1-254/m1-37）＋ U5 剩余 7 个旧 spec（R3-9 第三批，34 条：
+ *   m1-288/m1-39/m1-99-extreme/m1-99-viewport/m1-103-build-scope/m1-103-load-frame-readout/
+ *   m0-acceptance）＝ **17 文件 59 条**；**不跑旧仓 122 全量**（全量另立 config/job，
+ *   需报 Lead；Pod 无 Chromium，跑批走 CI ubuntu `browser-smoke`）；
+ * - 第三批里 `m1-99-*`／`m1-103-*` 是重腿（5,000 块 / 5000 档穿越 / 300s–900s 单测超时，
+ *   旧仓 m1-103-build-scope 12 条实测 ~2.0m、m1-99-extreme 单条 32.5s），CI `browser-smoke`
+ *   job 超时 15 分钟；若实跑撞线，把重腿拆到独立 config/job 须报 Lead 改 `ci.yml`（QA 不改）；
  * - 旧 U5 spec 依赖 `./bridge`（`?e2e=1` + `window.__mdstudioTest`；桥本体与旧仓逐字节
  *   一致，已迁入 `tests/e2e/bridge.ts`/`bridge-viewport.ts`）；依赖 Electron `window.host`
  *   或 WCO/像素的旧用例不在此批（见 `docs/parity/m3-e2e-map.md`）；
@@ -23,7 +28,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 export default defineConfig({
   testDir: '.',
   testMatch:
-    /(smoke|m3-baseline|tracer|widgets|m1-15-viewport-scroll|m1-229-editor-measure|m1-23-hit-region-offset|m1-23-spacing-border-box|m1-254-editor-refocus|m1-37-ctrl-multi-select)\.spec\.ts$/,
+    /(smoke|m3-baseline|tracer|widgets|m1-15-viewport-scroll|m1-229-editor-measure|m1-23-hit-region-offset|m1-23-spacing-border-box|m1-254-editor-refocus|m1-37-ctrl-multi-select|m1-288-paste-plain|m1-39-three-tab-paste-stress|m1-99-extreme-convergence|m1-99-viewport-gate|m1-103-build-scope|m1-103-load-frame-readout|m0-acceptance)\.spec\.ts$/,
   workers: 1,
   fullyParallel: false,
   timeout: 60_000,
