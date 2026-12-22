@@ -27,7 +27,7 @@ use serde_json::{Value, json};
 use crate::ast::Document;
 use crate::blocks::{BlockInfo, scan_blocks};
 use crate::frontmatter::{FrontMatter, mask_front_matter, parse_front_matter};
-use crate::text::{Offset, byte_to_utf16, line_col_at, slice_utf16, utf16_len};
+use crate::text::{Offset, SourceIndex, utf16_len};
 
 /// 解析选项（旧仓 `ParseDocumentOptions`）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -84,16 +84,18 @@ pub fn parse_document_with(markdown: &str, opts: ParseOptions) -> ParsedDocument
     };
 
     let mut root = parse_to_mdast_value(&parse_source, opts.gfm);
-    convert_positions(&mut root, &parse_source);
-    extend_text_positions(&mut root, &parse_source);
-    trim_block_end_newlines(&mut root, &parse_source);
+    // R2-6：位置转换/拼接的 offset↔byte 查询统一走一次构建的索引（原逐节点从文档头扫描是 O(n²)）。
+    let source_index = SourceIndex::new(&parse_source);
+    convert_positions(&mut root, &source_index);
+    extend_text_positions(&mut root, &source_index);
+    trim_block_end_newlines(&mut root, &source_index);
     add_missing_nulls(&mut root);
     add_math_data(&mut root);
-    merge_inline_html(&mut root, &parse_source);
-    splice_inline_ext(&mut root, &parse_source);
+    merge_inline_html(&mut root, &source_index);
+    splice_inline_ext(&mut root, &source_index);
     let code_ranges = collect_code_ranges(&root);
-    merge_unclosed_html(&mut root, &parse_source, &code_ranges);
-    splice_image_widths(&mut root, &parse_source);
+    merge_unclosed_html(&mut root, &source_index, &code_ranges);
+    splice_image_widths(&mut root, &source_index);
 
     let ast: Document = serde_json::from_value(root).unwrap_or_else(|_| Document {
         kind: "root".into(),
@@ -158,12 +160,12 @@ fn parse_to_mdast_value(source: &str, gfm: bool) -> Value {
 // 位置：字节 offset → UTF-16 offset + 1 基行列
 // ---------------------------------------------------------------------------
 
-fn point_at(source: &str, offset: Offset) -> Value {
-    let (line, column) = line_col_at(source, offset);
+fn point_at(index: &SourceIndex<'_>, offset: Offset) -> Value {
+    let (line, column) = index.line_col_at(offset);
     json!({"line": line, "column": column, "offset": offset})
 }
 
-fn convert_positions(value: &mut Value, source: &str) {
+fn convert_positions(value: &mut Value, index: &SourceIndex<'_>) {
     match value {
         Value::Object(map) => {
             if let Some(position) = map.get_mut("position").and_then(Value::as_object_mut) {
@@ -171,8 +173,8 @@ fn convert_positions(value: &mut Value, source: &str) {
                     if let Some(point) = position.get_mut(edge).and_then(Value::as_object_mut) {
                         let byte =
                             point.get("offset").and_then(Value::as_u64).unwrap_or(0) as usize;
-                        let offset = byte_to_utf16(source, byte);
-                        let (line, column) = line_col_at(source, offset);
+                        let offset = index.byte_to_utf16(byte);
+                        let (line, column) = index.line_col_at(offset);
                         point.insert("line".into(), Value::from(line));
                         point.insert("column".into(), Value::from(column));
                         point.insert("offset".into(), Value::from(offset));
@@ -180,12 +182,12 @@ fn convert_positions(value: &mut Value, source: &str) {
                 }
             }
             for child in map.values_mut() {
-                convert_positions(child, source);
+                convert_positions(child, index);
             }
         }
         Value::Array(items) => {
             for item in items {
-                convert_positions(item, source);
+                convert_positions(item, index);
             }
         }
         _ => {}
@@ -195,7 +197,7 @@ fn convert_positions(value: &mut Value, source: &str) {
 /// markdown-rs 的 text 节点以转义开头时，`start` 落在转义反斜杠之后（如 `\\[TOC\\]` 得 1..7）；
 /// remark 的 text 节点覆盖整段源码（含前导转义反斜杠，0..7）。把 text 的 start 向前扩过紧邻的
 /// 反斜杠（`*em*\\[TOC]` 的 `\\` 也归 text 起点）。
-fn extend_text_positions(value: &mut Value, source: &str) {
+fn extend_text_positions(value: &mut Value, index: &SourceIndex<'_>) {
     if let Value::Object(map) = value {
         let kind = map.get("type").and_then(Value::as_str).map(str::to_string);
         if kind.as_deref() == Some("text") {
@@ -205,36 +207,36 @@ fn extend_text_positions(value: &mut Value, source: &str) {
                 .and_then(|s| s.get("offset"))
                 .and_then(Value::as_u64)
                 .unwrap_or(0) as Offset;
-            if let Some(mut byte) = crate::text::utf16_to_byte(source, offset) {
-                let bytes = source.as_bytes();
+            if let Some(mut byte) = index.utf16_to_byte(offset) {
+                let bytes = index.source().as_bytes();
                 while byte > 0 && bytes[byte - 1] == b'\\' {
                     byte -= 1;
                 }
-                let new_offset = byte_to_utf16(source, byte);
+                let new_offset = index.byte_to_utf16(byte);
                 if new_offset != offset {
                     if let Some(position) = map.get_mut("position").and_then(Value::as_object_mut) {
-                        let start = point_at(source, new_offset);
+                        let start = point_at(index, new_offset);
                         position.insert("start".into(), start);
                     }
                 }
             }
         }
         for child in map.values_mut() {
-            extend_text_positions(child, source);
+            extend_text_positions(child, index);
         }
     } else if let Value::Array(items) = value {
         for item in items {
-            extend_text_positions(item, source);
+            extend_text_positions(item, index);
         }
     }
 }
 
 /// markdown-rs 的 list/listItem/footnoteDefinition 的 `end` 含末行换行（甚至下一个引用块的 `>`）；
 /// remark 的容器 `end` 停在最后一个子节点末尾（不含行终止符）。先递归子节点，再取末子节点 `end`。
-fn trim_block_end_newlines(value: &mut Value, source: &str) {
+fn trim_block_end_newlines(value: &mut Value, index: &SourceIndex<'_>) {
     if let Value::Object(map) = value {
         for child in map.values_mut() {
-            trim_block_end_newlines(child, source);
+            trim_block_end_newlines(child, index);
         }
         let kind = map.get("type").and_then(Value::as_str).map(str::to_string);
         let last_child_end = map
@@ -253,8 +255,8 @@ fn trim_block_end_newlines(value: &mut Value, source: &str) {
                     .and_then(|e| e.get("offset"))
                     .and_then(Value::as_u64)
                     .unwrap_or(0) as Offset;
-                let trimmed_end = crate::text::utf16_to_byte(source, trimmed).and_then(|byte| {
-                    let before = &source[..byte];
+                let trimmed_end = index.utf16_to_byte(trimmed).and_then(|byte| {
+                    let before = &index.source()[..byte];
                     if before.ends_with("\r\n") {
                         Some(trimmed.saturating_sub(2))
                     } else if before.ends_with('\n') || before.ends_with('\r') {
@@ -266,13 +268,13 @@ fn trim_block_end_newlines(value: &mut Value, source: &str) {
                 let new_end = if is_container_end {
                     last_child_end.or_else(|| {
                         trimmed_end.map(|new_offset| {
-                            let (line, column) = line_col_at(source, new_offset);
+                            let (line, column) = index.line_col_at(new_offset);
                             json!({"line": line, "column": column, "offset": new_offset})
                         })
                     })
                 } else {
                     trimmed_end.map(|new_offset| {
-                        let (line, column) = line_col_at(source, new_offset);
+                        let (line, column) = index.line_col_at(new_offset);
                         json!({"line": line, "column": column, "offset": new_offset})
                     })
                 };
@@ -285,7 +287,7 @@ fn trim_block_end_newlines(value: &mut Value, source: &str) {
         }
     } else if let Value::Array(items) = value {
         for item in items {
-            trim_block_end_newlines(item, source);
+            trim_block_end_newlines(item, index);
         }
     }
 }
@@ -546,18 +548,18 @@ fn pos_end(node: &Value) -> Option<Offset> {
 // 行内 HTML 平衡元素合并（remark/micromark 把 `<kbd>Ctrl</kbd>` 当一个 html 节点）
 // ---------------------------------------------------------------------------
 
-fn merge_inline_html(value: &mut Value, source: &str) {
+fn merge_inline_html(value: &mut Value, index: &SourceIndex<'_>) {
     if let Value::Object(map) = value {
         if let Some(children) = map.get_mut("children").and_then(Value::as_array_mut) {
             for child in children.iter_mut() {
-                merge_inline_html(child, source);
+                merge_inline_html(child, index);
             }
             let old = std::mem::take(children);
             let mut out: Vec<Value> = Vec::with_capacity(old.len());
             let mut i = 0usize;
             while i < old.len() {
                 if old[i].get("type").and_then(Value::as_str) == Some("html") {
-                    if let Some((merged, last)) = merge_inline_from(&old, i, source) {
+                    if let Some((merged, last)) = merge_inline_from(&old, i, index) {
                         out.push(merged);
                         i = last + 1;
                         continue;
@@ -568,17 +570,21 @@ fn merge_inline_html(value: &mut Value, source: &str) {
             }
             *children = out;
         } else if let Some(child) = map.get_mut("children") {
-            merge_inline_html(child, source);
+            merge_inline_html(child, index);
         }
     } else if let Value::Array(items) = value {
         for item in items {
-            merge_inline_html(item, source);
+            merge_inline_html(item, index);
         }
     }
 }
 
-fn merge_inline_from(children: &[Value], index: usize, source: &str) -> Option<(Value, usize)> {
-    let first = &children[index];
+fn merge_inline_from(
+    children: &[Value],
+    position: usize,
+    source: &SourceIndex<'_>,
+) -> Option<(Value, usize)> {
+    let first = &children[position];
     let first_value = first.get("value").and_then(Value::as_str)?;
     let tag = read_tag(first_value, 0)?;
     if tag.end != first_value.len() || tag.closing || tag.self_closing || is_void(&tag.name) {
@@ -592,7 +598,7 @@ fn merge_inline_from(children: &[Value], index: usize, source: &str) -> Option<(
         return None;
     }
     let mut depth = 1usize;
-    let mut j = index + 1;
+    let mut j = position + 1;
     while j < children.len() {
         if children[j].get("type").and_then(Value::as_str) == Some("html") {
             if let Some(value) = children[j].get("value").and_then(Value::as_str) {
@@ -603,7 +609,7 @@ fn merge_inline_from(children: &[Value], index: usize, source: &str) -> Option<(
                             if depth == 0 {
                                 let start = pos_start(first)?;
                                 let end = pos_end(&children[j])?;
-                                let raw = slice_utf16(source, start, end)?.to_string();
+                                let raw = source.slice_utf16(start, end)?.to_string();
                                 let merged = json!({
                                     "type": "html",
                                     "value": raw,
@@ -638,17 +644,17 @@ fn next_char_len(text: &str, index: usize) -> usize {
     text[index..].chars().next().map_or(1, char::len_utf8)
 }
 
-fn splice_inline_ext(value: &mut Value, source: &str) {
+fn splice_inline_ext(value: &mut Value, index: &SourceIndex<'_>) {
     if let Value::Object(map) = value {
         if let Some(children) = map.get_mut("children").and_then(Value::as_array_mut) {
             for child in children.iter_mut() {
-                splice_inline_ext(child, source);
+                splice_inline_ext(child, index);
             }
             let old = std::mem::take(children);
             let mut out: Vec<Value> = Vec::with_capacity(old.len());
             for child in old {
                 if child.get("type").and_then(Value::as_str) == Some("text") {
-                    if let Some(replacement) = splice_text_ext(&child, source) {
+                    if let Some(replacement) = splice_text_ext(&child, index) {
                         out.extend(replacement);
                         continue;
                     }
@@ -657,19 +663,19 @@ fn splice_inline_ext(value: &mut Value, source: &str) {
             }
             *children = out;
         } else if let Some(child) = map.get_mut("children") {
-            splice_inline_ext(child, source);
+            splice_inline_ext(child, index);
         }
     } else if let Value::Array(items) = value {
         for item in items {
-            splice_inline_ext(item, source);
+            splice_inline_ext(item, index);
         }
     }
 }
 
-fn splice_text_ext(node: &Value, source: &str) -> Option<Vec<Value>> {
+fn splice_text_ext(node: &Value, index: &SourceIndex<'_>) -> Option<Vec<Value>> {
     let start = pos_start(node)?;
     let end = pos_end(node)?;
-    let slice = slice_utf16(source, start, end)?;
+    let slice = index.slice_utf16(start, end)?;
     let bytes = slice.as_bytes();
     let mut out: Vec<Value> = Vec::new();
     let mut cursor = 0usize;
@@ -684,7 +690,7 @@ fn splice_text_ext(node: &Value, source: &str) -> Option<Vec<Value>> {
             out.push(json!({
                 "type": "text",
                 "value": value,
-                "position": {"start": point_at(source, from_u16), "end": point_at(source, to_u16)}
+                "position": {"start": point_at(index, from_u16), "end": point_at(index, to_u16)}
             }));
         }
     };
@@ -737,10 +743,10 @@ fn splice_text_ext(node: &Value, source: &str) -> Option<Vec<Value>> {
                         "children": [{
                             "type": "text",
                             "value": inner,
-                            "position": {"start": point_at(source, inner_start), "end": point_at(source, inner_end)}
+                            "position": {"start": point_at(index, inner_start), "end": point_at(index, inner_end)}
                         }],
                         "data": {"hName": "mark"},
-                        "position": {"start": point_at(source, node_start), "end": point_at(source, node_end)}
+                        "position": {"start": point_at(index, node_start), "end": point_at(index, node_end)}
                     }));
                     i = close + 2;
                     cursor = i;
@@ -785,10 +791,10 @@ fn splice_text_ext(node: &Value, source: &str) -> Option<Vec<Value>> {
                     "children": [{
                         "type": "text",
                         "value": inner,
-                        "position": {"start": point_at(source, inner_start), "end": point_at(source, inner_end)}
+                        "position": {"start": point_at(index, inner_start), "end": point_at(index, inner_end)}
                     }],
                     "data": {"hName": hname},
-                    "position": {"start": point_at(source, node_start), "end": point_at(source, node_end)}
+                    "position": {"start": point_at(index, node_start), "end": point_at(index, node_end)}
                 }));
                 i = j + 1;
                 cursor = i;
@@ -812,7 +818,11 @@ fn splice_text_ext(node: &Value, source: &str) -> Option<Vec<Value>> {
 // 未闭合块级 HTML 合并（旧仓 parse.ts::mergeUnclosedHtml）
 // ---------------------------------------------------------------------------
 
-fn merge_unclosed_html(value: &mut Value, source: &str, code_ranges: &[(Offset, Offset)]) {
+fn merge_unclosed_html(
+    value: &mut Value,
+    index: &SourceIndex<'_>,
+    code_ranges: &[(Offset, Offset)],
+) {
     if let Value::Object(map) = value {
         if let Some(children) = map.get_mut("children").and_then(Value::as_array_mut) {
             let old = std::mem::take(children);
@@ -820,8 +830,7 @@ fn merge_unclosed_html(value: &mut Value, source: &str, code_ranges: &[(Offset, 
             let mut i = 0usize;
             while i < old.len() {
                 if old[i].get("type").and_then(Value::as_str) == Some("html") {
-                    if let Some((merged, last)) = merge_unclosed_from(&old, i, source, code_ranges)
-                    {
+                    if let Some((merged, last)) = merge_unclosed_from(&old, i, index, code_ranges) {
                         out.push(merged);
                         i = last + 1;
                         continue;
@@ -831,28 +840,28 @@ fn merge_unclosed_html(value: &mut Value, source: &str, code_ranges: &[(Offset, 
                     continue;
                 }
                 let mut node = old[i].clone();
-                merge_unclosed_html(&mut node, source, code_ranges);
+                merge_unclosed_html(&mut node, index, code_ranges);
                 out.push(node);
                 i += 1;
             }
             *children = out;
         } else if let Some(child) = map.get_mut("children") {
-            merge_unclosed_html(child, source, code_ranges);
+            merge_unclosed_html(child, index, code_ranges);
         }
     } else if let Value::Array(items) = value {
         for item in items {
-            merge_unclosed_html(item, source, code_ranges);
+            merge_unclosed_html(item, index, code_ranges);
         }
     }
 }
 
 fn unclosed_of(
-    source: &str,
+    index: &SourceIndex<'_>,
     start: Offset,
     to: Offset,
     code_ranges: &[(Offset, Offset)],
 ) -> Vec<String> {
-    let Some(seg) = slice_utf16(source, start, to) else {
+    let Some(seg) = index.slice_utf16(start, to) else {
         return Vec::new();
     };
     let masked = mask_code_regions(seg, start, code_ranges);
@@ -861,19 +870,19 @@ fn unclosed_of(
 
 fn merge_unclosed_from(
     children: &[Value],
-    index: usize,
-    source: &str,
+    position: usize,
+    source: &SourceIndex<'_>,
     code_ranges: &[(Offset, Offset)],
 ) -> Option<(Value, usize)> {
-    let first = &children[index];
+    let first = &children[position];
     let start = pos_start(first)?;
     let end = pos_end(first)?;
     let mut unclosed = unclosed_of(source, start, end, code_ranges);
     if unclosed.is_empty() {
         return None;
     }
-    let total = utf16_len(source);
-    let rest = slice_utf16(source, end, total)?.to_lowercase();
+    let total = source.total_utf16();
+    let rest = source.slice_utf16(end, total)?.to_lowercase();
     if !unclosed
         .iter()
         .any(|name| rest.contains(&format!("</{name}")))
@@ -881,7 +890,7 @@ fn merge_unclosed_from(
         return None;
     }
     let mut last = end;
-    let mut last_index = index;
+    let mut last_index = position;
     while !unclosed.is_empty() && last_index + 1 < children.len() {
         last_index += 1;
         last = pos_end(&children[last_index])?;
@@ -890,7 +899,7 @@ fn merge_unclosed_from(
     if !unclosed.is_empty() {
         return None;
     }
-    let raw = slice_utf16(source, start, last)?.to_string();
+    let raw = source.slice_utf16(start, last)?.to_string();
     let merged = json!({
         "type": "html",
         "value": raw,
@@ -1100,17 +1109,17 @@ fn match_image_width(s: &str, bang: usize) -> Option<WidthMatch> {
     })
 }
 
-fn splice_image_widths(value: &mut Value, source: &str) {
+fn splice_image_widths(value: &mut Value, index: &SourceIndex<'_>) {
     if let Value::Object(map) = value {
         if let Some(children) = map.get_mut("children").and_then(Value::as_array_mut) {
             for child in children.iter_mut() {
-                splice_image_widths(child, source);
+                splice_image_widths(child, index);
             }
             let old = std::mem::take(children);
             let mut out: Vec<Value> = Vec::with_capacity(old.len());
             for child in old {
                 if child.get("type").and_then(Value::as_str) == Some("text") {
-                    if let Some(replacement) = splice_text_image_width(&child, source) {
+                    if let Some(replacement) = splice_text_image_width(&child, index) {
                         out.extend(replacement);
                         continue;
                     }
@@ -1119,19 +1128,19 @@ fn splice_image_widths(value: &mut Value, source: &str) {
             }
             *children = out;
         } else if let Some(child) = map.get_mut("children") {
-            splice_image_widths(child, source);
+            splice_image_widths(child, index);
         }
     } else if let Value::Array(items) = value {
         for item in items {
-            splice_image_widths(item, source);
+            splice_image_widths(item, index);
         }
     }
 }
 
-fn splice_text_image_width(node: &Value, source: &str) -> Option<Vec<Value>> {
+fn splice_text_image_width(node: &Value, index: &SourceIndex<'_>) -> Option<Vec<Value>> {
     let base = pos_start(node)?;
     let stop = pos_end(node)?;
-    let s = slice_utf16(source, base, stop)?;
+    let s = index.slice_utf16(base, stop)?;
     let bytes = s.as_bytes();
     let mut matches: Vec<WidthMatch> = Vec::new();
     let mut i = 0usize;
@@ -1167,7 +1176,7 @@ fn splice_text_image_width(node: &Value, source: &str) -> Option<Vec<Value>> {
             out.push(json!({
                 "type": "text",
                 "value": value,
-                "position": {"start": point_at(source, from_u16), "end": point_at(source, to_u16)}
+                "position": {"start": point_at(index, from_u16), "end": point_at(index, to_u16)}
             }));
         }
         let from_u16 = base + utf16_len(&s[..matched.start]);
@@ -1185,7 +1194,7 @@ fn splice_text_image_width(node: &Value, source: &str) -> Option<Vec<Value>> {
             "alt": matched.alt,
             "title": null,
             "data": {"mdImageWidth": {"width": width, "attrFrom": attr_from, "attrTo": attr_to}},
-            "position": {"start": point_at(source, from_u16), "end": point_at(source, to_u16)}
+            "position": {"start": point_at(index, from_u16), "end": point_at(index, to_u16)}
         }));
         cursor = matched.end;
     }
@@ -1196,7 +1205,7 @@ fn splice_text_image_width(node: &Value, source: &str) -> Option<Vec<Value>> {
         out.push(json!({
             "type": "text",
             "value": value,
-            "position": {"start": point_at(source, from_u16), "end": point_at(source, to_u16)}
+            "position": {"start": point_at(index, from_u16), "end": point_at(index, to_u16)}
         }));
     }
     Some(out)
@@ -1206,6 +1215,7 @@ fn splice_text_image_width(node: &Value, source: &str) -> Option<Vec<Value>> {
 mod tests {
     use super::*;
     use crate::ast::Node;
+    use crate::text::slice_utf16;
 
     #[test]
     fn empty_document_has_empty_ast_and_blocks() {

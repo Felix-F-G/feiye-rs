@@ -88,6 +88,137 @@ pub fn line_col_at(s: &str, offset: Offset) -> (u32, u32) {
     (line, offset.saturating_sub(line_start) + 1)
 }
 
+/// 源码位置索引（R2-6）：一次构建「字符起点 → 字节/UTF-16」与「行起点」表，
+/// 供解析管线做 O(log n) 的 `byte_to_utf16` / `utf16_to_byte` / `line_col_at` / `slice_utf16` 查询。
+///
+/// 语义与同名的公开函数逐条一致（`\r\n` 视为一个换行、`\r` 单独换行、代理对中间
+/// `utf16_to_byte` 返回 `None`、`byte_to_utf16` 回退到字符起点、`line_col_at` 对 `\r\n`
+/// 里的 `\n` 归下一行第 1 列）；差别只在复杂度：公开函数每次从文档头扫描（O(n)），
+/// 解析器逐节点调用会退化成 O(n²)。索引在 `parse_document_with` 里构建一次。
+pub(crate) struct SourceIndex<'a> {
+    source: &'a str,
+    /// 每个字符起点的 `(字节偏移, UTF-16 偏移)`；末尾追加 `(len, utf16_len)` 哨兵。
+    chars: Vec<(u32, u32)>,
+    /// 每行起点（行尾换行后的起点也算一行，与 `line_col_at` 口径一致）。
+    lines: Vec<LineStart>,
+    /// 全文 UTF-16 长度。
+    total_u16: u32,
+}
+
+impl SourceIndex<'_> {
+    /// 原文。
+    pub(crate) fn source(&self) -> &str {
+        self.source
+    }
+
+    /// 全文 UTF-16 长度。
+    pub(crate) fn total_utf16(&self) -> Offset {
+        self.total_u16
+    }
+}
+
+struct LineStart {
+    /// 行首 UTF-16 偏移。
+    u16: u32,
+    /// 1 基行号。
+    line: u32,
+    /// 该行是否由 `\r\n` 起头（用于 `line_col_at` 的 `\n` 归属特例）。
+    crlf: bool,
+}
+
+impl<'a> SourceIndex<'a> {
+    /// 扫描源码一次，建字符/行索引。
+    pub(crate) fn new(source: &'a str) -> Self {
+        let bytes = source.as_bytes();
+        let mut chars: Vec<(u32, u32)> = Vec::with_capacity(source.len() + 1);
+        let mut lines: Vec<LineStart> = Vec::with_capacity(64);
+        lines.push(LineStart {
+            u16: 0,
+            line: 1,
+            crlf: false,
+        });
+        let mut u16 = 0u32;
+        let mut i = 0usize;
+        while i < bytes.len() {
+            let ch = source[i..].chars().next().expect("char at boundary");
+            chars.push((i as u32, u16));
+            let width = ch.len_utf16() as u32;
+            if ch == '\r' {
+                let next_is_lf = bytes.get(i + 1) == Some(&b'\n');
+                let next_u16 = u16 + if next_is_lf { 2 } else { 1 };
+                lines.push(LineStart {
+                    u16: next_u16,
+                    line: lines.len() as u32 + 1,
+                    crlf: next_is_lf,
+                });
+            } else if ch == '\n' && !(i > 0 && bytes[i - 1] == b'\r') {
+                lines.push(LineStart {
+                    u16: u16 + 1,
+                    line: lines.len() as u32 + 1,
+                    crlf: false,
+                });
+            }
+            u16 += width;
+            i += ch.len_utf8();
+        }
+        let total_u16 = u16;
+        chars.push((source.len() as u32, total_u16));
+        Self {
+            source,
+            chars,
+            lines,
+            total_u16,
+        }
+    }
+
+    /// 字节偏移 → UTF-16 偏移（越界夹到末尾；落在字符中间回退到该字符起点）。
+    pub(crate) fn byte_to_utf16(&self, byte: usize) -> Offset {
+        let byte = byte.min(self.source.len());
+        let index = self.chars.partition_point(|(b, _)| *b as usize <= byte);
+        if index == 0 {
+            0
+        } else {
+            self.chars[index - 1].1
+        }
+    }
+
+    /// UTF-16 偏移 → 字节偏移；落在代理对中间或越界时返回 `None`。
+    pub(crate) fn utf16_to_byte(&self, offset: Offset) -> Option<usize> {
+        if offset > self.total_u16 {
+            return None;
+        }
+        let index = self.chars.partition_point(|(_, u)| *u < offset);
+        let (byte, u16) = *self.chars.get(index)?;
+        (u16 == offset).then_some(byte as usize)
+    }
+
+    /// UTF-16 偏移 → (1 基行号, 1 基列号，按 UTF-16 code unit 计)。
+    pub(crate) fn line_col_at(&self, offset: Offset) -> (u32, u32) {
+        let index = self
+            .lines
+            .partition_point(|line| line.u16 <= offset)
+            .saturating_sub(1);
+        let line = &self.lines[index];
+        // `\r\n` 里的 `\n`（UTF-16 偏移 = 下一行起点 - 1）归下一行第 1 列（与 `line_col_at` 一致）。
+        if let Some(next) = self.lines.get(index + 1) {
+            if next.crlf && offset + 1 == next.u16 {
+                return (next.line, 1);
+            }
+        }
+        (line.line, offset.saturating_sub(line.u16) + 1)
+    }
+
+    /// 按 UTF-16 偏移切片（非法区间返回 `None`）。
+    pub(crate) fn slice_utf16(&self, from: Offset, to: Offset) -> Option<&'a str> {
+        if from > to {
+            return None;
+        }
+        let start = self.utf16_to_byte(from)?;
+        let end = self.utf16_to_byte(to)?;
+        Some(&self.source[start..end])
+    }
+}
+
 /// 源码行（字节区间 + UTF-16 起始偏移）。内容不含行终止符。
 #[derive(Debug, Clone, Copy)]
 pub(crate) struct Line<'a> {
@@ -235,5 +366,61 @@ mod tests {
         assert_eq!((ls[2].start, ls[2].end), (6, 8));
         assert_eq!(ls[3].content, "d");
         assert_eq!((ls[3].start, ls[3].end), (8, 9));
+    }
+
+    /// R2-6：`SourceIndex` 的四个查询必须与同名的 O(n) 公开函数逐值一致（含代理对/CRLF/CR/混合/空串/
+    /// 越界与代理对中间等边界），否则解析位置口径会漂移。
+    #[test]
+    fn source_index_matches_public_offset_helpers() {
+        let samples = [
+            "",
+            "a",
+            "a😀中b",
+            "ab\r\ncd\nef\rgh",
+            "a\r\nbc\n\r\nd",
+            "标题 😀\r\n\r\n段落\rnext\n\n",
+            "😀\r\n😀\r😀\n😀",
+            "trailing\n",
+            "trailing\r\n",
+            "no-newline",
+            "\r\n\r\n",
+            "a\r\nb\r\nc\nd\r",
+        ];
+        for sample in samples {
+            let index = SourceIndex::new(sample);
+            assert_eq!(index.total_utf16(), utf16_len(sample), "sample {sample:?}");
+            // byte → utf16：0..=len+2（含越界）
+            for byte in 0..=sample.len() + 2 {
+                assert_eq!(
+                    index.byte_to_utf16(byte),
+                    byte_to_utf16(sample, byte),
+                    "sample {sample:?} byte {byte}"
+                );
+            }
+            // utf16 → byte：0..=len+2（含越界与代理对中间）
+            let total = utf16_len(sample);
+            for offset in 0..=total + 2 {
+                assert_eq!(
+                    index.utf16_to_byte(offset),
+                    utf16_to_byte(sample, offset),
+                    "sample {sample:?} offset {offset}"
+                );
+                assert_eq!(
+                    index.line_col_at(offset),
+                    line_col_at(sample, offset),
+                    "sample {sample:?} offset {offset}"
+                );
+            }
+            // slice_utf16：全组合
+            for from in 0..=total + 1 {
+                for to in 0..=total + 1 {
+                    assert_eq!(
+                        index.slice_utf16(from, to),
+                        slice_utf16(sample, from, to),
+                        "sample {sample:?} slice {from}..{to}"
+                    );
+                }
+            }
+        }
     }
 }
