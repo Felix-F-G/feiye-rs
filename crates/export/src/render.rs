@@ -4,12 +4,10 @@
 //! 流程：① 脚注告警 → ② 脚注定义/引用落点 → ③ 图片预内联 → ④ 逐块渲染 + 文末脚注区 →
 //! ⑤ CSS 组装（token + 注入样式）→ ⑥ 远程 CSS 告警与 CSS `url()` 内联 → ⑦ 元信息（title/lang/headingIds）。
 
-use serde_json::Value;
-
 use crate::assets::{inline_css_urls, prune_legacy_font_formats, warn_remote_css_urls};
 use crate::ctx::{
-    RenderCtx, View, collect_image_urls, document_title, embed_images, footnote_ref_targets,
-    footnote_warnings,
+    MdNode, RenderCtx, View, collect_image_urls, document_title, embed_images,
+    footnote_ref_targets, footnote_warnings,
 };
 use crate::input::RenderInput;
 use crate::tokens::tokens_to_root_css;
@@ -43,11 +41,10 @@ pub fn build_css(options: &ExportOptions) -> String {
         .join("\n\n")
 }
 
-/// 校验 AST 形状：必须是 mdast root（`type == "root"` 且有 `children` 数组）。
-fn validate_ast(ast: &Value) -> Result<(), ExportError> {
-    let is_root = ast.is_object() && crate::ctx::kind(ast) == "root";
-    let has_children = ast.get("children").is_some_and(Value::is_array);
-    if is_root && has_children {
+/// 校验 AST 形状：必须是 mdast root（`Document` 恒为 root；`Value` 视图要求 `type == "root"` 且有
+/// `children` 数组）。
+fn validate_ast<N: MdNode>(ast: &N) -> Result<(), ExportError> {
+    if ast.is_root() {
         Ok(())
     } else {
         Err(ExportError::new(
@@ -61,17 +58,17 @@ fn validate_ast(ast: &Value) -> Result<(), ExportError> {
 ///
 /// 与旧仓一致的顺序：脚注告警 → 脚注定义/落点 → 图片内联 → 逐块渲染（含文末脚注区）→ CSS 组装
 /// → 远程 CSS 告警 → CSS `url()` 内联 → 元信息。
-pub fn render_document_with(
-    input: &RenderInput<'_>,
+pub fn render_document_with<R: MdNode>(
+    input: &RenderInput<'_, R>,
     options: &ExportOptions,
 ) -> Result<RenderedDocument, ExportError> {
     validate_ast(input.ast)?;
-    let children = crate::ctx::children(input.ast);
+    let children = input.ast.children();
     let mut warnings: Vec<crate::types::ExportWarning> = Vec::new();
 
     // 脚注告警先收集（与旧仓 buildFootnotes 的 onWarning 时机一致）。
     footnote_warnings(input.footnotes, &mut warnings);
-    let definitions = collect_definitions(input.ast);
+    let definitions = collect_definitions(children);
     let targets = footnote_ref_targets(input.footnotes);
 
     let urls = collect_image_urls(children);

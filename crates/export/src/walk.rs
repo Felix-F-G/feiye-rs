@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use serde_json::Value;
 
 use crate::ctx::{
-    FootnoteRefTarget, RenderCtx, children, end_offset_of, footnote_ref_targets, kind, offset_of,
-    opt_bool_field, opt_num_field, str_field,
+    FootnoteRefTarget, MdNode, RenderCtx, children, end_offset_of, footnote_ref_targets, kind,
+    offset_of, opt_bool_field, opt_num_field, opt_str_field, str_field,
 };
 use crate::inline::{is_whole_html_comment, render_footnotes, render_inline_nodes};
 use crate::text::{escape_widget, slice_utf16, truncate_utf16};
@@ -18,7 +18,11 @@ use crate::types::{ExportWarning, ExportWarningCode};
 use crate::widgets::{is_mermaid_block, render_diagram, render_image, render_math, render_table};
 
 /// 块级节点序列 → HTML（旧仓 `renderBlocks`）。
-pub fn render_blocks(nodes: &[Value], ctx: &mut RenderCtx<'_, '_>, depth: usize) -> String {
+pub fn render_blocks<N: MdNode<Child = N>>(
+    nodes: &[N],
+    ctx: &mut RenderCtx<'_, '_, N>,
+    depth: usize,
+) -> String {
     let mut out = String::new();
     for node in nodes {
         if ctx.aborted() {
@@ -30,7 +34,11 @@ pub fn render_blocks(nodes: &[Value], ctx: &mut RenderCtx<'_, '_>, depth: usize)
 }
 
 /// 单个块级节点 → HTML（旧仓 `renderBlock`）。
-pub fn render_block(node: &Value, ctx: &mut RenderCtx<'_, '_>, depth: usize) -> String {
+pub fn render_block<N: MdNode<Child = N>>(
+    node: &N,
+    ctx: &mut RenderCtx<'_, '_, N>,
+    depth: usize,
+) -> String {
     match kind(node) {
         "heading" => render_heading(node, ctx),
         "paragraph" => {
@@ -73,14 +81,14 @@ pub fn render_block(node: &Value, ctx: &mut RenderCtx<'_, '_>, depth: usize) -> 
 }
 
 /// 标题（旧仓 `renderHeading`）：id 只取与大纲同源的 id 表，绝不在这里生成 slug。
-fn render_heading(node: &Value, ctx: &mut RenderCtx<'_, '_>) -> String {
+fn render_heading<N: MdNode<Child = N>>(node: &N, ctx: &mut RenderCtx<'_, '_, N>) -> String {
     let depth = opt_num_field(node, "depth").unwrap_or(1.0);
     let depth = depth.clamp(1.0, 6.0) as i64;
     let id = offset_of(node).and_then(|offset| ctx.ids.get(&offset));
     if id.is_none() {
         let source: String = children(node)
             .iter()
-            .filter_map(|child| child.get("value").and_then(Value::as_str))
+            .filter_map(|child| child.value())
             .collect();
         ctx.warnings.push(ExportWarning::with_source(
             ExportWarningCode::HeadingIdMissing,
@@ -98,11 +106,11 @@ fn render_heading(node: &Value, ctx: &mut RenderCtx<'_, '_>) -> String {
 }
 
 /// 独占段图判定（旧仓 `soleImageNode`）：paragraph 恰一个实质子节点且是 image，或 link 包单图。
-fn sole_image_node(node: &Value) -> Option<&Value> {
+fn sole_image_node<N: MdNode<Child = N>>(node: &N) -> Option<&N> {
     let kids = children(node);
-    let substantive: Vec<&Value> = kids
+    let substantive: Vec<&N> = kids
         .iter()
-        .filter(|child| !(kind(child) == "text" && str_field(child, "value").trim().is_empty()))
+        .filter(|child| !(kind(*child) == "text" && str_field(*child, "value").trim().is_empty()))
         .collect();
     if substantive.len() != 1 {
         return None;
@@ -112,9 +120,9 @@ fn sole_image_node(node: &Value) -> Option<&Value> {
         return Some(unit);
     }
     if kind(unit) == "link" {
-        let images: Vec<&Value> = children(unit)
+        let images: Vec<&N> = children(unit)
             .iter()
-            .filter(|child| kind(child) == "image")
+            .filter(|child| kind(*child) == "image")
             .collect();
         if images.len() == 1 {
             return Some(images[0]);
@@ -124,7 +132,7 @@ fn sole_image_node(node: &Value) -> Option<&Value> {
 }
 
 /// 段落（旧仓 `renderParagraph`）：独占段图套块图壳 `<p class="md-image-block">`。
-fn render_paragraph(node: &Value, ctx: &mut RenderCtx<'_, '_>) -> String {
+fn render_paragraph<N: MdNode<Child = N>>(node: &N, ctx: &mut RenderCtx<'_, '_, N>) -> String {
     let mut inl = ctx.inl();
     let inner = render_inline_nodes(children(node), &mut inl);
     if sole_image_node(node).is_some() {
@@ -136,7 +144,7 @@ fn render_paragraph(node: &Value, ctx: &mut RenderCtx<'_, '_>) -> String {
 
 /// `[TOC]` 单独一行的判据（旧仓 `isTocBlock`）：段落原文切片 trim 后严格等于 `[toc]`（大小写不敏感）。
 /// 判据走原文切片而不是 AST 文本：转义 `\[TOC\]` 的 AST 文本同样是 `[TOC]`。
-fn is_toc_block(node: &Value, ctx: &RenderCtx<'_, '_>) -> bool {
+fn is_toc_block<N: MdNode>(node: &N, ctx: &RenderCtx<'_, '_, N>) -> bool {
     let (Some(from), Some(to)) = (offset_of(node), end_offset_of(node)) else {
         return false;
     };
@@ -145,7 +153,10 @@ fn is_toc_block(node: &Value, ctx: &RenderCtx<'_, '_>) -> bool {
 }
 
 /// `[TOC]` 目录列表（旧仓 `renderTocList`）：树来自 md-core 的 `build_outline`；`href` 取同一张 id 表。
-fn render_toc_list(nodes: &[crate::input::OutlineNode], ctx: &RenderCtx<'_, '_>) -> String {
+fn render_toc_list<N: MdNode>(
+    nodes: &[crate::input::OutlineNode],
+    ctx: &RenderCtx<'_, '_, N>,
+) -> String {
     let mut items = String::new();
     for node in nodes {
         let id = ctx.ids.get(&node.from);
@@ -168,7 +179,7 @@ fn render_toc_list(nodes: &[crate::input::OutlineNode], ctx: &RenderCtx<'_, '_>)
 }
 
 /// `[TOC]` nav（旧仓 `renderTocNav`）：`data-md-toc="true"` 与编辑期 `preview.ts` 逐字同值。
-fn render_toc_nav(ctx: &RenderCtx<'_, '_>) -> String {
+fn render_toc_nav<N: MdNode>(ctx: &RenderCtx<'_, '_, N>) -> String {
     format!(
         "<nav class=\"md-toc\" data-md-toc=\"true\">{}</nav>",
         render_toc_list(ctx.toc, ctx)
@@ -176,9 +187,9 @@ fn render_toc_nav(ctx: &RenderCtx<'_, '_>) -> String {
 }
 
 /// 列表项（旧仓 `renderListItem`）：紧列表首段剥 `<p>`；任务项带禁用 checkbox。
-fn render_list_item(
-    node: &Value,
-    ctx: &mut RenderCtx<'_, '_>,
+fn render_list_item<N: MdNode<Child = N>>(
+    node: &N,
+    ctx: &mut RenderCtx<'_, '_, N>,
     tight: bool,
     content_depth: usize,
 ) -> String {
@@ -220,7 +231,11 @@ fn render_list_item(
 }
 
 /// 列表（旧仓 `renderList`）：loose = `list.spread || 任一项 spread`（M1-17 口径，逐层独立判定）。
-fn render_list(node: &Value, ctx: &mut RenderCtx<'_, '_>, depth: usize) -> String {
+fn render_list<N: MdNode<Child = N>>(
+    node: &N,
+    ctx: &mut RenderCtx<'_, '_, N>,
+    depth: usize,
+) -> String {
     let items = children(node);
     let is_task_list = items
         .iter()
@@ -252,7 +267,7 @@ fn render_list(node: &Value, ctx: &mut RenderCtx<'_, '_>, depth: usize) -> Strin
 }
 
 /// 普通代码块（旧仓 `renderCodeBlock`）：注入高亮器优先；空/失败 → 转义源码 + 告警。
-fn render_code_block(node: &Value, ctx: &mut RenderCtx<'_, '_>) -> String {
+fn render_code_block<N: MdNode>(node: &N, ctx: &mut RenderCtx<'_, '_, N>) -> String {
     let code = str_field(node, "value");
     let lang = str_field(node, "lang").trim().to_string();
     let html = match ctx.options.code.as_deref() {
@@ -288,7 +303,7 @@ fn render_code_block(node: &Value, ctx: &mut RenderCtx<'_, '_>) -> String {
 /// HTML 块（旧仓 `walk.ts` `case 'html'`）：
 /// - 整块就是一条完整注释 → 保留字面注释（不告警、不落源码块）；
 /// - 其余一律显式 DROP → `<pre class="md-html-source">` + `HTML_BLOCK_DROPPED`（零脚本硬约束）。
-fn render_html_block(node: &Value, ctx: &mut RenderCtx<'_, '_>) -> String {
+fn render_html_block<N: MdNode>(node: &N, ctx: &mut RenderCtx<'_, '_, N>) -> String {
     let source = str_field(node, "value");
     if is_whole_html_comment(source) {
         return source.to_string();
@@ -305,27 +320,28 @@ fn render_html_block(node: &Value, ctx: &mut RenderCtx<'_, '_>) -> String {
 }
 
 /// 收集脚注定义：label 用与 `FootnoteIndex` 同一套规则归一化；重复定义首个胜；不递归进定义内部。
-fn collect_footnote_definitions(nodes: &[Value], into: &mut BTreeMap<String, Vec<Value>>) {
+fn collect_footnote_definitions<N: MdNode<Child = N>>(
+    nodes: &[N],
+    into: &mut BTreeMap<String, Vec<N>>,
+) {
     for node in nodes {
         if kind(node) == "footnoteDefinition" {
-            let raw = node
-                .get("identifier")
-                .and_then(Value::as_str)
-                .or_else(|| node.get("label").and_then(Value::as_str))
+            let raw = opt_str_field(node, "identifier")
+                .or_else(|| opt_str_field(node, "label"))
                 .unwrap_or("");
             let label = crate::text::normalize_link_label(raw);
             into.entry(label).or_insert_with(|| children(node).to_vec());
             continue;
         }
-        if let Some(kids) = node.get("children").and_then(Value::as_array) {
-            collect_footnote_definitions(kids, into);
+        if !children(node).is_empty() {
+            collect_footnote_definitions(children(node), into);
         }
     }
 }
 
 /// 文末脚注区（旧仓 `renderFootnoteSection`）：按索引顺序把每条定义正文用现有块渲染器渲染
 /// （容器深一层），再交给 `renderFootnotes` 套结构；引用无定义/取不到内容返回 `None`，宁缺也不留空 `li`。
-fn render_footnote_section(ctx: &mut RenderCtx<'_, '_>) -> String {
+fn render_footnote_section<N: MdNode<Child = N>>(ctx: &mut RenderCtx<'_, '_, N>) -> String {
     let index = ctx.footnotes;
     let definitions = ctx.footnote_definitions;
     if index.order.is_empty() {
@@ -342,9 +358,9 @@ fn render_footnote_section(ctx: &mut RenderCtx<'_, '_>) -> String {
 }
 
 /// 收集脚注定义（给渲染编排用）：AST 全树扫描，返回 `归一化 label → 定义子节点`。
-pub fn collect_definitions(ast: &Value) -> BTreeMap<String, Vec<Value>> {
+pub fn collect_definitions<N: MdNode<Child = N>>(nodes: &[N]) -> BTreeMap<String, Vec<N>> {
     let mut definitions = BTreeMap::new();
-    collect_footnote_definitions(children(ast), &mut definitions);
+    collect_footnote_definitions(nodes, &mut definitions);
     definitions
 }
 
@@ -354,7 +370,7 @@ pub fn targets(index: &crate::input::FootnoteIndex) -> BTreeMap<u32, FootnoteRef
 }
 
 /// 渲染正文 + 文末脚注区（旧仓 `renderDocument` 的 bodyHtml 部分）。
-pub fn render_body(ctx: &mut RenderCtx<'_, '_>) -> String {
+pub fn render_body<N: MdNode<Child = N>>(ctx: &mut RenderCtx<'_, '_, N>) -> String {
     let ast_children = ctx.ast_children;
     let body = render_blocks(ast_children, ctx, 0);
     let footnotes = render_footnote_section(ctx);

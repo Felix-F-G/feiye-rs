@@ -20,6 +20,9 @@
 //! 命名组语法细节、`\p{...}` 之外的一些转义）不保证同义；当前 25 例查询集（字面量/`\d+`/非法 `(`）
 //! 已 0 diff；跨文件搜索的额外语义（遍历/取消/generation）归 R4-2 `crates/search`。
 
+use std::cell::RefCell;
+use std::collections::VecDeque;
+
 use regex::Regex;
 use serde::{Deserialize, Serialize};
 
@@ -125,6 +128,7 @@ pub fn escape_regex(text: &str) -> String {
 }
 
 /// 查询串 → 正则匹配器；空查询返回 `None`（上层已拦）；非法正则返回 `None`（→ `invalid`）。
+#[derive(Clone)]
 struct Matcher {
     regex: Regex,
     word: bool,
@@ -193,10 +197,53 @@ fn compile_matcher(query: &str, opts: &FindOptions) -> Option<Matcher> {
     })
 }
 
+/// 编译后的匹配器缓存键：`(query, regex, word, case_sensitive)`。
+type MatcherKey = (String, bool, bool, bool);
+
+/// 每线程一份有界 LRU 缓存（容量 64）：同一 `(query, options)` 重复调用只编译一次正则
+/// （编辑器查找逐键输入、跨文件搜索多文件同查询、oracle/性能基线循环）。
+///
+/// 语义不变：`regex::Regex` 不可变、`word` 边界在匹配时判定；缓存只省正则编译开销。
+/// 设计权衡（R3-12）：有界（超限淘汰最久未用）避免用户随手输入撑大内存；线程本地（`RefCell`）
+/// 不加锁、不跨线程共享；键含全部选项，非法正则（`None`）同样缓存避免反复失败编译；
+/// 公开的 `compile_matcher` 仍每次编译，缓存只在 `search_targets` 内生效。
+const MATCHER_CACHE_CAP: usize = 64;
+
+thread_local! {
+    static MATCHER_CACHE: RefCell<VecDeque<(MatcherKey, Option<Matcher>)>> =
+        const { RefCell::new(VecDeque::new()) };
+}
+
+/// 取（或编译并缓存）`(query, opts)` 的匹配器；`None` = 非法正则（同样缓存）。
+fn cached_matcher(query: &str, opts: &FindOptions) -> Option<Matcher> {
+    let key = (
+        query.to_string(),
+        opts.regex,
+        opts.word,
+        opts.case_sensitive,
+    );
+    MATCHER_CACHE.with(|cell| {
+        let mut cache = cell.borrow_mut();
+        if let Some(position) = cache.iter().position(|(cached, _)| *cached == key) {
+            let entry = cache.remove(position).expect("position from position()");
+            let matcher = entry.1.clone();
+            cache.push_back(entry);
+            return matcher;
+        }
+        let matcher = compile_matcher(query, opts);
+        while cache.len() >= MATCHER_CACHE_CAP {
+            cache.pop_front();
+        }
+        cache.push_back((key, matcher.clone()));
+        matcher
+    })
+}
+
 /// 在目标序列上执行匹配（旧仓 `searchTargets` 的 Rust 对应）。
 ///
 /// 输入 `targets` 由 TS `collectSearchTargets` 生成（oracle 快照 `expected.targets`）；
 /// Rust 不抽取 targets。命中按源码位置升序；不跨 segment 边界。
+/// 匹配器按 `(query, options)` 走线程本地有界缓存（[`cached_matcher`]），语义与每次重编译相同。
 pub fn search_targets(targets: &[SearchTarget], query: &str, opts: &FindOptions) -> SearchResult {
     if query.is_empty() {
         return SearchResult {
@@ -204,7 +251,7 @@ pub fn search_targets(targets: &[SearchTarget], query: &str, opts: &FindOptions)
             invalid: false,
         };
     }
-    let Some(matcher) = compile_matcher(query, opts) else {
+    let Some(matcher) = cached_matcher(query, opts) else {
         return SearchResult {
             hits: Vec::new(),
             invalid: true,
@@ -450,6 +497,48 @@ mod tests {
                 .map(|h| h.rendered_from)
                 .collect::<Vec<_>>(),
             vec![0, 4]
+        );
+    }
+
+    #[test]
+    fn matcher_cache_preserves_semantics_across_calls() {
+        // 同一 query 不同 options 必须各走各的缓存项；重复调用结果一致；非法正则同样缓存为 invalid。
+        let targets = vec![target(SearchTargetKind::Inline, "Ab a b", &[(0, 6, 0, 6)])];
+        let all = search_targets(&targets, "a", &opts(false, false, false));
+        assert_eq!(all.hits.len(), 2);
+        let word = search_targets(&targets, "a", &opts(false, true, false));
+        assert_eq!(word.hits.len(), 1);
+        assert_eq!(word.hits[0].rendered_from, 3);
+        let case_sensitive = search_targets(&targets, "A", &opts(false, false, true));
+        assert_eq!(case_sensitive.hits.len(), 1);
+        assert_eq!(case_sensitive.hits[0].rendered_from, 0);
+        // 重复调用（缓存命中）结果不变。
+        assert_eq!(
+            search_targets(&targets, "a", &opts(false, false, false)),
+            all
+        );
+        assert_eq!(
+            search_targets(&targets, "a", &opts(false, true, false)),
+            word
+        );
+        // 非法正则：第一次与缓存后都 invalid，hits 空。
+        let invalid = search_targets(&targets, "(", &opts(true, false, false));
+        let invalid_again = search_targets(&targets, "(", &opts(true, false, false));
+        assert!(invalid.invalid && invalid.hits.is_empty());
+        assert_eq!(invalid_again, invalid);
+        // 超过缓存容量（64）后仍正确（淘汰最久未用；重复前面的查询重新编译）。
+        for index in 0..80 {
+            let query = format!("q{index}");
+            let result = search_targets(&targets, &query, &opts(false, false, false));
+            assert!(result.hits.is_empty() && !result.invalid);
+        }
+        assert_eq!(
+            search_targets(&targets, "a", &opts(false, false, false)),
+            all
+        );
+        assert_eq!(
+            search_targets(&targets, "a", &opts(false, true, false)),
+            word
         );
     }
 }

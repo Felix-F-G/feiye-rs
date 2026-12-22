@@ -5,7 +5,7 @@
 
 use serde_json::Value;
 
-use crate::ctx::{InlCtx, View, children, kind, opt_str_field, str_field};
+use crate::ctx::{InlCtx, MdNode, View, children, kind, opt_str_field, str_field};
 use crate::inline::render_inline_nodes;
 use crate::text::{escape_widget, slice_utf16, truncate_utf16, utf16_len};
 use crate::types::{ExportWarning, ExportWarningCode, MathRenderError};
@@ -114,7 +114,7 @@ pub fn render_math_value(tex: &str, view: &View<'_>, display_mode: bool) -> Stri
 }
 
 /// 块级公式节点渲染（旧仓 `renderToHtml` 的 `math` 分支）。
-pub fn render_math(node: &Value, view: &View<'_>) -> String {
+pub fn render_math<N: MdNode>(node: &N, view: &View<'_>) -> String {
     render_math_value(str_field(node, "value"), view, true)
 }
 
@@ -137,7 +137,7 @@ fn render_placeholder(url: &str, alt: &str, with_link: bool) -> String {
 }
 
 /// 宽度注记 → 内联 style（旧仓 `imageWidthStyle`）：`min(Wpx, 100%)`；无注记/非法 → 空串。
-fn image_width_style(node: &Value) -> String {
+fn image_width_style<N: MdNode>(node: &N) -> String {
     let Some(width) = crate::ctx::image_width_of(node) else {
         return String::new();
     };
@@ -166,7 +166,7 @@ fn format_js_number(value: f64) -> String {
 }
 
 /// 图片渲染（旧仓 `renderImage`）：不安全协议/解析不到 → 占位，绝不抛、不出破图。
-pub fn render_image(node: &Value, view: &View<'_>) -> String {
+pub fn render_image<N: MdNode>(node: &N, view: &View<'_>) -> String {
     let url = str_field(node, "url");
     let alt = opt_str_field(node, "alt").unwrap_or("");
     let title = opt_str_field(node, "title");
@@ -215,14 +215,14 @@ fn normalize_align(value: Option<&str>) -> Option<&'static str> {
 }
 
 /// 一行的 HTML：缺列补空、多列截断，保证每行列数与表头一致（旧仓 `renderRow`）。
-fn render_row(
-    row: Option<&Value>,
+fn render_row<N: MdNode<Child = N>>(
+    row: Option<&N>,
     columns: usize,
     aligns: &[Option<&'static str>],
     ctx: &mut InlCtx<'_, '_>,
     head: bool,
 ) -> String {
-    let cells: &[Value] = row.map(children).unwrap_or(&[]);
+    let cells: &[N] = row.map(children).unwrap_or(&[]);
     let tag = if head { "th" } else { "td" };
     let scope = if head { " scope=\"col\"" } else { "" };
     let mut html = String::new();
@@ -241,7 +241,7 @@ fn render_row(
 }
 
 /// 表格渲染（旧仓 `renderTable`）：结构非法（没有行 / 表头没有单元格）返回空串（调用方降级源码）。
-pub fn render_table(node: &Value, ctx: &mut InlCtx<'_, '_>) -> String {
+pub fn render_table<N: MdNode<Child = N>>(node: &N, ctx: &mut InlCtx<'_, '_>) -> String {
     let rows = children(node);
     let header = rows.first();
     let columns = header.map(|row| children(row).len()).unwrap_or(0);
@@ -306,12 +306,12 @@ pub fn mermaid_cache_key(code: &str, theme_id: &str) -> String {
 }
 
 /// 围栏语言为 `mermaid`（大小写不敏感）的代码块才是图（旧仓 `isMermaidBlock`）。
-pub fn is_mermaid_block(node: &Value) -> bool {
+pub fn is_mermaid_block<N: MdNode>(node: &N) -> bool {
     kind(node) == "code" && str_field(node, "lang").trim().to_lowercase() == "mermaid"
 }
 
 /// 图表 HTML（旧仓 `renderMermaid`）：缓存命中 → ready + SVG；未命中 → loading 骨架。
-pub fn render_mermaid(node: &Value, view: &View<'_>) -> String {
+pub fn render_mermaid<N: MdNode>(node: &N, view: &View<'_>) -> String {
     let code = if kind(node) == "code" {
         str_field(node, "value")
     } else {
@@ -349,7 +349,7 @@ pub fn diagram_warning_source(code: &str) -> &str {
 /// 渲染图表节点（导出侧主动渲染，不等编辑期 IntersectionObserver；旧仓 `walk.renderDiagram`）。
 ///
 /// 返回 (HTML, 可选告警)。成功时把 SVG 灌进缓存，随后走 [`render_mermaid`] 出与编辑期同构的 ready 壳。
-pub fn render_diagram(node: &Value, view: &mut View<'_>) -> (String, Option<ExportWarning>) {
+pub fn render_diagram<N: MdNode>(node: &N, view: &mut View<'_>) -> (String, Option<ExportWarning>) {
     let code = str_field(node, "value");
     let key = mermaid_cache_key(code, view.theme_id);
     let Some(diagram) = view.diagram else {

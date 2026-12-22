@@ -12,6 +12,8 @@ use std::collections::BTreeMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
+use crate::ctx::MdNode;
+
 /// 标题树节点（镜像 `fye_md_core::OutlineNode` 的字段；`[TOC]` 渲染用）。
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct OutlineNode {
@@ -106,9 +108,12 @@ pub struct FootnoteIndex {
 }
 
 /// 导出渲染的完整输入（由 `export_html` 从 md-core 产物装配，或由 oracle 差分测试从快照装配）。
-pub struct RenderInput<'a> {
-    /// mdast root（`{ type: "root", children: [...] }`）。
-    pub ast: &'a Value,
+///
+/// `R` = AST 根类型：`fye_md_core::Document`（生产路径，免 AST→JSON 中转）或
+/// `serde_json::Value`（oracle 契约输入 / 测试；`{ type: "root", children: [...] }`）。
+pub struct RenderInput<'a, R: MdNode = Value> {
+    /// mdast root（`Document` 或 `{ type: "root", children: [...] }` JSON 视图）。
+    pub ast: &'a R,
     /// Markdown 原文（`[TOC]` 识别与脚注引用偏移依赖它；没有原文时 `[TOC]` 不识别、脚注引用退回 `[label]`）。
     pub source: &'a str,
     /// front matter 的 `title`（原始值；由渲染侧 trim 后取非空）。
@@ -121,8 +126,8 @@ pub struct RenderInput<'a> {
     pub footnotes: &'a FootnoteIndex,
 }
 
-impl<'a> RenderInput<'a> {
-    /// 只有 AST 与原文的最小输入（无标题 id / 大纲 / 脚注 / title）：`render_document(&Document)` 用。
+impl<'a> RenderInput<'a, Value> {
+    /// 只有 AST（JSON 视图）与原文的最小输入（无标题 id / 大纲 / 脚注 / title）：测试/诊断用。
     pub fn from_ast(ast: &'a Value, source: &'a str) -> Self {
         static EMPTY_IDS: std::sync::OnceLock<BTreeMap<u32, String>> = std::sync::OnceLock::new();
         static EMPTY_OUTLINE: &[OutlineNode] = &[];

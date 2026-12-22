@@ -2,16 +2,14 @@
 //!
 //! 单一实现：导出的段落/标题/列表项/表格单元格共用；未知节点类型不丢内容（有子节点透传、有值转义）。
 
-use serde_json::Value;
-
-use crate::ctx::{InlCtx, View, children, kind, offset_of, opt_str_field, str_field};
+use crate::ctx::{InlCtx, MdNode, View, children, kind, offset_of, opt_str_field, str_field};
 use crate::text::escape_widget;
 use crate::types::ExportWarning;
 use crate::widgets::{render_image, render_math_value};
 
 /// 链接：只放行非 `javascript:` 等危险协议；不安全协议只保留文字，不出 `href`。
 /// 导出期保留 `data-md-action`（模板零脚本，这个属性没有行为，纯粹与编辑期同构）。
-fn render_link(node: &Value, ctx: &mut InlCtx<'_, '_>) -> String {
+fn render_link<N: MdNode>(node: &N, ctx: &mut InlCtx<'_, '_>) -> String {
     let url = str_field(node, "url");
     let label = render_inline_nodes(children(node), ctx);
     if url.is_empty() || crate::ctx::is_unsafe_scheme(url) {
@@ -165,7 +163,7 @@ struct InlineHtmlRun {
 }
 
 /// 从 `start` 起找一段**标签平衡**的行内 HTML 区间（旧仓 `mergeBalancedHtml`）。
-fn merge_balanced_html(nodes: &[Value], start: usize) -> Option<InlineHtmlRun> {
+fn merge_balanced_html<N: MdNode>(nodes: &[N], start: usize) -> Option<InlineHtmlRun> {
     let mut stack: Vec<String> = Vec::new();
     let mut raw = String::new();
     let mut escaped = String::new();
@@ -193,7 +191,7 @@ fn merge_balanced_html(nodes: &[Value], start: usize) -> Option<InlineHtmlRun> {
 }
 
 /// 行内节点 → HTML（旧仓 `renderInlineNode`）。未知类型：有子节点就透传子节点，有值就转义值。
-pub fn render_inline_node(node: &Value, ctx: &mut InlCtx<'_, '_>) -> String {
+pub fn render_inline_node<N: MdNode>(node: &N, ctx: &mut InlCtx<'_, '_>) -> String {
     let kids = children(node);
     match kind(node) {
         "text" => escape_widget(str_field(node, "value")),
@@ -225,8 +223,9 @@ pub fn render_inline_node(node: &Value, ctx: &mut InlCtx<'_, '_>) -> String {
             }
             // 投影路径：编号唯一来源是投影期写进节点的 `data.mdFootnoteIndex`。
             if let Some(index) = node
-                .pointer("/data/mdFootnoteIndex")
-                .and_then(Value::as_f64)
+                .data()
+                .and_then(|data| data.get("mdFootnoteIndex"))
+                .and_then(|value| value.as_f64())
             {
                 if index.fract() == 0.0 && index >= 0.0 {
                     return format!("<sup class=\"md-footnote-ref\">{}</sup>", index as i64);
@@ -263,10 +262,7 @@ pub fn render_inline_node(node: &Value, ctx: &mut InlCtx<'_, '_>) -> String {
             if !kids.is_empty() {
                 render_inline_nodes(kids, ctx)
             } else {
-                match node.get("value") {
-                    Some(Value::String(value)) => escape_widget(value),
-                    _ => String::new(),
-                }
+                node.value().map(escape_widget).unwrap_or_default()
             }
         }
     }
@@ -332,7 +328,7 @@ pub fn render_footnotes(
 }
 
 /// 行内节点序列 → HTML（旧仓 `renderInlineNodes`）：合并标签平衡的行内 HTML 区间后整体净化。
-pub fn render_inline_nodes(nodes: &[Value], ctx: &mut InlCtx<'_, '_>) -> String {
+pub fn render_inline_nodes<N: MdNode>(nodes: &[N], ctx: &mut InlCtx<'_, '_>) -> String {
     let mut out = String::new();
     let mut i = 0usize;
     while i < nodes.len() {
@@ -363,7 +359,7 @@ pub fn render_inline_nodes(nodes: &[Value], ctx: &mut InlCtx<'_, '_>) -> String 
 }
 
 /// 只给测试/诊断用：按 View 渲染一段行内节点（无告警收集）。
-pub fn render_inline_nodes_with_view(nodes: &[Value], view: &View<'_>) -> String {
+pub fn render_inline_nodes_with_view<N: MdNode>(nodes: &[N], view: &View<'_>) -> String {
     let mut warnings: Vec<ExportWarning> = Vec::new();
     let mut ctx = InlCtx {
         view,

@@ -39,6 +39,7 @@ pub mod walk;
 pub mod widgets;
 
 pub use compose::{ComposeHtmlOptions, EXPORT_CSP, GENERATOR_NAME, compose_html, guard_css};
+pub use ctx::MdNode;
 pub use input::{
     FootnoteDef, FootnoteIndex, FootnoteRef, FootnoteWarning, FootnoteWarningKind, OutlineNode,
     RenderInput,
@@ -74,12 +75,8 @@ pub fn render_document(doc: &Document) -> String {
         .map(convert_outline)
         .collect();
     let footnotes = FootnoteIndex::default();
-    let ast = match serde_json::to_value(doc) {
-        Ok(ast) => ast,
-        Err(_) => return String::new(),
-    };
     let input = RenderInput {
-        ast: &ast,
+        ast: doc,
         source: "",
         front_matter_title: None,
         heading_ids: &ids,
@@ -142,9 +139,8 @@ fn render_parsed(
     markdown: &str,
     options: &ExportOptions,
 ) -> Result<RenderedDocument, ExportError> {
-    let ast = serde_json::to_value(&parsed.ast).map_err(|error| {
-        ExportError::new(ExportErrorCode::BadAst, format!("AST 序列化失败：{error}"))
-    })?;
+    // R3-12：直接以 `&Document` 进渲染核心（原 `serde_json::to_value(&ast)` 在 88KB 文档上约 64ms）；
+    // JSON 视图只留给 oracle 契约输入（`render_with_input`）与诊断（`document_to_json`）。
     let ids = heading_ids(&parsed.ast);
     let outline: Vec<OutlineNode> = build_outline(&parsed.ast)
         .into_iter()
@@ -158,7 +154,7 @@ fn render_parsed(
         .and_then(|data| data.get("title"))
         .and_then(Value::as_str);
     let input = RenderInput {
-        ast: &ast,
+        ast: &parsed.ast,
         source: markdown,
         front_matter_title: title,
         heading_ids: &ids,
@@ -236,9 +232,9 @@ fn convert_footnote_warning_kind(kind: CoreFootnoteWarningKind) -> FootnoteWarni
     }
 }
 
-/// 测试/诊断用：从显式输入渲染（`oracle_diff` 直接喂 md-core 快照契约输入）。
-pub fn render_with_input(
-    input: &RenderInput<'_>,
+/// 测试/诊断用：从显式输入渲染（`oracle_diff` 直接喂 md-core 快照契约输入；`R = Value` 或 `Node`）。
+pub fn render_with_input<R: MdNode>(
+    input: &RenderInput<'_, R>,
     options: &ExportOptions,
 ) -> Result<RenderedDocument, ExportError> {
     render_document_with(input, options)

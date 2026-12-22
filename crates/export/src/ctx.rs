@@ -2,9 +2,13 @@
 //!
 //! 渲染器不是结构体方法而是**自由函数 + `&RenderCtx`**：调用方传入 `&RenderCtx`，内部分拆成
 //! `inline`（`&InlCtx`）、`widgets`（`&View`）等子上下文，避免大规模临时结构体/生命周期噪音。
+//!
+//! 节点访问走 [`MdNode`] trait：同一套 walk 既吃 `serde_json::Value`（oracle 契约输入 / 测试），
+//! 也直接吃 `fye_md_core::{Document, Node}`（`export_html` 生产路径；R3-12 去掉 AST→JSON 中转）。
 
 use std::collections::BTreeMap;
 
+use fye_md_core::{Document, Node};
 use serde_json::Value;
 
 use crate::input::{FootnoteIndex, FootnoteWarningKind, OutlineNode};
@@ -14,51 +18,175 @@ use crate::types::{
     MathRenderer, Sanitizer, ThemeMode,
 };
 
+/// 节点视图：导出渲染只读这些操作。同时实现给 `serde_json::Value`（oracle 契约输入/测试）与
+/// `fye_md_core::{Document, Node}`（`export_html` 生产路径：直接吃 AST，免 AST→JSON 中转）。
+///
+/// 约束 `Child: MdNode<Child = Self::Child>` 保证「子节点类型同型可递归」：`Value` → `Value`；
+/// `Node` → `Node`；`Document`（root）→ `Node`。
+pub trait MdNode: Clone {
+    /// 子节点类型。
+    type Child: MdNode<Child = Self::Child> + Clone;
+    /// 节点类型（mdast `type`）。
+    fn kind(&self) -> &str;
+    /// 子节点切片（叶子节点返回空切片）。
+    fn children(&self) -> &[Self::Child];
+    /// 取任意 mdast 字段（`value`/`depth`/`lang`/`url`/`title`/`alt`/`data`/`identifier`/`label`/…）。
+    fn get(&self, key: &str) -> Option<&Value>;
+    /// 节点 `value`（text/inlineCode/code/html/math 等）。
+    fn value(&self) -> Option<&str> {
+        self.get("value").and_then(Value::as_str)
+    }
+    /// 节点 `data` 字段。
+    fn data(&self) -> Option<&Value> {
+        self.get("data")
+    }
+    /// `position.start.offset`（UTF-16 code unit）。
+    fn start_offset(&self) -> Option<u32> {
+        self.get("position")
+            .and_then(|position| position.get("start"))
+            .and_then(|start| start.get("offset"))
+            .and_then(Value::as_u64)
+            .and_then(|value| u32::try_from(value).ok())
+    }
+    /// `position.end.offset`（UTF-16 code unit，半开）。
+    fn end_offset(&self) -> Option<u32> {
+        self.get("position")
+            .and_then(|position| position.get("end"))
+            .and_then(|end| end.get("offset"))
+            .and_then(Value::as_u64)
+            .and_then(|value| u32::try_from(value).ok())
+    }
+    /// 是否为合法 mdast root（入口校验；`Document` 恒为 root，`Value` 要求 `type=root` 且有 `children` 数组）。
+    fn is_root(&self) -> bool {
+        self.kind() == "root" && self.get("children").is_some_and(Value::is_array)
+    }
+}
+
+impl MdNode for Value {
+    type Child = Value;
+
+    fn kind(&self) -> &str {
+        self.get("type").and_then(Value::as_str).unwrap_or("")
+    }
+
+    fn children(&self) -> &[Value] {
+        self.get("children")
+            .and_then(Value::as_array)
+            .map(Vec::as_slice)
+            .unwrap_or(&[])
+    }
+
+    fn get(&self, key: &str) -> Option<&Value> {
+        Value::get(self, key)
+    }
+}
+
+impl MdNode for Node {
+    type Child = Node;
+
+    fn kind(&self) -> &str {
+        Node::kind(self)
+    }
+
+    fn children(&self) -> &[Node] {
+        Node::children(self)
+    }
+
+    fn get(&self, key: &str) -> Option<&Value> {
+        Node::get(self, key)
+    }
+
+    fn value(&self) -> Option<&str> {
+        Node::value(self)
+    }
+
+    fn data(&self) -> Option<&Value> {
+        Node::data(self)
+    }
+
+    fn start_offset(&self) -> Option<u32> {
+        self.position().map(|position| position.start.offset)
+    }
+
+    fn end_offset(&self) -> Option<u32> {
+        self.position().map(|position| position.end.offset)
+    }
+}
+
+impl MdNode for Document {
+    type Child = Node;
+
+    fn kind(&self) -> &str {
+        &self.kind
+    }
+
+    fn children(&self) -> &[Node] {
+        &self.children
+    }
+
+    fn get(&self, _key: &str) -> Option<&Value> {
+        None
+    }
+
+    fn value(&self) -> Option<&str> {
+        None
+    }
+
+    fn data(&self) -> Option<&Value> {
+        None
+    }
+
+    fn start_offset(&self) -> Option<u32> {
+        self.position.map(|position| position.start.offset)
+    }
+
+    fn end_offset(&self) -> Option<u32> {
+        self.position.map(|position| position.end.offset)
+    }
+
+    fn is_root(&self) -> bool {
+        self.kind == "root"
+    }
+}
+
 /// 读取节点字符串字段（缺失/非字符串 → `""`）。
-pub fn str_field<'a>(node: &'a Value, key: &str) -> &'a str {
+pub fn str_field<'a, N: MdNode>(node: &'a N, key: &str) -> &'a str {
     node.get(key).and_then(Value::as_str).unwrap_or("")
 }
 
 /// 读取节点可选字符串字段（缺失/null → `None`）。
-pub fn opt_str_field<'a>(node: &'a Value, key: &str) -> Option<&'a str> {
+pub fn opt_str_field<'a, N: MdNode>(node: &'a N, key: &str) -> Option<&'a str> {
     node.get(key).and_then(Value::as_str)
 }
 
 /// 读取节点布尔字段（缺失/null → `None`）。
-pub fn opt_bool_field(node: &Value, key: &str) -> Option<bool> {
+pub fn opt_bool_field<N: MdNode>(node: &N, key: &str) -> Option<bool> {
     node.get(key).and_then(Value::as_bool)
 }
 
 /// 读取节点数值字段（缺失/null → `None`；整数值也接受）。
-pub fn opt_num_field(node: &Value, key: &str) -> Option<f64> {
+pub fn opt_num_field<N: MdNode>(node: &N, key: &str) -> Option<f64> {
     node.get(key).and_then(Value::as_f64)
 }
 
 /// 节点类型（`type` 字段）。
-pub fn kind(node: &Value) -> &str {
-    str_field(node, "type")
+pub fn kind<N: MdNode>(node: &N) -> &str {
+    node.kind()
 }
 
 /// 子节点切片（缺失 → 空）。
-pub fn children(node: &Value) -> &[Value] {
-    node.get("children")
-        .and_then(Value::as_array)
-        .map(Vec::as_slice)
-        .unwrap_or(&[])
+pub fn children<N: MdNode>(node: &N) -> &[N::Child] {
+    node.children()
 }
 
 /// 节点 `position.start.offset`（缺失 → `None`）。
-pub fn offset_of(node: &Value) -> Option<u32> {
-    node.pointer("/position/start/offset")
-        .and_then(Value::as_u64)
-        .and_then(|v| u32::try_from(v).ok())
+pub fn offset_of<N: MdNode>(node: &N) -> Option<u32> {
+    node.start_offset()
 }
 
 /// 节点 `position.end.offset`（缺失 → `None`）。
-pub fn end_offset_of(node: &Value) -> Option<u32> {
-    node.pointer("/position/end/offset")
-        .and_then(Value::as_u64)
-        .and_then(|v| u32::try_from(v).ok())
+pub fn end_offset_of<N: MdNode>(node: &N) -> Option<u32> {
+    node.end_offset()
 }
 
 /// 脚注引用落点（旧仓 `FootnoteRefTarget`）。
@@ -166,8 +294,8 @@ pub struct InlCtx<'a, 'v> {
     pub warnings: &'a mut Vec<ExportWarning>,
 }
 
-/// 块级渲染上下文（旧仓 `WalkContext` + `options` 的合并）。
-pub struct RenderCtx<'a, 'v> {
+/// 块级渲染上下文（旧仓 `WalkContext` + `options` 的合并）；`N` = 节点类型（`Value` 或 `Node`）。
+pub struct RenderCtx<'a, 'v, N: MdNode = Value> {
     /// 视图（Mermaid 缓存、脚注落点、图片内联、渲染器都在里面）。
     pub view: &'a mut View<'v>,
     /// 导出选项（code/docPath/source/imageMode 等）。
@@ -183,14 +311,14 @@ pub struct RenderCtx<'a, 'v> {
     /// 已内联图片：url → data URI。
     pub assets: &'v BTreeMap<String, String>,
     /// 顶层块（mdast root 的 children）。
-    pub ast_children: &'v [Value],
+    pub ast_children: &'v [N],
     /// 脚注索引（编号/顺序的唯一来源）。
     pub footnotes: &'v FootnoteIndex,
     /// 脚注定义：归一化 label → 定义子节点（首个胜）。
-    pub footnote_definitions: &'v BTreeMap<String, Vec<Value>>,
+    pub footnote_definitions: &'v BTreeMap<String, Vec<N>>,
 }
 
-impl<'a, 'v> RenderCtx<'a, 'v> {
+impl<'a, 'v, N: MdNode> RenderCtx<'a, 'v, N> {
     /// 这一层是否被要求中止（恒 false：同步导出无取消；保留旧仓 `signal?.aborted` 判位）。
     pub fn aborted(&self) -> bool {
         false
@@ -269,9 +397,8 @@ pub fn footnote_warnings(index: &FootnoteIndex, warnings: &mut Vec<ExportWarning
 /// 收集所有图片 URL（含表格单元格里的），供预加载阶段内联成 data URI（旧仓 `collectImageUrls`）。
 ///
 /// 去重、保持首见顺序；`url` 为空的图不计。
-pub fn collect_image_urls(nodes: &[Value]) -> Vec<String> {
-    let mut urls: Vec<String> = Vec::new();
-    fn visit(node: &Value, urls: &mut Vec<String>) {
+pub fn collect_image_urls<N: MdNode>(nodes: &[N]) -> Vec<String> {
+    fn visit<M: MdNode>(node: &M, urls: &mut Vec<String>) {
         if kind(node) == "image" {
             let url = str_field(node, "url");
             if !url.is_empty() && !urls.iter().any(|existing| existing == url) {
@@ -282,6 +409,7 @@ pub fn collect_image_urls(nodes: &[Value]) -> Vec<String> {
             visit(child, urls);
         }
     }
+    let mut urls: Vec<String> = Vec::new();
     for node in nodes {
         visit(node, &mut urls);
     }
@@ -351,8 +479,8 @@ pub fn embed_images(
 }
 
 /// 图片宽度注记合法化（镜像 `imageWidthOf`）：只从 `data.mdImageWidth` 读，形状不合法返回 `None`。
-pub fn image_width_of(node: &Value) -> Option<f64> {
-    let attr = node.get("data")?.get("mdImageWidth")?;
+pub fn image_width_of<N: MdNode>(node: &N) -> Option<f64> {
+    let attr = node.data()?.get("mdImageWidth")?;
     let width = attr.get("width")?.as_f64()?;
     if !width.is_finite() {
         return None;
@@ -363,8 +491,8 @@ pub fn image_width_of(node: &Value) -> Option<f64> {
 }
 
 /// 文档标题（旧仓 `documentTitle`）：front matter 的 `title` → 文档首个 h1 的纯文本 → 文件名。
-pub fn document_title(
-    children: &[Value],
+pub fn document_title<N: MdNode>(
+    children: &[N],
     doc_path: &str,
     front_matter_title: Option<&str>,
 ) -> String {
@@ -390,8 +518,8 @@ pub fn document_title(
 }
 
 /// 节点纯文本（旧仓 `render-document.ts` 的 `textOf`：`value` 优先，否则拼子节点的 `value`）。
-pub fn text_of(node: &Value) -> String {
-    if let Some(value) = node.get("value").and_then(Value::as_str) {
+pub fn text_of<N: MdNode>(node: &N) -> String {
+    if let Some(value) = node.value() {
         return value.to_string();
     }
     children(node).iter().map(text_of).collect()
@@ -426,7 +554,10 @@ mod tests {
             document_title(std::slice::from_ref(&h1), "C:\\docs\\oracle.md", Some("  ")),
             "标题 X"
         );
-        assert_eq!(document_title(&[], "C:\\docs\\oracle.md", None), "oracle");
+        assert_eq!(
+            document_title::<Value>(&[], "C:\\docs\\oracle.md", None),
+            "oracle"
+        );
         let empty_h1 =
             json!({"type":"heading","depth":1,"children":[{"type":"text","value":"  "}]});
         let later_h1 =
