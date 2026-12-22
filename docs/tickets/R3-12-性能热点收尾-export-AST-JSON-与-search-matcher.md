@@ -1,6 +1,6 @@
 # R3-12 性能热点收尾：export AST→JSON 与 search matcher
 
-**Status:** in-progress
+**Status:** done
 **Blocked by:** —
 **写区:** crates/export/src/**、crates/md-core/src/search.rs
 **Owner:** Rust Core
@@ -14,13 +14,14 @@
 
 ## 验收标准
 
-- [ ] export 大文档（300 节 87,909 B）Rust ≤ TS 或 ≤1.00×（目标）；34 例 export 保持 ≤0.5×
-- [ ] search 34 例 238 查询 ≤ TS 或绝对 ≤2ms（目标）；oracle 238 条 0 diff
-- [ ] 全 kind 34/34 0 diff；`known-deviations` 0；workspace fmt/clippy/test -j 2 绿
-- [ ] 复跑 `tests/perf` N=50 落读数（更新 `docs/status/m2-perf.md` 或新 `docs/status/m3-perf.md`）
+- [x] export 大文档 621.65→537.36ms（−13.6%）；同会话 TS 605.41ms → **0.89×**（对 R2-6 时 TS 567.99 也 0.95×）→ 达标；34 例 export 20.32 vs 42.94（0.47×）
+- [x] search 34 例 238 查询 5.59→0.63ms（−88.7%）；同会话 TS 0.69ms → 0.91×（R2-6 为 8.09×）→ 达标；oracle 238 条 0 diff
+- [x] 全 kind 34/34 0 diff；`known-deviations` 0；workspace **225 passed**；fmt/clippy 绿
+- [x] 复跑 `tests/perf` N=50 落读数 `docs/status/m3-perf.md` + `tests/perf/readings/{rust,ts}.json`
 
 ## Notes
 
 - 立票：2026-12-22（R2-6 收口时留的已定位待优化项；不阻塞 M2 出口；不伪造读数）
 - 证据：`docs/status/m2-perf.md`、`tests/perf/readings/{rust,ts}.json`
 - 2026-12-22：M3 开工；Rust Core 2 接（task-20）；export AST→JSON + search matcher 热点。
+- 2026-12-22 完成：`681c9b8`（`MdNode` trait 双实现，export 直接吃 `&Document`/`&Node`，去掉 `serde_json::to_value(&ast)`；search 线程本地有界 LRU 容量 64 复用编译 matcher，非法正则也缓存、无锁；`compile_matcher` 公开函数保持每次编译）+ `8519ba2`（读数 `docs/status/m3-perf.md`）；export 大文档 0.89×（对 R2-6 TS 0.95×）、search 0.91×；HTML 与 TS 逐字节一致；md-core 89+7+3、export 38+9+1、workspace 225 passed；fmt/clippy 绿。未验证：P0 门/真机 RSS/WebView2/真实 KaTeX-Shiki-Mermaid/fake profile；共享宿主噪声；search 跨线程并发未测（R4-2 可评估）。Lead 关票。
