@@ -4,6 +4,9 @@
 
 ## 已落
 
+| R2-6 性能 | `ea8583e` + `2c9afbf` + `0062897` | 修复 parse O(n²) 与 footnotes/toc 热点；300 节 87,909 B：parse 5108→**457.9ms**（TS 558.3，0.82×）、exportHtml 5312→**621.7ms**（TS 568.0，1.09×）、buildToc 64.4→0.97ms、footnotes 98.2→4.99ms / 104.8→1.94ms；34 例 parse 17.9 vs 38.2、export 23.2 vs 48.2；export HTML 逐字节一致；search 5.59 vs 0.69ms（绝对小，已定位待修）；报告 `docs/status/m2-perf.md` |
+| R2-6 alpha.1 | `ff083f2` + `c488139` + `9671afb` | 版本升 2.0.0-alpha.1；release notes 表首 alpha.1（历史 37 组）；jsdom Range polyfill 修 CI frontend flaky；run 50961203712 六 job 全 success；Windows setup **6,351,020 B** sha `0118e89a…faef5`；mac dmg 7,243,968 B；Release `v2.0.0-alpha.1`（id 492202223） |
+
 | R2-5 属性测试/差分收口 | `030ae8b` | 边界夹具 9 个（`edge-*`）；快照 25→34 例；全 kind 34/34 0 diff（search 34×7=238 条）；md-core property 3 + export property 1；workspace **223 passed**；fmt/clippy 绿；known-deviations 0；TS 基线不裁剪（Architect `328f34e`；R3-11/R4-6） |
 
 | R2-3 TOC/搜索匹配半边 | `4f2c140` | search 25 例×7 查询=175 条 0 diff；toc 25/25 0 diff；known-deviations 0；md-core lib 87 + oracle_diff 7 passed / 0 ignored；workspace 219 passed；fmt/clippy 绿；regex 1.13.2 落根（`694db25`） |
@@ -21,11 +24,11 @@
 
 | 票 | Owner | 状态 |
 |---|---|---|
-| R2-6 性能基线 + 2.0.0-alpha.1 | 待接（R2-5 已收口） | 性能读数 + alpha.1 出包 |
+| R2-6 性能基线 + 2.0.0-alpha.1 | **已收口** | 见上；M2 R2-1..R2-6 全 done |
 
 ## 待办
 
 - rust-core-2 提交 R2-4 后：复跑 workspace fmt/clippy/test -j 2；R2-4 25 例 diff 数落档。
-- R2-6（性能基线 + 2.0.0-alpha.1）待接；TS 基线裁剪延后 M3/M4（R3-11/R4-6）。
+- M2 出口：R2-1..R2-6 全 done；TS 基线裁剪延后 M3/M4（R3-11/R4-6）；M1 剩余探针 ①–④⑥ 挂票；下一步 M3（见总体设计）。
 - 旧 TS 基线保留到 R2-5；快照不可改；`known-deviations.json` 默认空，新增需 `ticket`+`approvedBy`。
 - M1 剩余：R1-5 mac open-file（留正式版）、R1-7 出包链 M4 项、探针 ①–④⑥ 挂票。
