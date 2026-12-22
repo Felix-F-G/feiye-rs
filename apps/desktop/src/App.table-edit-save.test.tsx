@@ -57,13 +57,39 @@ const disk = vi.hoisted(() => {
   }
 })
 
+/**
+ * R3-14 导出链路观测面：`@md-studio/export` 的 `exportHtml` 用假实现固定产物并记下收到的
+ * markdown（真实导出在 jsdom 里会跑 KaTeX/Shiki/Mermaid）；浏览器下载 sink 的 `triggerDownload`
+ * 记下产物名/内容（jsdom 无 `URL.createObjectURL`）。
+ */
+const exportCalls = vi.hoisted(() => ({
+  markdown: [] as string[],
+  downloads: [] as { name: string; text: string; mime: string | undefined }[],
+}))
+
+vi.mock('@md-studio/export', () => ({
+  exportHtml: vi.fn(async (options: { markdown: string }) => {
+    exportCalls.markdown.push(options.markdown)
+    return {
+      ok: true,
+      value: { html: '<!doctype html><p>导出正文</p>', title: '笔记', warnings: [] },
+    }
+  }),
+}))
+
 vi.mock('./services/browser-file-service', async (importOriginal) => {
   const actual = await importOriginal<typeof import('./services/browser-file-service')>()
   const withFakeDisk: typeof actual.createBrowserFileService = (...args) => {
     const base = actual.createBrowserFileService(...args)
     return { ...base, saveFile: disk.saveFile, saveFileAs: disk.saveFileAs }
   }
-  return { ...actual, createBrowserFileService: withFakeDisk }
+  return {
+    ...actual,
+    createBrowserFileService: withFakeDisk,
+    triggerDownload: (name: string, text: string, mime?: string) => {
+      exportCalls.downloads.push({ name, text, mime })
+    },
+  }
 })
 
 vi.mock('./services/electron-file-service', () => ({
@@ -160,6 +186,8 @@ function pressOn(element: HTMLElement, key: string, init: KeyboardEventInit = {}
 beforeEach(() => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   disk.reset()
+  exportCalls.markdown.length = 0
+  exportCalls.downloads.length = 0
   window.history.replaceState(null, '', '/?e2e=1')
   vi.mocked(readHostBridge).mockReturnValue({
     journal: {
@@ -245,6 +273,36 @@ describe('R3-14：表格格内编辑时 Ctrl+S 一次保存新值', () => {
     expect(disk.writes).toHaveLength(1)
     expect(disk.writes[0]?.text).toBe(`X${DOC}`)
     expect(view.state.doc.toString()).toBe(`X${DOC}`)
+  })
+})
+
+describe('R3-14：导出 HTML 前也 flush 格内未提交编辑', () => {
+  it('格内输入未提交 → Ctrl+Shift+E 导出：传给导出器的 markdown 含新值、编辑态保持', async () => {
+    await mount()
+    const { view } = enterCellEdit()
+
+    const event = pressOn(
+      view.contentDOM.querySelector<HTMLTextAreaElement>(TABLE_CELL_EDITOR)!,
+      'e',
+      { ctrlKey: true, shiftKey: true },
+    )
+    expect(event.defaultPrevented).toBe(true)
+    await flush()
+    await until(() => exportCalls.markdown.length > 0, '导出渲染调用')
+    await flush()
+
+    // ① 导出器拿到的是写回后的新文本（不是旧 doc）
+    expect(exportCalls.markdown[0]).toBe(EDITED)
+    expect(view.state.doc.toString()).toBe(EDITED)
+    // ② 浏览器腿 sink 走 triggerDownload（假件捕获产物名/HTML）
+    expect(exportCalls.downloads).toHaveLength(1)
+    expect(exportCalls.downloads[0]?.name).toBe('笔记.html')
+    expect(exportCalls.downloads[0]?.text).toBe('<!doctype html><p>导出正文</p>')
+    // ③ 导出后仍在格内编辑态、不丢字（flush 保持编辑态与焦点）
+    expect(isCellEditActive(view.state)).toBe(true)
+    const next = view.contentDOM.querySelector<HTMLTextAreaElement>(TABLE_CELL_EDITOR)
+    expect(next?.value).toBe('丙三改')
+    expect(document.activeElement).toBe(next)
   })
 })
 

@@ -1719,6 +1719,12 @@ export function App(): React.JSX.Element {
     const tab = id ? tabOf(current.tabs, id) : undefined
     if (!exporter || !id || !tab) return
     const doc = current.docs[id]
+    // R3-14：格内编辑态未提交值还不在 doc 里——导出前先写回（保持编辑态与焦点），
+    // 否则导出的 HTML 是旧内容（同 Ctrl+S 根因；`flushActiveTableCellEdit` 无编辑面即 no-op）。
+    if (id === current.tabs.activeId) {
+      const view = editorRef.current?.getView()
+      if (view) flushActiveTableCellEdit(view)
+    }
     const text = id === current.tabs.activeId ? (editorRef.current?.getText() ?? doc?.text ?? '') : (doc?.text ?? '')
 
     setExporting(true)
@@ -1763,6 +1769,12 @@ export function App(): React.JSX.Element {
     const tab = id ? tabOf(current.tabs, id) : undefined
     if (!exporter || !id || !tab) return
     const doc = current.docs[id]
+    // R3-14：同 HTML 导出——格内编辑态未提交值先写回 doc 再读文本（PDF 在 Electron 腿；
+    // 浏览器/Tauri 腿 exportPdf 为 null 到不了这里）。
+    if (id === current.tabs.activeId) {
+      const view = editorRef.current?.getView()
+      if (view) flushActiveTableCellEdit(view)
+    }
     const text = id === current.tabs.activeId ? (editorRef.current?.getText() ?? doc?.text ?? '') : (doc?.text ?? '')
 
     setPdfExporting(true)
