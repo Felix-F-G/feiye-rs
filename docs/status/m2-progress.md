@@ -19,11 +19,11 @@
 
 | 票 | Owner | 状态 |
 |---|---|---|
-| R2-5 属性测试/差分收口 | Rust Core（已 in-progress） | 属性测试/白名单审计/夹具；TS 基线裁剪延后（待 Architect 裁定） |
+| R2-5 属性测试/差分收口 | Rust Core（已 in-progress） | 属性测试/白名单审计/夹具；TS 基线裁剪延后 M3/M4 另票（Architect 裁定 `328f34e`） |
 
 ## 待办
 
 - rust-core-2 提交 R2-4 后：复跑 workspace fmt/clippy/test -j 2；R2-4 25 例 diff 数落档。
-- R2-5 后：R2-6（性能基线 + 2.0.0-alpha.1）；TS 基线裁剪延后 M3/M4。
+- R2-5 后：R2-6（性能基线 + 2.0.0-alpha.1）；TS 基线裁剪延后 M3/M4（R3-11/R4-6）。
 - 旧 TS 基线保留到 R2-5；快照不可改；`known-deviations.json` 默认空，新增需 `ticket`+`approvedBy`。
 - M1 剩余：R1-5 mac open-file（留正式版）、R1-7 出包链 M4 项、探针 ①–④⑥ 挂票。

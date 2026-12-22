@@ -17,7 +17,7 @@
 2. **R2-2 块模型/链接/脚注/表格/frontmatter**：`links`/`footnotes`/`parse` 的 blocks/table/frontmatter 对齐；`outline`/`headingIds`（含容器内标题、github-slugger 口径）对齐。
 3. **R2-3 outline/TOC/搜索匹配**：`outline`/`toc` 对齐；搜索只迁匹配半边（target-based；`collectSearchTargets` 留 TS）；`search` 快照对齐；`crates/outline` M2 不建（`fye-md-core::outline/toc`）。
 4. **R2-4 export**：`fye-export` 对齐 `export` 快照 25 例（固定 profile：theme=light、docPath=`C:\docs\oracle.md`、lang=zh-CN、fake math/diagram/code；HTML/CSP/资源内联/print/告警/ExportResult）；KaTeX/Shiki/Mermaid 留 TS；Tier 1 必过，Tier 2/生产路径由 R2-4 spec 裁定。
-5. **R2-5 fixture/属性测试与 oracle 差分**：`known-deviations.json` 默认 `[]`，新增需 `ticket`+`approvedBy`；属性测试；全量 oracle 收口。**TS 基线裁剪时机（2026-12-22 调整，待 Architect 确认）**：R2-5 只做属性/审计/收口；`packages/markdown-core`/`packages/export` 仍被前端生产 import（`anchor-link.ts`/`copy-as-html.ts`/`export-html.ts`），Rust core 未接进前端生产（归 M3/M4）——裁剪延后到 M3/M4 前端切 Rust 后另票；R2 期间整包保留。
+5. **R2-5 fixture/属性测试与 oracle 差分**：`known-deviations.json` 默认 `[]`，新增需 `ticket`+`approvedBy`；属性测试；全量 oracle 收口。**TS 基线裁剪时机（2026-12-22 Architect 裁定 `328f34e`）**：R2-5 只做属性/审计/收口；`packages/markdown-core`/`packages/export` 仍被前端生产 import（`anchor-link.ts`/`copy-as-html.ts`/`export-html.ts`），Rust core 未接进前端生产（归 M3/M4）——裁剪延后到 M3/M4 前端切 Rust 后另票；R2 期间整包保留。
 6. **R2-6 性能不退化与 alpha.1**：Rust core 性能读数（相对 TS 不退化/更好）；`2.0.0-alpha.1` 出包与读数；前端/真壳接线归 M3/M4，不要求本阶段换生产路径。
 7. **门禁**：`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings`、`cargo test --workspace -j 2`（`RUST_TEST_THREADS=2`，Pod 内存上限）；oracle 快照不可改；旧 TS 基线保留。
 
@@ -46,5 +46,5 @@
 | 3 | export 25/25 0 diff（Tier 1） | `crates/export/tests/oracle_diff.rs` |
 | 4 | 属性测试 + known-deviations 校验 | R2-5 票尾 |
 | 5 | 性能不退化读数 + alpha.1 出包 | R2-6 + `docs/status/m2-perf.md` |
-| 6 | TS 基线裁剪（延后到 M3/M4 前端切 Rust 后另票；R2-5 不裁） | Architect 裁定 + 另票 |
+| 6 | TS 基线裁剪（延后到 M3/M4 前端切 Rust 后另票；R2-5 不裁） | Architect 裁定 `328f34e`；另票 R3-11/R4-6 |
 | 7 | M2 复盘/关票 | Lead |
