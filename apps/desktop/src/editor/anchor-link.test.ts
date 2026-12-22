@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { buildOutlineView } from '@renderer/outline/outline-model'
+import { buildOutlineView, type OutlineView } from '@renderer/outline/outline-model'
+import {
+  createTauriHostBridge,
+  type TauriHostBridgeDeps,
+} from '@renderer/services/tauri-host-bridge'
 import { anchorSlugOf, anchorTargetFrom } from './anchor-link'
 
 const DOC = `# 甲
@@ -87,5 +91,55 @@ describe('anchorTargetFrom（slug → offset）', () => {
 
   it('没有面板大纲（首屏还没算出来）也能解析', () => {
     expect(anchorTargetFrom('甲', 'tab-1', null, DOC)).toBe(0)
+  })
+})
+
+/**
+ * R3-11：Tauri 生产分支的 anchor 快路径数据源。
+ *
+ * 链路：`host_outline_build`（Rust `fye_md_core` 解析 + `build_outline`）→ `tauri-host-bridge.outline.build`
+ * → `App.tsx` 的 `readHostBridge()?.outline` → 本文件的 `anchorTargetFrom` 快路径。
+ * 这里用注入 invoke 的 Tauri 桥直接产出一份 **Rust 形状** 的 `OutlineData`，再喂快路径：
+ * `text` 传空仍命中 → 证明命中来自 `outline.flat`（Rust 数据）而不是 TS `parseDocument`/`headingIds`。
+ */
+describe('anchor 快路径 ← Rust host_outline_build（R3-11）', () => {
+  const from = DOC.indexOf('## 中文小节：目标')
+  const entry = {
+    key: 'tab-1:中文小节目标',
+    id: '中文小节目标',
+    level: 2,
+    text: '中文小节：目标',
+    from,
+    to: from + '## 中文小节：目标'.length,
+    depth: 0,
+    children: [],
+  }
+  const rustOutline: OutlineView = {
+    tabId: 'tab-1',
+    roots: [entry],
+    flat: [entry],
+    empty: 'ready',
+  }
+
+  it('host_outline_build 的 flat 直接喂快路径：text 空也命中（不触 TS parse）', async () => {
+    const invoke = (async () => rustOutline) as unknown as TauriHostBridgeDeps['invoke']
+    const bridge = createTauriHostBridge({ invoke })
+    const data = await bridge.outline!.build({ tabId: 'tab-1', text: DOC })
+    expect(data.flat.map((e) => e.id)).toEqual(['中文小节目标'])
+    expect(anchorTargetFrom('中文小节目标', 'tab-1', data, '')).toBe(from)
+  })
+
+  it('Rust `OutlineData.flat` 不含空标题 `#section` id → 快路径未命中，由 TS `headingIds` 兜底命中', () => {
+    const text = '#\n\n正文\n\n#\n'
+    // Rust `build_outline` 按旧口径「空标题不进树」→ flat 为空（R3-2 oracle 34 例已钉）
+    const rustEmpty: OutlineView = { tabId: 'tab-1', roots: [], flat: [], empty: 'no-headings' }
+    expect(anchorTargetFrom('section', 'tab-1', rustEmpty, text)).toBe(0)
+    expect(anchorTargetFrom('section-1', 'tab-1', rustEmpty, text)).toBe(text.lastIndexOf('#'))
+  })
+
+  it('Rust 大纲滞后（tabId 不符 / 新标题未进快照）→ 仍由 TS 兜底，行为与 R3-11 前一致', () => {
+    const stale: OutlineView = { tabId: 'tab-old', roots: [], flat: [], empty: 'ready' }
+    expect(anchorTargetFrom('中文小节目标', 'tab-1', stale, DOC)).toBe(from)
+    expect(anchorTargetFrom('重复-1', 'tab-1', rustOutline, DOC)).toBe(DOC.lastIndexOf('# 重复'))
   })
 })

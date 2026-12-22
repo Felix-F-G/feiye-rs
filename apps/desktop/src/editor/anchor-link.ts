@@ -12,6 +12,13 @@
  *    兜底必须回到 `headingIds` 而不是 `buildOutlineView`——`buildOutline` 按设计
  *    「空标题不进树」，`#section` 这类兜底 slug 在扁平表里根本查不到。
  * 跳转是一次性用户动作，这点解析成本可接受（不是每键路径）。
+ *
+ * R3-11 口径（ADR-0003 D2/D3 + ADR-0004）：Tauri 生产分支的快路径数据源是 **Rust
+ * `host_outline_build`**（R3-2 接线；`App.tsx` 的 `readHostBridge()?.outline ?? null` 自动
+ * 选中，Rust `OutlineData.flat` 与本文件消费的 `OutlineView.flat` 同形：`id`/`from` 由同一份
+ * github-slugger 口径生成）；**本文件不改快路径语义**，兜底 `headingIds`/`parseDocument`
+ * 按 ADR-0003 D2/D3 留 TS（编辑期/一次性渲染支撑面，不计入「生产 import」）；browser/e2e 腿
+ * 的 `outline` 仍来自 worker + TS `buildOutlineData`（不删）。
  */
 import { headingIds, parseDocument } from '@md-studio/markdown-core'
 import type { OutlineView } from '@renderer/outline/outline-model'

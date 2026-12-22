@@ -278,3 +278,29 @@ Tauri 腿 `createServices` 装配：`runtime: 'tauri'`、`fileService: createTau
 - **R3-1 窗口外壳与原生菜单**（`8d090a5` + `7b4345d` + `14296ed` + `ffa04eb`；详见 `src-tauri/README.md` §8）：窗口标题/尺寸/最小尺寸/居中（1280×860 / min 544×480）、Windows `hide_menu`、原生菜单单表（Windows 文件/编辑/视图/帮助；mac 扉页/文件/编辑/格式/段落/插入/视图/窗口/帮助）、点击 → `host://…` 事件/窗口动作、全屏去重事件；**Windows WCO 标题栏缺口**（Tauri 2.11.6 无 `titleBarOverlay` 等价 API）已登记 R3-9/待裁定；Mica/`transparent`/mac `Overlay`+`hiddenTitle` 由 `tauri.conf.json`（`7b4345d`/`2cd5568`）与 `window_runtime` 共同承载，真机待 R3-10。
 - **R3-2 混合预览 + Rust 解析接线**（`0a244aa`）：混合预览与 1.12.2 已等价（`packages/editor-core` 仅 2 个测试路径适配；`App.tsx`/`MarkdownEditor.tsx` 功能 diff 0；未改装饰/预览实现）；Rust 真壳接 `host_outline_build`（8 条 command；`outline_data` 纯映射 + oracle 34 例对拍）；Tauri 桥加 `outline.build`；browser/e2e 腿仍 worker + TS（不删）；search 归 R4-2。
 - **读数**：`cargo test -p feiye-app -j 2` → 37 passed（R3-2 加 6 条 outline 单测）；`cargo test --workspace -j 2` → 244 passed / 0 failed；clippy `-D warnings` EXIT 0；`pnpm typecheck` EXIT 0；定向 TS 5 文件 54 passed；混合预览基线重跑 80 文件 / 1138 tests passed（67+13 文件、1078+60 tests，与 R3-2 前一致）；未验证：第 7 次 run 真壳 Win/mac 编译、R3-10 真机 outline 跳转/高亮、e2e U5（R3-9 待补）。
+
+## 10. R3-11 Tauri 生产分支 import 清单审计（M3，2026-12-22）
+
+> 口径：**Tauri 真壳生产分支**的「整篇解析/导出/大纲/搜索」TS import 逐项结论；依据 Architect `70d2c00` + ADR-0004（Accepted，A 为 M3/M4 默认）+ ADR-0003 D2/D3；**不新增 command、52 条不变；TS 整篇不删（R4-6 口径重定）**。browser/e2e 腿与编辑期同步 helper 保留 TS、**不计入**生产 import；export 生产在 Tier 2 前为**登记例外**（ADR-0004）。
+
+| 文件 | TS core import（非测试） | Tauri 生产分支实际路径 | 结论 / 理由 |
+|---|---|---|---|
+| `src/editor/anchor-link.ts` | `headingIds, parseDocument`（`@md-studio/markdown-core`） | **快路径** `outline.flat`（Tauri＝Rust `host_outline_build`，R3-2 `0a244aa`；`App.tsx:770` `readHostBridge()?.outline` → `outline` state → `anchorTargetFrom`）；兜底 `headingIds`/`parseDocument` 留 TS | **可切点已切（R3-2 接线 + R3-11 对拍）**；兜底按 ADR-0003 D2/D3 留 TS——`OutlineData.flat` 不含空标题 `#section` id（`buildOutline` 设计），且兜底覆盖 worker 滞后/新标题未进快照 |
+| `src/editor/frontmatter-warning.ts` | `parseFrontMatter` | TS helper（纯函数，状态栏提示） | **不判 / 留 TS**（ADR-0003 D3：编辑期 helper；不新增 command） |
+| `src/services/copy-as-html.ts` | `parseDocument` + 动态 `@md-studio/export` | TS export（`renderDocument`，真实 KaTeX/Shiki/Mermaid/DOMPurify/资源） | **不判 / 延后**（ADR-0004 A：Tier 1 仅 fake 渲染器；现在切会降级渲染；Tier 2 归 M4 另裁） |
+| `src/services/export-html.ts` | 动态 `@md-studio/export` + type imports | TS export（`exportHtml`，`editorSanitize()`、`export-assets` Mermaid/资源） | **不判 / 延后**（同上；ADR-0004 A） |
+| `src/services/export-assets.ts` / `src/editor/widget-registry.ts` | type imports `@md-studio/export`（`AssetData`/`AssetLoader`/`DiagramRenderer`/`Sanitizer`） | TS export 装配 / 编辑期净化器 | **不判 / 延后**（export 渲染支撑；随 ADR-0004 A 留 TS；无运行时整篇解析） |
+| `src/outline/outline-model.ts` | `buildOutlineData`（`@md-studio/host` → TS `markdown-core`） | Tauri 主路径＝Rust `host_outline_build`；`buildOutlineView` 仅作 bridge reject/首屏同步兜底 + browser/e2e | **主路径已切 Rust（R3-2）；TS 留 fallback + browser/e2e（不计入生产主路径；ADR-0003 D2 渲染支撑）** |
+| `src/outline/outline.worker.ts` + `packages/host/src/outline.ts` | `buildOutlineData` / `parseDocument` + `buildOutline`（TS） | browser/e2e worker 腿（`outline.worker?worker`）；Tauri 腿不执行（有 bridge 即走 Rust；仅失败时同步 fallback 同上一行） | **browser/e2e 腿保留 TS（不计入）；不删（R4-6 重定）** |
+| `src/services/search-service.ts` + `packages/host/src/search-engine.ts` | `scanTexts`（`@md-studio/host` → `compileMatcher`） | Tauri 腿 `search: null`（未接，不伪造）；browser/Electron 腿 TS worker/虚拟表 | **不判 / 延后**：Rust 搜索接线归 **R4-2**（`fye_host::search` 缺上限/批次/进度/取消/截窗语义；`collectSearchTargets` 留 TS）；beta.1 记延后/未验 |
+| `packages/editor-core/src/{decorations,scan,projection,find,commands,context-menu,table-edit,supersub,preview-image-resize}.ts` | markdown-core 编辑期 helper（`parseFragment`/`parseDocument`/`parseTableSource`/`scanInlineMath` 等） | 编辑期同步路径（Tauri 与 browser 共用；不跨 IPC） | **留 TS**（ADR-0003 D2/D3；crate-boundaries §5.2：R3-2 只接既有 `outline.build`，`editor-core` lezer/装饰管线不变；`find.ts` 的 `parseDocument` 明确保留） |
+| `packages/widgets/src/{render/html,render/image}.ts` | `lines`/`scanFenceRanges`/`imageWidthOf` | widget 渲染（编辑/导出共用） | **留 TS**（crate-boundaries §5.5：widgets 渲染契约不变） |
+| `packages/export/**` | TS 导出管线（`render-document`/`walk`/`compose-html`） | export 生产（Tauri + browser） | **保留**（ADR-0004 A；Tier 2 归 M4；R4-6 不删 TS 渲染） |
+| `packages/markdown-core/**` | TS 整篇解析/大纲/搜索/表格/脚注等 | 编辑期 helper / browser-e2e 腿 / TS export / oracle 载体 | **保留**（R4-6 口径重定：browser/e2e 腿保留 + A 默认下 `parseDocument`/TS 导出仍被消费，不删整篇解析/导出） |
+
+**结论**：Tauri 生产分支的 Rust parse 消费点＝`host_outline_build`（R3-2 已接；anchor 快路径 + outline 面板）；search 归 R4-2；export 生产按 ADR-0004 A 留 TS（Tier 2 归 M4）；frontmatter helper/编辑期 helper/browser-e2e 腿留 TS；**本票不新增 command、52 条不变、TS 整篇不删**。
+
+**R3-11 验证读数（2026-12-22，Pod 单 worker）**
+- `apps/desktop/src/editor/anchor-link.test.ts`：**15 tests passed**（12→15；新增 3 条：`host_outline_build` Rust `OutlineData` 直喂快路径且 `text` 空仍命中；Rust `flat` 不含空标题 `section` id → TS `headingIds` 兜底；Rust 大纲滞后 → TS 兜底与 R3-11 前一致）。
+- `pnpm typecheck`：**EXIT 0**；`pnpm build:web`：**EXIT 0**（见票尾/报告读数）；定向单测（anchor-link + frontmatter-warning + copy-as-html + export-html + search-service + outline + tauri-host-bridge + services-tauri）见 commit 报告。
+- 未验证：真机（R3-10）anchor 跳转/`#section` 兜底；e2e U5 待补（R3-9）；export Tier 2 归 M4；search Rust 归 R4-2。
