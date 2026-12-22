@@ -23,3 +23,4 @@
 - 立票：2026-12-22（R3-8 第一波差距表：Windows 单实例/second-instance 未实现；旧行为见 `HEHY/src/apps/desktop/src/main/index.ts` 单实例段与 `shared/argv.ts`）
 - 与 R3-8 的分工：R3-8 做文件关联/安装器/hooks/Info.plist/静态门禁；本票做运行期单实例+二次实例转发。
 - 2026-12-22 落码：`4ebc461`（`tauri-plugin-single-instance ~2.4.5`；根 Cargo.toml + lock 444→481 包；`commands::second_instance_document(args,cwd)` = R1-5 `extract_document_path` + `files_read`；`tauri_shell` 注册插件；回调 unminimize/show/set_focus + 有文档发 `host://files/open-requested`（既有事件，不新增 command/event）；无文档只聚焦；冷启动 `host_files_initial` 不回归；REGISTERED_COMMANDS 仍 8）。本地 check/fmt/clippy/test 绿（feiye-app 38、workspace 246 passed）。**待第 8 次 run 真壳编译**（插件+回调仅 Win/mac 编）；真机二次启动/聚焦/argv 打开留 R3-10。
+- 2026-12-22 第 8 次 run（51006618662，head 2bbf481）：macOS 真壳编译/出包 success；browser-smoke 25 passed；rust/frontend/tickets success；Windows job 进行中（读数待回填）。
