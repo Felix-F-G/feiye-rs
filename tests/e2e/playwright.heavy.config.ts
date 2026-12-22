@@ -18,8 +18,11 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
  * - `m1-143-delta-invariance`（1 条）：δ 恒定性（四类锚各两条采样）；
  * - `m1-143-reload-scroll-top`（1 条）：reload 回顶部（桥 `reloadFromDisk`）；
  * - `m1-143-tab-switch-large-doc`（2 条）：5000 块大文档切标签回滚光标块。
- * 合计 **6 文件 20 条**；快腿 88 文件 360 条留在 `playwright.smoke.config.ts`；
- * 两档合计 94 文件 380 条。
+ * 第十三批并入长交互/布局量测腿（R3-9 第十三批）：
+ * - `tabs`（11 条，731 行）：多标签/脏标记/关闭/切换长交互；
+ * - `m1-95-typewriter-margin`（8 条，789 行）：打字机模式边距量测。
+ * 合计 **8 文件 39 条**；快腿 107 文件 427 条留在 `playwright.smoke.config.ts`；
+ * 两档合计 115 文件 466 条。
  *
  * 拆开理由（run 9，51016122336，2026-12-22）：
  * - 全量 59 条单 job 3.3m、`loadavg` 3.06；重腿占 ~2.1m；`m1-99-extreme` ④ 的
@@ -38,7 +41,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
  */
 export default defineConfig({
   testDir: '.',
-  testMatch: /(m1-99-extreme-convergence|m1-103-build-scope|m1-103-load-frame-readout|m1-143-delta-invariance|m1-143-reload-scroll-top|m1-143-tab-switch-large-doc)\.spec\.ts$/,
+  testMatch: /(m1-99-extreme-convergence|m1-103-build-scope|m1-103-load-frame-readout|m1-143-delta-invariance|m1-143-reload-scroll-top|m1-143-tab-switch-large-doc|tabs|m1-95-typewriter-margin)\.spec\.ts$/,
   workers: 1,
   fullyParallel: false,
   timeout: 60_000,
