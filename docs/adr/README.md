@@ -86,11 +86,11 @@
 
 旧 `editor-core` 在每键同步路径上从 `@md-studio/markdown-core` 取**运行时**函数（不只是类型）：`parseFragmentWithReferences`/`parseFragment`/`scanInlineMath`/`maskCodeRegions`/`parseFrontMatter`/`parseDocument`/`parseTableSource`/`performTableSurgery`/`locateTableCell`/`imageWidthOf`/`isHtmlCommentOnly`/`scanFenceRanges`/`lines`/`collectSearchTargets`/`compileMatcher`/`searchTargets`/`decodeCharacterReference` 等（逐文件见 `crate-boundaries.md` §5.8 与 ADR-0003）。`packages/widgets/src/render/html.ts` 也取 `lines`/`scanFenceRanges`、`image.ts` 取 `imageWidthOf`。这些调用不能改走异步 Tauri IPC。
 
-**Lead 2026-12-21 裁定：按 A 作为 M2 基线**——整篇解析/导出/搜索/索引迁 Rust（`fye-md-core`/`fye-export`），**编辑期同步 helper 与 widget 片段投影留 TS** 作渲染支撑面；「M2 生产路径无 TS core」口径改为「整篇解析（导出/大纲/TOC/搜索索引/跨文件搜索）与导出/搜索/索引无 TS core；编辑期同步 helper 允许 TS」。**`parseDocument` 的 TS 保留调用点清单**（Rust Core 评审补正，不止 `find.ts`）：`editor-core/find.ts`（查找面板）、`apps/desktop/src/editor/anchor-link.ts`（锚点跳转兜底）、`apps/desktop/src/services/copy-as-html.ts`（随 R2-4 裁决）；`packages/host/src/outline.ts` 随 R2-3 迁走删除、`packages/export` 生产路径随 R2-4 迁走删除。**R2 期间保留 `packages/markdown-core`/`packages/export` 整包（oracle 载体），R2-5 全绿后裁剪为瘦 helper 子集**；改名 `packages/md-edit-helpers` 另票。B（`md-core` 编 WASM）留 M6 评估（待验证）；C（lezer 重写投影）否。`MdNode`/`BlockInfo` 类型单源在 TS、Rust 同形镜像；AST JSON 契约源 = oracle 快照；`ParsedDocument.frontMatter` 补进 Rust 镜像；`data` 默认纳入镜像。细则见新仓 [ADR-0003](0003-sync-helpers-boundary.md)（**Accepted 2026-12-21**，评审记录 `0003-review-rust-core.md`）。详见 `crate-boundaries.md` §5.8。
+**Lead 2026-12-21 裁定：按 A 作为 M2 基线**——整篇解析/导出/搜索/索引迁 Rust（`fye-md-core`/`fye-export`），**编辑期同步 helper 与 widget 片段投影留 TS** 作渲染支撑面；「M2 生产路径无 TS core」口径改为「整篇解析（导出/大纲/TOC/搜索索引/跨文件搜索）与导出/搜索/索引无 TS core；编辑期同步 helper 允许 TS」。**`parseDocument` 的 TS 保留调用点清单**（Rust Core 评审补正，不止 `find.ts`）：`editor-core/find.ts`（查找面板）、`apps/desktop/src/editor/anchor-link.ts`（锚点跳转兜底）、`apps/desktop/src/services/copy-as-html.ts`（复制为 HTML）；`packages/host/src/outline.ts` 随 R2-3 迁走已删（2026-12-22）；**`packages/export` 生产路径（`services/export-html.ts` 动态 import）在前端切 Rust core 前也属 TS 渲染支撑面**。**R2 期间与 M2 后整包保留 `packages/markdown-core`/`packages/export`（M1 临时基线 + oracle 载体）；裁剪（瘦 helper 子集）延后到 M3/M4 前端切 Rust core 之后另票（2026-12-22 裁定，R2-5 不裁剪）**；改名 `packages/md-edit-helpers` 另票。「M2 生产路径无 TS core」按 ADR-0003 Decision 2：指 **Rust core 具备等价能力并经 oracle 25/25 0 diff 证明**，不指前端生产路径已切换（切换归 M3/M4）。B（`md-core` 编 WASM）留 M6 评估（待验证）；C（lezer 重写投影）否。`MdNode`/`BlockInfo` 类型单源在 TS、Rust 同形镜像；AST JSON 契约源 = oracle 快照；`ParsedDocument.frontMatter` 补进 Rust 镜像；`data` 默认纳入镜像。细则见新仓 [ADR-0003](0003-sync-helpers-boundary.md)（**Accepted 2026-12-21**，评审记录 `0003-review-rust-core.md`）。详见 `crate-boundaries.md` §5.8。
 
 ### 3.6 M1 临时 TS 基线（R1-9）
 
-M1 期间 `packages/host`、`packages/markdown-core`、`packages/export` 作为**临时 TS 基线**存在（R1-9；由 Frontend/Editor-UI 维护，`apps/desktop/vite.config.ts` 由 Rust Host/Platform 维护；见 `AGENTS.md` 写区表新增行「M1 临时 TS 基线（R2/M4 替换后删除）」），目的是让 M1 的前端/编辑器能跑起来。**R2 用 `fye-md-core`/`fye-export` 替换，M4 用 Rust host（`fye-host` 及子 crate）替换后删除**；**R2 期间整包保留作 oracle 载体、不裁剪**，R2-5 全量差分 0 后裁剪为瘦 helper 子集（ADR-0003 Decision 7/9）。它们不是长期双实现，不改变 §3.5/ADR-0003 的 A 方案：编辑期同步 helper 按 ADR-0003 留 TS 作渲染支撑（长期保留），与「R1 临时基线」是两件事——后者到 R2/M4 替换后删除。详见 `crate-boundaries.md` §5.9。
+M1 期间 `packages/host`、`packages/markdown-core`、`packages/export` 作为**临时 TS 基线**存在（R1-9；由 Frontend/Editor-UI 维护，`apps/desktop/vite.config.ts` 由 Rust Host/Platform 维护；见 `AGENTS.md` 写区表新增行「M1 临时 TS 基线（R2/M4 替换后删除）」），目的是让 M1 的前端/编辑器能跑起来。**R2 用 `fye-md-core`/`fye-export` 替换，M4 用 Rust host（`fye-host` 及子 crate）替换后删除**；**R2 期间与 M2 后整包保留作 oracle 载体、不裁剪**；裁剪延后到 M3/M4 前端切 Rust core 之后另票（ADR-0003 Decision 7/9，2026-12-22 修订）。它们不是长期双实现，不改变 §3.5/ADR-0003 的 A 方案：编辑期同步 helper 按 ADR-0003 留 TS 作渲染支撑（长期保留），与「R1 临时基线」是两件事——后者到 R2/M4 替换后删除。详见 `crate-boundaries.md` §5.9。
 
 ## 4. 新仓 ADR 索引
 
@@ -113,10 +113,10 @@ M1 期间 `packages/host`、`packages/markdown-core`、`packages/export` 作为*
 **待补（M0 后）**：
 
 - ADR-0004 Decisions 5 的 WebView 目标后端承接声明（R1-4 探针结论后）。
-- ADR-0003 的 Rust `fye-export` 单一渲染器声明（R2-4 前）。
+- ADR-0003 的 Rust `fye-export` 单一渲染器声明：R2-4 Tier 1 已过（25/25 0 diff），Rust 作为已验证等价能力，**生产路径切换/Tier 2 归 M3/M4**（2026-12-22）。
 - ADR-0011 的桌面 CSP 载体形式回填（R1-3/R1-9 探针后）。
 - ADR-0015 的作废/继承最终判定（Tauri 2 worker 载体实测后）。
-- `editor-core`/`widgets` 同步 helper 归属：**A 已定并 Accepted**（ADR-0003，2026-12-21；R2-1 前置评审已合入）；helper 目录归属 = 瘦 `packages/markdown-core`（R2 期间整包保留、R2-5 裁剪）；改名 `packages/md-edit-helpers` 另立 R2-6/R3 小票。
+- `editor-core`/`widgets` 同步 helper 归属：**A 已定并 Accepted**（ADR-0003，2026-12-21；R2-1 前置评审已合入）；helper 目录归属 = 瘦 `packages/markdown-core`（R2 期间与 M2 后整包保留；**裁剪延后到 M3/M4 前端切 Rust core 之后另票**）；改名 `packages/md-edit-helpers` 另立小票。
 
 ## 6. 旧仓证据索引
 
