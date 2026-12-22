@@ -10,6 +10,13 @@
 use serde::Serialize;
 
 pub mod commands;
+pub mod menu;
+pub mod window;
+
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+mod menu_runtime;
+#[cfg(any(target_os = "windows", target_os = "macos"))]
+mod window_runtime;
 
 pub use fye_ipc::{COMMANDS, EVENTS};
 
@@ -188,17 +195,61 @@ mod tauri_shell {
         crate::commands::settings_snapshot()
     }
 
-    /// Tauri 2 真壳入口：注册 dialog 插件 + 最小 command 并运行事件循环（M1 起接菜单/窗口/生命周期）。
+    /// Tauri 2 真壳入口：注册 dialog 插件 + 最小 command + 窗口外壳/原生菜单并运行事件循环。
     ///
     /// R1-5：启动时用 `std::env::args()` + `current_dir()` 解析文档路径（Windows 双击/命令行
     /// `Feiye.exe <path.md>`），存进 [`InitialDocument`] 状态槽；`host_files_initial` 消费一次。
+    ///
+    /// R3-1：`setup` 里装窗口外壳（`window_runtime`：标题/尺寸/最小尺寸/居中 + 平台 chrome 尝试）
+    /// 与原生菜单（`menu_runtime`：菜单/快捷键单表对齐旧 `menu-template.ts`；点击 → `app.emit`）；
+    /// Windows 隐藏菜单栏（只留快捷键，可见入口仍是渲染层顶栏下拉）；全屏变化经 Resized 去重后
+    /// 发 `host://window/fullscreen-changed`。
     pub fn run() {
         let args: Vec<String> = std::env::args().collect();
         let cwd = std::env::current_dir().unwrap_or_default();
         let initial = crate::commands::extract_document_path(&args, &cwd);
+        // R3-1：菜单启动态——最近打开取设置文件原文（旧 `syncMenu` 的启动态；运行期新增/清空后的
+        // 菜单重建待设置桥接线 R3-7/R3-11）。其余视图开关主进程镜像恒 false（与旧 createMenuTemplate 缺省一致）。
+        let recent_files = crate::menu::recent_files_from_settings(
+            crate::commands::settings_snapshot().as_deref(),
+        );
+        let menu_state = crate::menu::MenuState {
+            recent_files,
+            ..Default::default()
+        };
         tauri::Builder::default()
             .plugin(tauri_plugin_dialog::init())
             .manage(InitialDocument(Mutex::new(initial)))
+            .manage(crate::menu_runtime::FullscreenState::default())
+            .manage(crate::menu_runtime::ZoomState::default())
+            .setup(move |app| {
+                // R3-1 窗口外壳：标题「扉页」、1280×860、最小 544×480、居中；平台 chrome 尝试见 window_runtime。
+                crate::window_runtime::setup_main_window(app)?;
+                // R3-1 原生菜单：单表见 menu.rs（与旧 shared/app-menu.ts + menu-template.ts 逐字对齐）。
+                let menu = crate::menu_runtime::build_menu(app.handle(), &menu_state)?;
+                app.handle().set_menu(menu)?;
+                if let Some(window) = app.get_webview_window("main") {
+                    #[cfg(target_os = "windows")]
+                    {
+                        // 旧 Electron `setMenuBarVisibility(false)`：菜单照旧注册（快捷键靠 HACCEL 生效，
+                        // Tauri 的 Windows msg_hook 用 TranslateAcceleratorW，与 SetMenu 可见性无关），
+                        // 只是窗口内不显示菜单栏（Tauri 2.11 无 autoHideMenuBar；Alt 不会唤出原生菜单栏）。
+                        let _ = window.hide_menu();
+                    }
+                    // 全屏变化镜像（旧 enter/leave-full-screen → host://window/fullscreen-changed）：
+                    // Tauri 2.11 无 fullscreen 事件，用 Resized 事件 + 状态去重（待真机验证）。
+                    let handle = app.handle().clone();
+                    window.on_window_event(move |event| {
+                        if matches!(event, tauri::WindowEvent::Resized(_)) {
+                            crate::menu_runtime::sync_fullscreen(&handle);
+                        }
+                    });
+                }
+                Ok(())
+            })
+            .on_menu_event(|app, event| {
+                crate::menu_runtime::handle_menu_event(app, event.id().as_ref());
+            })
             .invoke_handler(tauri::generate_handler![
                 host_describe,
                 host_files_open,
