@@ -31,10 +31,13 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
  *   （m1-28-math-error-no-html 2、m1-30-list-then-math-block 3、m1-147-mermaid-skeleton-height 1、
  *   m1-63-mermaid-export-live-dom 2、mermaid 2、m1-146-image-placeholder 5、
  *   m1-162-image-first-render-jump 2、m1-92-image-load-fail 1、m1-61-image-ctrl-open 2、
- *   m1-236-source-mode 5，25 条）＝ **68 文件 265 条**；
+ *   m1-236-source-mode 3，23 条）＝ **68 文件 263 条**；**第十一批 U2/U14/U15 快腿**
+ *   （m1-231-settings-font-size 5、m1-94-view-menu 8、m1-289-select-format-text 5、
+ *   m1-275-format-highlight 3、m1-276-format-clear 4、m1-279-typora-keys 2、
+ *   m0-27-html-merge-code 4、m0-37-html-fence-code 4，35 条）＝ **76 文件 298 条**；
  *   重腿（`m1-99-extreme-convergence`、`m1-103-build-scope`、`m1-103-load-frame-readout`，
  *   16 条）拆到 `playwright.heavy.config.ts`（独立 CI job `browser-smoke-heavy`，需 Lead 改
- *   `ci.yml`）；两档合计 **71 文件 281 条**；
+ *   `ci.yml`）；两档合计 **79 文件 314 条**；
  *   **不跑旧仓 122 全量**（全量另立 config/job，需报 Lead；Pod 无 Chromium，跑批走 CI）；
  * - 拆重腿理由（run 9，51016122336）：全量 59 条在单 job 里 3.3m、`loadavg` 3.06；重腿
  *   占约 2.1m（m1-103-build-scope 13 条 ~118s 为主），且 `m1-99-extreme` ④ 的异步
@@ -51,7 +54,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 export default defineConfig({
   testDir: '.',
   testMatch:
-    /(smoke|m3-baseline|tracer|widgets|m1-15-viewport-scroll|m1-229-editor-measure|m1-23-hit-region-offset|m1-23-spacing-border-box|m1-254-editor-refocus|m1-37-ctrl-multi-select|m1-288-paste-plain|m1-39-three-tab-paste-stress|m1-99-viewport-gate|m0-acceptance|all-syntax|block-markers|table-overflow|m1-272-find-entry|outline|m1-233-quick-open|global-search|find|toc|m0-33-toc-in-containers|m1-208-in-page-anchor|m1-11-indented-code-search|m1-234-cross-doc-anchor|table-styles|footnotes|task-list|m0-29-link-label-url|m0-40-blank-line-rhythm|m0-30-widget-projection-refs|m0-31-footnote-masking|m1-9-mark-highlight|m1-17-list-loose|m1-128-marker-click|m1-136-task-item-inline|m1-277-block-body|m1-284-body-indented-heading|m1-10-table-blank-line|m1-161-table-br-reconcile|m1-151-seed-passthrough|m1-286-underline|m1-287-supersub|m1-259-table-inline-edit|m1-283-table-cell-shift-enter|m1-290-cell-edit-tab-switch|m1-91-outline-worker-leg|r3-14-15-table-cell-flush|m1-239-image-resize-persist|table-cell-format-menu|table-cell-inline-format|m0-35-active-table-visual|m1-264-fenced-menu|m1-281-code-block-key|m1-237-code-copy|m1-97-code-lang-frame-gate|m1-28-math-error-no-html|m1-30-list-then-math-block|m1-147-mermaid-skeleton-height|m1-63-mermaid-export-live-dom|mermaid|m1-146-image-placeholder|m1-162-image-first-render-jump|m1-92-image-load-fail|m1-61-image-ctrl-open|m1-236-source-mode)\.spec\.ts$/,
+    /(smoke|m3-baseline|tracer|widgets|m1-15-viewport-scroll|m1-229-editor-measure|m1-23-hit-region-offset|m1-23-spacing-border-box|m1-254-editor-refocus|m1-37-ctrl-multi-select|m1-288-paste-plain|m1-39-three-tab-paste-stress|m1-99-viewport-gate|m0-acceptance|all-syntax|block-markers|table-overflow|m1-272-find-entry|outline|m1-233-quick-open|global-search|find|toc|m0-33-toc-in-containers|m1-208-in-page-anchor|m1-11-indented-code-search|m1-234-cross-doc-anchor|table-styles|footnotes|task-list|m0-29-link-label-url|m0-40-blank-line-rhythm|m0-30-widget-projection-refs|m0-31-footnote-masking|m1-9-mark-highlight|m1-17-list-loose|m1-128-marker-click|m1-136-task-item-inline|m1-277-block-body|m1-284-body-indented-heading|m1-10-table-blank-line|m1-161-table-br-reconcile|m1-151-seed-passthrough|m1-286-underline|m1-287-supersub|m1-259-table-inline-edit|m1-283-table-cell-shift-enter|m1-290-cell-edit-tab-switch|m1-91-outline-worker-leg|r3-14-15-table-cell-flush|m1-239-image-resize-persist|table-cell-format-menu|table-cell-inline-format|m0-35-active-table-visual|m1-264-fenced-menu|m1-281-code-block-key|m1-237-code-copy|m1-97-code-lang-frame-gate|m1-28-math-error-no-html|m1-30-list-then-math-block|m1-147-mermaid-skeleton-height|m1-63-mermaid-export-live-dom|mermaid|m1-146-image-placeholder|m1-162-image-first-render-jump|m1-92-image-load-fail|m1-61-image-ctrl-open|m1-236-source-mode|m1-231-settings-font-size|m1-94-view-menu|m1-289-select-format-text|m1-275-format-highlight|m1-276-format-clear|m1-279-typora-keys|m0-27-html-merge-code|m0-37-html-fence-code)\.spec\.ts$/,
   workers: 1,
   fullyParallel: false,
   timeout: 60_000,
