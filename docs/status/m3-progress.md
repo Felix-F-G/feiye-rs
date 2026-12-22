@@ -10,15 +10,22 @@
 | R3-9 第一波 | `8f31d69` | `docs/parity/m3-visual-diff.md`（34 项：已对齐 2 / 待 R3-x / 未验；未关闭）、`docs/parity/m3-e2e-map.md`（122 旧 spec：已有 1+3 / 待补 115 / 不适用 6）；CI run 50988106451 browser-smoke **4 passed/8.5s**（m3-baseline 3 + smoke 1）；Pod 无 Chromium 实跑失败如实记 |
 | R3-12 性能热点 | `681c9b8` + `8519ba2` | export 大文档 621.65→**537.36ms**（−13.6%；同会话 TS 605.41 → **0.89×**；对 R2-6 TS 0.95×）；search 34 例 238 查询 5.59→**0.63ms**（−88.7%；TS 0.69 → **0.91×**）；oracle 34/34 0 diff；HTML 与 TS 逐字节一致；workspace **225 passed**；fmt/clippy 绿；`docs/status/m3-perf.md` |
 
+## 第 7 次 run（50999907661，head 71876b7）六 job 全 success
+
+- Windows：`TAURI_CHECK_EXIT=0` 26.6s、`TAURI_BUILD_EXIT=0` 161.3s；setup `扉页_2.0.0-alpha.1_x64-setup.exe` **6,615,039 B** sha `55C58C52…A303`（R3-8 hooks/fileAssociations/语言等生效；makensis 编译 hooks 通过）。
+- macOS：`TAURI_CHECK_EXIT=0` 8s、`TAURI_BUILD_EXIT=0` 93s；Feiye 15,896,512 B；Info.plist 1749 B（合并成功）；dmg 7,598,393 B sha `27aaa4ca…9870`。
+- R3-1 编译红修复（`ffa04eb`）+ `macOSPrivateApi`（`2cd5568`）+ R3-2 `host_outline_build`（`0a244aa`）+ R3-8 第一波（`970e7ca`）全部真壳编译通过。
+- 仍待：R3-10 真机（Mica/Overlay/hiddenTitle/show 时序/hide_menu 快捷键/安装/卸载/文件关联/打开方式/中文界面/WebView2）；R3-13 单实例；R1-5 mac open-file；R3-9 全量 e2e/视觉。
+
 ## 进行中 / 待接
 
 | 票 | 状态 | 说明 |
 |---|---|---|
-| R3-1 | in-progress | 待第 6 次 run 真壳编译/出包；真机 R3-10；WCO 缺口登记 R3-9/待裁定；appMenu/settings 桥归 R3-11 |
-| R3-2 | pending | R3-1 后接（Frontend/Editor-UI）：混合预览 + Rust 解析接线 |
+| R3-1 | in-progress | 第 7 次 run 真壳编译/出包 success；真机 R3-10；WCO 缺口登记 R3-9/待裁定；appMenu/settings 桥归 R3-11 |
+| R3-2 | **done** | `0a244aa`：`host_outline_build` 接真壳（8 条 command）；混合预览等价；feiye-app 37 / workspace 244 passed；run 7 编译通过；Architect 复核通过；真机 outline 高亮/跳转 R3-5/R3-10 |
 | R3-3/R3-4/R3-5/R3-6/R3-7 | pending | R3-2 后接 |
-| R3-8 | pending | R3-1 后接（Rust Host/Platform）：文件关联/安装/macOS 外壳 |
-| R3-11 | pending | R3-2 后接：前端生产切 Rust core（anchor-link/copy-as-html/export-html/frontmatter-warning/host outline/search-engine） |
+| R3-8 | in-progress | 第一波 `970e7ca`：差距表/tauri.conf fileAssociations+nsis hooks+SimpChinese/Info.plist/静态门禁；run 7 makensis+Info.plist 通过；真机 R3-10；单实例→R3-13；mac open-file→R1-5；旧版升级→R4-4 |
+| R3-11 | pending | 已按 Architect `70d2c00`+ADR-0004 收窄：anchor 快路径切 Rust；export/frontmatter/search-engine 不判/延后；browser 腿保留；不新增 command |
 | R3-9 | in-progress | 全量等价/视觉关闭等 R3-2..R3-8 |
 | R3-10 | pending | beta.1 出包 + 真机 3–5 格（锋哥 Windows） |
 
