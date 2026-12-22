@@ -33,12 +33,14 @@ pub use ast::{Document, Node, Point, Position, inline_text, strip_html};
 pub use blocks::{BlockAlign, BlockAttrs, BlockInfo, BlockKind};
 pub use footnotes::{
     FootnoteDef, FootnoteIndex, FootnoteRef, FootnoteRefSpan, FootnoteWarning, FootnoteWarningKind,
-    build_footnotes_from_text, scan_footnote_refs,
+    build_footnotes, build_footnotes_from_text, scan_footnote_refs,
 };
 pub use frontmatter::{FrontMatter, FrontMatterClose, mask_front_matter, parse_front_matter};
 pub use links::{
     LinkDefinition, LinkReference, LinkReferenceIndex, build_link_references,
-    collect_link_definitions, create_link_reference_index, normalize_link_label,
+    build_link_references_from_text, collect_link_definitions, collect_link_definitions_from_text,
+    create_link_reference_index, decode_character_reference, normalize_link_label,
+    unescape_markdown_text,
 };
 pub use outline::{OutlineNode, build_outline, heading_ids};
 pub use parse::{ParseOptions, ParsedDocument, parse_document, parse_document_with};

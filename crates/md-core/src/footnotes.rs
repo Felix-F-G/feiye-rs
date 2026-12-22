@@ -12,12 +12,14 @@ use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
+use crate::ast::Document;
 use crate::frontmatter::parse_front_matter;
 use crate::links::normalize_link_label;
 use crate::text::{Offset, byte_to_utf16, fence_close, fence_open, lines};
 
 /// 一条脚注定义：`from`/`to` 是定义块整体（含 `[^label]:`），内容范围去掉标记。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FootnoteDef {
     /// 归一化后的 label（与引用式链接同一套）。
     pub label: String,
@@ -33,6 +35,7 @@ pub struct FootnoteDef {
 
 /// 一处引用：`from`/`to` 覆盖 `[^label]` 整段。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FootnoteRef {
     /// 归一化后的 label。
     pub label: String,
@@ -69,6 +72,7 @@ pub enum FootnoteWarningKind {
 
 /// 脚注告警（不抛错、不改源码）。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct FootnoteWarning {
     /// 告警类型。
     pub kind: FootnoteWarningKind,
@@ -160,14 +164,96 @@ fn create_footnote_index(refs: &[FootnoteRefSpan], defs: Vec<FootnoteDef>) -> Fo
 /// 扫描脚注引用（不含定义标记 `[^x]:`；跳过围栏/行内代码、HTML 注释、front matter、转义）。
 pub fn scan_footnote_refs(text: &str) -> Vec<FootnoteRefSpan> {
     let shaded = shade_ranges(text);
-    scan_refs(text, &shaded)
+    scan_refs(text, &shaded, &[])
 }
 
-/// 文本 → 脚注索引（旧仓 `buildFootnotesFromText` 的 M0 对应）。
+/// AST → 脚注索引（旧仓 `buildFootnotes(ast, { text, onWarning })` 的 Rust 主交付，R2-2）。
+///
+/// - 定义来自 AST 的 `footnoteDefinition` 节点（`contentFrom`/`contentTo` 取首/末子节点范围）；
+/// - 引用：给了 `text` 时以**文本扫描**为准（能找到 AST 里被降级成纯文本的「未定义引用」），
+///   并把定义块区间作为遮蔽豁免区（定义正文里的引用照常计号）；不给 `text` 时只用 AST 的
+///   `footnoteReference` 节点（旧仓两条已知限制同款）；
+/// - 告警（duplicate/missing/unreferenced）收进 [`FootnoteIndex::warnings`]。
+pub fn build_footnotes(ast: &Document, text: Option<&str>) -> FootnoteIndex {
+    let (ast_refs, defs) = collect_ast_footnotes(ast);
+    let refs = match text {
+        Some(source) => {
+            let keep: Vec<(usize, usize)> = defs
+                .iter()
+                .map(|def| {
+                    (
+                        crate::text::utf16_to_byte(source, def.from).unwrap_or(0),
+                        crate::text::utf16_to_byte(source, def.to).unwrap_or(source.len()),
+                    )
+                })
+                .collect();
+            let shaded = shade_ranges(source);
+            scan_refs(source, &shaded, &keep)
+        }
+        None => ast_refs,
+    };
+    create_footnote_index(&refs, defs)
+}
+
+fn collect_ast_footnotes(ast: &Document) -> (Vec<FootnoteRefSpan>, Vec<FootnoteDef>) {
+    let mut refs = Vec::new();
+    let mut defs = Vec::new();
+    for child in &ast.children {
+        collect_ast_footnotes_node(child, &mut refs, &mut defs);
+    }
+    (refs, defs)
+}
+
+fn collect_ast_footnotes_node(
+    node: &crate::ast::Node,
+    refs: &mut Vec<FootnoteRefSpan>,
+    defs: &mut Vec<FootnoteDef>,
+) {
+    match node.kind() {
+        "footnoteReference" => {
+            if let Some(position) = node.position() {
+                let identifier = node.get_str("identifier").unwrap_or("");
+                refs.push(FootnoteRefSpan {
+                    label: normalize_link_label(identifier),
+                    from: position.start.offset,
+                    to: position.end.offset,
+                });
+            }
+            return;
+        }
+        "footnoteDefinition" => {
+            if let Some(position) = node.position() {
+                let children = node.children();
+                let first = children.first().and_then(|child| child.position());
+                let last = children.last().and_then(|child| child.position());
+                let content_from = first.map_or(position.start.offset, |p| p.start.offset);
+                let content_to = last.map_or(position.end.offset, |p| p.end.offset);
+                defs.push(FootnoteDef {
+                    label: normalize_link_label(
+                        node.get_str("identifier")
+                            .or_else(|| node.get_str("label"))
+                            .unwrap_or(""),
+                    ),
+                    from: position.start.offset,
+                    to: position.end.offset,
+                    content_from,
+                    content_to,
+                });
+            }
+            return;
+        }
+        _ => {}
+    }
+    for child in node.children() {
+        collect_ast_footnotes_node(child, refs, defs);
+    }
+}
+
+/// 文本 → 脚注索引（旧仓 `buildFootnotesFromText` 的对应；双边原语核验路线）。
 pub fn build_footnotes_from_text(text: &str) -> FootnoteIndex {
     let shaded = shade_ranges(text);
     let defs = collect_defs(text, &shaded);
-    let refs = scan_refs(text, &shaded);
+    let refs = scan_refs(text, &shaded, &[]);
     create_footnote_index(&refs, defs)
 }
 
@@ -359,16 +445,17 @@ fn collect_defs(text: &str, shaded: &[(usize, usize)]) -> Vec<FootnoteDef> {
     defs
 }
 
-fn scan_refs(text: &str, shaded: &[(usize, usize)]) -> Vec<FootnoteRefSpan> {
+fn scan_refs(
+    text: &str,
+    shaded: &[(usize, usize)],
+    keep: &[(usize, usize)],
+) -> Vec<FootnoteRefSpan> {
     let bytes = text.as_bytes();
     let mut refs = Vec::new();
     let mut i = 0usize;
     while i + 1 < bytes.len() {
-        if bytes[i] == b'['
-            && bytes[i + 1] == b'^'
-            && !in_ranges(shaded, i)
-            && !is_escaped(bytes, i)
-        {
+        let is_shaded = in_ranges(shaded, i) && !in_ranges(keep, i);
+        if bytes[i] == b'[' && bytes[i + 1] == b'^' && !is_shaded && !is_escaped(bytes, i) {
             let label_start = i + 2;
             let mut j = label_start;
             let mut ok = false;

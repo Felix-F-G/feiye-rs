@@ -16,3 +16,7 @@ serde_json.workspace = true
 # R2-1：解析器用 wooorm/markdown-rs（Rust 版 micromark+mdast，与旧 TS remark 同规范）；
 # 版本/依赖唯一真相在根 Cargo.toml `[workspace.dependencies]`（版本/依赖见 crates/md-core/README.md §5.4 与 docs/oracle-diff.md）。
 markdown.workspace = true
+# R2-2：primitives（旧 TS normalizeLinkLabel 的 NFC、unescapeMarkdownText 的 HTML 实体表）。
+# 版本唯一真相在根 Cargo.toml [workspace.dependencies]。
+unicode-normalization.workspace = true
+html-escape.workspace = true

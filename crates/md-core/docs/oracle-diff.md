@@ -320,6 +320,18 @@ cargo test -p fye-export --test oracle_diff          # R2-4 起：export
 
 ## 10. 已实测读数（2026-12-21 R2-1 前置；2026-12-22 R2-1 实现回填）
 
+**R2-2 实现读数（2026-12-22，dsh Pod；links AST 路线 + footnotes AST/text + primitives）**：
+
+| 项 | 读数 |
+|---|---|
+| `links` 差分 | **25/25 例 0 diff**（`collect_link_definitions(&Document)` + `build_link_references(&Document)`；含块引用/列表内定义、重复首个胜、`title:null` 省略） |
+| `footnotes` 差分 | **25/25 例 0 diff**（`ast` = `build_footnotes(&Document, Some(text))`；`text` = `build_footnotes_from_text(text)`；两路线分别对快照） |
+| `primitives` | **向量全过**：`normalizeLinkLabel` 10 条（含 NFC 组合字符与预组字符同 key）+ `unescapeMarkdownText` 8 条（`&amp;`/`&#x1F600;`/`&nope;` 保留） |
+| 依赖 | `unicode-normalization = "0.1"`（0.1.26 → tinyvec 1.13.3）、`html-escape = "0.3"`（0.3.1）；根 `Cargo.toml`/`Cargo.lock` 由 rust-host 落 `0054b1c`；crate 用 `*.workspace = true` |
+| `known-deviations` | **0 条** |
+| 门禁 | `cargo fmt -p fye-md-core -- --check` EXIT 0；`cargo clippy -p fye-md-core --all-targets -- -D warnings` EXIT 0；`cargo test -p fye-md-core`：lib 89 + oracle_diff 5 passed / 1 ignored（search 留 R2-3） |
+| 已知限制 | 脚注文本扫描未做行内 HTML 元素内容遮蔽 / Unicode 空白 label（当前 25 例未暴露差异）；`links` 文本级 `*_from_text` 仅双边原语；`search` 仍 M0（R2-3 改 target-based 匹配半边） |
+
 **R2-1 实现读数（2026-12-22，dsh Pod；解析器 `markdown` 1.0.0 + 语义补齐）**：
 
 | 项 | 读数 |
