@@ -22,3 +22,4 @@
 - 立票：2026-12-22（锋哥 beta.1 真机回填格 1；`docs/status/m3-windows-issues.md` #1）
 - 现状：`installMode:currentUser`、hooks `POSTINSTALL/POSTUNINSTALL`（`installer/hooks.nsh`）、`startMenuFolder:扉页`；旧版安装目录 `%LOCALAPPDATA%\Programs\Feiye` 与新 `%LOCALAPPDATA%\扉页` 不同（R3-8 差距表）；旧 1.12.2 升级兼容归 R4-4/R1-8。
 - macOS 同步注意：NSIS 专属问题不影响 mac，但「先卸载再装」流程需在 mac 正式版真机验（Info.plist/卸载路径不同）。
+- 2026-12-22 现状：Rust Host 两次中断未落码/未定位；**待锋哥补信息**（见 §待补信息）。当前**临时口径**：直接覆盖安装可用；「先卸载再装」报 Error launching installer 待定位。
