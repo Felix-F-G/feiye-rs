@@ -1,11 +1,11 @@
-# M3 122 e2e 等价映射（R3-9 第一/二/三波）
+# M3 122 e2e 等价映射（R3-9 第一/二/三/四波）
 
 | 项 | 值 |
 |---|---|
-| 版本 | v1.3（2026-12-22，QA；R3-9 第一波 + 第二波 + 第三波 U5 剩余 7 + run 9 首跑诊断与重腿拆分） |
+| 版本 | v1.4（2026-12-22，QA；R3-9 第一/二/三波 + 第四批 U6/U7/U8/U9/U18 快腿 6 文件 30 条） |
 | 基线 | 旧仓 `Felix-F-G/HEHY` `master` @ `ff6d0453`（1.12.2）；`HEHY/src/tests/e2e/` **122 个 `.spec.ts`**（实测 `ls`=122、行数 28,928） |
 | 旧仓登记 | `HEHY/src/tests/e2e/README.md`「当前登记清单」#W771（2026-12-09）：**514 tests / 122 files**；全量绿 #W773：514 passed / 0 failed / 0 skipped（8.7m） |
-| 本仓现状 | `tests/e2e/smoke.spec.ts`（R1-2，`b71f247`；CI `browser-smoke` 1 passed / 5.1s，run 50798974202）；`tests/e2e/m3-baseline.spec.ts`（R3-9 第一波，3 条）；**U5 第一批 8 个旧 spec 等价**（R3-9 第二波，`tracer`/`widgets`/`m1-15`/`m1-229`/`m1-23-hit`/`m1-23-spacing`/`m1-254`/`m1-37`，21 条，run 8 已绿）；**U5 剩余 7 个旧 spec 等价**（R3-9 第三波，`m1-288`/`m1-39`/`m1-99-extreme`/`m1-99-viewport`/`m1-103-build-scope`/`m1-103-load-frame-readout`/`m0-acceptance`，34 条，**run 9 首跑 33 绿 / 1 红**；红腿采样窗已订正、待 run 10 复跑）；`tests/e2e/bridge.ts`＋`bridge-viewport.ts`（旧 QA 测试桥封装，原样迁入）；**两个 config**：`tests/e2e/playwright.smoke.config.ts`（快腿 **14 文件 43 条**）＋ `tests/e2e/playwright.heavy.config.ts`（重腿 **3 文件 16 条**），合计 **17 文件 59 条**；CI job `browser-smoke`（43 条）＋ 待 Lead 加的 `browser-smoke-heavy`（16 条） |
+| 本仓现状 | `tests/e2e/smoke.spec.ts`（R1-2，`b71f247`；CI `browser-smoke` 1 passed / 5.1s，run 50798974202）；`tests/e2e/m3-baseline.spec.ts`（R3-9 第一波，3 条）；**U5 第一批 8 个旧 spec 等价**（R3-9 第二波，`tracer`/`widgets`/`m1-15`/`m1-229`/`m1-23-hit`/`m1-23-spacing`/`m1-254`/`m1-37`，21 条，run 8 已绿）；**U5 剩余 7 个旧 spec 等价**（R3-9 第三波，`m1-288`/`m1-39`/`m1-99-extreme`/`m1-99-viewport`/`m1-103-build-scope`/`m1-103-load-frame-readout`/`m0-acceptance`，34 条，**run 9 首跑 33 绿 / 1 红**；红腿采样窗已订正、待 run 10 复跑）；**U6/U7/U8/U9/U18 第四批 6 个旧 spec 等价**（R3-9 第四批，`all-syntax`/`block-markers`/`table-overflow`/`m1-272-find-entry`/`outline`/`m1-233-quick-open`，30 条，**待 CI 首跑**）；`tests/e2e/bridge.ts`＋`bridge-viewport.ts`（旧 QA 测试桥封装，原样迁入）；**两个 config**：`tests/e2e/playwright.smoke.config.ts`（快腿 **20 文件 73 条**）＋ `tests/e2e/playwright.heavy.config.ts`（重腿 **3 文件 16 条**），合计 **23 文件 89 条**；CI job `browser-smoke`（73 条）＋ 待 Lead 加的 `browser-smoke-heavy`（16 条） |
 | 口径 | 旧 122 spec 逐文件 → 本仓 `tests/e2e/**` 等价；状态三值：**已有 / 待补 / 不适用**；「已有」＝本仓已有等价 spec（已迁入/已写；**CI 绿读数在备注列，未绿标「待 CI 首跑」**）；「待补」＝计划迁移/重写；「不适用」＝旧 Electron 专属断言，Tauri 由 R3-1/R3-8/R3-9 重做（不复用旧断言） |
 | 配套 | `docs/parity/m3-visual-diff.md`（视觉差异清单）、`tests/e2e/README.md`（运行方式）、`docs/spec/M3-scope.md` |
 
@@ -14,8 +14,8 @@
 ## 0. 结论（先看这里）
 
 1. **旧仓 122 个 spec 已逐文件数清**：122 文件、28,928 行；登记 514 tests（#W771；字面 `test()/it()` 497）。
-2. **本仓当前等价覆盖**：**已有 16 个旧 spec 等价**（`smoke` 1 + U5 第一批 8 + U5 剩余 7；对应本仓 17 文件 59 条：16 个旧 spec 等价文件 56 条 + `m3-baseline` 3 条）＋ **待补 100 文件** ＋ **不适用 6 文件**（旧 Electron WCO/Mica/菜单栏/像素基线专属，25 条字面用例；Tauri 由 R3-1/R3-8/R3-9 重做）。**run 9（51016122336，head `095f9f1`）首跑 58 passed / 1 failed / 3.3m**；唯一红 `m1-99-extreme-convergence` 装载腿是采样窗竞态（见 §4.1），不是产品回归；**红不写成绿**，待 run 10 复跑。
-3. **不把 122 全量一次倾泻进 Pod**：第一波落「冒烟 + 基线小批 + 映射/视觉文档」；第二波先做 **U5 的 8 个 browser 腿 spec**（`tracer`/`widgets`/`m1-15`/`m1-229`/`m1-23-hit`/`m1-23-spacing`/`m1-254`/`m1-37`，原样迁入 + 旧 `bridge.ts` 测试桥封装）；第三波做 **U5 剩余 7 个**（`m1-288`/`m1-39`/`m1-99-extreme`/`m1-99-viewport`/`m1-103-build-scope`/`m1-103-load-frame-readout`/`m0-acceptance`，原样迁入；U5 至此全部收口）；**run 9 首跑后按耗时/抖动把重腿拆到 `playwright.heavy.config.ts` + 建议 job `browser-smoke-heavy`**（§4.2；快腿 43 条留 `browser-smoke`）；其余域按 R3-2..R3-8 落地后分批；Pod 单 worker、CI 跑。
+2. **本仓当前等价覆盖**：**已有 22 个旧 spec 等价**（`smoke` 1 + U5 第一批 8 + U5 剩余 7 + 第四批 U6/U7/U8/U9/U18 6；对应本仓 23 文件 89 条：22 个旧 spec 等价文件 86 条 + `m3-baseline` 3 条）＋ **待补 94 文件** ＋ **不适用 6 文件**（旧 Electron WCO/Mica/菜单栏/像素基线专属，25 条字面用例；Tauri 由 R3-1/R3-8/R3-9 重做）。**run 9（51016122336，head `095f9f1`）首跑 58 passed / 1 failed / 3.3m**；唯一红 `m1-99-extreme-convergence` 装载腿是采样窗竞态（见 §4.1），不是产品回归；**红不写成绿**，待 run 10 复跑。**第四批 30 条待 CI 首跑**（run 11）。
+3. **不把 122 全量一次倾泻进 Pod**：第一波落「冒烟 + 基线小批 + 映射/视觉文档」；第二波先做 **U5 的 8 个 browser 腿 spec**（`tracer`/`widgets`/`m1-15`/`m1-229`/`m1-23-hit`/`m1-23-spacing`/`m1-254`/`m1-37`，原样迁入 + 旧 `bridge.ts` 测试桥封装）；第三波做 **U5 剩余 7 个**（`m1-288`/`m1-39`/`m1-99-extreme`/`m1-99-viewport`/`m1-103-build-scope`/`m1-103-load-frame-readout`/`m0-acceptance`，原样迁入；U5 至此全部收口）；**run 9 首跑后按耗时/抖动把重腿拆到 `playwright.heavy.config.ts` + 建议 job `browser-smoke-heavy`**（§4.2；快腿 43 条留 `browser-smoke`）；**第四批做 U6/U7/U8/U9/U18 快腿 6 个旧 spec**（`all-syntax`/`block-markers`/`table-overflow`/`m1-272-find-entry`/`outline`/`m1-233-quick-open`，原样迁入，30 条；§4.3）；其余域按 R3-2..R3-8 落地后分批；Pod 单 worker、CI 跑。
 4. **旧 Electron 专属 6 文件不复用旧断言**（见 §3）；Tauri 的新等价（窗口/菜单/标题栏/mac 外壳/像素基线）归 R3-1/R3-8/R3-9，并在 `m3-visual-diff.md` 逐项登记。
 5. **`m1-103-*` 两个 spec 不依赖预览/构建产物/Electron**：只用 `./bridge` 的 `getDecorationBuildStats`/`resetDecorationBuildStats`/`getBuildPhaseStats`/`resetBuildPhaseStats`/`getViewport`/`openDocument`（新仓 `test-bridge.ts` 已挂，`?e2e=1` 构造即 enable），故原样迁入、不标不适用。`m1-103-load-frame-readout` 是只读数不判门的装置（`QA-READOUT`）。
 6. **`m0-acceptance` 八场景全部走浏览器腿**（工作区注入假 `showDirectoryPicker`、自动保存/导出走浏览器下载降级、主题用 `theme-light`/`theme-dark` 按钮）；**没有需要标「不适用」的场景**；Tauri 真机专属面（原生文件夹选择器、原生另存为对话框、重载后内容仍在/journal 恢复）不在该浏览器 spec 内，归 R3-10 真机验收 / R4-1 记账（见 §5）。
@@ -29,27 +29,28 @@
 | 旧仓 e2e 行数 | 28,928 | `cat *.spec.ts \| wc -l` |
 | 旧仓登记 tests | **514** | `HEHY/src/tests/e2e/README.md` #W771（2026-12-09） |
 | 旧仓字面 `test()/it()` | 497 | 循环/参数化不计；与登记 514 的差 17 条待 `--list` 复核 |
-| 本仓已有（旧 spec 等价） | **16 文件**（旧 spec 口径） | `smoke` 1 + U5 第一批 8 + U5 剩余 7；对应本仓 16 个旧 spec 等价文件 56 条（+ `m3-baseline` 3 条＝17 文件 59 条） |
+| 本仓已有（旧 spec 等价） | **22 文件**（旧 spec 口径） | `smoke` 1 + U5 第一批 8 + U5 剩余 7 + 第四批 6；对应本仓 22 个旧 spec 等价文件 86 条（+ `m3-baseline` 3 条＝23 文件 89 条） |
 | 本仓第一波小批 | **1 文件 / 3 tests** | `tests/e2e/m3-baseline.spec.ts`（R3-9；run 8 已绿） |
 | 本仓 U5 第二波批次 | **8 文件 / 21 tests** | `tests/e2e/{tracer,widgets,m1-15-viewport-scroll,m1-229-editor-measure,m1-23-hit-region-offset,m1-23-spacing-border-box,m1-254-editor-refocus,m1-37-ctrl-multi-select}.spec.ts`（原样迁入，`cmp` 一致；run 8 已绿） |
 | 本仓 U5 第三波批次 | **7 文件 / 34 tests** | `tests/e2e/{m1-288-paste-plain,m1-39-three-tab-paste-stress,m1-99-extreme-convergence,m1-99-viewport-gate,m1-103-build-scope,m1-103-load-frame-readout,m0-acceptance}.spec.ts`（原样迁入，`cmp` 一致；**run 9 首跑 33 绿 / 1 红**；红腿采样窗已订正、待 run 10 复跑） |
-| 待补 | **100 文件** | 除 U5 16 个与不适用 6 个之外的旧 spec；见 §2 |
+| 本仓 U6/U7/U8/U9/U18 第四批 | **6 文件 / 30 tests** | `tests/e2e/{all-syntax,block-markers,table-overflow,m1-272-find-entry,outline,m1-233-quick-open}.spec.ts`（原样迁入，`cmp` 一致；**待 CI 首跑**；§4.3） |
+| 待补 | **94 文件** | 除已有 22 个与不适用 6 个之外的旧 spec；见 §2 |
 | 不适用 | **6 文件 / 25 条字面用例** | 旧 Electron WCO/Mica/菜单栏/像素基线；见 §3 |
-| 本仓收集面（已机读） | **59 tests / 17 files**（拆分后：smoke 43/14 + heavy 16/3） | `--list`：拆分前 `Total: 59 tests in 17 files`；拆分后 `playwright.smoke.config.ts` → `Total: 43 tests in 14 files`、`playwright.heavy.config.ts` → `Total: 16 tests in 3 files`，均 EXIT=0（2026-12-22，Pod；不启 webServer/浏览器） |
+| 本仓收集面（已机读） | **89 tests / 23 files**（smoke 73/20 + heavy 16/3） | `--list`：第三批时 `Total: 59 tests in 17 files`；第四批后 `playwright.smoke.config.ts` → `Total: 73 tests in 20 files`、`playwright.heavy.config.ts` → `Total: 16 tests in 3 files`，均 EXIT=0（2026-12-22，Pod；不启 webServer/浏览器） |
 
 ## 2. 122 文件逐条映射
 
 **列说明**：
 - **旧仓 spec**：`HEHY/src/tests/e2e/<name>.spec.ts`；**旧仓条数（≈）**＝字面 `test(`/`it(` 计数，非登记数；**U**＝功能/迁移单元（与 `docs/parity/m0-acceptance-matrix.md` 同口径）；**归属 R 票**＝M3 票池（U→R：U1/U2→R3-1、U5→R3-2、U6→R3-3、U7/U8→R3-4、U9/U18→R3-5、U10–U14→R3-6、U15/U16→R3-7、U17→R3-7/R4-1、U3→R3-7/R4-1、U4→R4-1、U19→R3-1/R3-8）。
-- **本仓等价**：`tests/e2e/<name>.spec.ts` 是**计划落点**（可按域归并，以实际落地文件为准）；`smoke` 为已有；`不适用` 见 §3。**U5 第一批 8 个与剩余 7 个均已原样迁入**（`cmp` 一致，依赖旧 `bridge.ts` 测试桥封装；`?e2e=1` + `window.__mdstudioTest`，桥本体 `test-bridge.ts` 与旧仓逐字节一致）。
-- **状态**：`已有` / `待补` / `不适用`。**「已有」不等于「122 全量已过」**；本仓 CI 已绿：run 8 `browser-smoke` 25 passed / 40.1s（10 文件：smoke 1 + `m3-baseline` 3 + U5 第一批 21）；**run 9 `browser-smoke` 58 passed / 1 failed / 3.3m（59 条：run 8 的 25 条 + U5 第三批 34 条，唯一红 `m1-99-extreme-convergence` 装载腿；逐条见 §4.1）**；红不写成绿。
-- 旧 Electron 专属 6 文件在 §3 单列理由；其余 100 文件按旧用例迁移/重写（Tauri 浏览器腿），不把旧 Electron 内部实现当判据。
+- **本仓等价**：`tests/e2e/<name>.spec.ts` 是**计划落点**（可按域归并，以实际落地文件为准）；`smoke` 为已有；`不适用` 见 §3。**U5 第一批 8 个与剩余 7 个、第四批 U6/U7/U8/U9/U18 6 个均已原样迁入**（`cmp` 一致，依赖旧 `bridge.ts` 测试桥封装；`?e2e=1` + `window.__mdstudioTest`，桥本体 `test-bridge.ts` 与旧仓逐字节一致）。
+- **状态**：`已有` / `待补` / `不适用`。**「已有」不等于「122 全量已过」**；本仓 CI 已绿：run 8 `browser-smoke` 25 passed / 40.1s（10 文件：smoke 1 + `m3-baseline` 3 + U5 第一批 21）；**run 9 `browser-smoke` 58 passed / 1 failed / 3.3m（59 条：run 8 的 25 条 + U5 第三批 34 条，唯一红 `m1-99-extreme-convergence` 装载腿；逐条见 §4.1）**；**第四批 30 条待 CI 首跑（run 11）**；红不写成绿。
+- 旧 Electron 专属 6 文件在 §3 单列理由；其余 94 文件按旧用例迁移/重写（Tauri 浏览器腿），不把旧 Electron 内部实现当判据。
 
 | # | 旧仓 spec | 旧仓条数（≈） | U | 归属 R 票 | 本仓等价（tests/e2e/） | 状态 | 备注 |
 |---:|---|---:|---|---|---|---|---|
 | 1 | `about-release-render.spec.ts` | 3 | U15 | R3-7 | `tests/e2e/about-release-render.spec.ts`（待补） | 待补 | 关于页 release notes 渲染；Tauri 重测 |
-| 2 | `all-syntax.spec.ts` | 4 | U6 | R3-3 | `tests/e2e/all-syntax.spec.ts`（待补） | 待补 | 全语法；Tauri 重测 |
-| 3 | `block-markers.spec.ts` | 6 | U6 | R3-3 | `tests/e2e/block-markers.spec.ts`（待补） | 待补 | 块级标记；Tauri 重测 |
+| 2 | `all-syntax.spec.ts` | 4 | U6 | R3-3 | `tests/e2e/all-syntax.spec.ts`（已迁入） | 已有 | R3-9 第四批：原样复制（`cmp` 一致）；**4 条冒烟**（非 43 条 per-entry；43 是 fixture 矩阵，逐条状态在 `syntax-coverage.md`）；无 fixme/skip；**待 CI 首跑** |
+| 3 | `block-markers.spec.ts` | 6 | U6 | R3-3 | `tests/e2e/block-markers.spec.ts`（已迁入） | 已有 | R3-9 第四批：原样复制（`cmp` 一致）；E2E-S02/S03/S04/S06 逐条面（分隔线/围栏/列表/引用/Setext/硬换行）；**待 CI 首跑** |
 | 4 | `context-menu.spec.ts` | 5 | U2 | R3-1 | `tests/e2e/context-menu.spec.ts`（待补） | 待补 |  |
 | 5 | `find.spec.ts` | 19 | U8 | R3-4 | `tests/e2e/find.spec.ts`（待补） | 待补 | 查找替换；Tauri 重测 |
 | 6 | `footnotes.spec.ts` | 3 | U6 | R3-3 | `tests/e2e/footnotes.spec.ts`（待补） | 待补 |  |
@@ -97,7 +98,7 @@
 | 48 | `m1-23-hit-region-offset.spec.ts` | 2 | U5 | R3-2/R3-3 | `tests/e2e/m1-23-hit-region-offset.spec.ts`（已迁入） | 已有 | R3-9 第二波：原样复制（`cmp` 一致）；run 8 已绿 |
 | 49 | `m1-23-spacing-border-box.spec.ts` | 3 | U5 | R3-2/R3-3 | `tests/e2e/m1-23-spacing-border-box.spec.ts`（已迁入） | 已有 | R3-9 第二波：原样复制（`cmp` 一致）；run 8 已绿 |
 | 50 | `m1-231-settings-font-size.spec.ts` | 5 | U15 | R3-7 | `tests/e2e/m1-231-settings-font-size.spec.ts`（待补） | 待补 | 设置字号；Tauri 重测 |
-| 51 | `m1-233-quick-open.spec.ts` | 7 | U18 | R3-5 | `tests/e2e/m1-233-quick-open.spec.ts`（待补） | 待补 | 快速打开；Tauri 重测 |
+| 51 | `m1-233-quick-open.spec.ts` | 7 | U18 | R3-5 | `tests/e2e/m1-233-quick-open.spec.ts`（已迁入） | 已有 | R3-9 第四批：原样复制（`cmp` 一致）；Ctrl+P 面板/过滤/↑↓/最近打开/焦点 Esc 7 条；**待 CI 首跑** |
 | 52 | `m1-234-cross-doc-anchor.spec.ts` | 5 | U9 | R3-5 | `tests/e2e/m1-234-cross-doc-anchor.spec.ts`（待补） | 待补 | 跨文档锚点；Tauri 重测 |
 | 53 | `m1-236-source-mode.spec.ts` | 3 | U15 | R3-7 | `tests/e2e/m1-236-source-mode.spec.ts`（待补） | 待补 | 源码模式；Tauri 重测 |
 | 54 | `m1-237-code-copy.spec.ts` | 3 | U11 | R3-6 | `tests/e2e/m1-237-code-copy.spec.ts`（待补） | 待补 | 代码块复制；Tauri 重测 |
@@ -107,7 +108,7 @@
 | 58 | `m1-259-table-inline-edit.spec.ts` | 9 | U7 | R3-4 | `tests/e2e/m1-259-table-inline-edit.spec.ts`（待补） | 待补 | 格内就地编辑；Tauri 重测 |
 | 59 | `m1-264-fenced-menu.spec.ts` | 3 | U11 | R3-6 | `tests/e2e/m1-264-fenced-menu.spec.ts`（待补） | 待补 | 围栏菜单；Tauri 重测 |
 | 60 | `m1-271-format-menu.spec.ts` | 5 | U2 | R3-1/R3-4 | `tests/e2e/m1-271-format-menu.spec.ts`（待补） | 待补 | 命令栏格式菜单；Tauri 重测 |
-| 61 | `m1-272-find-entry.spec.ts` | 4 | U8 | R3-4 | `tests/e2e/m1-272-find-entry.spec.ts`（待补） | 待补 | 查找入口；Tauri 重测 |
+| 61 | `m1-272-find-entry.spec.ts` | 4 | U8 | R3-4 | `tests/e2e/m1-272-find-entry.spec.ts`（已迁入） | 已有 | R3-9 第四批：原样复制（`cmp` 一致）；命令栏「查找替换」直进替换档/Ctrl+F/H/544 窄窗 4 条；**待 CI 首跑** |
 | 62 | `m1-273-efficiency-guide.spec.ts` | 4 | U2 | R3-1/R3-7 | `tests/e2e/m1-273-efficiency-guide.spec.ts`（待补） | 待补 | 效率指南浮层；Tauri 重测 |
 | 63 | `m1-275-format-highlight.spec.ts` | 3 | U2 | R3-4 | `tests/e2e/m1-275-format-highlight.spec.ts`（待补） | 待补 | 格式-高亮；Tauri 重测 |
 | 64 | `m1-276-format-clear.spec.ts` | 4 | U2 | R3-4 | `tests/e2e/m1-276-format-clear.spec.ts`（待补） | 待补 | 格式-清除；Tauri 重测 |
@@ -154,14 +155,14 @@
 | 105 | `m1-99-extreme-convergence.spec.ts` | 2 | U5 | R3-2/R3-3 | `tests/e2e/m1-99-extreme-convergence.spec.ts`（已迁入） | 已有 | R3-9 第三波：原样复制（`cmp` 一致）；5,000 带 lang 块收敛 + 静置重调；**run 9：1 绿（⑤ 7.2s）／1 红（④ 装载腿 1.2s，立即快照 0 帧，采样窗竞态；§4.1）**；采样窗订正后待 run 10 复跑；拆重腿后归 `playwright.heavy.config.ts` |
 | 106 | `m1-99-viewport-gate.spec.ts` | 4 | U5 | R3-2/R3-3 | `tests/e2e/m1-99-viewport-gate.spec.ts`（已迁入） | 已有 | R3-9 第三波：原样复制（`cmp` 一致）；J1 补色/J3 首发归因＋5 块对照（守卫语义）；**run 9 已绿 4/4（17.5s）** |
 | 107 | `mermaid.spec.ts` | 2 | U13 | R3-6 | `tests/e2e/mermaid.spec.ts`（待补） | 待补 | Mermaid；Tauri 重测 |
-| 108 | `outline.spec.ts` | 6 | U9 | R3-5 | `tests/e2e/outline.spec.ts`（待补） | 待补 |  |
+| 108 | `outline.spec.ts` | 6 | U9 | R3-5 | `tests/e2e/outline.spec.ts`（已迁入） | 已有 | R3-9 第四批：原样复制（`cmp` 一致）；跳转/折叠持久化/撤钮守卫/Ctrl+\\ 反向腿/空态/多标签 key 6 条；**待 CI 首跑** |
 | 109 | `save-as.spec.ts` | 3 | U3 | R3-7/R4-1 | `tests/e2e/save-as.spec.ts`（待补） | 待补 | 另存为；Tauri 文件桥/dialog 重测 |
 | 110 | `save-failure.spec.ts` | 3 | U3 | R3-7/R4-1 | `tests/e2e/save-failure.spec.ts`（待补） | 待补 | 保存失败注入；Tauri 文件桥重测 |
 | 111 | `settings.spec.ts` | 9 | U15 | R3-7 | `tests/e2e/settings.spec.ts`（待补） | 待补 |  |
 | 112 | `smoke.spec.ts` | 3 | U5 | R3-9 / R1-2 | `tests/e2e/smoke.spec.ts` + `tests/e2e/m3-baseline.spec.ts` | 已有 | R1-2 `b71f247`：CI `browser smoke` 1 passed（5.1s，run 50798974202）；旧 3 条 → 新 `smoke.spec.ts` 1 条 + `m3-baseline.spec.ts` 3 条（run 8 已绿） |
 | 113 | `table-cell-format-menu.spec.ts` | 1 | U7 | R3-4 | `tests/e2e/table-cell-format-menu.spec.ts`（待补） | 待补 | 格内命令栏格式菜单；Tauri 重测 |
 | 114 | `table-cell-inline-format.spec.ts` | 4 | U7 | R3-4 | `tests/e2e/table-cell-inline-format.spec.ts`（待补） | 待补 | 格内行内格式；Tauri 重测 |
-| 115 | `table-overflow.spec.ts` | 3 | U7 | R3-4 | `tests/e2e/table-overflow.spec.ts`（待补） | 待补 | 表格溢出；Tauri 重测 |
+| 115 | `table-overflow.spec.ts` | 3 | U7 | R3-4 | `tests/e2e/table-overflow.spec.ts`（已迁入） | 已有 | R3-9 第四批：原样复制（`cmp` 一致）；表头边框/内边距/长词折行/宽内容不裁切/宽图缩放 3 条；**待 CI 首跑** |
 | 116 | `table-styles.spec.ts` | 2 | U7 | R3-4 | `tests/e2e/table-styles.spec.ts`（待补） | 待补 | 表格样式；Tauri 重测 |
 | 117 | `tabs.spec.ts` | 11 | U3 | R3-2/R3-7 | `tests/e2e/tabs.spec.ts`（待补） | 待补 | 多标签；Tauri 重测 |
 | 118 | `task-list.spec.ts` | 7 | U6 | R3-3 | `tests/e2e/task-list.spec.ts`（待补） | 待补 |  |
@@ -301,25 +302,38 @@
 - **Pod 实测（2026-12-22，不伪造绿）**：`pnpm exec playwright --version` → `Version 1.65.0`（EXIT=0）；`--list` 拆分前 `Total: 59 tests in 17 files`、拆分后 smoke `Total: 43 tests in 14 files`／heavy `Total: 16 tests in 3 files`（均 EXIT=0）；单 spec 实跑 `m1-288-paste-plain.spec.ts` → **EXIT=1，5 failed**：`Error: browserType.launch: Executable doesn't exist at .../.cache/ms-playwright/chromium_headless_shell-1254/chrome-headless-shell-linux64/chrome-headless-shell`（浏览器未安装；`node_modules/.cache/ms-playwright` 只有 `.links`；`ldconfig -p` 无 libglib-2.0/libnss3/libgbm/libatk）→ **Pod 起不了 Chromium，不伪造绿；跑批走 CI ubuntu `browser-smoke`/`browser-smoke-heavy`**。未跑全量 59 条（无浏览器，跑也只会全红）。
 - **CI（ubuntu-latest）**：`.github/workflows/ci.yml` 现有 `browser-smoke` job（超时 15 分钟）：`pnpm install --frozen-lockfile` → `pnpm exec playwright install --with-deps chromium` → `pnpm exec playwright test -c tests/e2e/playwright.smoke.config.ts`；**`browser-smoke-heavy` 待 Lead 加**（§4.2）。单 worker、`fullyParallel: false`；不并发全量。**已绿读数**：run 50798974202 `browser smoke` 1 passed / 5.1s（R1-2 smoke）；run 8（51006618662，head `2bbf481`）**25 passed / 40.1s**（10 文件：smoke 1 + `m3-baseline` 3 + U5 第一批 21）；**run 9（51016122336，head `095f9f1`）58 passed / 1 failed / 3.3m**（59 条：`m1-99-extreme` ④ 红；逐条见 §4.1）。**run 10 待复跑**（采样窗订正 + 重腿拆分后）。
 
+### 4.3 第四批（U6/U7/U8/U9/U18 快腿 6 文件 30 条；待 CI 首跑）
+
+- **范围（2026-12-22，R3-9 第四批）**：`all-syntax`（U6，4）、`block-markers`（U6，6）、`table-overflow`（U7，3）、`m1-272-find-entry`（U8，4）、`outline`（U9，6）、`m1-233-quick-open`（U18，7）＝ **6 文件 30 条**；均原样迁入（`cmp` 一致），只依赖 `./bridge`（＋`node:fs` 读 fixture）；**无 Electron/`window.host`/WCO/像素依赖**，本批无新增「不适用」。fixture `all-syntax.md`/`all-syntax.min.md`/`block-markers.md` 新仓已有且与旧仓逐字节一致。
+- **`all-syntax` 口径订正（重要）**：旧仓 `all-syntax.spec.ts` 是 **4 条冒烟**（不是 43 条 per-entry 断言）：① 全量 fixture（5,249 B，43 条语法矩阵）载入零漂移＋滚到底无 `.md-widget-error`；② `all-syntax.min.md` 已支持构造出 DOM（`.md-table`／`.katex`／`.md-diagram[data-md-state="ready"]`／`img.md-image`，`**粗**`/`~~删~~` 定界符不可见）；③ M0-20 实体（`.md-entity`）；④ M0-21 引用式链接（`.cm-md-link-def--hidden`／`.cm-md-link[data-href]`）。**无 `test.fixme`/`test.skip`**（旧 README 行 993 明确「不放 fixme/skip，0 skipped」）；43 条逐条状态在 `docs/parity/syntax-coverage.md` v0.4：已支持 38／未支持 3（TY-4 flow、TY-5 sequence、TY-12 emoji）／已知偏差 1（CB-3）／out 1（TY-14）。**未支持 3 条不是本 spec 的 fixme，是矩阵文档的「未支持」状态**。
+- **43 条 per-entry 的 e2e 补证落点**：`block-markers.spec.ts`（E2E-S02/S03/S04/S06：分隔线/围栏/列表/引用/Setext/硬换行）＋ `all-syntax`（全量零漂移＋已支持构造 DOM＋实体/引用式链接）；其余 E2E-S01/S05/S07–S15 的逐条面分布在 `footnotes`/`m0-*`/`m1-*` 等后续批（本批先落 `block-markers` 6 条；`syntax-coverage.md` 的 43 条是矩阵条目数，不是 e2e 条数）。
+- **配置**：`playwright.smoke.config.ts` 扩为 **20 文件 73 条**（43＋30）；`playwright.heavy.config.ts` 保持 **3 文件 16 条**；两档合计 **23 文件 89 条**。`--list`：smoke `Total: 73 tests in 20 files`、heavy `Total: 16 tests in 3 files`（均 EXIT=0）；`tsc -p tsconfig.json --noEmit` EXIT=0。
+- **为何进快腿**：6 个 spec 都不重（无 5,000 块/长循环/长等待）；按旧仓同类 spec 单条约 1–2s 估，30 条约 0.5–1m；快腿 73 条约 2m，仍远低于 15 分钟。**未改 `ci.yml`**（`browser-smoke` 直接收 73 条；`browser-smoke-heavy` 仍待 Lead 加）。
+- **静态核对（只证选择器/桥/键位在新仓存在，不等于绿）**：`all-syntax` 的 `.md-table`/`.katex`/`.md-diagram[data-md-state="ready"]`/`img.md-image`/`.md-entity`/`.cm-md-link-def--hidden`；`table-overflow` 的 `.md-table--scroll`/`.md-table__grid`/`.app__body`/`.cm-scroller`；`m1-272` 的 `find-replace`/`.md-find-panel`/`.md-find-replace`/`.md-find-query`/`overflow-more`/`data-overflow-item`；`outline` 的 `aside.app__sidebar`/`sidebar-collapse`/`sidebar-reveal`/`outline-empty`/`.outline__tree`/`data-outline-key`＋`Ctrl+Shift+L` 侧栏键（`Ctrl+\` 已让给清除格式）；`m1-233` 的 `quick-open*` testid/`data-selected`/`data-path`/`ul[role="tree"]`/`getWorkspaceTable`/`setSearchFiles`。
+- **Pod 实测（不伪造绿）**：Pod 无 Chromium；单 spec 实跑 `all-syntax.spec.ts` → **EXIT=1，4 failed**（`browserType.launch: Executable doesn't exist ...`）；未跑全量 73 条。**run 11 待回填**；run 10 由 Lead 回填（本批提交不预填 run 10）。
+- **未验证**：本批 30 条未实跑；`all-syntax` 的 Mermaid/KaTeX/图片/DOM 断言、`table-overflow` 的几何断言、`m1-272` 的 544 窄窗、`outline` 的 localStorage 持久化与 `Ctrl+Shift+L`、`m1-233` 的最近打开/焦点 Esc 均只做了静态核对。
+
 ## 5. 待验证 / 阻塞（不代填）
 
 | # | 项 | 状态 | 归属 / 下一步 |
 |---|---|---|---|
 | 1 | 本仓 U5 第三批 34 条（`m1-288` 5、`m1-39` 1、`m1-99-extreme` 2、`m1-99-viewport` 4、`m1-103-build-scope` 13、`m1-103-load-frame-readout` 1、`m0-acceptance` 8） | **run 9 首跑：33 绿 / 1 红**（红＝`m1-99-extreme` ④ 装载腿，立即快照 0 帧，采样窗竞态 §4.1；**红保持为红，不写成绿**）；订正后待 **run 10** 复跑；Pod 无 Chromium（单 spec 实跑 EXIT=1，5 failed：`browserType.launch: Executable doesn't exist ...`） | Lead 推 `rewrite` + dispatch run 10（快腿 43 + 重腿 16）；回填 passed/耗时 |
-| 2 | 本仓 100 个待补 spec（U5 已收口：16 个旧 spec 已有等价） | **待补**：其余域按 R3-2..R3-8 落地后分批迁移/重写 | R3-2..R3-8、R3-9；不一次全量倾泻 |
+| 2 | 本仓 94 个待补 spec（U5 已收口：16 个旧 spec 已有等价；第四批 U6/U7/U8/U9/U18 已落 6 个） | **待补**：其余域按 R3-2..R3-8 落地后分批迁移/重写；下一批候选＝U18 `global-search`（12）、U8 `m1-11-indented-code-search`（5）/`find`（19）、U9 `toc`（4）/`m0-33`（3）/`m1-208`（4）/`m1-234`（5）、U7 `m1-10`（2）/`m1-161`（1）/`m1-259`（9）/`m1-283`（7）/`m1-290`（2）/`table-styles`（2）、U6 `footnotes`（3）/`m0-29`（3）/`m0-30`（3）/`m0-31`（1）/`m0-40`（6）/`m1-9`（1）/`m1-17`（3）/`m1-128`（3）/`m1-136`（4）/`m1-151`（2）/`m1-277`（4）/`m1-284`（6）/`m1-286`（7）/`m1-287`（7）/`task-list`（7） | R3-2..R3-8、R3-9；不一次全量倾泻 |
 | 3 | 旧仓 514 vs 字面 497 | 差 17 条（循环/参数化） | CI/旧仓 `--list` 复核；本 Pod 未跑旧仓 `--list`（旧仓无 `node_modules`，`@playwright/test` 不可解析） |
 | 4 | 旧仓 6 个不适用文件（25 条） | **不适用**（Electron WCO/Mica/菜单栏/像素基线） | R3-1/R3-8/R3-9 重做；不把旧断言硬搬 |
 | 5 | R3-1/R3-7/R3-8/R3-9 在途（R3-2..R3-6/R3-11/R3-12 done） | 本仓 UI 等价覆盖在 R3-1/R3-7/R3-8 落地后才有可核读数 | 按 M3-scope §6 分波 |
 | 6 | 视觉存证（`m1-0-visual-capture` 11 面 × 明暗） | **待补**（R3-9 后段；Pod 无 Chromium） | 按 Tauri/WebView 重拍；见 `m3-visual-diff.md` |
 | 7 | 旧仓 `m0-acceptance` 八场景 | **已有等价（浏览器腿）**，8 条原样迁入、**run 9 已绿 8/8（10.7s）**；**Tauri 真机专属面未覆盖**：原生文件夹选择器、原生另存为对话框（`host_files_save_html`）、重载后内容仍在/journal 恢复、自动保存真盘写回 | 浏览器腿＝CI `browser-smoke`；真机面＝R3-10 真机验收 + R4-1 记账（见 §3 末说明） |
-| 8 | 第三批重腿与 CI 15 分钟余量 | **run 9 实测**：59 条 3.3m（重腿 ~2.1m：`m1-103-build-scope` 118.0s、`m1-99-extreme` 8.4s、`m1-103-load-frame-readout` 4.2s；快腿 ~1.1m），15 分钟有余量；**已拆重腿**到 `playwright.heavy.config.ts`（smoke 43/14 + heavy 16/3）；**`browser-smoke-heavy` job 待 Lead 加 `ci.yml`**（§4.2 定义） | Lead 改 `ci.yml`（QA 不改 CI）；run 10 验证两档 |
+| 8 | 第三批重腿与 CI 15 分钟余量 | **run 9 实测**：59 条 3.3m（重腿 ~2.1m：`m1-103-build-scope` 118.0s、`m1-99-extreme` 8.4s、`m1-103-load-frame-readout` 4.2s；快腿 ~1.1m），15 分钟有余量；**已拆重腿**到 `playwright.heavy.config.ts`（run 9 时 smoke 43/14 + heavy 16/3；第四批后 smoke 73/20 + heavy 16/3＝89/23）；**`browser-smoke-heavy` job 待 Lead 加 `ci.yml`**（§4.2 定义） | Lead 改 `ci.yml`（QA 不改 CI）；run 10/run 11 验证两档 |
 | 9 | `m1-99-extreme` ④ 采样窗订正后的实跑 | **未验证**：Pod 无 Chromium；订正只动采样窗（有界等首帧 ≤10s＋500ms 沉淀），判据 1/2/3 未放宽；若 run 10 仍红（10s 内等不到首帧）→ 按真实产品差异/装置问题重查，不放宽判据 | run 10 CI `browser-smoke-heavy`；回填读数 |
+| 10 | 第四批 U6/U7/U8/U9/U18 快腿 6 文件 30 条（`all-syntax` 4、`block-markers` 6、`table-overflow` 3、`m1-272-find-entry` 4、`outline` 6、`m1-233-quick-open` 7） | **未验证**：Pod 无 Chromium（单 spec 实跑 `all-syntax` EXIT=1，4 failed：`browserType.launch: Executable doesn't exist ...`）；`--list` smoke 73/20、heavy 16/3（EXIT=0）；`tsc` EXIT=0；**待 CI 首跑（run 11）** | Lead 推 `rewrite` + dispatch；回填 30 条读数/耗时 |
 
 ## 6. 来源与证据索引
 
 - 旧仓清单：`HEHY/src/tests/e2e/`（122 `.spec.ts`，28,928 行）；`HEHY/src/tests/e2e/README.md` #W771（514/122）、#W773（514 passed）。
-- 本仓现状：`tests/e2e/smoke.spec.ts`、`tests/e2e/m3-baseline.spec.ts`、U5 第一批 8 spec（`tracer`/`widgets`/`m1-15`/`m1-229`/`m1-23-hit`/`m1-23-spacing`/`m1-254`/`m1-37`）、U5 剩余 7 spec（`m1-288`/`m1-39`/`m1-99-extreme`/`m1-99-viewport`/`m1-103-build-scope`/`m1-103-load-frame-readout`/`m0-acceptance`）、`tests/e2e/bridge.ts`＋`bridge-viewport.ts`（旧仓原样）、`tests/e2e/playwright.smoke.config.ts`（快腿 43/14）、`tests/e2e/playwright.heavy.config.ts`（重腿 16/3）、`tests/e2e/README.md`。
+- 本仓现状：`tests/e2e/smoke.spec.ts`、`tests/e2e/m3-baseline.spec.ts`、U5 第一批 8 spec（`tracer`/`widgets`/`m1-15`/`m1-229`/`m1-23-hit`/`m1-23-spacing`/`m1-254`/`m1-37`）、U5 剩余 7 spec（`m1-288`/`m1-39`/`m1-99-extreme`/`m1-99-viewport`/`m1-103-build-scope`/`m1-103-load-frame-readout`/`m0-acceptance`）、第四批 U6/U7/U8/U9/U18 6 spec（`all-syntax`/`block-markers`/`table-overflow`/`m1-272-find-entry`/`outline`/`m1-233-quick-open`）、`tests/e2e/bridge.ts`＋`bridge-viewport.ts`（旧仓原样）、`tests/e2e/playwright.smoke.config.ts`（快腿 73/20）、`tests/e2e/playwright.heavy.config.ts`（重腿 16/3）、`tests/e2e/README.md`。
 - run 9 读数与诊断：`/tmp/run9-smoke.log`（CI run 51016122336，head `095f9f1`：58 passed / 1 failed / 3.3m；逐条见 §4.1）；`m1-99-extreme` ④ 采样窗订正见该 spec 头注/常量注与 §4.1。
+- 第四批：`tests/e2e/{all-syntax,block-markers,table-overflow,m1-272-find-entry,outline,m1-233-quick-open}.spec.ts`（原样迁入，`cmp` 一致）；`all-syntax` 口径订正与 43 条 per-entry 落点见 §4.3。
 - 运行读数：`docs/status/m1-probes.md` §1（run 50798974202 `browser smoke` 1 passed / 5.1s）；run 8（51006618662）25 passed / 40.1s；run 9（51016122336）58 passed / 1 failed / 3.3m（§4.1）；`docs/tickets/R1-2-*.md`（已 done）。
 - 视觉：`docs/parity/m3-visual-diff.md`；旧 `docs/tickets/m1-0-ued-baseline.md`、`docs/design/ued.md` §7。
 - 票：`docs/tickets/R3-9-*.md`、`docs/spec/M3-scope.md`、`docs/tickets/R3-1-*.md`、`docs/tickets/R3-12-*.md`。

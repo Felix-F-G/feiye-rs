@@ -8,13 +8,15 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
  * - 单 worker、单浏览器进程、`fullyParallel: false`；内存轻，适合 Pod/CI；
  * - webServer 起 apps/desktop 的 Vite dev server（`__MD_STUDIO_PREVIEW__=false`，
  *   无 Tauri/Electron 桥时走 browser runtime；不启动 Electron/Tauri 窗口）；
- * - `testMatch` 分档（**R3-9 第三批 CI 首跑后拆重腿**，2026-12-22）：本 config 收快腿
+ * - `testMatch` 分档（**R3-9 第三批 CI 首跑后拆重腿**，2026-12-22；**第四批加 U6/U7/U8/U9/U18
+ *   快腿 24 条**）：本 config 收快腿
  *   `smoke`（R1-2，1 条）＋ `m3-baseline`（R3-9 第一波，3 条）＋ U5 第一批 8 个旧 spec
  *   等价（R3-9 第二波，21 条：tracer/widgets/m1-15/m1-229/m1-23-hit/m1-23-spacing/
  *   m1-254/m1-37）＋ U5 第三批快腿（m1-288/m1-39/m1-99-viewport/m0-acceptance，18 条）
- *   ＝ **14 文件 43 条**；重腿（`m1-99-extreme-convergence`、`m1-103-build-scope`、
- *   `m1-103-load-frame-readout`，16 条）拆到 `playwright.heavy.config.ts`（独立 CI job
- *   `browser-smoke-heavy`，需 Lead 改 `ci.yml`）；两档合计 **17 文件 59 条**；
+ *   ＋ 第四批 U6/U7/U8/U9/U18 快腿（all-syntax/block-markers/table-overflow/m1-272-find-entry/
+ *   outline/m1-233-quick-open，30 条）＝ **20 文件 73 条**；重腿（`m1-99-extreme-convergence`、
+ *   `m1-103-build-scope`、`m1-103-load-frame-readout`，16 条）拆到 `playwright.heavy.config.ts`
+ *   （独立 CI job `browser-smoke-heavy`，需 Lead 改 `ci.yml`）；两档合计 **23 文件 89 条**；
  *   **不跑旧仓 122 全量**（全量另立 config/job，需报 Lead；Pod 无 Chromium，跑批走 CI）；
  * - 拆重腿理由（run 9，51016122336）：全量 59 条在单 job 里 3.3m、`loadavg` 3.06；重腿
  *   占约 2.1m（m1-103-build-scope 13 条 ~118s 为主），且 `m1-99-extreme` ④ 的异步
@@ -31,7 +33,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 export default defineConfig({
   testDir: '.',
   testMatch:
-    /(smoke|m3-baseline|tracer|widgets|m1-15-viewport-scroll|m1-229-editor-measure|m1-23-hit-region-offset|m1-23-spacing-border-box|m1-254-editor-refocus|m1-37-ctrl-multi-select|m1-288-paste-plain|m1-39-three-tab-paste-stress|m1-99-viewport-gate|m0-acceptance)\.spec\.ts$/,
+    /(smoke|m3-baseline|tracer|widgets|m1-15-viewport-scroll|m1-229-editor-measure|m1-23-hit-region-offset|m1-23-spacing-border-box|m1-254-editor-refocus|m1-37-ctrl-multi-select|m1-288-paste-plain|m1-39-three-tab-paste-stress|m1-99-viewport-gate|m0-acceptance|all-syntax|block-markers|table-overflow|m1-272-find-entry|outline|m1-233-quick-open)\.spec\.ts$/,
   workers: 1,
   fullyParallel: false,
   timeout: 60_000,
