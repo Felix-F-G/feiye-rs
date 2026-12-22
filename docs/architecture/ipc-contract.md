@@ -13,6 +13,7 @@
 5. **计数**：52 command（含 12 条单向、2 条旧 sendSync）+ 18 event = 70 个旧通道；`crates/ipc` 测试断言 `COMMANDS.len()==52`、`EVENTS.len()==18`、`ONE_WAY.len()==12`。
 6. **Tauri 侧**：`#[tauri::command]` handler 落 `feiye-app`（M1 起）；`fye-ipc` 保持纯 serde 契约、**不依赖 tauri**（`crates/ipc/Cargo.toml` 仅 serde/serde_json）。
 7. **事件 payload**：与旧 preload 透传同形；void 事件在 Tauri `emit` 时 payload 可为 `null`（待 M1 实测，见 §11）。
+8. **新增 command 的边界（2026-12-22）**：**R3-2 只用既有 `host_outline_build`（#21），不新增 command**；**R3-11 不新增 command**（`host_export_render`/`host_md_parse` 未获准；export 生产切换待 Tier 2，见 ADR-0004 draft）；任何新 command 必须走 ADR-0002 修订：52→N、`crates/ipc` 新常量 + 计数测试、本表全表与 `docs/adr/README.md` 同步，且经 Lead/Architect 评审。
 
 ## 2. command 全表（52 条）
 
@@ -41,7 +42,7 @@
 | 18 | `host:workspace:delete-hard` | `host_workspace_delete_hard` | `path: string` | `WorkspaceMutationResult` | invoke | 唯一不可恢复口，二次确认后（ADR-0025） |
 | 19 | `host:assets:sync` | `host_assets_sync` | `docPaths: string[]` | — | one-way | 整体替换 `md-asset://` 白名单 |
 | 20 | `host:remote-image:fetch` | `host_remote_image_fetch` | `url: string` | `RemoteImageResult` | invoke | 失败 `ok:false` 不 reject（ADR-0014） |
-| 21 | `host:outline:build` | `host_outline_build` | `{tabId, text}` | `OutlineData` | invoke | 替代 outline worker |
+| 21 | `host:outline:build` | `host_outline_build` | `{tabId, text}` | `OutlineData` | invoke | 替代 outline worker；**R3-2 接**：handler 落 `apps/desktop/src-tauri/src/**`（Rust Host 写区，`generate_handler!` 现 7 条，待注册）；语义照旧 `packages/host/src/outline.ts:76-85`（`document-empty`/`no-headings`/`ready`；`loading` 只由渲染层产出；`flat` DFS 前序；`from`/`to` UTF-16） |
 | 22 | `host:watch:sync` | `host_watch_sync` | `HostWatchTargets` | — | one-way | 整体替换监听面 |
 | 23 | `host:settings:snapshot` | `host_settings_snapshot` | — | `string \| null` | sync* | 首帧同步快照；M1 待验证（§5） |
 | 24 | `host:settings:read` | `host_settings_read` | — | `{raw: string \| null, problem: SettingsProblem}` | invoke | 启动诊断 |
