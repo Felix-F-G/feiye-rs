@@ -1,7 +1,7 @@
 # R3-11 前端生产切 Rust core（消费点接线）
 
-**Status:** pending
-**Blocked by:** R3-2
+**Status:** done
+**Blocked by:** —
 **写区:** apps/desktop/src/**、packages/editor-core/**、packages/host/src/**、packages/widgets/**
 **Owner:** Frontend + Rust Core
 **里程碑:** M3
@@ -12,12 +12,12 @@
 
 ## 验收标准
 
-- [ ] `apps/desktop/src/editor/anchor-link.ts` **快路径**用 outline 数据（R3-2 后即 Rust `host_outline_build`）；**兜底 `headingIds`/`parseDocument` 留 TS**（ADR-0003 D2/D3；`OutlineData.flat` 不含空标题 `#section` id）
-- [ ] `apps/desktop/src/services/copy-as-html.ts`：**不判/延后**——export 生产切换归 M4 Tier 2（ADR-0004；现在切会降级真实 KaTeX/Shiki/Mermaid/DOMPurify/资源读取）
-- [ ] `apps/desktop/src/services/export-html.ts`：**不判/延后**——同上（ADR-0004）
-- [ ] `apps/desktop/src/editor/frontmatter-warning.ts`：**不判/留 TS helper**（ADR-0003 D3：`parseFrontMatter` 编辑期 helper 留 TS）
-- [ ] `packages/host/src/outline.ts`：browser/worker 腿保留 TS（不计入）；Tauri 生产分支经 `host_outline_build`（R3-2）；`search-engine.ts`：**不判/延后**，搜索 Rust 接线归 R4-2
-- [ ] 前端 build/typecheck/单测绿；**Tauri 真壳生产分支** import 清单逐项有结论（可切点切 Rust；不判/延后项与理由登记）；browser/e2e 腿与编辑期 helper 保留 TS、不计入；**不新增 command、52 条不变**；TS 整篇不删（R4-6 口径重定）
+- [x] `anchor-link.ts` 快路径用 Rust outline 数据（R3-2 后链路已通：`host_outline_build`→`outline.build`→`App`→`outline.flat`；`ab89baa` 加 3 条对拍单测证明不触 TS parse；兜底 `headingIds`/`parseDocument` 留 TS）
+- [x] `copy-as-html.ts`：**不判/延后**（ADR-0004 A；Tier 2 归 M4；已登记 README §10）
+- [x] `export-html.ts`：**不判/延后**（ADR-0004 A；Tier 2 归 M4；已登记 README §10）
+- [x] `frontmatter-warning.ts`：**不判/留 TS helper**（ADR-0003 D3；已登记 README §10）
+- [x] `packages/host/src/outline.ts`：browser/worker 腿保留 TS（不计入）；Tauri 生产分支经 `host_outline_build`（R3-2）；`search-engine.ts`：**不判/延后**（R4-2）
+- [x] 前端 build/typecheck/单测绿：`pnpm typecheck` EXIT 0、`pnpm build:web` EXIT 0（24.37s）、定向 11 文件 132 passed；Tauri 生产分支 import 清单逐项结论落 `apps/desktop/README.md` §10；不新增 command、52 条不变；browser/e2e 腿与 helper 保留 TS；TS 整篇不删
 
 ## Notes
 
@@ -25,3 +25,4 @@
 - 写区按实际改动由 Lead 在开工时确认；与 R3-2 的 Rust 解析接线合并/拆分由 Lead 定。
 - 2026-12-22：R3-2 后接；生产 import 清单：anchor-link/copy-as-html/export-html/frontmatter-warning/host outline/search-engine；TS 裁剪归 R4-6。
 - 2026-12-22 Architect 裁定 `70d2c00` + ADR-0004 draft：R3-11 不新增 command、52 条不变；export 生产切换归 M4 Tier 2（ADR-0004 A 推荐：保持 TS 生产）；anchor 快路径切 Rust、兜底留 TS；frontmatter helper 留 TS；search-engine 归 R4-2；browser/e2e 腿保留；TS 整篇不删（R4-6 口径重定）。票面验收已按此重写；Lead 评审 ADR-0004 同意 A 作为 M3/M4 默认（待 Architect 转 Accepted）。
+- 2026-12-22 完成：`ab89baa`（anchor-link.ts 仅补口径注释 + 3 条对拍单测；快路径数据源 R3-2 已切 Rust outline；兜底留 TS）；Tauri 生产分支唯一 Rust parse 消费点=`host_outline_build`；不判/延后项（export/copy-as-html/搜索/frontmatter/helper/browser 腿）逐条登记 README §10；typecheck/build/定向 132 passed；未验证：真机 anchor 跳转/`#section` 兜底（R3-10）、e2e U5（R3-9）、Tier 2（M4）、search Rust（R4-2）。Lead 关票。

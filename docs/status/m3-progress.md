@@ -17,6 +17,13 @@
 - R3-1 编译红修复（`ffa04eb`）+ `macOSPrivateApi`（`2cd5568`）+ R3-2 `host_outline_build`（`0a244aa`）+ R3-8 第一波（`970e7ca`）全部真壳编译通过。
 - 仍待：R3-10 真机（Mica/Overlay/hiddenTitle/show 时序/hide_menu 快捷键/安装/卸载/文件关联/打开方式/中文界面/WebView2）；R3-13 单实例；R1-5 mac open-file；R3-9 全量 e2e/视觉。
 
+## 第二波落码（待第 8 次 run）
+
+| 票 | 提交 | 说明 |
+|---|---|---|
+| R3-13 单实例 | `4ebc461` | `tauri-plugin-single-instance ~2.4.5`；lock 481 包；二次实例 unminimize/show/set_focus + argv 文档经既有 `host://files/open-requested`；冷启动 `host_files_initial` 不回归；REGISTERED_COMMANDS 仍 8；feiye-app 38 / workspace 246 passed；**待第 8 次 run 真壳编译 + R3-10 真机** |
+| R3-11 anchor 快路径 | `ab89baa` | anchor 快路径数据源 R3-2 已切 Rust outline；3 条对拍单测；Tauri 生产分支 import 清单逐项结论落 `apps/desktop/README.md` §10；不新增 command、52 条不变；export/search-engine/frontmatter 不判/延后；browser/e2e 腿保留；typecheck/build/定向 132 passed；**已关票** |
+
 ## 进行中 / 待接
 
 | 票 | 状态 | 说明 |
@@ -25,7 +32,7 @@
 | R3-2 | **done** | `0a244aa`：`host_outline_build` 接真壳（8 条 command）；混合预览等价；feiye-app 37 / workspace 244 passed；run 7 编译通过；Architect 复核通过；真机 outline 高亮/跳转 R3-5/R3-10 |
 | R3-3/R3-4/R3-5/R3-6/R3-7 | pending | R3-2 后接 |
 | R3-8 | in-progress | 第一波 `970e7ca`：差距表/tauri.conf fileAssociations+nsis hooks+SimpChinese/Info.plist/静态门禁；run 7 makensis+Info.plist 通过；真机 R3-10；单实例→R3-13；mac open-file→R1-5；旧版升级→R4-4 |
-| R3-11 | pending | 已按 Architect `70d2c00`+ADR-0004 收窄：anchor 快路径切 Rust；export/frontmatter/search-engine 不判/延后；browser 腿保留；不新增 command |
+| R3-11 | **done** | `ab89baa`：anchor 快路径=Rust outline（R3-2 链路）；兜底留 TS；export/search-engine/frontmatter 不判/延后；browser 腿保留；不新增 command；审计 README §10 |
 | R3-9 | in-progress | 全量等价/视觉关闭等 R3-2..R3-8 |
 | R3-10 | pending | beta.1 出包 + 真机 3–5 格（锋哥 Windows） |
 
