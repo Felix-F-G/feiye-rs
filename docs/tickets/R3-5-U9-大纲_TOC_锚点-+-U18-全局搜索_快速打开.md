@@ -1,7 +1,7 @@
 # R3-5 U9 大纲/TOC/锚点 + U18 全局搜索/快速打开
 
 **Status:** pending
-**Blocked by:** R2-3
+**Blocked by:** R3-2
 **写区:** apps/desktop/src/**、packages/editor-core/**
 **Owner:** Frontend/Editor-UI
 **里程碑:** M3
@@ -19,3 +19,4 @@ U9 大纲/TOC/锚点 + U18 全局搜索/快速打开
 ## Notes
 
 - 立票：2026-12-21（M0 开工，设计评审已通过）
+- 2026-12-22：R2-3 已落；R3-2 后接。

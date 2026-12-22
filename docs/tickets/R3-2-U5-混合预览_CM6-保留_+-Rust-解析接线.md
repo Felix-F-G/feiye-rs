@@ -1,7 +1,7 @@
 # R3-2 U5 混合预览（CM6 保留）+ Rust 解析接线
 
 **Status:** pending
-**Blocked by:** R2-1
+**Blocked by:** —
 **写区:** packages/editor-core/**、apps/desktop/src/**
 **Owner:** Frontend/Editor-UI
 **里程碑:** M3
@@ -19,3 +19,4 @@ U5 混合预览（CM6 保留）+ Rust 解析接线
 ## Notes
 
 - 立票：2026-12-21（M0 开工，设计评审已通过）
+- 2026-12-22：R2-1 已落；R3-1 后接（Frontend/Editor-UI）。

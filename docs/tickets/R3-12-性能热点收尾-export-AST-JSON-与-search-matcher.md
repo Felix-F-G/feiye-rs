@@ -1,6 +1,6 @@
 # R3-12 性能热点收尾：export AST→JSON 与 search matcher
 
-**Status:** pending
+**Status:** in-progress
 **Blocked by:** —
 **写区:** crates/export/src/**、crates/md-core/src/search.rs
 **Owner:** Rust Core
@@ -23,3 +23,4 @@
 
 - 立票：2026-12-22（R2-6 收口时留的已定位待优化项；不阻塞 M2 出口；不伪造读数）
 - 证据：`docs/status/m2-perf.md`、`tests/perf/readings/{rust,ts}.json`
+- 2026-12-22：M3 开工；Rust Core 2 接（task-20）；export AST→JSON + search matcher 热点。

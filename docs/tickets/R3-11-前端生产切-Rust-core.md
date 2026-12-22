@@ -1,7 +1,7 @@
 # R3-11 前端生产切 Rust core（消费点接线）
 
 **Status:** pending
-**Blocked by:** R3-2（混合预览/Rust 解析接线）
+**Blocked by:** R3-2
 **写区:** apps/desktop/src/**、packages/editor-core/**、packages/host/src/**、packages/widgets/**
 **Owner:** Frontend + Rust Core
 **里程碑:** M3
@@ -23,3 +23,4 @@
 
 - 立票：2026-12-22（Architect 裁定 `328f34e`：TS 基线裁剪延后到 M3/M4 前端切 Rust core 后另票；本票是裁剪前置）
 - 写区按实际改动由 Lead 在开工时确认；与 R3-2 的 Rust 解析接线合并/拆分由 Lead 定。
+- 2026-12-22：R3-2 后接；生产 import 清单：anchor-link/copy-as-html/export-html/frontmatter-warning/host outline/search-engine；TS 裁剪归 R4-6。
