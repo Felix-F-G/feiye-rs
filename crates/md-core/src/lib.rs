@@ -1,8 +1,9 @@
 //! 扉页（Feiye）Markdown 核心 crate：旧仓 `packages/markdown-core` 的 Rust 对应物。
 //!
-//! **M0 状态：骨架**。本 crate 交付模块划分、公共类型与一组真实可跑的测试；
-//! 解析器只覆盖文档骨架子集（见 [`parse`] 模块文档），**不是** 1.12.2 行为等价实现。
-//! R2-1 起换 pulldown-cmark 管线并与旧 TS 逐夹具 oracle 差分（见 `README.md` 的 M2 计划）。
+//! **R2-1 状态**：`parse_document` 输出 mdast 镜像 AST + 块模型 + frontMatter，对齐旧 TS
+//! `parseDocument` 的 oracle 快照（`crates/md-core/tests/oracle/snapshots/parse` 25 例）。
+//! 解析器 = `markdown` crate（wooorm/markdown-rs，与旧 TS remark/micromark 同规范）+ 语义补齐
+//! （见 [`parse`] 模块头注）。R2-2/R2-3/R2-4 继续扩链接/脚注 AST 路线、搜索匹配半边、导出。
 //!
 //! 偏移口径（全 crate 统一）：[`text::Offset`] = UTF-16 code unit，0 基，半开区间；
 //! 与旧仓 `position.offset` / CodeMirror 6 一致，前端可直接 `text.slice(from, to)`。
@@ -20,7 +21,6 @@ pub mod links;
 pub mod outline;
 pub mod parse;
 pub mod search;
-pub mod table;
 pub mod text;
 pub mod toc;
 
@@ -29,10 +29,7 @@ mod slug;
 /// 当前版本（与 workspace 一致）。
 pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
-pub use ast::{
-    Block, Break, CodeBlock, Document, Emphasis, Heading, Image, Inline, InlineCode, InlineHtml,
-    InlineMath, Link, Paragraph, Span, Strong, Text, ThematicBreak,
-};
+pub use ast::{Document, Node, Point, Position, inline_text, strip_html};
 pub use blocks::{BlockAlign, BlockAttrs, BlockInfo, BlockKind};
 pub use footnotes::{
     FootnoteDef, FootnoteIndex, FootnoteRef, FootnoteRefSpan, FootnoteWarning, FootnoteWarningKind,
@@ -44,10 +41,7 @@ pub use links::{
     collect_link_definitions, create_link_reference_index, normalize_link_label,
 };
 pub use outline::{OutlineNode, build_outline, heading_ids};
-pub use parse::{ParsedDocument, parse_document, parse_fragment};
+pub use parse::{ParseOptions, ParsedDocument, parse_document, parse_document_with};
 pub use search::{FindOptions, SearchHit, SearchResult, escape_regex, search};
-pub use table::{
-    ParsedTable, TableCell, TableRow, is_table_delimiter_row, parse_table_source, split_table_row,
-};
 pub use text::{Offset, byte_to_utf16, line_col_at, slice_utf16, utf16_len, utf16_to_byte};
-pub use toc::{Toc, TocBlock, build_toc, collect_toc_blocks};
+pub use toc::{Toc, TocBlock, build_toc, collect_toc_blocks, is_toc_node};

@@ -318,7 +318,20 @@ cargo test -p fye-export --test oracle_diff          # R2-4 起：export
 **跨票依赖**：R2-2/R2-3/R2-4 的 `oracle_diff.rs` 共用同一套 `tests/support`（结构比较 + diff 报告 + 白名单读取），
 在 R2-1 落地；R2-5 做全量收口与白名单审计。`docs/spec/M2-scope.md` 尚未立（Lead 写区），本文作为其输入。
 
-## 10. 已实测读数（2026-12-21，dsh Pod）
+## 10. 已实测读数（2026-12-21 R2-1 前置；2026-12-22 R2-1 实现回填）
+
+**R2-1 实现读数（2026-12-22，dsh Pod；解析器 `markdown` 1.0.0 + 语义补齐）**：
+
+| 项 | 读数 |
+|---|---|
+| `parse` 差分 | **25/25 例 0 diff**（AST 逐字段含 position/data/自定义节点 + blocks + version + frontMatter；`known-deviations` 0 条） |
+| `outline` 差分 | **25/25 例 0 diff**（outline + headingIds） |
+| 其他 kind | `primitives`/`links`/`footnotes`/`search` 为 `#[ignore]` 进度测试（R2-2/R2-3 对齐；不冒充） |
+| 依赖 | `markdown = { version = "1", features = ["serde"] }`（crate 用 `markdown.workspace = true`；根 `Cargo.toml` 由 rust-host 落 `e8af24b`；lock：markdown 1.0.0 + unicode-id 0.3.7，441 包） |
+| 门禁 | `cargo fmt -p fye-md-core -- --check` EXIT 0；`cargo clippy -p fye-md-core --all-targets -- -D warnings` EXIT 0；`cargo test -p fye-md-core`：lib 89 passed + oracle_diff 2 passed / 4 ignored（EXIT 0） |
+| 已知限制 | highlight/上下标仅单 text 节点内匹配；图片宽度解码仅反斜杠转义 + 常见实体；YAML 为最小子集（错误文案仅未闭合流式序列复刻旧 `yaml` 库）；`search.rs` 仍 M0 源码级（R2-3 改 target-based 匹配半边） |
+
+> 以下为 R2-1 前置（2026-12-21）原型读数（生成器/快照/冒烟）：
 
 | 项 | 读数 |
 |---|---|

@@ -7,7 +7,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::ast::{Block, Document, Inline};
+use crate::ast::{Document, Node};
 use crate::outline::{OutlineNode, build_outline};
 use crate::text::slice_utf16;
 
@@ -22,22 +22,25 @@ pub struct TocBlock {
 
 /// 从文档里收集顶层 `[TOC]` 段落块（文档顺序）。
 ///
-/// 判据：`Block::Paragraph`；源码切片 `text[from..to]` trim 后 eq_ignore_ascii_case("[TOC]")；
+/// 判据：顶层 `paragraph` 节点；源码切片 `text[from..to]` trim 后 eq_ignore_ascii_case("[TOC]")；
 /// 转义写法 `\[TOC\]` 的源码切片不等于 `[TOC]`，不算。无标题时由调用方决定是否产 nav
 /// （旧仓口径：无标题则退普通段落、不产 `.md-toc__empty`）。
 pub fn collect_toc_blocks(doc: &Document, text: &str) -> Vec<TocBlock> {
     let mut out = Vec::new();
-    for block in &doc.children {
-        let Block::Paragraph(paragraph) = block else {
+    for node in &doc.children {
+        if node.kind() != "paragraph" {
+            continue;
+        }
+        let Some(position) = node.position() else {
             continue;
         };
-        let Some(slice) = slice_utf16(text, paragraph.span.from, paragraph.span.to) else {
+        let Some(slice) = slice_utf16(text, position.start.offset, position.end.offset) else {
             continue;
         };
         if slice.trim().eq_ignore_ascii_case("[TOC]") {
             out.push(TocBlock {
-                from: paragraph.span.from,
-                to: paragraph.span.to,
+                from: position.start.offset,
+                to: position.end.offset,
             });
         }
     }
@@ -68,8 +71,17 @@ pub fn build_toc(doc: &Document, text: &str) -> Toc {
     }
 }
 
-/// 把段落里的 `[TOC]` 标记替换占位——M0 不做（导出按源码切片判，不依赖行内节点）。
-pub(crate) fn _unused(_: &[Inline]) {}
+/// 段落是否为 `[TOC]` 占位（按节点源码切片判；给消费方单节点判定用）。
+pub fn is_toc_node(node: &Node, text: &str) -> bool {
+    if node.kind() != "paragraph" {
+        return false;
+    }
+    let Some(position) = node.position() else {
+        return false;
+    };
+    slice_utf16(text, position.start.offset, position.end.offset)
+        .is_some_and(|slice| slice.trim().eq_ignore_ascii_case("[TOC]"))
+}
 
 #[cfg(test)]
 mod tests {
@@ -109,8 +121,8 @@ mod tests {
 
     #[test]
     fn container_and_fenced_toc_are_not_blocks() {
-        // 容器内 `[TOC]`（引用/列表）在 M0 解析器里不是顶层段落；围栏里是代码块。
-        let md = "```\n[TOC]\n```\n\n正文 [TOC] 行内\n";
+        // 容器内 `[TOC]`（引用/列表）不是顶层段落；围栏里是代码块。
+        let md = "```\n[TOC]\n```\n\n> [TOC]\n\n- [TOC]\n\n正文 [TOC] 行内\n";
         let doc = parse_document(md);
         assert!(build_toc(&doc.ast, md).blocks.is_empty());
     }

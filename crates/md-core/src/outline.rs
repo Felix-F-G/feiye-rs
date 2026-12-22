@@ -1,4 +1,4 @@
-//! 大纲与标题锚点：旧仓 `packages/markdown-core/src/outline.ts` 的 M0 对应。
+//! 大纲与标题锚点：旧仓 `packages/markdown-core/src/outline.ts` 的 Rust 对应（R2-1：改走 mdast AST）。
 //!
 //! 纯函数、不缓存、不持有文档状态：文档一变就整棵重建，调用方按 `version` 丢弃过期结果。
 //!
@@ -6,13 +6,14 @@
 //! 每个标题（含空标题、纯标点标题）都占一个 id，避免 `-1`/`-2` 序号错位。
 //! 空标题不进大纲树，但仍占 id（与旧仓一致）。
 //!
-//! M0 范围：AST 里只有顶层标题（容器内标题归 M2 的完整 AST）。
+//! 遍历口径：递归整棵 AST（块引用/列表/脚注定义里的标题也进大纲，文档顺序），
+//! 与旧仓 `outline.ts::collectHeadings` 一致；代码块里的 `#` 天然不算（不在 heading 节点里）。
 
 use std::collections::BTreeMap;
 
 use serde::{Deserialize, Serialize};
 
-use crate::ast::{Block, Document, inline_text};
+use crate::ast::{Document, Node, inline_text};
 use crate::slug::Slugger;
 use crate::text::Offset;
 
@@ -48,14 +49,28 @@ fn normalize_text(raw: &str) -> String {
     raw.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
+fn collect_headings<'a>(node: &'a Node, out: &mut Vec<&'a Node>) {
+    if node.kind() == "heading" {
+        out.push(node);
+        return;
+    }
+    for child in node.children() {
+        collect_headings(child, out);
+    }
+}
+
 fn heading_anchors(ast: &Document) -> Vec<HeadingAnchor> {
+    let mut headings: Vec<&Node> = Vec::new();
+    for node in &ast.children {
+        collect_headings(node, &mut headings);
+    }
     let mut slugger = Slugger::new();
-    let mut anchors = Vec::new();
-    for block in &ast.children {
-        let Block::Heading(heading) = block else {
+    let mut anchors = Vec::with_capacity(headings.len());
+    for heading in headings {
+        let Some(position) = heading.position() else {
             continue;
         };
-        let text = normalize_text(&inline_text(&heading.children));
+        let text = normalize_text(&inline_text(heading.children()));
         let id = if crate::slug::slug(&text).is_empty() {
             slugger.slug("section")
         } else {
@@ -63,11 +78,11 @@ fn heading_anchors(ast: &Document) -> Vec<HeadingAnchor> {
         };
         anchors.push(HeadingAnchor {
             id,
-            level: heading.level,
+            level: heading.get_u32("depth").unwrap_or(1).clamp(1, 6) as u8,
             text,
-            line: heading.span.line,
-            from: heading.span.from,
-            to: heading.span.to,
+            line: position.start.line,
+            from: position.start.offset,
+            to: position.end.offset,
         });
     }
     anchors
@@ -315,5 +330,19 @@ mod tests {
         for node in build_outline(&doc.ast) {
             assert_eq!(ids.get(&node.from), Some(&node.id));
         }
+    }
+
+    #[test]
+    fn headings_inside_containers_enter_outline() {
+        let markdown = "> # 引用内标题\n\n- paragraph\n\n  ## 列表内标题\n";
+        let tree = outline(markdown);
+        let texts: Vec<&str> = tree
+            .iter()
+            .flat_map(|node| {
+                std::iter::once(node.text.as_str())
+                    .chain(node.children.iter().map(|child| child.text.as_str()))
+            })
+            .collect();
+        assert_eq!(texts, vec!["引用内标题", "列表内标题"]);
     }
 }

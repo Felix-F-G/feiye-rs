@@ -1,240 +1,134 @@
-//! 文档 AST（M0 最小骨架）。
+//! mdast 镜像 AST（R2-1）：与旧 TS `parseDocument().ast` 的 JSON 形状逐字段同形。
 //!
-//! M0 只定义 `export` 骨架与 `outline`/`toc` 用得到的节点子集：
-//! 标题、段落、围栏代码块、分隔线、front matter 与常用行内节点。
-//! 完整 mdast 形状（列表/引用/表格/HTML 块/公式块/脚注节点…）与 JSON 契约对齐
-//! 归 R2-1（pulldown-cmark 管线 + 旧 TS oracle 差分），不在 M0 冒充完成。
+//! 契约源是 oracle 快照 `crates/md-core/tests/oracle/snapshots/parse/*.json`（旧 TS remark 输出）；
+//! 本模块只做类型化包装，不改变 JSON：
+//! - `Document` = mdast `root`（`type`/`children`/`position`）；
+//! - `Node` = 任意 mdast 节点：`type` + 可选 `children`/`position` + 其余字段原样保留在
+//!   `extra`（`value`/`depth`/`lang`/`meta`/`url`/`title`/`alt`/`identifier`/`label`/
+//!   `referenceType`/`ordered`/`start`/`spread`/`checked`/`align`/`data`/`tagName`/`properties`…）；
+//! - `Point`/`Position`：UTF-16 offset、1 基行列（与旧仓 `position` 同口径）。
 //!
-//! 所有 `Span` 都是 UTF-16 code unit 偏移（见 [`crate::text`]）。
+//! 为什么 `Node` 用 `extra` 承载其余字段：mdast 有 30+ 种节点、字段多为「有/无/null」三态，
+//! 用 `Option<Option<T>>` 逐字段镜像易错且冗长；`extra` 原样保留 JSON，配合访问器
+//! （[`Node::kind`]/[`Node::children`]/[`Node::position`]/[`Node::get_str`]…）给消费方类型化入口。
+//! R2-2/R2-3/R2-4 需要更多强类型视图时再加，不在 R2-1 猜测形状。
 
 use serde::{Deserialize, Serialize};
+use serde_json::{Map, Value};
 
-use crate::frontmatter::FrontMatter;
 use crate::text::Offset;
 
-/// 源码区间 + 起始行（1 基）。`from`/`to` 为 UTF-16 code unit 偏移，半开区间。
+/// mdast 位置点（`line`/`column` 1 基；`offset` 为 UTF-16 code unit，0 基）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
-pub struct Span {
-    /// 起点（含块起始标记，如 `#`、围栏行）。
-    pub from: Offset,
-    /// 终点（半开；不含块后换行与空行）。
-    pub to: Offset,
-    /// 起始行号，1 基。
+pub struct Point {
+    /// 1 基行号。
     pub line: u32,
+    /// 1 基列号（UTF-16 code unit）。
+    pub column: u32,
+    /// 0 基 UTF-16 偏移。
+    pub offset: Offset,
 }
 
-impl Span {
-    /// 构造区间。
-    pub fn new(from: Offset, to: Offset, line: u32) -> Self {
-        Self { from, to, line }
-    }
-
-    /// 区间长度（UTF-16 code unit 数）。
-    pub fn len(&self) -> Offset {
-        self.to.saturating_sub(self.from)
-    }
-
-    /// 是否空区间。
-    pub fn is_empty(&self) -> bool {
-        self.from >= self.to
-    }
+/// mdast 位置区间。
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Default)]
+pub struct Position {
+    /// 起点。
+    pub start: Point,
+    /// 终点（半开）。
+    pub end: Point,
 }
 
-/// 文档根。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default)]
+/// mdast `root`（文档根）。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Document {
+    /// 恒为 `"root"`。
+    #[serde(rename = "type")]
+    pub kind: String,
     /// 顶层块（文档顺序）。
-    pub children: Vec<Block>,
+    pub children: Vec<Node>,
+    /// 根位置（与旧 TS `ast.position` 一致）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<Position>,
 }
 
-/// 块级节点。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
-pub enum Block {
-    /// 标题（ATX；setext 归 M2）。
-    Heading(Heading),
-    /// 段落。
-    Paragraph(Paragraph),
-    /// 围栏代码块（缩进代码块归 M2）。
-    Code(CodeBlock),
-    /// 分隔线。
-    ThematicBreak(ThematicBreak),
-    /// 文首 front matter。
-    FrontMatter(FrontMatter),
+/// mdast 节点（形状由 oracle 快照钉住；其余字段在 `extra` 里原样保留）。
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Node {
+    /// 节点类型（mdast `type`，如 `heading`/`text`/`inlineMath`/`footnoteDefinition`）。
+    #[serde(rename = "type")]
+    pub kind: String,
+    /// 子节点；叶子节点为 `None`（JSON 不出现 `children`）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub children: Option<Vec<Node>>,
+    /// 源码位置（UTF-16 offset；oracle 中所有 AST 节点都有）。
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub position: Option<Position>,
+    /// 其余 mdast 字段（`value`/`depth`/`data`/… 原样保留）。
+    #[serde(flatten)]
+    pub extra: Map<String, Value>,
 }
 
-impl Block {
-    /// 块的源码区间。
-    pub fn span(&self) -> Span {
-        match self {
-            Block::Heading(node) => node.span,
-            Block::Paragraph(node) => node.span,
-            Block::Code(node) => node.span,
-            Block::ThematicBreak(node) => node.span,
-            // front matter 只在文首命中，起始行恒为 1（BOM 也归块内）。
-            Block::FrontMatter(fm) => Span::new(fm.from, fm.to, 1),
+impl Node {
+    /// 构造一个只有 `type` 的节点。
+    pub fn new(kind: &str) -> Self {
+        Self {
+            kind: kind.to_string(),
+            children: None,
+            position: None,
+            extra: Map::new(),
         }
     }
+
+    /// 节点类型（mdast `type`）。
+    pub fn kind(&self) -> &str {
+        &self.kind
+    }
+
+    /// 子节点切片（叶子节点返回空切片）。
+    pub fn children(&self) -> &[Node] {
+        self.children.as_deref().unwrap_or(&[])
+    }
+
+    /// 源码位置。
+    pub fn position(&self) -> Option<&Position> {
+        self.position.as_ref()
+    }
+
+    /// 取任意 mdast 字段。
+    pub fn get(&self, key: &str) -> Option<&Value> {
+        self.extra.get(key)
+    }
+
+    /// 取字符串字段。
+    pub fn get_str(&self, key: &str) -> Option<&str> {
+        self.extra.get(key).and_then(Value::as_str)
+    }
+
+    /// 取布尔字段。
+    pub fn get_bool(&self, key: &str) -> Option<bool> {
+        self.extra.get(key).and_then(Value::as_bool)
+    }
+
+    /// 取无符号整数字段。
+    pub fn get_u32(&self, key: &str) -> Option<u32> {
+        self.extra
+            .get(key)
+            .and_then(Value::as_u64)
+            .and_then(|v| u32::try_from(v).ok())
+    }
+
+    /// 节点 `value`（text/inlineCode/code/html/math 等）。
+    pub fn value(&self) -> Option<&str> {
+        self.get_str("value")
+    }
+
+    /// 节点 `data` 字段。
+    pub fn data(&self) -> Option<&Value> {
+        self.extra.get("data")
+    }
 }
 
-/// 标题。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Heading {
-    /// 层级 1–6。
-    pub level: u8,
-    /// 行内子节点。
-    pub children: Vec<Inline>,
-    /// 源码区间（含 `#`，不含行尾空白/换行）。
-    pub span: Span,
-}
-
-/// 段落。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Paragraph {
-    /// 行内子节点（软换行是 [`Inline::SoftBreak`]）。
-    pub children: Vec<Inline>,
-    /// 源码区间（首行行首到末行行尾）。
-    pub span: Span,
-}
-
-/// 代码块。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct CodeBlock {
-    /// 围栏 info string 的第一个词；无则空串。
-    pub lang: String,
-    /// 代码正文（围栏行不含）。
-    pub value: String,
-    /// 是否围栏（M0 恒为 true；缩进代码块归 M2）。
-    pub fenced: bool,
-    /// 源码区间（含围栏行）。
-    pub span: Span,
-}
-
-/// 分隔线。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ThematicBreak {
-    /// 源码区间。
-    pub span: Span,
-}
-
-/// 行内节点（M0 子集）。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(tag = "type", rename_all = "camelCase")]
-pub enum Inline {
-    /// 纯文本（反斜杠转义已解码，`value` 可与源码切片不同）。
-    Text(Text),
-    /// 行内代码（`` `code` ``）。
-    Code(InlineCode),
-    /// 行内公式（`$...$` / `$$...$$`），`value` 为 TeX 原文。
-    InlineMath(InlineMath),
-    /// 强调（`*...*` / `_..._`）。
-    Emphasis(Emphasis),
-    /// 加粗（`**...**` / `__...__`）。
-    Strong(Strong),
-    /// 行内链接 `[text](url "title")`。
-    Link(Link),
-    /// 图片 `![alt](url "title")`。
-    Image(Image),
-    /// 软换行（段落内换行）。
-    SoftBreak(Break),
-    /// 硬换行（行尾两个以上空格或反斜杠）。
-    HardBreak(Break),
-    /// 行内 HTML（原样保留；大纲/导出按白名单处理）。
-    Html(InlineHtml),
-}
-
-/// 文本叶子。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Text {
-    /// 文本值。
-    pub value: String,
-    /// 源码区间。
-    pub span: Span,
-}
-
-/// 行内代码。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct InlineCode {
-    /// 代码文本。
-    pub value: String,
-    /// 源码区间（含反引号）。
-    pub span: Span,
-}
-
-/// 行内公式。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct InlineMath {
-    /// TeX 原文。
-    pub value: String,
-    /// 源码区间（含 `$`）。
-    pub span: Span,
-}
-
-/// 强调。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Emphasis {
-    /// 子节点。
-    pub children: Vec<Inline>,
-    /// 源码区间（含标记）。
-    pub span: Span,
-}
-
-/// 加粗。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Strong {
-    /// 子节点。
-    pub children: Vec<Inline>,
-    /// 源码区间（含标记）。
-    pub span: Span,
-}
-
-/// 行内链接。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Link {
-    /// 目标 URL。
-    pub url: String,
-    /// 可选标题。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
-    /// 链接文本子节点。
-    pub children: Vec<Inline>,
-    /// 源码区间。
-    pub span: Span,
-}
-
-/// 图片。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Image {
-    /// 目标 URL。
-    pub url: String,
-    /// 可选标题。
-    #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub title: Option<String>,
-    /// alt 纯文本。
-    pub alt: String,
-    /// 源码区间。
-    pub span: Span,
-}
-
-/// 换行占位。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Break {
-    /// 源码区间。
-    pub span: Span,
-}
-
-/// 行内 HTML。
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct InlineHtml {
-    /// 原始 HTML 片段（标签或注释）。
-    pub value: String,
-    /// 源码区间。
-    pub span: Span,
-}
-
-/// 去掉行内 HTML 的标签与注释（旧仓 `outline.ts` `stripHtml` 口径）。
-///
-/// 已知限制（继承旧仓）：属性值里含 `>` 会截错位；M0 保持同口径，R2-2 再对齐。
+/// 去掉 HTML 标签与注释（旧仓 `outline.ts` `stripHtml` 口径）。
 pub fn strip_html(value: &str) -> String {
     let mut without_comments = String::with_capacity(value.len());
     let mut rest = value;
@@ -263,26 +157,32 @@ pub fn strip_html(value: &str) -> String {
     out
 }
 
-/// 行内节点的纯文本（旧仓 `outline.ts` `textOf` 口径）。
+/// mdast 行内节点的纯文本（旧仓 `outline.ts` `textOf` 口径）。
 ///
-/// - 文本/行内代码/公式取 `value`；图片取 `alt`；链接/强调/加粗取子节点；
+/// - 文本/行内代码/代码/公式取 `value`；图片/图片引用取 `alt`；
 /// - 行内 HTML 去标签留文本、注释丢弃；
-/// - 软/硬换行按空格接。
-///
-/// 连续空白折叠与首尾裁剪由调用方（大纲）做；这里只负责拼接。
-pub fn inline_text(nodes: &[Inline]) -> String {
+/// - 硬换行（`break`）与软换行（text 里的 `\n`）按空白接；连续空白由调用方折叠。
+pub fn inline_text(nodes: &[Node]) -> String {
     let mut out = String::new();
     for node in nodes {
-        match node {
-            Inline::Text(text) => out.push_str(&text.value),
-            Inline::Code(code) => out.push_str(&code.value),
-            Inline::InlineMath(math) => out.push_str(&math.value),
-            Inline::Emphasis(em) => out.push_str(&inline_text(&em.children)),
-            Inline::Strong(strong) => out.push_str(&inline_text(&strong.children)),
-            Inline::Link(link) => out.push_str(&inline_text(&link.children)),
-            Inline::Image(image) => out.push_str(&image.alt),
-            Inline::SoftBreak(_) | Inline::HardBreak(_) => out.push(' '),
-            Inline::Html(html) => out.push_str(&strip_html(&html.value)),
+        match node.kind() {
+            "text" | "inlineCode" | "code" | "inlineMath" | "math" => {
+                if let Some(value) = node.value() {
+                    out.push_str(value);
+                }
+            }
+            "image" | "imageReference" => {
+                if let Some(alt) = node.get_str("alt") {
+                    out.push_str(alt);
+                }
+            }
+            "html" => {
+                if let Some(value) = node.value() {
+                    out.push_str(&strip_html(value));
+                }
+            }
+            "break" => out.push(' '),
+            _ => out.push_str(&inline_text(node.children())),
         }
     }
     out
@@ -293,8 +193,19 @@ mod tests {
     use super::*;
     use crate::text::Offset;
 
-    fn span(from: Offset, to: Offset) -> Span {
-        Span::new(from, to, 1)
+    fn span(from: Offset, to: Offset) -> Position {
+        Position {
+            start: Point {
+                line: 1,
+                column: from + 1,
+                offset: from,
+            },
+            end: Point {
+                line: 1,
+                column: to + 1,
+                offset: to,
+            },
+        }
     }
 
     #[test]
@@ -307,41 +218,54 @@ mod tests {
 
     #[test]
     fn inline_text_matches_old_text_of_rules() {
-        let nodes = vec![
-            Inline::Text(Text {
-                value: "code em strong ".into(),
-                span: span(0, 16),
-            }),
-            Inline::InlineMath(InlineMath {
-                value: "x+1".into(),
-                span: span(16, 20),
-            }),
-            Inline::SoftBreak(Break { span: span(20, 21) }),
-            Inline::Image(Image {
-                url: "x.png".into(),
-                title: None,
-                alt: "alt text".into(),
-                span: span(21, 40),
-            }),
-        ];
+        let mut math = Node::new("inlineMath");
+        math.extra
+            .insert("value".into(), Value::String("x+1".into()));
+        let mut image = Node::new("image");
+        image
+            .extra
+            .insert("alt".into(), Value::String("alt text".into()));
+        let mut text = Node::new("text");
+        text.extra
+            .insert("value".into(), Value::String("code em strong ".into()));
+        let mut brk = Node::new("break");
+        brk.position = Some(span(20, 21));
+        let nodes = vec![text, math, brk, image];
         assert_eq!(inline_text(&nodes), "code em strong x+1 alt text");
     }
 
     #[test]
-    fn ast_serializes_with_type_tags_and_roundtrips() {
+    fn node_serializes_like_mdast() {
+        let mut text = Node::new("text");
+        text.extra
+            .insert("value".into(), Value::String("标题".into()));
+        text.position = Some(span(3, 5));
+        let mut heading = Node::new("heading");
+        heading.extra.insert("depth".into(), Value::from(2));
+        heading.children = Some(vec![text]);
+        heading.position = Some(span(0, 5));
         let doc = Document {
-            children: vec![Block::Heading(Heading {
-                level: 2,
-                children: vec![Inline::Text(Text {
-                    value: "标题".into(),
-                    span: span(3, 5),
-                })],
-                span: span(0, 5),
-            })],
+            kind: "root".into(),
+            children: vec![heading],
+            position: None,
         };
         let json = serde_json::to_value(&doc).expect("serialize");
-        assert_eq!(json["children"][0]["type"], "heading");
-        assert_eq!(json["children"][0]["level"], 2);
+        assert_eq!(
+            json,
+            serde_json::json!({
+                "type": "root",
+                "children": [{
+                    "type": "heading",
+                    "children": [{
+                        "type": "text",
+                        "value": "标题",
+                        "position": {"start": {"line":1,"column":4,"offset":3}, "end": {"line":1,"column":6,"offset":5}}
+                    }],
+                    "position": {"start": {"line":1,"column":1,"offset":0}, "end": {"line":1,"column":6,"offset":5}},
+                    "depth": 2
+                }]
+            })
+        );
         let back: Document = serde_json::from_value(json).expect("deserialize");
         assert_eq!(back, doc);
     }

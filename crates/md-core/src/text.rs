@@ -108,11 +108,6 @@ impl Line<'_> {
     pub fn content_end_u16(&self) -> Offset {
         self.start_u16 + utf16_len(self.content)
     }
-
-    /// 行内字节位置（相对 `content`）→ 文档 UTF-16 偏移。
-    pub fn u16_at(&self, rel_byte: usize) -> Offset {
-        self.start_u16 + utf16_len(&self.content[..rel_byte.min(self.content.len())])
-    }
 }
 
 /// 按 `\r\n` / `\n` / `\r` 切行，保留原文偏移。
@@ -195,20 +190,6 @@ pub(crate) fn fence_close(content: &str, ch: u8, min_len: usize) -> bool {
         return false;
     }
     rest[len..].iter().all(|&b| b == b' ' || b == b'\t')
-}
-
-/// 围栏 info string 的第一个词（旧仓 `attrs.lang` 口径）；无则空串。
-pub(crate) fn fence_info_lang(content: &str) -> String {
-    let bytes = content.as_bytes();
-    let indent = bytes.iter().take_while(|&&b| b == b' ').count();
-    let rest = &content[indent..];
-    let ch = rest.as_bytes().first().copied().unwrap_or(b' ');
-    let len = rest.as_bytes().iter().take_while(|&&b| b == ch).count();
-    rest[len..]
-        .split_whitespace()
-        .next()
-        .unwrap_or("")
-        .to_string()
 }
 
 #[cfg(test)]
