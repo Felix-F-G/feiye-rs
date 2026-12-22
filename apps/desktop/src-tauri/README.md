@@ -237,7 +237,7 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 - **mac hiddenInset**：旧 `titleBarStyle:'hiddenInset'`；Tauri 创建期 `TitleBarStyle::Overlay` + `hidden_title(true)`（`create:false` 路径已设）；`create:true` 路径仅运行期 `set_title_bar_style(Overlay)`（`hiddenTitle` 属创建期配置，标题文字隐藏待真机）。
 - **Windows 隐藏菜单栏**：`window.hide_menu()`（muda `SetMenu(hwnd, null)`）；Tauri 2.11.6 的 Windows 快捷键走 `msg_hook` 里 `TranslateAcceleratorW(hwnd, menu.inner().haccel(), msg)`，HACCEL 来自 manager 的菜单表、不依赖 `SetMenu` 可见性（`tauri-2.11.6/src/app.rs:2300`）→ 隐藏后快捷键仍生效（**源码推断，待真机**）。Tauri 2.11 无 Electron `autoHideMenuBar`，Alt 不会唤出原生菜单栏（与旧口径一致）。
 - **旧 `show:false` + `ready-to-show`**：`create:false` 路径用 `visible(false)` + `on_page_load(Finished)` 时 `show()`（防白闪）；若页面加载事件未到窗口不可见（**待真机**）；`create:true` 路径保持配置的 visible 缺省 true。
-- `tauri.conf.json` 未改（Rust Host 写区）；`Cargo.toml` 未改（`tauri` features=[]；`devtools` 见 8.5）。
+- `tauri.conf.json` / `Cargo.toml` 已由 Rust Host 按 R3-1 协调项对齐（见 §8.6）：主窗口 `create:false` + 1280×860 / min 544×480 / `titleBarStyle: Overlay` + `hiddenTitle: true` + `transparent: true`；`tauri` features = `["devtools", "macos-private-api"]`。
 
 ### 8.4 前端订阅现状（R3-11 待接；本票只发事件）
 
@@ -256,3 +256,14 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
   4. R3-11：前端 `appMenu` 桥（`host://appmenu/requested`/`recent-missing`/`fullscreen-changed` 订阅 + `host_appmenu_invoke` command）；R3-7/R3-11：设置写回后重建最近打开菜单；`host_settings_snapshot` 同步注入（首帧 settings/style/platform/mica）。
 - **未验证（真机）**：Windows 隐藏菜单栏后快捷键（源码推断 HACCEL 独立）；Mica 可见性（transparent 前提 + `data-mica` 未接）；WCO 差异；mac 原生菜单/红绿灯/标题隐藏；`Resized` 与全屏状态时序；`set_zoom` 倍率换算手感；`on_page_load` show 时序；`recentFiles` 实际设置文件格式；`PredefinedMenuItem` 中文文案与原生行为（撤销/剪切/复制/粘贴/全选/退出/隐藏其他/显示全部/全部置于顶层）；`CmdOrCtrl+=` 与 `Ctrl+Shift+=`；`devtools` release。
 - **已知限制**：最近打开运行期不重建（启动态）；`view.source-mode` 等 checkbox 勾选态主进程镜像恒 false（真值在渲染层；Windows 菜单栏隐藏、mac 可见勾选态滞后，R3-11 重建）；顶栏下拉 role 项在 Tauri 下 no-op（R3-11）；`create:false` 路径 `on_page_load` 未触发时窗口不可见（待真机）。
+
+### 8.6 Rust Host 落地：tauri.conf 窗口值 + tauri features（R3-1 协调项）
+
+> 2026-12-22，Rust Host/Platform。写区：`apps/desktop/src-tauri/{tauri.conf.json,Cargo.toml}`；未改 `src-tauri/src/**`。
+
+- `tauri.conf.json` 主窗口：`"create": false`、`width: 1280`、`height: 860`、`minWidth: 544`、`minHeight: 480`、`center: true`、`title: "扉页"`、`titleBarStyle: "Overlay"`、`hiddenTitle: true`、`transparent: true`；未加 `decorations: false`（WCO 缺口仍按 §8.3，留 R3-9/后续裁定）。字段已按 `tauri-utils 2.9.3` `WindowConfig` 核对（`create`、`titleBarStyle`/`overlay`、`hiddenTitle`、`transparent` 均在 schema 内；`titleBarStyle`/`hiddenTitle` 文档为 macOS-only，Windows 忽略）。
+- `Cargo.toml`（仅 Windows/macOS target 依赖）：`tauri = { version = "2", features = ["devtools", "macos-private-api"] }`。
+  - `devtools`：release 的「开发者工具」菜单项 `open_devtools/close_devtools` 才存在（否则空操作）。
+  - `macos-private-api`：**实测证据**（`tauri-runtime-wry 2.11.4` `src/lib.rs:880-895` `WindowBuilder::with_config`）：`#[cfg(any(not(target_os = "macos"), feature = "macos-private-api"))] window = window.transparent(config.transparent);`，且 `#[cfg(all(target_os = "macos", not(feature = "macos-private-api"), debug_assertions))] if config.transparent { eprintln!("The window is set to be transparent but the `macos-private-api` is not enabled...") }`——**未开 feature 时 mac 忽略 transparent、仅 debug 打提示，不报错**；开了才真正把 `transparent: true` 应用到 mac 窗口（旧 Electron `backgroundColor:'#00000000'` 同位）。故与 §8.5 原「不要全局加 transparent」的判断不同：全局 `transparent: true` 在 mac 上不报错，且开了 `macos-private-api` 后两平台共用同一份配置；未设 `tauri > macosPrivateApi` 配置项（不启用 `fullScreenEnabled` 偏好）。若真机发现 mac 透明外观不符，可改为仅 Windows 由 `window_runtime` 的 `#[cfg(target_os="windows")]` 路径设（回退：删 config `transparent` + 去掉 `macos-private-api` feature）。
+- 验证（Pod，-j 2，RUST_TEST_THREADS=2，离线 + USTC 镜像）：`cargo metadata --offline --filter-platform x86_64-unknown-linux-gnu` EXIT 0；`cargo check -p feiye-app -j 2` EXIT 0；`Cargo.lock` 无变化（features 不改 lock）；`cargo fmt --all -- --check` EXIT 0；`cargo clippy --workspace --all-targets -- -D warnings` EXIT 0；`cargo test --workspace` EXIT 0（**239 passed / 0 failed / 0 ignored**：feiye-app 31、export 38 + integration 9、host 23、ipc 38、md-core 89 + 7、browser smoke 1、export 属性 3）。
+- 未验证：`create:false` 路径 Windows `transparent(true)`+Mica / mac Overlay+hiddenTitle 的创建期行为与 `on_page_load` show 时序、`hide_menu` 后快捷键、Mica 可见性、WCO 差异——均待第 6 次 run 编译 + R3-10 真机。

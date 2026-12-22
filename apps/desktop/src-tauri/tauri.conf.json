@@ -15,13 +15,17 @@
       {
         "label": "main",
         "title": "扉页",
-        "width": 1200,
-        "height": 800,
-        "minWidth": 800,
-        "minHeight": 600,
+        "width": 1280,
+        "height": 860,
+        "minWidth": 544,
+        "minHeight": 480,
         "resizable": true,
         "fullscreen": false,
-        "center": true
+        "center": true,
+        "create": false,
+        "titleBarStyle": "Overlay",
+        "hiddenTitle": true,
+        "transparent": true
       }
     ],
     "security": {

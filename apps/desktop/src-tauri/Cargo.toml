@@ -20,7 +20,16 @@ path = "src/lib.rs"
 # - `cargo fetch` / `cargo metadata` 仍解析并拉取 tauri 2 全量依赖（含 Linux 传递依赖）。
 # - 真壳编译与运行：待 Windows/macOS runner 验证（M1 出包占位接线时补读数）。
 [target.'cfg(any(target_os = "windows", target_os = "macos"))'.dependencies]
-tauri = { version = "2", features = [] }
+# R3-1：加 `devtools` feature——旧 Electron 发布版可用开发者工具（「开发者工具」菜单项 open/close_devtools
+# 在 tauri 2.11.6 仅 debug 或 feature="devtools" 时存在；未开时 release 为空操作）。
+# `macos-private-api`：tauri.conf 主窗口 `transparent: true`（Windows Mica 需要）在 macOS 上只有开了
+# 这个 feature 才会被 tauri-runtime-wry 2.11.4 应用到窗口（源码 `with_config`：`#[cfg(any(not(macos),
+# feature = "macos-private-api"))] window.transparent(config.transparent)`；未开时 mac 上忽略 transparent，
+# debug 构建打 eprintln 提示，不报错）——开它使两平台共用同一份 `transparent: true`，mac 窗口也可透明
+# （旧 Electron `backgroundColor:'#00000000'` 同位）；不设 `tauri > macosPrivateApi` 配置项（与 R3-1 曾以
+# `macos-private-api` 未开为理由拒绝全局 transparent 的判断不同：实测源码不报错且 window_runtime 的
+# `transparent(true)` 调用本身也在未开 feature 时被 cfg 裁剪，行为一致）。
+tauri = { version = "2", features = ["devtools", "macos-private-api"] }
 # 真打开/另存为（R1-2，task-13）：固定 2.7.x（要求 tauri ^2.10 / rust 1.77.2，兼容当前 tauri 2.11.6；
 # 2.9.0 会把 tauri 顶到 2.13 并要 rust 1.94，故用 ~ 钉在 2.7.3）。
 tauri-plugin-dialog = "~2.7.3"
