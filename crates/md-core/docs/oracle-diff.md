@@ -320,6 +320,19 @@ cargo test -p fye-export --test oracle_diff          # R2-4 起：export
 
 ## 10. 已实测读数（2026-12-21 R2-1 前置；2026-12-22 R2-1 实现回填）
 
+**R2-3 实现读数（2026-12-22，dsh Pod；TOC 数据半边 + search 匹配半边）**：
+
+| 项 | 读数 |
+|---|---|
+| `outline` 差分 | **25/25 例 0 diff**（R2-1 已落） |
+| `toc` 差分 | **25/25 例 0 diff**（含 `[TOC]` 用例 2 个；顶层段落源码切片 trim 后大小写不敏感；`hasNav` = 有 TOC 块且大纲非空；无生成器快照，按旧规则从 `inputs` 现算期望） |
+| `search` 差分 | **25 例 × 7 查询 = 175 条 0 diff**（hits 82 / invalid 25）；输入 `expected.targets`（TS 生成），Rust `search_targets` 匹配半边；`collectSearchTargets` 不迁 Rust |
+| 形状 | `SearchTarget`/`SearchSegment`/`SearchHit`/`SearchResult`/`FindOptions` camelCase 与 TS 同形；`kind` kebab-case；`rendered*` 为 UTF-16 下标；`word` 边界手动判 `[A-Za-z0-9_]`；`^`/`$` 多行锚点；`.` 不跨换行；`mapToSource` 长度一致线性/不一致 `indexOf` |
+| 依赖 | `regex = "1"`（1.13.2；根 `Cargo.toml` 由 rust-host 落 `694db25`；crate 用 `regex.workspace = true`） |
+| `known-deviations` | **0 条** |
+| 门禁 | `cargo fmt -p fye-md-core -- --check` EXIT 0；`cargo clippy -p fye-md-core --all-targets -- -D warnings` EXIT 0；`cargo test -p fye-md-core`：lib 87 + oracle_diff 7 passed / 0 ignored |
+| 已知限制 | Rust `regex` 非 JS RegExp（反向引用/lookaround 不保证同义，当前查询集未暴露）；跨文件遍历/取消/generation 归 R4-2；toc nav HTML 归 R2-4 |
+
 **R2-2 实现读数（2026-12-22，dsh Pod；links AST 路线 + footnotes AST/text + primitives）**：
 
 | 项 | 读数 |

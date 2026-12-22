@@ -20,3 +20,5 @@ markdown.workspace = true
 # 版本唯一真相在根 Cargo.toml [workspace.dependencies]。
 unicode-normalization.workspace = true
 html-escape.workspace = true
+# R2-3：TOC/search 匹配半边（旧 TS compileMatcher/escapeRegExp）；版本唯一真相在根 Cargo.toml [workspace.dependencies]。
+regex.workspace = true

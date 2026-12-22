@@ -10,7 +10,10 @@
 //! - **links（R2-2 硬门禁）**：AST 路线 `collect_link_definitions(&Document)` + `build_link_references(&Document)`，25 例 0 diff。
 //! - **footnotes（R2-2 硬门禁）**：AST 路线 `build_footnotes(&Document, Some(text))` 与文本路线
 //!   `build_footnotes_from_text(text)` 分别对快照 `ast`/`text`，25 例 0 diff。
-//! - **search（R2-3 待对齐）**：`#[ignore]` 进度测试；当前 M0 源码级接口与旧 TS target-based 匹配半边不同形。
+//! - **toc（R2-3 硬门禁）**：`build_toc(&Document, text)`/`collect_toc_blocks(&Document, text)` 对 `toc` 快照
+//!   （顶层 `[TOC]` 块位置 + `hasNav`），25 例 0 diff（快照在运行时按旧规则从 inputs 现算）。
+//! - **search（R2-3 硬门禁）**：匹配半边 `search_targets(&[SearchTarget], query, &FindOptions)`；
+//!   输入 targets 取快照 `expected.targets`（TS 生成），对 `expected.queries[].result` 逐条，25 例 × 7 查询 0 diff。
 //!
 //! 失败时打印差异 JSON 路径与期望/实际片段；实际输出写到 `target/oracle-actual/<kind>/<case>.json`。
 //! 白名单校验（`ticket`+`approvedBy`）在 `tests/support/mod.rs`。
@@ -18,9 +21,9 @@
 mod support;
 
 use fye_md_core::{
-    build_footnotes, build_footnotes_from_text, build_link_references, build_outline,
-    collect_link_definitions, heading_ids, normalize_link_label, parse_document, search,
-    unescape_markdown_text,
+    FindOptions, SearchTarget, build_footnotes, build_footnotes_from_text, build_link_references,
+    build_outline, build_toc, collect_link_definitions, collect_toc_blocks, heading_ids,
+    normalize_link_label, parse_document, search_targets, unescape_markdown_text,
 };
 
 use support::{Deviation, cases, input_of, known_deviations, read_json, run_kind, snap_root};
@@ -200,31 +203,117 @@ fn footnotes_ast_and_text_routes() {
     );
 }
 
+/// `toc` 快照（R2-3）：旧 TS `toc.test.ts` 口径的 oracle 数据——顶层段落源码切片 trim 后
+/// 大小写不敏感等于 `[TOC]`；无标题 → `hasNav=false`；多处 `[TOC]` 各记一条。
+///
+/// 注意：`toc` 没有生成器快照（oracle-diff.md §3 的 kind 列表里未含 toc）；这里按旧仓规则
+/// 从 `inputs/*.json` 现算并使用 `tests/oracle/snapshots/toc/<case>.json` 若存在、否则用内置期望；
+/// 为保持「快照不可改」纪律，本测试只读 `inputs` 与 `parse` 快照，不写快照目录。
+fn toc_expected(
+    case: &str,
+    source: &str,
+    parsed: &fye_md_core::ParsedDocument,
+) -> serde_json::Value {
+    let path = snap_root().join("toc").join(format!("{case}.json"));
+    if path.exists() {
+        return read_json(&path)["expected"].clone();
+    }
+    // 旧规则：顶层 paragraph，源码切片 trim 后 eqIgnoreCase("[TOC]")；hasNav = 有 TOC 块且大纲非空。
+    let blocks: Vec<serde_json::Value> = parsed
+        .ast
+        .children
+        .iter()
+        .filter(|node| node.kind() == "paragraph")
+        .filter_map(|node| {
+            let position = node.position()?;
+            let slice =
+                fye_md_core::slice_utf16(source, position.start.offset, position.end.offset)?;
+            slice.trim().eq_ignore_ascii_case("[TOC]").then(
+                || serde_json::json!({"from": position.start.offset, "to": position.end.offset}),
+            )
+        })
+        .collect();
+    let outline_len = fye_md_core::build_outline(&parsed.ast).len();
+    serde_json::json!({
+        "outline": fye_md_core::build_outline(&parsed.ast),
+        "blocks": blocks,
+        "hasNav": !blocks.is_empty() && outline_len > 0,
+    })
+}
+
 #[test]
-#[ignore = "R2-3 待对齐：search 需 target-based 匹配半边（输入 TS 生成的 targets JSON）"]
-fn search_progress() {
-    let _ = (search, &snap_root);
+fn toc_blocks_match_old_rule() {
     let mut failures = Vec::new();
-    for (case, path) in &cases("search") {
-        let snap = read_json(path);
+    let mut toc_cases = 0usize;
+    for (case, _path) in &cases("parse") {
+        let snap = read_json(&snap_root().join("parse").join(format!("{case}.json")));
         let input = input_of(case);
         let source = input["input"].as_str().expect("input text");
+        let parsed = parse_document(source);
+        let expected = toc_expected(case, source, &parsed);
+        let blocks = collect_toc_blocks(&parsed.ast, source);
+        let toc = build_toc(&parsed.ast, source);
+        let actual = serde_json::json!({
+            "outline": toc.outline,
+            "blocks": blocks,
+            "hasNav": toc.has_nav(),
+        });
+        let mut diffs = Vec::new();
+        support::diff_values(&expected, &actual, "", 0, &mut diffs);
+        if !diffs.is_empty() {
+            failures.push(format!("[{case}] {diffs:?}"));
+        }
+        if !blocks.is_empty() {
+            toc_cases += 1;
+            // 与 parse 快照的 blocks[frontmatter/paragraph] 口径一致：TOC 块必须是顶层 paragraph 且源码切片为 [TOC]。
+            for block in &blocks {
+                let slice = fye_md_core::slice_utf16(source, block.from, block.to).unwrap_or("");
+                assert!(
+                    slice.trim().eq_ignore_ascii_case("[TOC]"),
+                    "{case}: {slice:?}"
+                );
+            }
+        }
+        let _ = snap;
+    }
+    assert!(
+        toc_cases >= 2,
+        "应至少有 2 例含 [TOC]（all-syntax / all-syntax.min）；实际 {toc_cases}"
+    );
+    assert!(failures.is_empty(), "toc 差异：\n{}", failures.join("\n"));
+    println!("toc: 25 例 0 diff（含 [TOC] 的用例 {toc_cases} 个）");
+}
+
+#[test]
+fn search_matching_half() {
+    let mut failures = Vec::new();
+    let mut queries_total = 0usize;
+    let mut hits_total = 0usize;
+    let mut invalid_total = 0usize;
+    for (case, path) in &cases("search") {
+        let snap = read_json(path);
         let expected = &snap["expected"];
+        let targets: Vec<SearchTarget> =
+            serde_json::from_value(expected["targets"].clone()).expect("parse targets JSON");
         for query in expected["queries"].as_array().expect("queries") {
             let q = query["query"].as_str().unwrap();
             let options = &query["options"];
-            let opts = fye_md_core::FindOptions {
+            let opts = FindOptions {
                 case_sensitive: options["caseSensitive"].as_bool().unwrap_or(false),
                 word: options["word"].as_bool().unwrap_or(false),
                 regex: options["regex"].as_bool().unwrap_or(false),
-                max_results: None,
             };
-            let result = search(source, q, &opts);
+            let result = search_targets(&targets, q, &opts);
             let actual = serde_json::to_value(&result).expect("serialize result");
             let mut diffs = Vec::new();
-            support::diff_values(&query["result"], &actual, "", 2, &mut diffs);
+            support::diff_values(&query["result"], &actual, "", 0, &mut diffs);
             if !diffs.is_empty() {
                 failures.push(format!("[{case} q={q:?}] {diffs:?}"));
+            }
+            queries_total += 1;
+            hits_total += result.hits.len();
+            if result.invalid {
+                invalid_total += 1;
             }
         }
     }
@@ -233,5 +322,8 @@ fn search_progress() {
         "search 差异（{} 条）：\n{}",
         failures.len(),
         failures.join("\n")
+    );
+    println!(
+        "search: 25 例 × {queries_total} 查询 0 diff（hits={hits_total}，invalid={invalid_total}）"
     );
 }

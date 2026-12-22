@@ -44,6 +44,9 @@ pub use links::{
 };
 pub use outline::{OutlineNode, build_outline, heading_ids};
 pub use parse::{ParseOptions, ParsedDocument, parse_document, parse_document_with};
-pub use search::{FindOptions, SearchHit, SearchResult, escape_regex, search};
+pub use search::{
+    FindOptions, SearchHit, SearchResult, SearchSegment, SearchTarget, SearchTargetKind,
+    escape_regex, search_targets,
+};
 pub use text::{Offset, byte_to_utf16, line_col_at, slice_utf16, utf16_len, utf16_to_byte};
 pub use toc::{Toc, TocBlock, build_toc, collect_toc_blocks, is_toc_node};

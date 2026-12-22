@@ -1,6 +1,6 @@
 # `fye-md-core`（旧仓 `packages/markdown-core` 的 Rust 对应物）
 
-> 里程碑：M0 骨架（R0-3）→ R2-1 前置（oracle 差分方案，task-12）→ **R2-1 parse/AST 对齐（已落，2026-12-22）** → **R2-2 块模型/链接/脚注/frontmatter 对齐（已落，2026-12-22）** → R2-3 等价
+> 里程碑：M0 骨架（R0-3）→ R2-1 前置（oracle 差分方案，task-12）→ **R2-1 parse/AST 对齐（已落，2026-12-22）** → **R2-2 块模型/链接/脚注/frontmatter 对齐（已落，2026-12-22）** → **R2-3 TOC 与搜索匹配半边对齐（已落，2026-12-22）** → R2-5/R2-6
 > 写区：`crates/md-core/**`（Rust Core）
 > 对齐基准：旧仓 1.12.2 `packages/markdown-core` 的实际行为（`docs/baseline/`、`HEHY/src/packages/markdown-core`）
 > R2-1 前置文档：[oracle 差分方案](docs/oracle-diff.md)、[ADR-0003 评审草案](../../docs/adr/0003-review-rust-core.md)
@@ -22,6 +22,10 @@
   - **R2-2 已落**：`links` 改 AST 路线（`collect_link_definitions(&Document)`/`build_link_references(&Document)`）+
     双边原语（`normalize_link_label` 含 NFC、`unescape_markdown_text` 含 HTML 实体、`decode_character_reference`）；
     `footnotes` 加 AST 路线 `build_footnotes(&Document, Option<&str>)`（`text` 路线保留作双边原语核验）。
+  - **R2-3 已落**：`search.rs` 改 **target-based 匹配半边** `search_targets(&[SearchTarget], query, &FindOptions) -> SearchResult`
+    （`SearchTarget`/`SearchSegment`/`SearchHit`/`SearchResult`/`FindOptions` 与 TS 同形；`collectSearchTargets` 留 TS；
+    正则用 `regex 1.13.2`；`word` 边界在 Rust 侧手动判定）；`search.rs` 的 M0 源码级 `search` 已删除。
+    `toc.rs` 的 `build_toc`/`collect_toc_blocks` 按旧 `[TOC]` 规则对齐（顶层段落源码切片 trim 后大小写不敏感）。
   - **AST 类型**：`Document { kind, children, position }` + `Node { kind, children, position, extra }`
     （mdast 镜像；`extra` 原样保留 `value`/`depth`/`lang`/`meta`/`data`/`url`/`title`/`alt`/`identifier`/`label`/
     `referenceType`/`ordered`/`start`/`spread`/`checked`/`align` 等；`position` 为 UTF-16 offset + 1 基行列）。
@@ -36,8 +40,8 @@
 | `parse.rs` | `parse.ts` | `markdown` 1.0.0（wooorm/markdown-rs，与旧 remark/micromark 同规范）+ 语义补齐：UTF-16 位置、remark null 字段、remark-math `data`、行内 HTML 平衡元素合并、`==高亮==`/`^上标^`/`~下标~`、未闭合 HTML 合并、图片宽度 `=W` 拼接；`parse_document` → `ParsedDocument` | 旧仓跨节点/嵌套的 highlight/上下标语义、图片宽度完整解码、YAML 全量语义（R2-2 视差分再补） |
 | `outline.rs` | `outline.ts` | `heading_ids`（`from` → id）、`build_outline`（mdast 递归含容器内标题；层级归一化/空标题占位/纯标点兜底/重复 `-1/-2`） | github-slugger 完整 Unicode 口径（R2-2/R2-3 差分暴露再补） |
 | `slug.rs`（私有） | `github-slugger@2.0.0` | 小写/空格→`-`/仅保留字母数字 `- _`/去重 | 与 github-slugger 逐例差分（R2-3） |
-| `toc.rs` | 导出 `[TOC]` 的数据半边 | `build_toc`、`collect_toc_blocks`、`is_toc_node`（顶层段落源码切片 trim 后大小写不敏感 `[TOC]`；转义不算） | nav HTML 归 `crates/export`（R2-4） |
-| `search.rs` | `search.ts` | M0 源码级 `search`（字面量/正则子集、整词、`max_results`、invalid）；**R2-3 改 target-based 匹配半边**（`SearchTarget`/`SearchSegment`/`SearchHit`/`SearchResult` 与 TS 同形；输入 targets JSON + query/options → hits；`collectSearchTargets` 留 TS） | `search` 快照（TS targets + 查询集 → Rust hits）；`regex` crate（1.13.2，已实测） |
+| `toc.rs` | 导出 `[TOC]` 的数据半边 | `build_toc`/`collect_toc_blocks`/`is_toc_node`（顶层段落源码切片 trim 后大小写不敏感 `[TOC]`；转义不算；`has_nav()` = 有 `[TOC]` 块且大纲非空） | `toc` 差分 25 例 0 diff（含 `[TOC]` 用例 2 个）；nav HTML 归 `crates/export`（R2-4） |
+| `search.rs` | `search.ts` | **target-based 匹配半边** `search_targets(&[SearchTarget], query, &FindOptions) -> SearchResult`（`SearchTarget`/`SearchSegment`/`SearchHit`/`SearchResult`/`FindOptions` 与 TS 同形；`kind` kebab-case；`rendered*` 为 UTF-16 下标；`word`/多行锚点/`mapToSource` 对齐旧仓）；`escape_regex`；`collectSearchTargets` **不迁 Rust**（留 TS），`search` 快照的 targets 由 TS 生成 | `search` 快照 25 例 × 7 查询 0 diff（hits 82 / invalid 25）；`regex 1.13.2`（根 `Cargo.toml` 由 rust-host 落 `694db25`） |
 | `footnotes.rs` | `footnotes.ts` | **AST 路线 `build_footnotes(&Document, Option<&str>)`**（主交付：定义取 `footnoteDefinition` 子节点范围；给 `text` 时引用走文本扫描 + 定义块遮蔽豁免；告警收进 `warnings`）+ 文本路线 `build_footnotes_from_text`/`scan_footnote_refs`（双边原语核验）；serde camelCase（`contentFrom`/`keptFrom`） | `footnotes` 快照 `ast`+`text` 两路线 25/25 0 diff；行内 HTML 元素遮蔽 / Unicode 空白 label 见 §5.2.2 已知限制 |
 | `frontmatter.rs` | `frontmatter.ts` | `parse_front_matter`（`from/to/value/close` + **`valid`/`error`/`data`**，最小 YAML 子集）；`mask_front_matter` | YAML 全量语义（错误文案仅未闭合流式序列复刻旧 `yaml` 库；R2-2 评估正式 YAML 依赖） |
 | `links.rs` | `links.ts` | **AST 路线 `collect_link_definitions(&Document)`/`build_link_references(&Document)`**（含块引用/列表内定义、重复首个胜）；`normalize_link_label` 含 NFC；`unescape_markdown_text`/`decode_character_reference` 含 HTML 实体；文本级 `*_from_text` 保留为双边原语 | `links` 快照 25/25 0 diff；`primitives` 向量 10+8 全过；`unicode-normalization 0.1.26` / `html-escape 0.3.1`（根 `Cargo.toml` 由 rust-host 落 `0054b1c`） |
@@ -55,11 +59,12 @@
 
 ## 4. 测试
 
-`cargo test -p fye-md-core`（2026-12-22 R2-2 读数）：
-- **lib 单元测试 89 passed / 0 failed**；`tests/oracle_diff.rs`：**5 passed / 1 ignored**（ignored = R2-3 search 进度测试）；
-  0 doc-test；合计 95 收集、94 passed、1 ignored。
+`cargo test -p fye-md-core`（2026-12-22 R2-3 读数）：
+- **lib 单元测试 87 passed / 0 failed**；`tests/oracle_diff.rs`：**7 passed / 0 ignored**；
+  0 doc-test；合计 94 收集、94 passed、0 ignored。
 - oracle 差分：**`parse` 25/25 0 diff**、**`outline` 25/25 0 diff**、**`links` 25/25 0 diff**、
-  **`footnotes` 25/25 0 diff**（`ast` + `text` 两路线）、**`primitives` 向量全过**（normalize 10 + unescape 8）；
+  **`footnotes` 25/25 0 diff**（`ast` + `text` 两路线）、**`primitives` 向量全过**（normalize 10 + unescape 8）、
+  **`toc` 25/25 0 diff**（含 `[TOC]` 用例 2 个）、**`search` 25/25 0 diff**（25 例 × 7 查询 = 175 条，hits 82 / invalid 25）；
   `known-deviations.json` **0 条**（默认空）。
 - 单元测试：`text`（UTF-16/换行）、`blocks`（JSON 契约 + 扫描）、`ast`（mdast 序列化）、
   `parse`（空文档/标题/行内/CRLF/BOM/frontmatter 遮蔽/行内 HTML 合并/highlight 上下标/图片宽度/
@@ -136,6 +141,26 @@
   极端字符（如 `İ`）未逐例验证。
 - **未验证**：`search` 匹配半边（R2-3）；`crates/export` 端到端（R2-4 / rust-core-2，基于新 AST 复跑）；
   `footnotes` 行内 HTML 遮蔽的边界夹具（R2-5 可补）。
+
+### 5.2.3 R2-3 完成读数（2026-12-22）
+
+- **outline**：R2-1 已 25/25 0 diff（`build_outline` + `heading_ids`；含容器内标题、重名/空标题/中文 slug）。
+- **toc 数据半边**：`build_toc(&Document, text)`/`collect_toc_blocks(&Document, text)` 对 25 例：
+  顶层段落源码切片 trim 后大小写不敏感 `[TOC]`（转义 `\[TOC\]` 不算；容器内/围栏内不算）；
+  `has_nav()` = 有 `[TOC]` 块且大纲非空；含 `[TOC]` 用例 2 个（all-syntax / all-syntax.min）均 0 diff。
+  注：`toc` 无生成器快照，测试按旧规则从 `inputs` 现算期望（`toc_expected`），不改快照目录。
+- **search 匹配半边**：`search_targets(&[SearchTarget], query, &FindOptions) -> SearchResult`；
+  `SearchTarget`/`SearchSegment`/`SearchHit`/`SearchResult`/`FindOptions` 与 TS 同形（camelCase、`kind` kebab-case、
+  `rendered*` 为 UTF-16 下标）；空查询/非法正则（`invalid`）/`word` 边界（手动判前后 `[A-Za-z0-9_]`）/多行锚点
+  `^` `$` / `.` 不跨换行 / `mapToSource`（长度一致线性映射、不一致 `indexOf` 定位、定位不到放弃）/
+  `dom-only` 跳过 / 按 `sourceFrom` 升序 —— 对快照 `expected.targets` + 7 查询集 **25 例 × 7 查询 = 175 条 0 diff**
+  （hits 82，invalid 25）。`collectSearchTargets` **不迁 Rust**（targets 由 TS 生成进快照）。
+  依赖：`regex 1.13.2`（根 `Cargo.toml` 由 rust-host 落 `694db25`，crate 用 `regex.workspace = true`）。
+- **门禁**：`cargo fmt -p fye-md-core -- --check` EXIT 0；`cargo clippy -p fye-md-core --all-targets -- -D warnings`
+  EXIT 0；`cargo test -p fye-md-core` EXIT 0（lib 87 + oracle_diff 7 passed / 0 ignored）。
+- **已知限制**：正则引擎为 Rust `regex`（非 JS RegExp）：JS 特有语法（反向引用/lookaround/命名组细节）不保证同义，
+  当前 25 例查询集未暴露；`search` 仅匹配半边（跨文件遍历/取消/generation 归 R4-2 `crates/search`）；
+  `toc` 的 nav HTML 与导出归 R2-4（rust-core-2，已 25/25）；性能基线归 R2-6。
 
 ### 5.3 评审裁定（Architect 2026-12-21；合入文本以 `docs/adr/0003-sync-helpers-boundary.md` 为准）
 
@@ -256,4 +281,4 @@ Architect 已复核本评审草案列出的关键事实并裁定：**采纳 §4 
 ## 7. 写区与提交
 
 - 写区：`crates/md-core/**`、`crates/export/**`、`docs/adr/**`（仅草案）；不改根 `Cargo.toml`/`Cargo.lock`（由 Rust Host/Platform 落）。
-- 票：R0-3（M0 骨架）、R2-1 前置（oracle 方案 + ADR-0003 评审草案）、**R2-1（parse/AST 对齐，已落）**、**R2-2（块模型/链接/脚注/frontmatter 对齐，已落）**、R2-3/R2-4（M2 对齐；R2-4 由 Rust Core 2 负责 export）。
+- 票：R0-3（M0 骨架）、R2-1 前置（oracle 方案 + ADR-0003 评审草案）、**R2-1（parse/AST 对齐，已落）**、**R2-2（块模型/链接/脚注/frontmatter 对齐，已落）**、**R2-3（TOC + 搜索匹配半边，已落）**、R2-4（export，Rust Core 2 已落）/R2-5/R2-6（M2 收口）。
