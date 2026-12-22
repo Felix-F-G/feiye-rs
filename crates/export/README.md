@@ -104,3 +104,10 @@ pub fn compose_print_header_footer(mode: ThemeMode) -> PrintHeaderFooter;
 
 - 写区：`crates/export/**`；不改根 `Cargo.toml`/`Cargo.lock`（Rust Host/Platform 落）。
 - 票：R0-3（骨架）、R2-4（export oracle 对齐；提交 `7051603` + 本 README/clippy 收口提交）。
+
+### R2-5 追加（2026-12-22）
+
+- oracle 快照 25 → **34 例**（追加 9 个 `edge-*` 边界夹具）；契约输入 34/34、端到端 34/34 **0 diff**；`known-deviations` 0 条。
+- `tests/property.rs`：80 篇随机 Markdown → `export_html` 成功 + doctype/CSP 逐字/零 `<script>`/完整 HTML/title 非空（确定性种子；无新增依赖）。
+- 测试数：`cargo test -p fye-export` → lib 38 + oracle_diff 9 + property 1 = **48 passed**；workspace 223 passed；fmt/clippy 绿。
+- 提交 `030ae8b`；TS 基线不裁剪（Architect `328f34e`；R3-11/R4-6）。

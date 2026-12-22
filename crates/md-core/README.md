@@ -162,7 +162,19 @@
   当前 25 例查询集未暴露；`search` 仅匹配半边（跨文件遍历/取消/generation 归 R4-2 `crates/search`）；
   `toc` 的 nav HTML 与导出归 R2-4（rust-core-2，已 25/25）；性能基线归 R2-6。
 
-### 5.3 评审裁定（Architect 2026-12-21；合入文本以 `docs/adr/0003-sync-helpers-boundary.md` 为准）
+#
+### 5.2.4 R2-5 完成读数（2026-12-22）
+
+- **边界夹具**：`tests/fixtures/markdown/edge-*.md` 9 个（empty / mixed-eol / cjk-emoji / deep-nesting / bad-frontmatter / unclosed-fence / html-blocks / table-footnotes-links / crlf）；来源与用途见 `tests/fixtures/README.md`。
+- **oracle 快照**：25 → **34 例**（md-core 5 kind + export 各 34；`inputs` 34）；快照由旧 TS 基线生成器重生成，未手改。
+- **全 kind 0 diff**：parse 34/34、outline 34/34、links 34/34、footnotes 34/34（ast+text）、toc 34/34、search 34×7=238 条；`known-deviations.json` 0 条。
+- **属性测试**：`tests/property.rs` 3 条（确定性 xorshift64* 生成器 `tests/support/prop.rs`，无新增依赖）：120 篇随机文档（LF/CRLF/Mixed + BOM + frontmatter）位置/块/outline/links/footnotes/toc 不变量；40 篇确定性 + 边界/大文档（300 节）；`known-deviations` 空 + 校验负例（缺 ticket/approvedBy/空 reason/schemaVersion≠1 等）。
+- **测试数**：`cargo test -p fye-md-core` → lib 87 + oracle_diff 7 + property 3 = **97 passed**；workspace **223 passed / 0 failed / 0 ignored**（feiye-app 17、export 38+9+1、host 23、ipc 38、md-core 87+7+3）。
+- **门禁**：`cargo fmt --all -- --check` EXIT 0；`cargo clippy --workspace --all-targets -- -D warnings` EXIT 0。
+- **TS 基线**：不裁剪（Architect 裁定 `328f34e`；裁剪延后 M3/M4 另票 R3-11/R4-6）。
+- 说明：R2-5 由 Rust Core 起头（9 个 edge 夹具/快照/parse+frontmatter 修正/support/prop 生成器），其中途中断后由 Lead 收口（补 property 测试、修 34 例断言、fmt/clippy/全量门禁）；提交 `030ae8b`。
+
+## 5.3 评审裁定（Architect 2026-12-21；合入文本以 `docs/adr/0003-sync-helpers-boundary.md` 为准）
 
 Architect 已复核本评审草案列出的关键事实并裁定：**采纳 §4 全部建议（D8 不预设除外）**；ADR-0003 的合入
 （Decision 2/3/4/5/7 + Consequences + 状态转 Accepted）与 `docs/adr/README.md`/`crate-boundaries.md` 同步由 Architect 落；
