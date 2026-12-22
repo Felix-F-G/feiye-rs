@@ -354,6 +354,6 @@ mod tests {
 
     #[test]
     fn version_matches_workspace_version() {
-        assert_eq!(VERSION, "2.0.0-alpha.1");
+        assert_eq!(VERSION, "2.0.0-beta.1");
     }
 }
