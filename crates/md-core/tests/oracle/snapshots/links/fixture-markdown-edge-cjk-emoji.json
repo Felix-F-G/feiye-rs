@@ -1,0 +1,10 @@
+{
+  "case": "fixture-markdown-edge-cjk-emoji",
+  "expected": {
+    "definitions": [],
+    "references": {}
+  },
+  "inputSha256": "591fe9f5944c7ad70c6bd88e7529ac46f1bdd1ea9af8ca6afe57bf05fdf8d98d",
+  "kind": "links",
+  "schemaVersion": 1
+}

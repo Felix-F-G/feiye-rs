@@ -14,6 +14,8 @@ use std::path::{Path, PathBuf};
 
 use serde_json::Value;
 
+pub mod prop;
+
 /// 快照根：`crates/md-core/tests/oracle/snapshots`。
 pub fn snap_root() -> PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/oracle/snapshots")
@@ -70,39 +72,60 @@ pub struct Deviation {
     pub approved_by: String,
 }
 
-/// 读取并校验 `known-deviations.json`；格式/审批不合法即 panic（不允许静默放宽）。
-pub fn known_deviations() -> Vec<Deviation> {
-    let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/oracle/known-deviations.json");
-    if !path.exists() {
-        return Vec::new();
+/// `known-deviations.json` 的路径（md-core）。
+pub fn known_deviations_path() -> PathBuf {
+    Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/oracle/known-deviations.json")
+}
+
+/// 校验 `known-deviations.json` 的 JSON 值；不合法返回 `Err`（测试应判红，不许静默放宽）。
+///
+/// 校验：`schemaVersion == 1`；`deviations` 为数组；每条 `kind` 非空、`case` 非空、`reason` 非空、
+/// `ticket` 非空、`approvedBy` 非空且含 `Lead` 或 `Architect`；`jsonPath`（若有）非空字符串。
+/// `kind`/`case` 的具体取值由各 crate 的消费方语义决定（md-core 用 `parse`/`outline`/...）。
+pub fn validate_deviations_value(value: &Value) -> Result<Vec<Deviation>, String> {
+    if value.get("schemaVersion").and_then(Value::as_u64) != Some(1) {
+        return Err(format!(
+            "known-deviations.json: schemaVersion 必须为 1，实际 {:?}",
+            value.get("schemaVersion")
+        ));
     }
-    let value = read_json(&path);
-    assert_eq!(
-        value["schemaVersion"], 1,
-        "known-deviations.json schemaVersion 应为 1"
-    );
-    let items = value["deviations"]
-        .as_array()
-        .unwrap_or_else(|| panic!("known-deviations.json 缺 deviations 数组"));
+    let Some(items) = value.get("deviations").and_then(Value::as_array) else {
+        return Err("known-deviations.json: 缺少 deviations 数组".to_string());
+    };
     let mut out = Vec::with_capacity(items.len());
-    for item in items {
-        let kind = item["kind"].as_str().unwrap_or("").to_string();
-        let case = item["case"].as_str().unwrap_or("").to_string();
-        let reason = item["reason"].as_str().unwrap_or("").to_string();
-        let ticket = item["ticket"].as_str().unwrap_or("").to_string();
-        let approved_by = item["approvedBy"].as_str().unwrap_or("").to_string();
-        let json_path = item["jsonPath"].as_str().map(str::to_string);
-        assert!(!kind.is_empty(), "known-deviations 条目缺 kind: {item}");
-        assert!(!case.is_empty(), "known-deviations 条目缺 case: {item}");
-        assert!(!reason.is_empty(), "known-deviations 条目缺 reason: {item}");
-        assert!(
-            !ticket.is_empty(),
-            "known-deviations 条目缺 ticket（需 Lead/Architect 评审）: {item}"
-        );
-        assert!(
-            approved_by.contains("Lead") || approved_by.contains("Architect"),
-            "known-deviations 条目 approvedBy 须为 Lead/Architect: {item}"
-        );
+    for (index, item) in items.iter().enumerate() {
+        let field = |name: &str| -> Result<String, String> {
+            let Some(text) = item.get(name).and_then(Value::as_str) else {
+                return Err(format!(
+                    "known-deviations.json: deviations[{index}] 缺少字符串字段 {name}"
+                ));
+            };
+            if text.trim().is_empty() {
+                return Err(format!(
+                    "known-deviations.json: deviations[{index}].{name} 不能为空"
+                ));
+            }
+            Ok(text.to_string())
+        };
+        let kind = field("kind")?;
+        let case = field("case")?;
+        let reason = field("reason")?;
+        let ticket = field("ticket")?;
+        let approved_by = field("approvedBy")?;
+        if !(approved_by.contains("Lead") || approved_by.contains("Architect")) {
+            return Err(format!(
+                "known-deviations.json: deviations[{index}].approvedBy 须含 Lead 或 Architect，实际 {approved_by:?}"
+            ));
+        }
+        let json_path = match item.get("jsonPath") {
+            None | Some(Value::Null) => None,
+            Some(Value::String(path)) if !path.trim().is_empty() => Some(path.clone()),
+            Some(other) => {
+                return Err(format!(
+                    "known-deviations.json: deviations[{index}].jsonPath 必须是非空字符串，实际 {other}"
+                ));
+            }
+        };
         out.push(Deviation {
             kind,
             case,
@@ -112,7 +135,17 @@ pub fn known_deviations() -> Vec<Deviation> {
             approved_by,
         });
     }
-    out
+    Ok(out)
+}
+
+/// 读取并校验 `known-deviations.json`；格式/审批不合法即 panic（不允许静默放宽）。
+pub fn known_deviations() -> Vec<Deviation> {
+    let path = known_deviations_path();
+    if !path.exists() {
+        return Vec::new();
+    }
+    let value = read_json(&path);
+    validate_deviations_value(&value).unwrap_or_else(|error| panic!("{error}"))
 }
 
 /// 判断某条差异是否被白名单覆盖（kind + case + 可选 jsonPath 前缀）。

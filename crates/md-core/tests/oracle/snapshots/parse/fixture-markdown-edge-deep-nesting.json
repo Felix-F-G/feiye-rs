@@ -1,0 +1,1705 @@
+{
+  "case": "fixture-markdown-edge-deep-nesting",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 7,
+                  "line": 1,
+                  "offset": 6
+                },
+                "start": {
+                  "column": 3,
+                  "line": 1,
+                  "offset": 2
+                }
+              },
+              "type": "text",
+              "value": "深层嵌套"
+            }
+          ],
+          "depth": 1,
+          "position": {
+            "end": {
+              "column": 7,
+              "line": 1,
+              "offset": 6
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "children": [
+            {
+              "children": [
+                {
+                  "position": {
+                    "end": {
+                      "column": 7,
+                      "line": 3,
+                      "offset": 14
+                    },
+                    "start": {
+                      "column": 3,
+                      "line": 3,
+                      "offset": 10
+                    }
+                  },
+                  "type": "text",
+                  "value": "一级引用"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 7,
+                  "line": 3,
+                  "offset": 14
+                },
+                "start": {
+                  "column": 3,
+                  "line": 3,
+                  "offset": 10
+                }
+              },
+              "type": "paragraph"
+            },
+            {
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 9,
+                          "line": 5,
+                          "offset": 25
+                        },
+                        "start": {
+                          "column": 5,
+                          "line": 5,
+                          "offset": 21
+                        }
+                      },
+                      "type": "text",
+                      "value": "二级引用"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 9,
+                      "line": 5,
+                      "offset": 25
+                    },
+                    "start": {
+                      "column": 5,
+                      "line": 5,
+                      "offset": 21
+                    }
+                  },
+                  "type": "paragraph"
+                },
+                {
+                  "children": [
+                    {
+                      "children": [
+                        {
+                          "position": {
+                            "end": {
+                              "column": 11,
+                              "line": 7,
+                              "offset": 40
+                            },
+                            "start": {
+                              "column": 7,
+                              "line": 7,
+                              "offset": 36
+                            }
+                          },
+                          "type": "text",
+                          "value": "三级引用"
+                        }
+                      ],
+                      "position": {
+                        "end": {
+                          "column": 11,
+                          "line": 7,
+                          "offset": 40
+                        },
+                        "start": {
+                          "column": 7,
+                          "line": 7,
+                          "offset": 36
+                        }
+                      },
+                      "type": "paragraph"
+                    },
+                    {
+                      "children": [
+                        {
+                          "position": {
+                            "end": {
+                              "column": 15,
+                              "line": 9,
+                              "offset": 61
+                            },
+                            "start": {
+                              "column": 10,
+                              "line": 9,
+                              "offset": 56
+                            }
+                          },
+                          "type": "text",
+                          "value": "引用内标题"
+                        }
+                      ],
+                      "depth": 2,
+                      "position": {
+                        "end": {
+                          "column": 15,
+                          "line": 9,
+                          "offset": 61
+                        },
+                        "start": {
+                          "column": 7,
+                          "line": 9,
+                          "offset": 53
+                        }
+                      },
+                      "type": "heading"
+                    },
+                    {
+                      "children": [
+                        {
+                          "checked": null,
+                          "children": [
+                            {
+                              "children": [
+                                {
+                                  "position": {
+                                    "end": {
+                                      "column": 12,
+                                      "line": 11,
+                                      "offset": 79
+                                    },
+                                    "start": {
+                                      "column": 9,
+                                      "line": 11,
+                                      "offset": 76
+                                    }
+                                  },
+                                  "type": "text",
+                                  "value": "列表项"
+                                }
+                              ],
+                              "position": {
+                                "end": {
+                                  "column": 12,
+                                  "line": 11,
+                                  "offset": 79
+                                },
+                                "start": {
+                                  "column": 9,
+                                  "line": 11,
+                                  "offset": 76
+                                }
+                              },
+                              "type": "paragraph"
+                            },
+                            {
+                              "children": [
+                                {
+                                  "checked": null,
+                                  "children": [
+                                    {
+                                      "children": [
+                                        {
+                                          "position": {
+                                            "end": {
+                                              "column": 15,
+                                              "line": 12,
+                                              "offset": 94
+                                            },
+                                            "start": {
+                                              "column": 11,
+                                              "line": 12,
+                                              "offset": 90
+                                            }
+                                          },
+                                          "type": "text",
+                                          "value": "二级列表"
+                                        }
+                                      ],
+                                      "position": {
+                                        "end": {
+                                          "column": 15,
+                                          "line": 12,
+                                          "offset": 94
+                                        },
+                                        "start": {
+                                          "column": 11,
+                                          "line": 12,
+                                          "offset": 90
+                                        }
+                                      },
+                                      "type": "paragraph"
+                                    },
+                                    {
+                                      "children": [
+                                        {
+                                          "checked": null,
+                                          "children": [
+                                            {
+                                              "children": [
+                                                {
+                                                  "position": {
+                                                    "end": {
+                                                      "column": 17,
+                                                      "line": 13,
+                                                      "offset": 111
+                                                    },
+                                                    "start": {
+                                                      "column": 13,
+                                                      "line": 13,
+                                                      "offset": 107
+                                                    }
+                                                  },
+                                                  "type": "text",
+                                                  "value": "三级列表"
+                                                }
+                                              ],
+                                              "position": {
+                                                "end": {
+                                                  "column": 17,
+                                                  "line": 13,
+                                                  "offset": 111
+                                                },
+                                                "start": {
+                                                  "column": 13,
+                                                  "line": 13,
+                                                  "offset": 107
+                                                }
+                                              },
+                                              "type": "paragraph"
+                                            },
+                                            {
+                                              "children": [
+                                                {
+                                                  "checked": null,
+                                                  "children": [
+                                                    {
+                                                      "children": [
+                                                        {
+                                                          "position": {
+                                                            "end": {
+                                                              "column": 19,
+                                                              "line": 14,
+                                                              "offset": 130
+                                                            },
+                                                            "start": {
+                                                              "column": 15,
+                                                              "line": 14,
+                                                              "offset": 126
+                                                            }
+                                                          },
+                                                          "type": "text",
+                                                          "value": "四级列表"
+                                                        }
+                                                      ],
+                                                      "position": {
+                                                        "end": {
+                                                          "column": 19,
+                                                          "line": 14,
+                                                          "offset": 130
+                                                        },
+                                                        "start": {
+                                                          "column": 15,
+                                                          "line": 14,
+                                                          "offset": 126
+                                                        }
+                                                      },
+                                                      "type": "paragraph"
+                                                    },
+                                                    {
+                                                      "children": [
+                                                        {
+                                                          "checked": null,
+                                                          "children": [
+                                                            {
+                                                              "children": [
+                                                                {
+                                                                  "position": {
+                                                                    "end": {
+                                                                      "column": 21,
+                                                                      "line": 15,
+                                                                      "offset": 151
+                                                                    },
+                                                                    "start": {
+                                                                      "column": 17,
+                                                                      "line": 15,
+                                                                      "offset": 147
+                                                                    }
+                                                                  },
+                                                                  "type": "text",
+                                                                  "value": "五级列表"
+                                                                }
+                                                              ],
+                                                              "position": {
+                                                                "end": {
+                                                                  "column": 21,
+                                                                  "line": 15,
+                                                                  "offset": 151
+                                                                },
+                                                                "start": {
+                                                                  "column": 17,
+                                                                  "line": 15,
+                                                                  "offset": 147
+                                                                }
+                                                              },
+                                                              "type": "paragraph"
+                                                            }
+                                                          ],
+                                                          "position": {
+                                                            "end": {
+                                                              "column": 21,
+                                                              "line": 15,
+                                                              "offset": 151
+                                                            },
+                                                            "start": {
+                                                              "column": 15,
+                                                              "line": 15,
+                                                              "offset": 145
+                                                            }
+                                                          },
+                                                          "spread": false,
+                                                          "type": "listItem"
+                                                        }
+                                                      ],
+                                                      "ordered": false,
+                                                      "position": {
+                                                        "end": {
+                                                          "column": 21,
+                                                          "line": 15,
+                                                          "offset": 151
+                                                        },
+                                                        "start": {
+                                                          "column": 15,
+                                                          "line": 15,
+                                                          "offset": 145
+                                                        }
+                                                      },
+                                                      "spread": false,
+                                                      "start": null,
+                                                      "type": "list"
+                                                    }
+                                                  ],
+                                                  "position": {
+                                                    "end": {
+                                                      "column": 21,
+                                                      "line": 15,
+                                                      "offset": 151
+                                                    },
+                                                    "start": {
+                                                      "column": 13,
+                                                      "line": 14,
+                                                      "offset": 124
+                                                    }
+                                                  },
+                                                  "spread": false,
+                                                  "type": "listItem"
+                                                }
+                                              ],
+                                              "ordered": false,
+                                              "position": {
+                                                "end": {
+                                                  "column": 21,
+                                                  "line": 15,
+                                                  "offset": 151
+                                                },
+                                                "start": {
+                                                  "column": 13,
+                                                  "line": 14,
+                                                  "offset": 124
+                                                }
+                                              },
+                                              "spread": false,
+                                              "start": null,
+                                              "type": "list"
+                                            }
+                                          ],
+                                          "position": {
+                                            "end": {
+                                              "column": 21,
+                                              "line": 15,
+                                              "offset": 151
+                                            },
+                                            "start": {
+                                              "column": 11,
+                                              "line": 13,
+                                              "offset": 105
+                                            }
+                                          },
+                                          "spread": false,
+                                          "type": "listItem"
+                                        }
+                                      ],
+                                      "ordered": false,
+                                      "position": {
+                                        "end": {
+                                          "column": 21,
+                                          "line": 15,
+                                          "offset": 151
+                                        },
+                                        "start": {
+                                          "column": 11,
+                                          "line": 13,
+                                          "offset": 105
+                                        }
+                                      },
+                                      "spread": false,
+                                      "start": null,
+                                      "type": "list"
+                                    }
+                                  ],
+                                  "position": {
+                                    "end": {
+                                      "column": 21,
+                                      "line": 15,
+                                      "offset": 151
+                                    },
+                                    "start": {
+                                      "column": 9,
+                                      "line": 12,
+                                      "offset": 88
+                                    }
+                                  },
+                                  "spread": false,
+                                  "type": "listItem"
+                                }
+                              ],
+                              "ordered": false,
+                              "position": {
+                                "end": {
+                                  "column": 21,
+                                  "line": 15,
+                                  "offset": 151
+                                },
+                                "start": {
+                                  "column": 9,
+                                  "line": 12,
+                                  "offset": 88
+                                }
+                              },
+                              "spread": false,
+                              "start": null,
+                              "type": "list"
+                            }
+                          ],
+                          "position": {
+                            "end": {
+                              "column": 21,
+                              "line": 15,
+                              "offset": 151
+                            },
+                            "start": {
+                              "column": 7,
+                              "line": 11,
+                              "offset": 74
+                            }
+                          },
+                          "spread": false,
+                          "type": "listItem"
+                        }
+                      ],
+                      "ordered": false,
+                      "position": {
+                        "end": {
+                          "column": 21,
+                          "line": 15,
+                          "offset": 151
+                        },
+                        "start": {
+                          "column": 7,
+                          "line": 11,
+                          "offset": 74
+                        }
+                      },
+                      "spread": false,
+                      "start": null,
+                      "type": "list"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 21,
+                      "line": 15,
+                      "offset": 151
+                    },
+                    "start": {
+                      "column": 5,
+                      "line": 7,
+                      "offset": 34
+                    }
+                  },
+                  "type": "blockquote"
+                },
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 10,
+                          "line": 17,
+                          "offset": 165
+                        },
+                        "start": {
+                          "column": 5,
+                          "line": 17,
+                          "offset": 160
+                        }
+                      },
+                      "type": "text",
+                      "value": "回到二级。"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 10,
+                      "line": 17,
+                      "offset": 165
+                    },
+                    "start": {
+                      "column": 5,
+                      "line": 17,
+                      "offset": 160
+                    }
+                  },
+                  "type": "paragraph"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 10,
+                  "line": 17,
+                  "offset": 165
+                },
+                "start": {
+                  "column": 3,
+                  "line": 5,
+                  "offset": 19
+                }
+              },
+              "type": "blockquote"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 10,
+              "line": 17,
+              "offset": 165
+            },
+            "start": {
+              "column": 1,
+              "line": 3,
+              "offset": 8
+            }
+          },
+          "type": "blockquote"
+        },
+        {
+          "children": [
+            {
+              "checked": null,
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 7,
+                          "line": 19,
+                          "offset": 173
+                        },
+                        "start": {
+                          "column": 3,
+                          "line": 19,
+                          "offset": 169
+                        }
+                      },
+                      "type": "text",
+                      "value": "顶层列表"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 7,
+                      "line": 19,
+                      "offset": 173
+                    },
+                    "start": {
+                      "column": 3,
+                      "line": 19,
+                      "offset": 169
+                    }
+                  },
+                  "type": "paragraph"
+                },
+                {
+                  "children": [
+                    {
+                      "checked": null,
+                      "children": [
+                        {
+                          "children": [
+                            {
+                              "position": {
+                                "end": {
+                                  "column": 8,
+                                  "line": 20,
+                                  "offset": 181
+                                },
+                                "start": {
+                                  "column": 5,
+                                  "line": 20,
+                                  "offset": 178
+                                }
+                              },
+                              "type": "text",
+                              "value": "第二层"
+                            }
+                          ],
+                          "position": {
+                            "end": {
+                              "column": 8,
+                              "line": 20,
+                              "offset": 181
+                            },
+                            "start": {
+                              "column": 5,
+                              "line": 20,
+                              "offset": 178
+                            }
+                          },
+                          "type": "paragraph"
+                        },
+                        {
+                          "children": [
+                            {
+                              "checked": null,
+                              "children": [
+                                {
+                                  "children": [
+                                    {
+                                      "position": {
+                                        "end": {
+                                          "column": 10,
+                                          "line": 21,
+                                          "offset": 191
+                                        },
+                                        "start": {
+                                          "column": 7,
+                                          "line": 21,
+                                          "offset": 188
+                                        }
+                                      },
+                                      "type": "text",
+                                      "value": "第三层"
+                                    }
+                                  ],
+                                  "position": {
+                                    "end": {
+                                      "column": 10,
+                                      "line": 21,
+                                      "offset": 191
+                                    },
+                                    "start": {
+                                      "column": 7,
+                                      "line": 21,
+                                      "offset": 188
+                                    }
+                                  },
+                                  "type": "paragraph"
+                                },
+                                {
+                                  "children": [
+                                    {
+                                      "checked": null,
+                                      "children": [
+                                        {
+                                          "children": [
+                                            {
+                                              "position": {
+                                                "end": {
+                                                  "column": 12,
+                                                  "line": 22,
+                                                  "offset": 203
+                                                },
+                                                "start": {
+                                                  "column": 9,
+                                                  "line": 22,
+                                                  "offset": 200
+                                                }
+                                              },
+                                              "type": "text",
+                                              "value": "第四层"
+                                            }
+                                          ],
+                                          "position": {
+                                            "end": {
+                                              "column": 12,
+                                              "line": 22,
+                                              "offset": 203
+                                            },
+                                            "start": {
+                                              "column": 9,
+                                              "line": 22,
+                                              "offset": 200
+                                            }
+                                          },
+                                          "type": "paragraph"
+                                        },
+                                        {
+                                          "children": [
+                                            {
+                                              "checked": null,
+                                              "children": [
+                                                {
+                                                  "children": [
+                                                    {
+                                                      "position": {
+                                                        "end": {
+                                                          "column": 14,
+                                                          "line": 23,
+                                                          "offset": 217
+                                                        },
+                                                        "start": {
+                                                          "column": 11,
+                                                          "line": 23,
+                                                          "offset": 214
+                                                        }
+                                                      },
+                                                      "type": "text",
+                                                      "value": "第五层"
+                                                    }
+                                                  ],
+                                                  "position": {
+                                                    "end": {
+                                                      "column": 14,
+                                                      "line": 23,
+                                                      "offset": 217
+                                                    },
+                                                    "start": {
+                                                      "column": 11,
+                                                      "line": 23,
+                                                      "offset": 214
+                                                    }
+                                                  },
+                                                  "type": "paragraph"
+                                                },
+                                                {
+                                                  "children": [
+                                                    {
+                                                      "checked": null,
+                                                      "children": [
+                                                        {
+                                                          "children": [
+                                                            {
+                                                              "position": {
+                                                                "end": {
+                                                                  "column": 16,
+                                                                  "line": 24,
+                                                                  "offset": 233
+                                                                },
+                                                                "start": {
+                                                                  "column": 13,
+                                                                  "line": 24,
+                                                                  "offset": 230
+                                                                }
+                                                              },
+                                                              "type": "text",
+                                                              "value": "第六层"
+                                                            }
+                                                          ],
+                                                          "position": {
+                                                            "end": {
+                                                              "column": 16,
+                                                              "line": 24,
+                                                              "offset": 233
+                                                            },
+                                                            "start": {
+                                                              "column": 13,
+                                                              "line": 24,
+                                                              "offset": 230
+                                                            }
+                                                          },
+                                                          "type": "paragraph"
+                                                        }
+                                                      ],
+                                                      "position": {
+                                                        "end": {
+                                                          "column": 16,
+                                                          "line": 24,
+                                                          "offset": 233
+                                                        },
+                                                        "start": {
+                                                          "column": 11,
+                                                          "line": 24,
+                                                          "offset": 228
+                                                        }
+                                                      },
+                                                      "spread": false,
+                                                      "type": "listItem"
+                                                    }
+                                                  ],
+                                                  "ordered": false,
+                                                  "position": {
+                                                    "end": {
+                                                      "column": 16,
+                                                      "line": 24,
+                                                      "offset": 233
+                                                    },
+                                                    "start": {
+                                                      "column": 11,
+                                                      "line": 24,
+                                                      "offset": 228
+                                                    }
+                                                  },
+                                                  "spread": false,
+                                                  "start": null,
+                                                  "type": "list"
+                                                }
+                                              ],
+                                              "position": {
+                                                "end": {
+                                                  "column": 16,
+                                                  "line": 24,
+                                                  "offset": 233
+                                                },
+                                                "start": {
+                                                  "column": 9,
+                                                  "line": 23,
+                                                  "offset": 212
+                                                }
+                                              },
+                                              "spread": false,
+                                              "type": "listItem"
+                                            }
+                                          ],
+                                          "ordered": false,
+                                          "position": {
+                                            "end": {
+                                              "column": 16,
+                                              "line": 24,
+                                              "offset": 233
+                                            },
+                                            "start": {
+                                              "column": 9,
+                                              "line": 23,
+                                              "offset": 212
+                                            }
+                                          },
+                                          "spread": false,
+                                          "start": null,
+                                          "type": "list"
+                                        }
+                                      ],
+                                      "position": {
+                                        "end": {
+                                          "column": 16,
+                                          "line": 24,
+                                          "offset": 233
+                                        },
+                                        "start": {
+                                          "column": 7,
+                                          "line": 22,
+                                          "offset": 198
+                                        }
+                                      },
+                                      "spread": false,
+                                      "type": "listItem"
+                                    }
+                                  ],
+                                  "ordered": false,
+                                  "position": {
+                                    "end": {
+                                      "column": 16,
+                                      "line": 24,
+                                      "offset": 233
+                                    },
+                                    "start": {
+                                      "column": 7,
+                                      "line": 22,
+                                      "offset": 198
+                                    }
+                                  },
+                                  "spread": false,
+                                  "start": null,
+                                  "type": "list"
+                                }
+                              ],
+                              "position": {
+                                "end": {
+                                  "column": 16,
+                                  "line": 24,
+                                  "offset": 233
+                                },
+                                "start": {
+                                  "column": 5,
+                                  "line": 21,
+                                  "offset": 186
+                                }
+                              },
+                              "spread": false,
+                              "type": "listItem"
+                            }
+                          ],
+                          "ordered": false,
+                          "position": {
+                            "end": {
+                              "column": 16,
+                              "line": 24,
+                              "offset": 233
+                            },
+                            "start": {
+                              "column": 5,
+                              "line": 21,
+                              "offset": 186
+                            }
+                          },
+                          "spread": false,
+                          "start": null,
+                          "type": "list"
+                        }
+                      ],
+                      "position": {
+                        "end": {
+                          "column": 16,
+                          "line": 24,
+                          "offset": 233
+                        },
+                        "start": {
+                          "column": 3,
+                          "line": 20,
+                          "offset": 176
+                        }
+                      },
+                      "spread": false,
+                      "type": "listItem"
+                    }
+                  ],
+                  "ordered": false,
+                  "position": {
+                    "end": {
+                      "column": 16,
+                      "line": 24,
+                      "offset": 233
+                    },
+                    "start": {
+                      "column": 3,
+                      "line": 20,
+                      "offset": 176
+                    }
+                  },
+                  "spread": false,
+                  "start": null,
+                  "type": "list"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 16,
+                  "line": 24,
+                  "offset": 233
+                },
+                "start": {
+                  "column": 1,
+                  "line": 19,
+                  "offset": 167
+                }
+              },
+              "spread": false,
+              "type": "listItem"
+            }
+          ],
+          "ordered": false,
+          "position": {
+            "end": {
+              "column": 16,
+              "line": 24,
+              "offset": 233
+            },
+            "start": {
+              "column": 1,
+              "line": 19,
+              "offset": 167
+            }
+          },
+          "spread": false,
+          "start": null,
+          "type": "list"
+        },
+        {
+          "children": [
+            {
+              "checked": null,
+              "children": [
+                {
+                  "children": [
+                    {
+                      "position": {
+                        "end": {
+                          "column": 7,
+                          "line": 26,
+                          "offset": 241
+                        },
+                        "start": {
+                          "column": 4,
+                          "line": 26,
+                          "offset": 238
+                        }
+                      },
+                      "type": "text",
+                      "value": "有序一"
+                    }
+                  ],
+                  "position": {
+                    "end": {
+                      "column": 7,
+                      "line": 26,
+                      "offset": 241
+                    },
+                    "start": {
+                      "column": 4,
+                      "line": 26,
+                      "offset": 238
+                    }
+                  },
+                  "type": "paragraph"
+                },
+                {
+                  "children": [
+                    {
+                      "checked": null,
+                      "children": [
+                        {
+                          "children": [
+                            {
+                              "position": {
+                                "end": {
+                                  "column": 10,
+                                  "line": 27,
+                                  "offset": 251
+                                },
+                                "start": {
+                                  "column": 7,
+                                  "line": 27,
+                                  "offset": 248
+                                }
+                              },
+                              "type": "text",
+                              "value": "有序二"
+                            }
+                          ],
+                          "position": {
+                            "end": {
+                              "column": 10,
+                              "line": 27,
+                              "offset": 251
+                            },
+                            "start": {
+                              "column": 7,
+                              "line": 27,
+                              "offset": 248
+                            }
+                          },
+                          "type": "paragraph"
+                        },
+                        {
+                          "children": [
+                            {
+                              "checked": null,
+                              "children": [
+                                {
+                                  "children": [
+                                    {
+                                      "position": {
+                                        "end": {
+                                          "column": 13,
+                                          "line": 28,
+                                          "offset": 264
+                                        },
+                                        "start": {
+                                          "column": 10,
+                                          "line": 28,
+                                          "offset": 261
+                                        }
+                                      },
+                                      "type": "text",
+                                      "value": "有序三"
+                                    }
+                                  ],
+                                  "position": {
+                                    "end": {
+                                      "column": 13,
+                                      "line": 28,
+                                      "offset": 264
+                                    },
+                                    "start": {
+                                      "column": 10,
+                                      "line": 28,
+                                      "offset": 261
+                                    }
+                                  },
+                                  "type": "paragraph"
+                                }
+                              ],
+                              "position": {
+                                "end": {
+                                  "column": 13,
+                                  "line": 28,
+                                  "offset": 264
+                                },
+                                "start": {
+                                  "column": 7,
+                                  "line": 28,
+                                  "offset": 258
+                                }
+                              },
+                              "spread": false,
+                              "type": "listItem"
+                            }
+                          ],
+                          "ordered": true,
+                          "position": {
+                            "end": {
+                              "column": 13,
+                              "line": 28,
+                              "offset": 264
+                            },
+                            "start": {
+                              "column": 7,
+                              "line": 28,
+                              "offset": 258
+                            }
+                          },
+                          "spread": false,
+                          "start": 1,
+                          "type": "list"
+                        }
+                      ],
+                      "position": {
+                        "end": {
+                          "column": 13,
+                          "line": 28,
+                          "offset": 264
+                        },
+                        "start": {
+                          "column": 4,
+                          "line": 27,
+                          "offset": 245
+                        }
+                      },
+                      "spread": false,
+                      "type": "listItem"
+                    }
+                  ],
+                  "ordered": true,
+                  "position": {
+                    "end": {
+                      "column": 13,
+                      "line": 28,
+                      "offset": 264
+                    },
+                    "start": {
+                      "column": 4,
+                      "line": 27,
+                      "offset": 245
+                    }
+                  },
+                  "spread": false,
+                  "start": 1,
+                  "type": "list"
+                }
+              ],
+              "position": {
+                "end": {
+                  "column": 13,
+                  "line": 28,
+                  "offset": 264
+                },
+                "start": {
+                  "column": 1,
+                  "line": 26,
+                  "offset": 235
+                }
+              },
+              "spread": false,
+              "type": "listItem"
+            }
+          ],
+          "ordered": true,
+          "position": {
+            "end": {
+              "column": 13,
+              "line": 28,
+              "offset": 264
+            },
+            "start": {
+              "column": 1,
+              "line": 26,
+              "offset": 235
+            }
+          },
+          "spread": false,
+          "start": 1,
+          "type": "list"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 29,
+          "offset": 265
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {
+          "level": 1
+        },
+        "depth": 0,
+        "from": 0,
+        "kind": "heading",
+        "to": 6
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 8,
+        "kind": "blockquote",
+        "to": 165
+      },
+      {
+        "attrs": {},
+        "depth": 1,
+        "from": 10,
+        "kind": "paragraph",
+        "to": 14
+      },
+      {
+        "attrs": {},
+        "depth": 1,
+        "from": 19,
+        "kind": "blockquote",
+        "to": 165
+      },
+      {
+        "attrs": {},
+        "depth": 2,
+        "from": 21,
+        "kind": "paragraph",
+        "to": 25
+      },
+      {
+        "attrs": {},
+        "depth": 2,
+        "from": 34,
+        "kind": "blockquote",
+        "to": 151
+      },
+      {
+        "attrs": {},
+        "depth": 3,
+        "from": 36,
+        "kind": "paragraph",
+        "to": 40
+      },
+      {
+        "attrs": {
+          "level": 2
+        },
+        "depth": 3,
+        "from": 53,
+        "kind": "heading",
+        "to": 61
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 3,
+        "from": 74,
+        "kind": "list",
+        "to": 151
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 4,
+        "from": 74,
+        "kind": "listItem",
+        "to": 151
+      },
+      {
+        "attrs": {},
+        "depth": 5,
+        "from": 76,
+        "kind": "paragraph",
+        "to": 79
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 5,
+        "from": 88,
+        "kind": "list",
+        "to": 151
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 6,
+        "from": 88,
+        "kind": "listItem",
+        "to": 151
+      },
+      {
+        "attrs": {},
+        "depth": 7,
+        "from": 90,
+        "kind": "paragraph",
+        "to": 94
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 7,
+        "from": 105,
+        "kind": "list",
+        "to": 151
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 8,
+        "from": 105,
+        "kind": "listItem",
+        "to": 151
+      },
+      {
+        "attrs": {},
+        "depth": 9,
+        "from": 107,
+        "kind": "paragraph",
+        "to": 111
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 9,
+        "from": 124,
+        "kind": "list",
+        "to": 151
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 10,
+        "from": 124,
+        "kind": "listItem",
+        "to": 151
+      },
+      {
+        "attrs": {},
+        "depth": 11,
+        "from": 126,
+        "kind": "paragraph",
+        "to": 130
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 11,
+        "from": 145,
+        "kind": "list",
+        "to": 151
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 12,
+        "from": 145,
+        "kind": "listItem",
+        "to": 151
+      },
+      {
+        "attrs": {},
+        "depth": 13,
+        "from": 147,
+        "kind": "paragraph",
+        "to": 151
+      },
+      {
+        "attrs": {},
+        "depth": 2,
+        "from": 160,
+        "kind": "paragraph",
+        "to": 165
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 0,
+        "from": 167,
+        "kind": "list",
+        "to": 233
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 1,
+        "from": 167,
+        "kind": "listItem",
+        "to": 233
+      },
+      {
+        "attrs": {},
+        "depth": 2,
+        "from": 169,
+        "kind": "paragraph",
+        "to": 173
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 2,
+        "from": 176,
+        "kind": "list",
+        "to": 233
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 3,
+        "from": 176,
+        "kind": "listItem",
+        "to": 233
+      },
+      {
+        "attrs": {},
+        "depth": 4,
+        "from": 178,
+        "kind": "paragraph",
+        "to": 181
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 4,
+        "from": 186,
+        "kind": "list",
+        "to": 233
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 5,
+        "from": 186,
+        "kind": "listItem",
+        "to": 233
+      },
+      {
+        "attrs": {},
+        "depth": 6,
+        "from": 188,
+        "kind": "paragraph",
+        "to": 191
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 6,
+        "from": 198,
+        "kind": "list",
+        "to": 233
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 7,
+        "from": 198,
+        "kind": "listItem",
+        "to": 233
+      },
+      {
+        "attrs": {},
+        "depth": 8,
+        "from": 200,
+        "kind": "paragraph",
+        "to": 203
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 8,
+        "from": 212,
+        "kind": "list",
+        "to": 233
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 9,
+        "from": 212,
+        "kind": "listItem",
+        "to": 233
+      },
+      {
+        "attrs": {},
+        "depth": 10,
+        "from": 214,
+        "kind": "paragraph",
+        "to": 217
+      },
+      {
+        "attrs": {
+          "ordered": false
+        },
+        "depth": 10,
+        "from": 228,
+        "kind": "list",
+        "to": 233
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 11,
+        "from": 228,
+        "kind": "listItem",
+        "to": 233
+      },
+      {
+        "attrs": {},
+        "depth": 12,
+        "from": 230,
+        "kind": "paragraph",
+        "to": 233
+      },
+      {
+        "attrs": {
+          "ordered": true
+        },
+        "depth": 0,
+        "from": 235,
+        "kind": "list",
+        "to": 264
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 1,
+        "from": 235,
+        "kind": "listItem",
+        "to": 264
+      },
+      {
+        "attrs": {},
+        "depth": 2,
+        "from": 238,
+        "kind": "paragraph",
+        "to": 241
+      },
+      {
+        "attrs": {
+          "ordered": true
+        },
+        "depth": 2,
+        "from": 245,
+        "kind": "list",
+        "to": 264
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 3,
+        "from": 245,
+        "kind": "listItem",
+        "to": 264
+      },
+      {
+        "attrs": {},
+        "depth": 4,
+        "from": 248,
+        "kind": "paragraph",
+        "to": 251
+      },
+      {
+        "attrs": {
+          "ordered": true
+        },
+        "depth": 4,
+        "from": 258,
+        "kind": "list",
+        "to": 264
+      },
+      {
+        "attrs": {
+          "task": false
+        },
+        "depth": 5,
+        "from": 258,
+        "kind": "listItem",
+        "to": 264
+      },
+      {
+        "attrs": {},
+        "depth": 6,
+        "from": 261,
+        "kind": "paragraph",
+        "to": 264
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "ecc35faeba5ac65bc9f34e815bd79f0844a8749eb1f4dd9d2869413f86f0f70f",
+  "kind": "parse",
+  "schemaVersion": 1
+}

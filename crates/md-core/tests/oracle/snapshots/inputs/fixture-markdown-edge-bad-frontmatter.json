@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-edge-bad-frontmatter",
+  "input": "---\ntitle: [unclosed\ntags:\n  - a\n---\n\n# 坏 YAML 之后的标题\n\n正文段落。\n",
+  "inputSha256": "fac391424fdf7055192a61a947e241b254c1c07fc6cf648de93bf5cc021f454c",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/edge-bad-frontmatter.md"
+}

@@ -28,6 +28,16 @@ const FIXTURES = [
   'tests/fixtures/markdown/indented-code-find.md',
   'tests/fixtures/markdown/math-widget.md',
   'tests/fixtures/markdown/mermaid-widget.md',
+  // R2-5 追加边界夹具（Rust 侧新增；来源/用途见 tests/fixtures/README.md §1.1）
+  'tests/fixtures/markdown/edge-empty.md',
+  'tests/fixtures/markdown/edge-mixed-eol.md',
+  'tests/fixtures/markdown/edge-cjk-emoji.md',
+  'tests/fixtures/markdown/edge-deep-nesting.md',
+  'tests/fixtures/markdown/edge-bad-frontmatter.md',
+  'tests/fixtures/markdown/edge-unclosed-fence.md',
+  'tests/fixtures/markdown/edge-html-blocks.md',
+  'tests/fixtures/markdown/edge-table-footnotes-links.md',
+  'tests/fixtures/markdown/edge-crlf.md',
 ] as const
 
 const SYNTHETIC: ReadonlyArray<{ id: string; input: string }> = [

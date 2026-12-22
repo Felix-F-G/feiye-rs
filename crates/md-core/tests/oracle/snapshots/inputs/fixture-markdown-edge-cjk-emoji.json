@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-edge-cjk-emoji",
+  "input": "# 中文标题 😀 与 emoji\n\n段落含 **粗体中文**、`行内代码`、[中文链接](https://example.com/路径) 与 ![图😀](a.png =320)。\n\n## 表格里的中文\n\n| 列 😀 | 说明 |\n| :--- | ---: |\n| 你好 | 世界 |\n\n## 脚注与公式\n\n公式 $x^2 + y^2$ 与脚注 [^注]。\n\n[^注]: 脚注内容 😀。\n",
+  "inputSha256": "591fe9f5944c7ad70c6bd88e7529ac46f1bdd1ea9af8ca6afe57bf05fdf8d98d",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/edge-cjk-emoji.md"
+}

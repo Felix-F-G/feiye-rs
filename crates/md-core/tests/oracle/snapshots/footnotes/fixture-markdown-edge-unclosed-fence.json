@@ -1,0 +1,20 @@
+{
+  "case": "fixture-markdown-edge-unclosed-fence",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "bd462126069318653dd4c42206f579c73faaef16e543172819a5c9a3c7290ab2",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

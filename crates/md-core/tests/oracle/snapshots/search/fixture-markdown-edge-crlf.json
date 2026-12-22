@@ -1,0 +1,263 @@
+{
+  "case": "fixture-markdown-edge-crlf",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 5,
+              "renderedTo": 7,
+              "sourceFrom": 35,
+              "sourceTo": 37,
+              "targetIndex": 0
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 2,
+              "renderedTo": 3,
+              "sourceFrom": 77,
+              "sourceTo": 78,
+              "targetIndex": 4
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 8,
+              "renderedTo": 9,
+              "sourceFrom": 106,
+              "sourceTo": 107,
+              "targetIndex": 4
+            },
+            {
+              "renderedFrom": 10,
+              "renderedTo": 11,
+              "sourceFrom": 110,
+              "sourceTo": 111,
+              "targetIndex": 4
+            },
+            {
+              "renderedFrom": 10,
+              "renderedTo": 11,
+              "sourceFrom": 134,
+              "sourceTo": 135,
+              "targetIndex": 5
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 28,
+          "kind": "heading",
+          "to": 37
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 7,
+            "sFrom": 30,
+            "sTo": 37
+          }
+        ],
+        "text": "CRLF 标题"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 41,
+          "kind": "paragraph",
+          "to": 53
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 12,
+            "sFrom": 41,
+            "sTo": 53
+          }
+        ],
+        "text": "段落第一行\r\n段落第二行"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 59,
+          "kind": "paragraph",
+          "to": 62
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 59,
+            "sTo": 62
+          }
+        ],
+        "text": "列表一"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 66,
+          "kind": "paragraph",
+          "to": 69
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 66,
+            "sTo": 69
+          }
+        ],
+        "text": "列表二"
+      },
+      {
+        "block": {
+          "attrs": {
+            "align": [
+              null,
+              "right"
+            ],
+            "columns": 2
+          },
+          "depth": 0,
+          "from": 73,
+          "kind": "table",
+          "to": 113
+        },
+        "kind": "table",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 75,
+            "sTo": 78
+          },
+          {
+            "rFrom": 4,
+            "rTo": 7,
+            "sFrom": 81,
+            "sTo": 84
+          },
+          {
+            "rFrom": 8,
+            "rTo": 9,
+            "sFrom": 106,
+            "sTo": 107
+          },
+          {
+            "rFrom": 10,
+            "rTo": 11,
+            "sFrom": 110,
+            "sTo": 111
+          }
+        ],
+        "text": "列 A\n列 B\n1\n2"
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": true,
+            "lang": "js"
+          },
+          "depth": 0,
+          "from": 117,
+          "kind": "code",
+          "to": 141
+        },
+        "kind": "code",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 12,
+            "sFrom": 124,
+            "sTo": 136
+          }
+        ],
+        "text": "const x = 1;"
+      }
+    ]
+  },
+  "inputSha256": "d672f589fa085be299fab9ca202f93ce4ef2ef4723555d63c1a3dea9b72c211a",
+  "kind": "search",
+  "schemaVersion": 1
+}

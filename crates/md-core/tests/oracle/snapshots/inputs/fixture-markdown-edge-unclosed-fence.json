@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-edge-unclosed-fence",
+  "input": "# 未闭合围栏\n\n```md\n# 围栏里的伪标题\n\n- 围栏里的伪列表\n\n| 伪 | 表格 |\n| --- | --- |\n",
+  "inputSha256": "bd462126069318653dd4c42206f579c73faaef16e543172819a5c9a3c7290ab2",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/edge-unclosed-fence.md"
+}

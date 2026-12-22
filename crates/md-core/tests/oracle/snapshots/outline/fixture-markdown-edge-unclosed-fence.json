@@ -1,0 +1,25 @@
+{
+  "case": "fixture-markdown-edge-unclosed-fence",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "未闭合围栏"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 0,
+        "id": "未闭合围栏",
+        "level": 1,
+        "line": 1,
+        "text": "未闭合围栏",
+        "to": 7
+      }
+    ]
+  },
+  "inputSha256": "bd462126069318653dd4c42206f579c73faaef16e543172819a5c9a3c7290ab2",
+  "kind": "outline",
+  "schemaVersion": 1
+}

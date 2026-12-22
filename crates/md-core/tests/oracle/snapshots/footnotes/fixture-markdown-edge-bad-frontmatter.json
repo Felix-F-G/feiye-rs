@@ -1,0 +1,20 @@
+{
+  "case": "fixture-markdown-edge-bad-frontmatter",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "fac391424fdf7055192a61a947e241b254c1c07fc6cf648de93bf5cc021f454c",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

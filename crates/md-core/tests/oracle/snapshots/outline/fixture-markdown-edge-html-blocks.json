@@ -1,0 +1,25 @@
+{
+  "case": "fixture-markdown-edge-html-blocks",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "html-边界"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 0,
+        "id": "html-边界",
+        "level": 1,
+        "line": 1,
+        "text": "HTML 边界",
+        "to": 9
+      }
+    ]
+  },
+  "inputSha256": "d0d8fb9f3de369193013e58afde53bdc1313b183f2fc66deb01eeda9f9ef0774",
+  "kind": "outline",
+  "schemaVersion": 1
+}

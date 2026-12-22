@@ -268,12 +268,13 @@ fn e2e_actual(source: &str) -> Value {
 }
 
 #[test]
-fn export_contract_route_matches_all_25_snapshots() {
+fn export_contract_route_matches_all_snapshots() {
     let cases = support::export_cases();
-    assert_eq!(
-        cases.len(),
-        25,
-        "export 快照应为 25 例（oracle-diff.md §7.7）"
+    // R2-5 追加 9 个边界夹具（25 → 34）；下限仍是 25 例基线，不缩。
+    assert!(
+        cases.len() >= 25,
+        "export 快照至少 25 例（oracle-diff.md §7.7），实际 {}",
+        cases.len()
     );
     let deviations = support::load_known_deviations().expect("known-deviations.json");
     let (compared, failures) = compare_contract_route(&cases, &deviations);
@@ -291,15 +292,16 @@ fn export_contract_route_matches_all_25_snapshots() {
 }
 
 #[test]
-fn export_e2e_route_matches_all_25_snapshots() {
+fn export_e2e_route_matches_all_snapshots() {
     // 端到端：md-core `parse_document` → `heading_ids`/`build_outline`/`build_footnotes_from_text` →
     // `fye_export::export_html`（`compose_html` 全链路）。25 例 0 diff（R2-1 parse + R2-4 export 同绿）；
     // 若未来 md-core 变更导致端到端差异，先查 R2-1..R2-3，不把差异塞进 export 白名单。
     let cases = support::export_cases();
-    assert_eq!(
-        cases.len(),
-        25,
-        "export 快照应为 25 例（oracle-diff.md §7.7）"
+    // R2-5 追加 9 个边界夹具（25 → 34）；下限仍是 25 例基线，不缩。
+    assert!(
+        cases.len() >= 25,
+        "export 快照至少 25 例（oracle-diff.md §7.7），实际 {}",
+        cases.len()
     );
     let deviations = support::load_known_deviations().expect("known-deviations.json");
     let mut diffs = Vec::new();

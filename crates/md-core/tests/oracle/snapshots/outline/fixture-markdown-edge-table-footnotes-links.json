@@ -1,0 +1,25 @@
+{
+  "case": "fixture-markdown-edge-table-footnotes-links",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "表格--脚注--链接边界"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 0,
+        "id": "表格--脚注--链接边界",
+        "level": 1,
+        "line": 1,
+        "text": "表格 / 脚注 / 链接边界",
+        "to": 16
+      }
+    ]
+  },
+  "inputSha256": "059d018275a921ce7e2d6d606e4d8fd88fad1810f3e7be36f321c0b41ddd1d4e",
+  "kind": "outline",
+  "schemaVersion": 1
+}

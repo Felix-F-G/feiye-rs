@@ -1,0 +1,10 @@
+{
+  "case": "fixture-markdown-edge-deep-nesting",
+  "expected": {
+    "definitions": [],
+    "references": {}
+  },
+  "inputSha256": "ecc35faeba5ac65bc9f34e815bd79f0844a8749eb1f4dd9d2869413f86f0f70f",
+  "kind": "links",
+  "schemaVersion": 1
+}

@@ -1,0 +1,325 @@
+{
+  "case": "fixture-markdown-edge-table-footnotes-links",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 12,
+              "renderedTo": 13,
+              "sourceFrom": 64,
+              "sourceTo": 65,
+              "targetIndex": 1
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 29,
+              "renderedTo": 30,
+              "sourceFrom": 89,
+              "sourceTo": 90,
+              "targetIndex": 1
+            },
+            {
+              "renderedFrom": 31,
+              "renderedTo": 32,
+              "sourceFrom": 93,
+              "sourceTo": 94,
+              "targetIndex": 1
+            },
+            {
+              "renderedFrom": 33,
+              "renderedTo": 34,
+              "sourceFrom": 97,
+              "sourceTo": 98,
+              "targetIndex": 1
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "heading",
+          "to": 16
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 14,
+            "sFrom": 2,
+            "sTo": 16
+          }
+        ],
+        "text": "表格 / 脚注 / 链接边界"
+      },
+      {
+        "block": {
+          "attrs": {
+            "align": [
+              "left",
+              "center",
+              "right"
+            ],
+            "columns": 3
+          },
+          "depth": 0,
+          "from": 18,
+          "kind": "table",
+          "to": 100
+        },
+        "kind": "table",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 20,
+            "sTo": 23
+          },
+          {
+            "rFrom": 4,
+            "rTo": 6,
+            "sFrom": 26,
+            "sTo": 28
+          },
+          {
+            "rFrom": 7,
+            "rTo": 10,
+            "sFrom": 31,
+            "sTo": 34
+          },
+          {
+            "rFrom": 11,
+            "rTo": 13,
+            "sFrom": 63,
+            "sTo": 65
+          },
+          {
+            "rFrom": 14,
+            "rTo": 16,
+            "sFrom": 66,
+            "sTo": 68
+          },
+          {
+            "rFrom": 17,
+            "rTo": 25,
+            "sFrom": 71,
+            "sTo": 79
+          },
+          {
+            "rFrom": 26,
+            "rTo": 28,
+            "sFrom": 82,
+            "sTo": 84
+          },
+          {
+            "rFrom": 29,
+            "rTo": 30,
+            "sFrom": 89,
+            "sTo": 90
+          },
+          {
+            "rFrom": 31,
+            "rTo": 32,
+            "sFrom": 93,
+            "sTo": 94
+          },
+          {
+            "rFrom": 33,
+            "rTo": 34,
+            "sFrom": 97,
+            "sTo": 98
+          }
+        ],
+        "text": "左对齐\n居中\n右对齐\n`a\nb`\n转义 \\| 竖线\n尾空\n1\n2\n3"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 102,
+          "kind": "paragraph",
+          "to": 138
+        },
+        "kind": "inline",
+        "lossy": true,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 102,
+            "sTo": 107
+          },
+          {
+            "rFrom": 5,
+            "rTo": 6,
+            "sFrom": 111,
+            "sTo": 112
+          },
+          {
+            "rFrom": 6,
+            "rTo": 23,
+            "sFrom": 116,
+            "sTo": 133
+          },
+          {
+            "rFrom": 23,
+            "rTo": 24,
+            "sFrom": 137,
+            "sTo": 138
+          }
+        ],
+        "text": "正文引用 、、[^missing]，重复引用 。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 197,
+          "kind": "paragraph",
+          "to": 233
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 1,
+            "sFrom": 207,
+            "sTo": 208
+          },
+          {
+            "rFrom": 1,
+            "rTo": 2,
+            "sFrom": 214,
+            "sTo": 215
+          },
+          {
+            "rFrom": 2,
+            "rTo": 5,
+            "sFrom": 219,
+            "sTo": 222
+          },
+          {
+            "rFrom": 5,
+            "rTo": 6,
+            "sFrom": 232,
+            "sTo": 233
+          }
+        ],
+        "text": "、、 与 。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 430,
+          "kind": "paragraph",
+          "to": 435
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 430,
+            "sTo": 435
+          }
+        ],
+        "text": "[TOC]"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 437,
+          "kind": "paragraph",
+          "to": 444
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 437,
+            "sTo": 444
+          }
+        ],
+        "text": "[TOC]"
+      }
+    ]
+  },
+  "inputSha256": "059d018275a921ce7e2d6d606e4d8fd88fad1810f3e7be36f321c0b41ddd1d4e",
+  "kind": "search",
+  "schemaVersion": 1
+}

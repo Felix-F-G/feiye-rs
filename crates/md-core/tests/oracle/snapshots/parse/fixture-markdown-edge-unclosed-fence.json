@@ -1,0 +1,100 @@
+{
+  "case": "fixture-markdown-edge-unclosed-fence",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 8,
+                  "line": 1,
+                  "offset": 7
+                },
+                "start": {
+                  "column": 3,
+                  "line": 1,
+                  "offset": 2
+                }
+              },
+              "type": "text",
+              "value": "未闭合围栏"
+            }
+          ],
+          "depth": 1,
+          "position": {
+            "end": {
+              "column": 8,
+              "line": 1,
+              "offset": 7
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "lang": "md",
+          "meta": null,
+          "position": {
+            "end": {
+              "column": 1,
+              "line": 10,
+              "offset": 62
+            },
+            "start": {
+              "column": 1,
+              "line": 3,
+              "offset": 9
+            }
+          },
+          "type": "code",
+          "value": "# 围栏里的伪标题\n\n- 围栏里的伪列表\n\n| 伪 | 表格 |\n| --- | --- |"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 10,
+          "offset": 62
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {
+          "level": 1
+        },
+        "depth": 0,
+        "from": 0,
+        "kind": "heading",
+        "to": 7
+      },
+      {
+        "attrs": {
+          "fenced": true,
+          "lang": "md"
+        },
+        "depth": 0,
+        "from": 9,
+        "kind": "code",
+        "to": 62
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "bd462126069318653dd4c42206f579c73faaef16e543172819a5c9a3c7290ab2",
+  "kind": "parse",
+  "schemaVersion": 1
+}

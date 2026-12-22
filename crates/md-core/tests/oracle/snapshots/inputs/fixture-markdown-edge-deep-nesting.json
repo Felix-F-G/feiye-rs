@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-edge-deep-nesting",
+  "input": "# 深层嵌套\n\n> 一级引用\n>\n> > 二级引用\n> >\n> > > 三级引用\n> > >\n> > > ## 引用内标题\n> > >\n> > > - 列表项\n> > >   - 二级列表\n> > >     - 三级列表\n> > >       - 四级列表\n> > >         - 五级列表\n> >\n> > 回到二级。\n\n- 顶层列表\n  - 第二层\n    - 第三层\n      - 第四层\n        - 第五层\n          - 第六层\n\n1. 有序一\n   1. 有序二\n      1. 有序三\n",
+  "inputSha256": "ecc35faeba5ac65bc9f34e815bd79f0844a8749eb1f4dd9d2869413f86f0f70f",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/edge-deep-nesting.md"
+}

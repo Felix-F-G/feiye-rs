@@ -1,0 +1,25 @@
+{
+  "case": "fixture-markdown-edge-mixed-eol",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "混合换行标题"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 0,
+        "id": "混合换行标题",
+        "level": 1,
+        "line": 1,
+        "text": "混合换行标题",
+        "to": 8
+      }
+    ]
+  },
+  "inputSha256": "473ac3964130bfc99100f301919824486564e3445a44aeb70eb63917577a4262",
+  "kind": "outline",
+  "schemaVersion": 1
+}

@@ -1,0 +1,25 @@
+{
+  "case": "fixture-markdown-edge-crlf",
+  "expected": {
+    "headingIds": [
+      [
+        28,
+        "crlf-标题"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 28,
+        "id": "crlf-标题",
+        "level": 1,
+        "line": 5,
+        "text": "CRLF 标题",
+        "to": 37
+      }
+    ]
+  },
+  "inputSha256": "d672f589fa085be299fab9ca202f93ce4ef2ef4723555d63c1a3dea9b72c211a",
+  "kind": "outline",
+  "schemaVersion": 1
+}

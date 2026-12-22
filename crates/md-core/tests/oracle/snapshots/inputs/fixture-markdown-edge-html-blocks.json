@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-edge-html-blocks",
+  "input": "# HTML 边界\n\n<details open>\n<summary>折叠块</summary>\n\n块内第一段。\n\n块内第二段，含 `行内代码`。\n\n</details>\n\n<div class=\"callout\">单行 div</div>\n\n<script>\ndocument.body.dataset.injected = 'yes'\n</script>\n\n段落里 <kbd>Ctrl</kbd>+<kbd>B</kbd> 与 <sup>2</sup> 以及 <!-- 行内注释 --> 两端文本。\n\n<!-- 独立注释块 -->\n",
+  "inputSha256": "d0d8fb9f3de369193013e58afde53bdc1313b183f2fc66deb01eeda9f9ef0774",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/edge-html-blocks.md"
+}

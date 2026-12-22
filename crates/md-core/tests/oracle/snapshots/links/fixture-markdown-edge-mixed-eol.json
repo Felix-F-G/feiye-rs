@@ -1,0 +1,10 @@
+{
+  "case": "fixture-markdown-edge-mixed-eol",
+  "expected": {
+    "definitions": [],
+    "references": {}
+  },
+  "inputSha256": "473ac3964130bfc99100f301919824486564e3445a44aeb70eb63917577a4262",
+  "kind": "links",
+  "schemaVersion": 1
+}

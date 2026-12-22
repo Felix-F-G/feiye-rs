@@ -1,0 +1,288 @@
+{
+  "case": "fixture-markdown-edge-cjk-emoji",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 2,
+              "renderedTo": 4,
+              "sourceFrom": 4,
+              "sourceTo": 6,
+              "targetIndex": 0
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "heading",
+          "to": 17
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 15,
+            "sFrom": 2,
+            "sTo": 17
+          }
+        ],
+        "text": "中文标题 😀 与 emoji"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 19,
+          "kind": "paragraph",
+          "to": 91
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 19,
+            "sTo": 23
+          },
+          {
+            "rFrom": 4,
+            "rTo": 8,
+            "sFrom": 25,
+            "sTo": 29
+          },
+          {
+            "rFrom": 8,
+            "rTo": 9,
+            "sFrom": 31,
+            "sTo": 32
+          },
+          {
+            "rFrom": 9,
+            "rTo": 13,
+            "sFrom": 33,
+            "sTo": 37
+          },
+          {
+            "rFrom": 13,
+            "rTo": 14,
+            "sFrom": 38,
+            "sTo": 39
+          },
+          {
+            "rFrom": 14,
+            "rTo": 18,
+            "sFrom": 40,
+            "sTo": 44
+          },
+          {
+            "rFrom": 18,
+            "rTo": 21,
+            "sFrom": 69,
+            "sTo": 72
+          },
+          {
+            "rFrom": 21,
+            "rTo": 22,
+            "sFrom": 90,
+            "sTo": 91
+          }
+        ],
+        "text": "段落含 粗体中文、行内代码、中文链接 与 。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 93,
+          "kind": "heading",
+          "to": 102
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 96,
+            "sTo": 102
+          }
+        ],
+        "text": "表格里的中文"
+      },
+      {
+        "block": {
+          "attrs": {
+            "align": [
+              "left",
+              "right"
+            ],
+            "columns": 2
+          },
+          "depth": 0,
+          "from": 104,
+          "kind": "table",
+          "to": 145
+        },
+        "kind": "table",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 106,
+            "sTo": 110
+          },
+          {
+            "rFrom": 5,
+            "rTo": 7,
+            "sFrom": 113,
+            "sTo": 115
+          },
+          {
+            "rFrom": 8,
+            "rTo": 10,
+            "sFrom": 136,
+            "sTo": 138
+          },
+          {
+            "rFrom": 11,
+            "rTo": 13,
+            "sFrom": 141,
+            "sTo": 143
+          }
+        ],
+        "text": "列 😀\n说明\n你好\n世界"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 0,
+          "from": 147,
+          "kind": "heading",
+          "to": 155
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 150,
+            "sTo": 155
+          }
+        ],
+        "text": "脚注与公式"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 157,
+          "kind": "paragraph",
+          "to": 181
+        },
+        "kind": "inline",
+        "lossy": true,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 157,
+            "sTo": 160
+          },
+          {
+            "rFrom": 3,
+            "rTo": 8,
+            "sFrom": 171,
+            "sTo": 176
+          },
+          {
+            "rFrom": 8,
+            "rTo": 9,
+            "sFrom": 180,
+            "sTo": 181
+          }
+        ],
+        "text": "公式  与脚注 。"
+      }
+    ]
+  },
+  "inputSha256": "591fe9f5944c7ad70c6bd88e7529ac46f1bdd1ea9af8ca6afe57bf05fdf8d98d",
+  "kind": "search",
+  "schemaVersion": 1
+}

@@ -1,0 +1,488 @@
+{
+  "case": "fixture-markdown-edge-deep-nesting",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 3,
+              "renderedTo": 5,
+              "sourceFrom": 59,
+              "sourceTo": 61,
+              "targetIndex": 4
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "heading",
+          "to": 6
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 2,
+            "sTo": 6
+          }
+        ],
+        "text": "深层嵌套"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 1,
+          "from": 10,
+          "kind": "paragraph",
+          "to": 14
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 10,
+            "sTo": 14
+          }
+        ],
+        "text": "一级引用"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 21,
+          "kind": "paragraph",
+          "to": 25
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 21,
+            "sTo": 25
+          }
+        ],
+        "text": "二级引用"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 3,
+          "from": 36,
+          "kind": "paragraph",
+          "to": 40
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 36,
+            "sTo": 40
+          }
+        ],
+        "text": "三级引用"
+      },
+      {
+        "block": {
+          "attrs": {
+            "level": 2
+          },
+          "depth": 3,
+          "from": 53,
+          "kind": "heading",
+          "to": 61
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 56,
+            "sTo": 61
+          }
+        ],
+        "text": "引用内标题"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 5,
+          "from": 76,
+          "kind": "paragraph",
+          "to": 79
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 76,
+            "sTo": 79
+          }
+        ],
+        "text": "列表项"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 7,
+          "from": 90,
+          "kind": "paragraph",
+          "to": 94
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 90,
+            "sTo": 94
+          }
+        ],
+        "text": "二级列表"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 9,
+          "from": 107,
+          "kind": "paragraph",
+          "to": 111
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 107,
+            "sTo": 111
+          }
+        ],
+        "text": "三级列表"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 11,
+          "from": 126,
+          "kind": "paragraph",
+          "to": 130
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 126,
+            "sTo": 130
+          }
+        ],
+        "text": "四级列表"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 13,
+          "from": 147,
+          "kind": "paragraph",
+          "to": 151
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 147,
+            "sTo": 151
+          }
+        ],
+        "text": "五级列表"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 160,
+          "kind": "paragraph",
+          "to": 165
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 160,
+            "sTo": 165
+          }
+        ],
+        "text": "回到二级。"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 169,
+          "kind": "paragraph",
+          "to": 173
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 169,
+            "sTo": 173
+          }
+        ],
+        "text": "顶层列表"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 4,
+          "from": 178,
+          "kind": "paragraph",
+          "to": 181
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 178,
+            "sTo": 181
+          }
+        ],
+        "text": "第二层"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 6,
+          "from": 188,
+          "kind": "paragraph",
+          "to": 191
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 188,
+            "sTo": 191
+          }
+        ],
+        "text": "第三层"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 8,
+          "from": 200,
+          "kind": "paragraph",
+          "to": 203
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 200,
+            "sTo": 203
+          }
+        ],
+        "text": "第四层"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 10,
+          "from": 214,
+          "kind": "paragraph",
+          "to": 217
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 214,
+            "sTo": 217
+          }
+        ],
+        "text": "第五层"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 12,
+          "from": 230,
+          "kind": "paragraph",
+          "to": 233
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 230,
+            "sTo": 233
+          }
+        ],
+        "text": "第六层"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 238,
+          "kind": "paragraph",
+          "to": 241
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 238,
+            "sTo": 241
+          }
+        ],
+        "text": "有序一"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 4,
+          "from": 248,
+          "kind": "paragraph",
+          "to": 251
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 248,
+            "sTo": 251
+          }
+        ],
+        "text": "有序二"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 6,
+          "from": 261,
+          "kind": "paragraph",
+          "to": 264
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 3,
+            "sFrom": 261,
+            "sTo": 264
+          }
+        ],
+        "text": "有序三"
+      }
+    ]
+  },
+  "inputSha256": "ecc35faeba5ac65bc9f34e815bd79f0844a8749eb1f4dd9d2869413f86f0f70f",
+  "kind": "search",
+  "schemaVersion": 1
+}

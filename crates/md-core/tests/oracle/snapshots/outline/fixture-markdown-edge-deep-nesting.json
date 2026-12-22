@@ -1,0 +1,39 @@
+{
+  "case": "fixture-markdown-edge-deep-nesting",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "深层嵌套"
+      ],
+      [
+        53,
+        "引用内标题"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [
+          {
+            "children": [],
+            "from": 53,
+            "id": "引用内标题",
+            "level": 2,
+            "line": 9,
+            "text": "引用内标题",
+            "to": 61
+          }
+        ],
+        "from": 0,
+        "id": "深层嵌套",
+        "level": 1,
+        "line": 1,
+        "text": "深层嵌套",
+        "to": 6
+      }
+    ]
+  },
+  "inputSha256": "ecc35faeba5ac65bc9f34e815bd79f0844a8749eb1f4dd9d2869413f86f0f70f",
+  "kind": "outline",
+  "schemaVersion": 1
+}

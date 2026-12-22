@@ -1,0 +1,202 @@
+{
+  "case": "fixture-markdown-edge-html-blocks",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "heading",
+          "to": 9
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 7,
+            "sFrom": 2,
+            "sTo": 9
+          }
+        ],
+        "text": "HTML 边界"
+      },
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 11,
+          "kind": "html",
+          "to": 85
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 87,
+          "kind": "html",
+          "to": 120
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 122,
+          "kind": "html",
+          "to": 179
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 181,
+          "kind": "paragraph",
+          "to": 251
+        },
+        "kind": "inline",
+        "lossy": true,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 4,
+            "sFrom": 181,
+            "sTo": 185
+          },
+          {
+            "rFrom": 4,
+            "rTo": 5,
+            "sFrom": 200,
+            "sTo": 201
+          },
+          {
+            "rFrom": 5,
+            "rTo": 8,
+            "sFrom": 213,
+            "sTo": 216
+          },
+          {
+            "rFrom": 8,
+            "rTo": 12,
+            "sFrom": 228,
+            "sTo": 232
+          },
+          {
+            "rFrom": 12,
+            "rTo": 18,
+            "sFrom": 245,
+            "sTo": 251
+          }
+        ],
+        "text": "段落里 + 与  以及  两端文本。"
+      },
+      {
+        "block": {
+          "attrs": {
+            "block": true
+          },
+          "depth": 0,
+          "from": 253,
+          "kind": "html",
+          "to": 267
+        },
+        "kind": "dom-only",
+        "lossy": false,
+        "segments": [],
+        "text": ""
+      }
+    ]
+  },
+  "inputSha256": "d0d8fb9f3de369193013e58afde53bdc1313b183f2fc66deb01eeda9f9ef0774",
+  "kind": "search",
+  "schemaVersion": 1
+}

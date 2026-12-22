@@ -1,0 +1,340 @@
+{
+  "case": "fixture-markdown-edge-html-blocks",
+  "expected": {
+    "ast": {
+      "children": [
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 10,
+                  "line": 1,
+                  "offset": 9
+                },
+                "start": {
+                  "column": 3,
+                  "line": 1,
+                  "offset": 2
+                }
+              },
+              "type": "text",
+              "value": "HTML 边界"
+            }
+          ],
+          "depth": 1,
+          "position": {
+            "end": {
+              "column": 10,
+              "line": 1,
+              "offset": 9
+            },
+            "start": {
+              "column": 1,
+              "line": 1,
+              "offset": 0
+            }
+          },
+          "type": "heading"
+        },
+        {
+          "position": {
+            "end": {
+              "column": 11,
+              "line": 10,
+              "offset": 85
+            },
+            "start": {
+              "column": 1,
+              "line": 3,
+              "offset": 11
+            }
+          },
+          "type": "html",
+          "value": "<details open>\n<summary>折叠块</summary>\n\n块内第一段。\n\n块内第二段，含 `行内代码`。\n\n</details>"
+        },
+        {
+          "position": {
+            "end": {
+              "column": 34,
+              "line": 12,
+              "offset": 120
+            },
+            "start": {
+              "column": 1,
+              "line": 12,
+              "offset": 87
+            }
+          },
+          "type": "html",
+          "value": "<div class=\"callout\">单行 div</div>"
+        },
+        {
+          "position": {
+            "end": {
+              "column": 10,
+              "line": 16,
+              "offset": 179
+            },
+            "start": {
+              "column": 1,
+              "line": 14,
+              "offset": 122
+            }
+          },
+          "type": "html",
+          "value": "<script>\ndocument.body.dataset.injected = 'yes'\n</script>"
+        },
+        {
+          "children": [
+            {
+              "position": {
+                "end": {
+                  "column": 5,
+                  "line": 18,
+                  "offset": 185
+                },
+                "start": {
+                  "column": 1,
+                  "line": 18,
+                  "offset": 181
+                }
+              },
+              "type": "text",
+              "value": "段落里 "
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 20,
+                  "line": 18,
+                  "offset": 200
+                },
+                "start": {
+                  "column": 5,
+                  "line": 18,
+                  "offset": 185
+                }
+              },
+              "type": "html",
+              "value": "<kbd>Ctrl</kbd>"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 21,
+                  "line": 18,
+                  "offset": 201
+                },
+                "start": {
+                  "column": 20,
+                  "line": 18,
+                  "offset": 200
+                }
+              },
+              "type": "text",
+              "value": "+"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 33,
+                  "line": 18,
+                  "offset": 213
+                },
+                "start": {
+                  "column": 21,
+                  "line": 18,
+                  "offset": 201
+                }
+              },
+              "type": "html",
+              "value": "<kbd>B</kbd>"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 36,
+                  "line": 18,
+                  "offset": 216
+                },
+                "start": {
+                  "column": 33,
+                  "line": 18,
+                  "offset": 213
+                }
+              },
+              "type": "text",
+              "value": " 与 "
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 48,
+                  "line": 18,
+                  "offset": 228
+                },
+                "start": {
+                  "column": 36,
+                  "line": 18,
+                  "offset": 216
+                }
+              },
+              "type": "html",
+              "value": "<sup>2</sup>"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 52,
+                  "line": 18,
+                  "offset": 232
+                },
+                "start": {
+                  "column": 48,
+                  "line": 18,
+                  "offset": 228
+                }
+              },
+              "type": "text",
+              "value": " 以及 "
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 65,
+                  "line": 18,
+                  "offset": 245
+                },
+                "start": {
+                  "column": 52,
+                  "line": 18,
+                  "offset": 232
+                }
+              },
+              "type": "html",
+              "value": "<!-- 行内注释 -->"
+            },
+            {
+              "position": {
+                "end": {
+                  "column": 71,
+                  "line": 18,
+                  "offset": 251
+                },
+                "start": {
+                  "column": 65,
+                  "line": 18,
+                  "offset": 245
+                }
+              },
+              "type": "text",
+              "value": " 两端文本。"
+            }
+          ],
+          "position": {
+            "end": {
+              "column": 71,
+              "line": 18,
+              "offset": 251
+            },
+            "start": {
+              "column": 1,
+              "line": 18,
+              "offset": 181
+            }
+          },
+          "type": "paragraph"
+        },
+        {
+          "position": {
+            "end": {
+              "column": 15,
+              "line": 20,
+              "offset": 267
+            },
+            "start": {
+              "column": 1,
+              "line": 20,
+              "offset": 253
+            }
+          },
+          "type": "html",
+          "value": "<!-- 独立注释块 -->"
+        }
+      ],
+      "position": {
+        "end": {
+          "column": 1,
+          "line": 21,
+          "offset": 268
+        },
+        "start": {
+          "column": 1,
+          "line": 1,
+          "offset": 0
+        }
+      },
+      "type": "root"
+    },
+    "blocks": [
+      {
+        "attrs": {
+          "level": 1
+        },
+        "depth": 0,
+        "from": 0,
+        "kind": "heading",
+        "to": 9
+      },
+      {
+        "attrs": {
+          "block": true
+        },
+        "depth": 0,
+        "from": 11,
+        "kind": "html",
+        "to": 85
+      },
+      {
+        "attrs": {
+          "block": true
+        },
+        "depth": 0,
+        "from": 87,
+        "kind": "html",
+        "to": 120
+      },
+      {
+        "attrs": {
+          "block": true
+        },
+        "depth": 0,
+        "from": 122,
+        "kind": "html",
+        "to": 179
+      },
+      {
+        "attrs": {},
+        "depth": 0,
+        "from": 181,
+        "kind": "paragraph",
+        "to": 251
+      },
+      {
+        "attrs": {
+          "block": true
+        },
+        "depth": 0,
+        "from": 253,
+        "kind": "html",
+        "to": 267
+      }
+    ],
+    "frontMatter": null,
+    "version": 0
+  },
+  "inputSha256": "d0d8fb9f3de369193013e58afde53bdc1313b183f2fc66deb01eeda9f9ef0774",
+  "kind": "parse",
+  "schemaVersion": 1
+}

@@ -1,0 +1,20 @@
+{
+  "case": "fixture-markdown-edge-html-blocks",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "d0d8fb9f3de369193013e58afde53bdc1313b183f2fc66deb01eeda9f9ef0774",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

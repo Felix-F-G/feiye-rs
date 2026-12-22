@@ -1,0 +1,20 @@
+{
+  "case": "fixture-markdown-edge-mixed-eol",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "473ac3964130bfc99100f301919824486564e3445a44aeb70eb63917577a4262",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

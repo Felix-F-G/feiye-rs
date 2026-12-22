@@ -85,6 +85,7 @@ pub fn parse_document_with(markdown: &str, opts: ParseOptions) -> ParsedDocument
 
     let mut root = parse_to_mdast_value(&parse_source, opts.gfm);
     convert_positions(&mut root, &parse_source);
+    extend_text_positions(&mut root, &parse_source);
     trim_block_end_newlines(&mut root, &parse_source);
     add_missing_nulls(&mut root);
     add_math_data(&mut root);
@@ -188,6 +189,43 @@ fn convert_positions(value: &mut Value, source: &str) {
             }
         }
         _ => {}
+    }
+}
+
+/// markdown-rs 的 text 节点以转义开头时，`start` 落在转义反斜杠之后（如 `\\[TOC\\]` 得 1..7）；
+/// remark 的 text 节点覆盖整段源码（含前导转义反斜杠，0..7）。把 text 的 start 向前扩过紧邻的
+/// 反斜杠（`*em*\\[TOC]` 的 `\\` 也归 text 起点）。
+fn extend_text_positions(value: &mut Value, source: &str) {
+    if let Value::Object(map) = value {
+        let kind = map.get("type").and_then(Value::as_str).map(str::to_string);
+        if kind.as_deref() == Some("text") {
+            let offset = map
+                .get("position")
+                .and_then(|p| p.get("start"))
+                .and_then(|s| s.get("offset"))
+                .and_then(Value::as_u64)
+                .unwrap_or(0) as Offset;
+            if let Some(mut byte) = crate::text::utf16_to_byte(source, offset) {
+                let bytes = source.as_bytes();
+                while byte > 0 && bytes[byte - 1] == b'\\' {
+                    byte -= 1;
+                }
+                let new_offset = byte_to_utf16(source, byte);
+                if new_offset != offset {
+                    if let Some(position) = map.get_mut("position").and_then(Value::as_object_mut) {
+                        let start = point_at(source, new_offset);
+                        position.insert("start".into(), start);
+                    }
+                }
+            }
+        }
+        for child in map.values_mut() {
+            extend_text_positions(child, source);
+        }
+    } else if let Value::Array(items) = value {
+        for item in items {
+            extend_text_positions(item, source);
+        }
     }
 }
 

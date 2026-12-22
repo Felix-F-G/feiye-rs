@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-edge-mixed-eol",
+  "input": "# 混合换行标题\n\n第一段第一行\n第二段第一行\r\n段落里的第二行\r第三段第一行\n\n- 项一\n- 项二\r\n\n```js\nconst x = 1;\nconst y = 2;\r\n```\n",
+  "inputSha256": "473ac3964130bfc99100f301919824486564e3445a44aeb70eb63917577a4262",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/edge-mixed-eol.md"
+}

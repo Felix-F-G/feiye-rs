@@ -1,0 +1,52 @@
+{
+  "case": "fixture-markdown-edge-cjk-emoji",
+  "expected": {
+    "headingIds": [
+      [
+        0,
+        "中文标题--与-emoji"
+      ],
+      [
+        93,
+        "表格里的中文"
+      ],
+      [
+        147,
+        "脚注与公式"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [
+          {
+            "children": [],
+            "from": 93,
+            "id": "表格里的中文",
+            "level": 2,
+            "line": 5,
+            "text": "表格里的中文",
+            "to": 102
+          },
+          {
+            "children": [],
+            "from": 147,
+            "id": "脚注与公式",
+            "level": 2,
+            "line": 11,
+            "text": "脚注与公式",
+            "to": 155
+          }
+        ],
+        "from": 0,
+        "id": "中文标题--与-emoji",
+        "level": 1,
+        "line": 1,
+        "text": "中文标题 😀 与 emoji",
+        "to": 17
+      }
+    ]
+  },
+  "inputSha256": "591fe9f5944c7ad70c6bd88e7529ac46f1bdd1ea9af8ca6afe57bf05fdf8d98d",
+  "kind": "outline",
+  "schemaVersion": 1
+}

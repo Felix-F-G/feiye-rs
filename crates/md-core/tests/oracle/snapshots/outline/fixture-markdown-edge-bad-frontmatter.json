@@ -1,0 +1,25 @@
+{
+  "case": "fixture-markdown-edge-bad-frontmatter",
+  "expected": {
+    "headingIds": [
+      [
+        38,
+        "坏-yaml-之后的标题"
+      ]
+    ],
+    "outline": [
+      {
+        "children": [],
+        "from": 38,
+        "id": "坏-yaml-之后的标题",
+        "level": 1,
+        "line": 7,
+        "text": "坏 YAML 之后的标题",
+        "to": 52
+      }
+    ]
+  },
+  "inputSha256": "fac391424fdf7055192a61a947e241b254c1c07fc6cf648de93bf5cc021f454c",
+  "kind": "outline",
+  "schemaVersion": 1
+}

@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-edge-table-footnotes-links",
+  "input": "# 表格 / 脚注 / 链接边界\n\n| 左对齐 | 居中 | 右对齐 |\n| :--- | :---: | ---: |\n| `a|b` | 转义 \\| 竖线 | 尾空 |\n| 1 | 2 | 3 |\n\n正文引用 [^a]、[^b]、[^missing]，重复引用 [^a]。\n\n[^a]: 脚注 A 内容。\n[^b]: 脚注 B 第一行\n    续行内容。\n\n[^c]: 未被引用的脚注。\n\n[完整][full]、[折叠][]、[简短] 与 ![图片][img]。\n\n[full]: https://example.com/full \"完整标题\"\n[折叠]: https://example.com/collapsed\n[简短]: https://example.com/short\n[img]: data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7\n\n[TOC]\n\n\\[TOC\\]\n",
+  "inputSha256": "059d018275a921ce7e2d6d606e4d8fd88fad1810f3e7be36f321c0b41ddd1d4e",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/edge-table-footnotes-links.md"
+}

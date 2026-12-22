@@ -1,0 +1,20 @@
+{
+  "case": "fixture-markdown-edge-crlf",
+  "expected": {
+    "ast": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    },
+    "text": {
+      "defs": {},
+      "order": [],
+      "refs": [],
+      "warnings": []
+    }
+  },
+  "inputSha256": "d672f589fa085be299fab9ca202f93ce4ef2ef4723555d63c1a3dea9b72c211a",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

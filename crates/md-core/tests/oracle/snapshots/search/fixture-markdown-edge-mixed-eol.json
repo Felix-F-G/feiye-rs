@@ -1,0 +1,210 @@
+{
+  "case": "fixture-markdown-edge-mixed-eol",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 4,
+              "renderedTo": 6,
+              "sourceFrom": 6,
+              "sourceTo": 8,
+              "targetIndex": 0
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 10,
+              "renderedTo": 11,
+              "sourceFrom": 69,
+              "sourceTo": 70,
+              "targetIndex": 4
+            },
+            {
+              "renderedFrom": 23,
+              "renderedTo": 24,
+              "sourceFrom": 82,
+              "sourceTo": 83,
+              "targetIndex": 4
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 0,
+          "kind": "heading",
+          "to": 8
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 6,
+            "sFrom": 2,
+            "sTo": 8
+          }
+        ],
+        "text": "混合换行标题"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 10,
+          "kind": "paragraph",
+          "to": 39
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 29,
+            "sFrom": 10,
+            "sTo": 39
+          }
+        ],
+        "text": "第一段第一行\n第二段第一行\r\n段落里的第二行\r第三段第一行"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 43,
+          "kind": "paragraph",
+          "to": 45
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 2,
+            "sFrom": 43,
+            "sTo": 45
+          }
+        ],
+        "text": "项一"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 2,
+          "from": 48,
+          "kind": "paragraph",
+          "to": 50
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 2,
+            "sFrom": 48,
+            "sTo": 50
+          }
+        ],
+        "text": "项二"
+      },
+      {
+        "block": {
+          "attrs": {
+            "fenced": true,
+            "lang": "js"
+          },
+          "depth": 0,
+          "from": 53,
+          "kind": "code",
+          "to": 89
+        },
+        "kind": "code",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 12,
+            "sFrom": 59,
+            "sTo": 71
+          },
+          {
+            "rFrom": 13,
+            "rTo": 25,
+            "sFrom": 72,
+            "sTo": 84
+          }
+        ],
+        "text": "const x = 1;\nconst y = 2;"
+      }
+    ]
+  },
+  "inputSha256": "473ac3964130bfc99100f301919824486564e3445a44aeb70eb63917577a4262",
+  "kind": "search",
+  "schemaVersion": 1
+}

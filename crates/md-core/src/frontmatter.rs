@@ -231,16 +231,37 @@ fn yaml_invalid(_value: &str, message: &str, line: usize) -> YamlCheck {
 }
 
 /// 未闭合流式序列：复刻旧 `yaml@2.9.1` 的错误文案（`synthetic-frontmatter-bad-yaml` 快照）。
-fn unclosed_flow_sequence(value: &str, _line_index: usize) -> YamlCheck {
+fn unclosed_flow_sequence(value: &str, flow_line_index: usize) -> YamlCheck {
+    // 旧 `yaml` 库把未闭合流式集合报在「打断它的下一个顶层键」行（列 1）；没有后续顶层键时
+    // 报在下一个（空的）行上。错误帧列出从首行到该行的内容 + 一个 `^` 行。
     let ls = lines(value);
-    let reported = ls.len() + 1; // 未闭合的流式集合报在下一个（空的）行上
+    let interruption = ls
+        .iter()
+        .enumerate()
+        .skip(flow_line_index + 1)
+        .find(|(_, line)| {
+            let trimmed = line.content.trim();
+            !trimmed.is_empty() && !line.content.starts_with([' ', '\t'])
+        })
+        .map(|(index, _)| index + 1);
+    let reported = interruption.unwrap_or(ls.len() + 1);
     let last_content = ls
         .iter()
         .rposition(|line| !line.content.trim().is_empty())
         .map_or(0, |i| i + 1);
     let file_line = reported.min(last_content) + 1;
+    let frame_end = reported.min(ls.len());
+    let mut frame: String = ls[..frame_end]
+        .iter()
+        .map(|line| line.content)
+        .collect::<Vec<_>>()
+        .join("\n");
+    if reported > ls.len() {
+        // 报在「下一个（空的）行」时，错误帧含该空行（`title: [unclosed\n\n^`）。
+        frame.push('\n');
+    }
     let message = format!(
-        "Flow sequence in block collection must be sufficiently indented and end with a ] at line {reported}, column 1:\n\n{value}\n^\n"
+        "Flow sequence in block collection must be sufficiently indented and end with a ] at line {reported}, column 1:\n\n{frame}\n^\n"
     );
     YamlCheck {
         valid: false,

@@ -1,0 +1,7 @@
+{
+  "case": "fixture-markdown-edge-crlf",
+  "input": "---\r\ntitle: CRLF 文档\r\n---\r\n\r\n# CRLF 标题\r\n\r\n段落第一行\r\n段落第二行\r\n\r\n- 列表一\r\n- 列表二\r\n\r\n| 列 A | 列 B |\r\n| --- | ---: |\r\n| 1 | 2 |\r\n\r\n```js\r\nconst x = 1;\r\n```\r\n",
+  "inputSha256": "d672f589fa085be299fab9ca202f93ce4ef2ef4723555d63c1a3dea9b72c211a",
+  "schemaVersion": 1,
+  "source": "tests/fixtures/markdown/edge-crlf.md"
+}

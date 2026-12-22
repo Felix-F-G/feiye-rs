@@ -1,0 +1,54 @@
+{
+  "case": "fixture-markdown-edge-cjk-emoji",
+  "expected": {
+    "ast": {
+      "defs": {
+        "注": {
+          "contentFrom": 189,
+          "contentTo": 197,
+          "from": 183,
+          "label": "注",
+          "to": 197
+        }
+      },
+      "order": [
+        "注"
+      ],
+      "refs": [
+        {
+          "from": 176,
+          "index": 1,
+          "label": "注",
+          "to": 180
+        }
+      ],
+      "warnings": []
+    },
+    "text": {
+      "defs": {
+        "注": {
+          "contentFrom": 189,
+          "contentTo": 197,
+          "from": 183,
+          "label": "注",
+          "to": 197
+        }
+      },
+      "order": [
+        "注"
+      ],
+      "refs": [
+        {
+          "from": 176,
+          "index": 1,
+          "label": "注",
+          "to": 180
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "inputSha256": "591fe9f5944c7ad70c6bd88e7529ac46f1bdd1ea9af8ca6afe57bf05fdf8d98d",
+  "kind": "footnotes",
+  "schemaVersion": 1
+}

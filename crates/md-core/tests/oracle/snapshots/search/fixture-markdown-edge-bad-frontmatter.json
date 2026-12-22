@@ -1,0 +1,126 @@
+{
+  "case": "fixture-markdown-edge-bad-frontmatter",
+  "expected": {
+    "queries": [
+      {
+        "options": {},
+        "query": "标题",
+        "result": {
+          "hits": [
+            {
+              "renderedFrom": 10,
+              "renderedTo": 12,
+              "sourceFrom": 50,
+              "sourceTo": 52,
+              "targetIndex": 0
+            }
+          ],
+          "invalid": false
+        }
+      },
+      {
+        "options": {},
+        "query": "THE",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "caseSensitive": true
+        },
+        "query": "The",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "word": true
+        },
+        "query": "a",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "\\d+",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      },
+      {
+        "options": {
+          "regex": true
+        },
+        "query": "(",
+        "result": {
+          "hits": [],
+          "invalid": true
+        }
+      },
+      {
+        "options": {},
+        "query": "",
+        "result": {
+          "hits": [],
+          "invalid": false
+        }
+      }
+    ],
+    "targets": [
+      {
+        "block": {
+          "attrs": {
+            "level": 1
+          },
+          "depth": 0,
+          "from": 38,
+          "kind": "heading",
+          "to": 52
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 12,
+            "sFrom": 40,
+            "sTo": 52
+          }
+        ],
+        "text": "坏 YAML 之后的标题"
+      },
+      {
+        "block": {
+          "attrs": {},
+          "depth": 0,
+          "from": 54,
+          "kind": "paragraph",
+          "to": 59
+        },
+        "kind": "inline",
+        "lossy": false,
+        "segments": [
+          {
+            "rFrom": 0,
+            "rTo": 5,
+            "sFrom": 54,
+            "sTo": 59
+          }
+        ],
+        "text": "正文段落。"
+      }
+    ]
+  },
+  "inputSha256": "fac391424fdf7055192a61a947e241b254c1c07fc6cf648de93bf5cc021f454c",
+  "kind": "search",
+  "schemaVersion": 1
+}
