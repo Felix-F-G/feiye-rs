@@ -1,0 +1,26 @@
+# M2 进度（md-core / export 迁 Rust）
+
+> 2026-12-22 起；范围/出口见 `docs/spec/M2-scope.md`。读数只记已提交的；WIP 不冒充。
+
+## 已落
+
+| 票 | 提交 | 读数 |
+|---|---|---|
+| R2-1 parse/AST | `91cc52e` | **parse 25/25 0 diff**（AST 逐字段+blocks+version+frontMatter）；**outline 25/25 0 diff**；`known-deviations` 0 条；md-core lib 89 + oracle_diff 2 passed / 4 ignored；fmt/clippy 绿；删 parse_fragment/table.rs/oracle_diff_smoke.rs；解析器 `markdown 1.0.0`（woorm/markdown-rs，serde） |
+| R2-1 依赖 | `e8af24b` | 根 Cargo.toml `markdown = { version = "1", features = ["serde"] }`；Cargo.lock 441 包（markdown 1.0.0 / unicode-id 0.3.7） |
+| 范围/票务 | `f956900`、`2f6ab9f` | M2-scope；R2-1 关票；R2-2/R2-3 解锁 |
+
+## 进行中（WIP，未提交）
+
+| 票 | Owner | 状态 |
+|---|---|---|
+| R2-2 块模型/链接/脚注/表格/frontmatter | Rust Core | 已派工（`primitives`/`links`/`footnotes` 打开并跑绿；25/25 0 diff） |
+| R2-4 export | Rust Core 2 | `crates/export/src/**` 在写（walk/compose/tokens/assets/print/ctx/input/render/inline/text/types）；`oracle_diff.rs` 待提交；fmt/clippy 暂红在 export WIP |
+| R2-3 TOC/搜索匹配半边 | Rust Core（R2-2 后） | 待接 |
+
+## 待办
+
+- rust-core-2 提交 R2-4 后：复跑 workspace fmt/clippy/test -j 2；R2-4 25 例 diff 数落档。
+- R2-2 提交后：R2-3 接；R2-5（属性测试/差分收口/TS 基线裁剪）；R2-6（性能 + alpha.1）。
+- 旧 TS 基线保留到 R2-5；快照不可改；`known-deviations.json` 默认空，新增需 `ticket`+`approvedBy`。
+- M1 剩余：R1-5 mac open-file（留正式版）、R1-7 出包链 M4 项、探针 ①–④⑥ 挂票。
