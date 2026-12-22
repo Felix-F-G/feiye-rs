@@ -292,7 +292,7 @@ mod tests {
     fn describe_matches_old_host_info_shape() {
         let info = describe();
         assert_eq!(info.name, "扉页");
-        assert_eq!(info.version, "2.0.0-alpha.0");
+        assert_eq!(info.version, "2.0.0-alpha.1");
         assert_eq!(info.platform, platform_name());
         assert!(["win32", "darwin", "linux"].contains(&info.platform.as_str()));
     }

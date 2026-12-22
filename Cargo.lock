@@ -734,7 +734,7 @@ dependencies = [
 
 [[package]]
 name = "feiye-app"
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 dependencies = [
  "fye-export",
  "fye-host",
@@ -895,7 +895,7 @@ dependencies = [
 
 [[package]]
 name = "fye-export"
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 dependencies = [
  "fye-md-core",
  "serde",
@@ -904,7 +904,7 @@ dependencies = [
 
 [[package]]
 name = "fye-host"
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 dependencies = [
  "regex",
  "serde_json",
@@ -913,7 +913,7 @@ dependencies = [
 
 [[package]]
 name = "fye-ipc"
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 dependencies = [
  "serde",
  "serde_json",
@@ -921,7 +921,7 @@ dependencies = [
 
 [[package]]
 name = "fye-md-core"
-version = "2.0.0-alpha.0"
+version = "2.0.0-alpha.1"
 dependencies = [
  "html-escape",
  "markdown",
