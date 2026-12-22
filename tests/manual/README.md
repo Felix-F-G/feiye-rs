@@ -1,13 +1,14 @@
 # tests/manual — 真机验收清单（QA 写区）
 
 > 来源：旧仓 `Felix-F-G/HEHY` `master` @ `ff6d0453e04800c3ba73828532af242c2541c66e`（1.12.2）的 `tests/manual/1.12.2-acceptance.md` 原样复制（`cmp` 一致，sha256 见 `docs/baseline/README.md`）。
-> 旧仓 `tests/manual/` 共 121 项：108 个 `.md` + 12 个 `fixtures*` 目录 + 1 个 `使用说明.txt`；本仓只迁 **1.12.2** 一份验收清单（同版唯一）＋ `fixtures-0.30.0/` 4 件 e2e/手工夹具（R3-9 第六批；只作夹具，不另立验收清单），其余留旧仓只读。
+> 旧仓 `tests/manual/` 共 121 项：108 个 `.md` + 12 个 `fixtures*` 目录 + 1 个 `使用说明.txt`；本仓只迁 **1.12.2** 一份验收清单（同版唯一）＋ `fixtures-0.30.0/` 4 件 e2e/手工夹具（R3-9 第六批）＋ `0.21.0-checklist.md` 1 件 e2e 夹具（R3-9 第八批；**只作夹具，非验收清单**；「历史版本清单不迁入」指不另立验收清单，不禁止作为测试夹具只读引用），其余留旧仓只读。
 
 ## 1. 本目录
 
 | 文件 | 说明 |
 |---|---|
 | `1.12.2-acceptance.md` | 1.12.2 真机验收清单，**3 格**：格 1 Windows（表格格内点命令栏「格式」）、格 2–3 macOS（1.12.0 未验，本版接着验）。结果列全空 = **待回填**（不代填、不推测） |
+| `0.21.0-checklist.md` | R3-9 第八批：旧仓 `HEHY/src/tests/manual/0.21.0-checklist.md` 原样迁入（13,114 B，`cmp` 一致）；**e2e 夹具，非验收清单**（Lead 2026-12-22 裁定：作为 `tests/e2e/m1-151-seed-passthrough.spec.ts` 的只读夹具；本节「历史版本清单不迁入」指不另立验收清单，不禁止作为测试夹具只读引用） |
 | `fixtures-0.30.0/`（4 件） | R3-9 第六批：旧仓 `HEHY/src/tests/manual/fixtures-0.30.0/` 原样迁入（`cmp` 一致）：`格1-文件关联.md`、`格4-IME组合.md`、`格5-PDF导出.md`、`格6-无障碍.md`；**只作 e2e/手工夹具，不是验收清单**；当前 `tests/e2e/m1-208-in-page-anchor.spec.ts` 读 `格6-无障碍.md`（判据④），其余 3 件留作后续真机/手工夹具 |
 
 ## 2. 回填纪律（AGENTS.md §真机验收）

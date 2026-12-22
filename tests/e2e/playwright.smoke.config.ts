@@ -20,10 +20,13 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
  *   m1-234-cross-doc-anchor 5、table-styles 2、footnotes 3、task-list 7、m0-29-link-label-url 3、
  *   m0-40-blank-line-rhythm 6，35 条）＝ **32 文件 147 条**；**第七批 U6/U7 快腿**
  *   （m0-30 3、m0-31 1、m1-9 2、m1-17 8、m1-128 3、m1-136 4、m1-277 4、m1-284 6、
- *   m1-10 2、m1-161 1，34 条）＝ **42 文件 181 条**；
+ *   m1-10 2、m1-161 1，34 条）＝ **42 文件 181 条**；**第八批 U6/U7/U9 快腿**
+ *   （m1-151-seed-passthrough 2、m1-286-underline 7、m1-287-supersub 7、
+ *   m1-259-table-inline-edit 9、m1-283-table-cell-shift-enter 7、m1-290-cell-edit-tab-switch 2、
+ *   m1-91-outline-worker-leg 1，35 条）＝ **49 文件 216 条**；
  *   重腿（`m1-99-extreme-convergence`、`m1-103-build-scope`、`m1-103-load-frame-readout`，
  *   16 条）拆到 `playwright.heavy.config.ts`（独立 CI job `browser-smoke-heavy`，需 Lead 改
- *   `ci.yml`）；两档合计 **45 文件 197 条**；
+ *   `ci.yml`）；两档合计 **52 文件 232 条**；
  *   **不跑旧仓 122 全量**（全量另立 config/job，需报 Lead；Pod 无 Chromium，跑批走 CI）；
  * - 拆重腿理由（run 9，51016122336）：全量 59 条在单 job 里 3.3m、`loadavg` 3.06；重腿
  *   占约 2.1m（m1-103-build-scope 13 条 ~118s 为主），且 `m1-99-extreme` ④ 的异步
@@ -40,7 +43,7 @@ const repoRoot = fileURLToPath(new URL('../..', import.meta.url))
 export default defineConfig({
   testDir: '.',
   testMatch:
-    /(smoke|m3-baseline|tracer|widgets|m1-15-viewport-scroll|m1-229-editor-measure|m1-23-hit-region-offset|m1-23-spacing-border-box|m1-254-editor-refocus|m1-37-ctrl-multi-select|m1-288-paste-plain|m1-39-three-tab-paste-stress|m1-99-viewport-gate|m0-acceptance|all-syntax|block-markers|table-overflow|m1-272-find-entry|outline|m1-233-quick-open|global-search|find|toc|m0-33-toc-in-containers|m1-208-in-page-anchor|m1-11-indented-code-search|m1-234-cross-doc-anchor|table-styles|footnotes|task-list|m0-29-link-label-url|m0-40-blank-line-rhythm|m0-30-widget-projection-refs|m0-31-footnote-masking|m1-9-mark-highlight|m1-17-list-loose|m1-128-marker-click|m1-136-task-item-inline|m1-277-block-body|m1-284-body-indented-heading|m1-10-table-blank-line|m1-161-table-br-reconcile)\.spec\.ts$/,
+    /(smoke|m3-baseline|tracer|widgets|m1-15-viewport-scroll|m1-229-editor-measure|m1-23-hit-region-offset|m1-23-spacing-border-box|m1-254-editor-refocus|m1-37-ctrl-multi-select|m1-288-paste-plain|m1-39-three-tab-paste-stress|m1-99-viewport-gate|m0-acceptance|all-syntax|block-markers|table-overflow|m1-272-find-entry|outline|m1-233-quick-open|global-search|find|toc|m0-33-toc-in-containers|m1-208-in-page-anchor|m1-11-indented-code-search|m1-234-cross-doc-anchor|table-styles|footnotes|task-list|m0-29-link-label-url|m0-40-blank-line-rhythm|m0-30-widget-projection-refs|m0-31-footnote-masking|m1-9-mark-highlight|m1-17-list-loose|m1-128-marker-click|m1-136-task-item-inline|m1-277-block-body|m1-284-body-indented-heading|m1-10-table-blank-line|m1-161-table-br-reconcile|m1-151-seed-passthrough|m1-286-underline|m1-287-supersub|m1-259-table-inline-edit|m1-283-table-cell-shift-enter|m1-290-cell-edit-tab-switch|m1-91-outline-worker-leg)\.spec\.ts$/,
   workers: 1,
   fullyParallel: false,
   timeout: 60_000,
