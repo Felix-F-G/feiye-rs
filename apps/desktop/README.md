@@ -227,19 +227,21 @@ Tauri 腿 `createServices` 装配：`runtime: 'tauri'`、`fileService: createTau
 | 大纲（R3-2 Rust 解析接线） | `host_outline_build` | `{ tabId, text }`（Rust `host_outline_build(tab_id, text)` → `OutlineData`；契约 #21 既有，不新增 command 名） |
 | 启动自带文件 | `host_files_initial` | `{}`（未注册时 `initialFile()` 吞错返 null） |
 | 脏计数（单向） | `host_files_set_dirty` | `{ count }`（失败静默） |
-| 导出 HTML / PDF | `host_files_save_html` / `host_files_export_pdf` | `{ input }`（桥已实现；Rust 未注册、Tauri 腿当前未接导出，见 9.4） |
+| 导出 HTML（R3-7） | `host_files_save_html` | `{ input: { suggestedName, html } }`（Rust 已注册；Tauri 导出走原生另存为，取消 → `null` → `cancelled`） |
+| 导出 PDF（不判/延后） | `host_files_export_pdf` | `{ input }`（桥已实现；Rust 未注册、Tauri 腿未接；PDF 不判/延后） |
 | 版本/平台 | `host_describe` | `{}` |
 | 外链 | `host_open_external` | `{ url }` |
 | 文件事件（10 条） | `host://files/{open-requested,open-dialog-requested,save-requested,save-as-requested,export-requested,export-pdf-requested,close-discarded}`、`host://search/open-requested`、`host://view/{focus-mode-requested,typewriter-mode-requested}` | void 事件 payload 按 `null` 转调（待真机实测） |
 
-**Rust 侧现状（`apps/desktop/src-tauri/src/lib.rs` / `commands.rs`）**：已注册 **8 条**——`host_describe`、`host_files_open`、`host_files_read`、`host_files_save`、`host_files_initial`、`host_files_set_dirty`、`host_outline_build`（R3-2 接）、`host_settings_snapshot`（`host_files_initial`/`host_files_set_dirty` 由 rust-host `287b044` 补齐；R3-2 `0a244aa` 加 `host_outline_build`）。
+**Rust 侧现状（`apps/desktop/src-tauri/src/lib.rs` / `commands.rs`）**：已注册 **9 条**——`host_describe`、`host_files_open`、`host_files_read`、`host_files_save`、`host_files_initial`、`host_files_set_dirty`、`host_outline_build`（R3-2 接）、`host_files_save_html`（R3-7 接）、`host_settings_snapshot`（`host_files_initial`/`host_files_set_dirty` 由 rust-host `287b044` 补齐；R3-2 `0a244aa` 加 `host_outline_build`；R3-7 rust-host 加 `host_files_save_html`）。
 - `host_files_save` 是**平铺实参**（`path` / `suggested_name` / `text` / `expected_mtime_ms`），不是 `{ input }` 包装；前端 `toTauriSaveArgs` 已按真壳签名对齐（`tauri-file-service.ts` 与 `tauri-host-bridge.ts` 共用）。
 - `host_files_open` 的 M1 探针语义：`defaultDir` 指向**已存在文件**时直接读它返回，否则返回 `None`（未接 `tauri-plugin-dialog`）→ App 的「打开」对话框在 M1 真机上还不能弹，待 R1-2 接 dialog 插件。
 - `host_files_save` 无 `path`（另存为）→ Rust 返回错误「另存为对话框尚未接线」，前端按真实错误上抛（不伪装成功）。
 - `host_files_initial`：M1 最小实现恒 `None`（argv/open-file 待 R1-5）→ 前端 `initialFile()` 得 `null`，启动按「无自带文件」继续；前端仍保留 catch→null 兜底（命令缺失/读失败不炸启动链路）。
 - `host_files_set_dirty`：单向 `{ count }`，Rust 侧 `AtomicU32` 记账（真壳关窗确认接线前的计数就位）；前端失败静默。
 - `host_outline_build`（R3-2）：`fye_md_core::parse_document` + `build_outline` → `OutlineData`（key=`tabId:id`、depth、flat DFS 前序、from/to UTF-16；empty=document-empty（trim 空不解析）/no-headings/ready，**永不 loading**；照旧 `packages/host/src/outline.ts`；oracle 34 例对拍 + 旧 `outline.test.ts` 期望搬运 4 条单测）。
-- `host_open_external` 仍未注册（Tauri 腿当前用默认 `window.open` 兜底，未走该 command）；`host_files_save_html`/`host_files_export_pdf` 未注册（Tauri 腿当前未接导出）；`host_search_start`/`host_search_cancel` 未注册（Tauri 跨文件搜索归 R4-2，不伪造）。
+- `host_files_save_html`（R3-7）：Rust 真壳弹「导出 HTML」保存框（建议名 `suggestedName`、过滤器 HTML 文件 html/htm），取消 → `None`，选中 → 原子写（派生文件不带 mtime 基线）；前端 `createHostExportSink(files)` → `files.saveHtml({ suggestedName, html })`，取消 → `cancelled`（App 显示「已取消导出」不报红），失败 → `导出失败：…`。渲染仍在渲染层 TS `@md-studio/export`（ADR-0004 A）。
+- `host_open_external` 仍未注册（Tauri 腿当前用默认 `window.open` 兜底，未走该 command）；`host_files_export_pdf` 未注册（Tauri 腿未接；PDF 不判/延后）；`host_search_start`/`host_search_cancel` 未注册（Tauri 跨文件搜索归 R4-2，不伪造）。
 
 未注册/失败时的表现：open/save/read → 打开/保存失败提示（真实错误，不伪装成功）；`host_describe` reject → 设置面板版本行/自检版本隐藏；`initialFile`/`setDirtyCount` 吞错不阻塞启动。
 
@@ -254,7 +256,7 @@ Tauri 腿 `createServices` 装配：`runtime: 'tauri'`、`fileService: createTau
 | `settings` | ❌ undefined | `settings-runtime` 落 localStorage 后端（**不落** `userData/settings.json`）；首帧用默认 style |
 | `journal` / `close` / `shell` / `diag` / `appMenu` / `appInfo` / `clipboard` / `contextMenu` / `search` / `attachment` / `assets` / `workspace` / `remoteImage` / `startup` | ❌ undefined | 崩溃恢复关闭；无原生菜单/关于版本占位/标题栏上报/落盘诊断；纯文本粘贴 reader=null（不插不抛）；无右键原生菜单；全局搜索入口不出现（Tauri 搜索归 R4-2）；附件落盘走失败提示；`md-asset://` 协议未注册 → 本地图片不显示；工作区走浏览器实现（无文件夹选择器）；启动计时无落盘 |
 | `hasNativeFiles()` | Tauri 下 **false** | `App.tsx` 关窗守卫 `native=false` → **保留 beforeunload 兜底**（未接 `host://close/prompt` 前不丢未保存内容；与 Electron 原生确认框体验不同） |
-| 导出 HTML | 浏览器下载降级 | Tauri WebView 下载行为**待验证**；R1-9 后续切 `host_files_save_html` 宿主落盘 |
+| 导出 HTML | ✅ 已接（R3-7） | `createHostExportSink(files)` → `files.saveHtml` → `host_files_save_html` 原生另存为；取消 → `cancelled`（状态栏「已取消导出」不报红）；渲染仍 TS `@md-studio/export`（ADR-0004 A）；资产/图块走 `createHostAssetLoader`+`createExportDiagram`（`md-asset://` 未注册 → 本地相对图仍不显示，待后续）；失败 → `导出失败：…` |
 | 导出 PDF | null | WebView2 `PrintToPdf` / WKWebView `createPDF` 后端待 R1-4 探针 |
 
 ### 9.4 验证读数（2026-12-21，Pod 单 worker）
@@ -270,7 +272,7 @@ Tauri 腿 `createServices` 装配：`runtime: 'tauri'`、`fileService: createTau
 ### 9.5 未验证 / 下一步
 
 - **真机**：WebView2/WKWebView 下 `invoke('host_files_open'|'save'|'read')` 实际握手、Rust handler 入参签名（平铺 vs `input` 包装）是否与本桥约定一致；`host_files_initial`（恒 `None`，argv/open-file 待 R1-5）与 `host_files_set_dirty` 已在真壳注册（`287b044`），行为待真机/runner 验证（`287b044` 推送 + dispatch 后才会在 Windows/macOS runner 上编译）。
-- **待接**：init script 注入 `platform`/`settings` snapshot/`mica`（首帧同步）；`host://close/prompt` 关窗握手（接后 `hasNativeFiles`/close guard 再按腿调整）；`settings`/`journal` 持久化桥；`md-asset://` 协议；`appMenu` 前端桥（`host://appmenu/requested`/`recent-missing`/`fullscreen-changed` 订阅 + `host_appmenu_invoke`；原生菜单已在 R3-1 建，见 `src-tauri/README.md` §8）；`host_files_save_html`/`host_files_export_pdf`；Tauri 跨文件搜索（R4-2）；Tauri 集成腿 e2e。
+- **待接**：init script 注入 `platform`/`settings` snapshot/`mica`（首帧同步）；`host://close/prompt` 关窗握手（接后 `hasNativeFiles`/close guard 再按腿调整）；`settings`/`journal` 持久化桥；`md-asset://` 协议；`appMenu` 前端桥（`host://appmenu/requested`/`recent-missing`/`fullscreen-changed` 订阅 + `host_appmenu_invoke`；原生菜单已在 R3-1 建，见 `src-tauri/README.md` §8）；`host_files_export_pdf`（PDF 不判/延后）；Tauri 跨文件搜索（R4-2）；Tauri 集成腿 e2e。导出 HTML 的宿主落盘已接（R3-7）。
 - **macOS**：`platform` 未注入前键位/版式按 win 默认，属已知限制；真机验证时先确认平台注入再评 mac 两列键位。
 
 ### 9.6 M3 续（R3-1 / R3-2）
@@ -288,7 +290,7 @@ Tauri 腿 `createServices` 装配：`runtime: 'tauri'`、`fileService: createTau
 | `src/editor/anchor-link.ts` | `headingIds, parseDocument`（`@md-studio/markdown-core`） | **快路径** `outline.flat`（Tauri＝Rust `host_outline_build`，R3-2 `0a244aa`；`App.tsx:770` `readHostBridge()?.outline` → `outline` state → `anchorTargetFrom`）；兜底 `headingIds`/`parseDocument` 留 TS | **可切点已切（R3-2 接线 + R3-11 对拍）**；兜底按 ADR-0003 D2/D3 留 TS——`OutlineData.flat` 不含空标题 `#section` id（`buildOutline` 设计），且兜底覆盖 worker 滞后/新标题未进快照 |
 | `src/editor/frontmatter-warning.ts` | `parseFrontMatter` | TS helper（纯函数，状态栏提示） | **不判 / 留 TS**（ADR-0003 D3：编辑期 helper；不新增 command） |
 | `src/services/copy-as-html.ts` | `parseDocument` + 动态 `@md-studio/export` | TS export（`renderDocument`，真实 KaTeX/Shiki/Mermaid/DOMPurify/资源） | **不判 / 延后**（ADR-0004 A：Tier 1 仅 fake 渲染器；现在切会降级渲染；Tier 2 归 M4 另裁） |
-| `src/services/export-html.ts` | 动态 `@md-studio/export` + type imports | TS export（`exportHtml`，`editorSanitize()`、`export-assets` Mermaid/资源） | **不判 / 延后**（同上；ADR-0004 A） |
+| `src/services/export-html.ts` | 动态 `@md-studio/export` + type imports | TS export（`exportHtml`，`editorSanitize()`、`export-assets` Mermaid/资源）；**R3-7 只切宿主落盘**（`createHostExportSink(files)` → `host_files_save_html`），渲染仍 TS | **不判 / 延后**（渲染；ADR-0004 A；落盘已接） |
 | `src/services/export-assets.ts` / `src/editor/widget-registry.ts` | type imports `@md-studio/export`（`AssetData`/`AssetLoader`/`DiagramRenderer`/`Sanitizer`） | TS export 装配 / 编辑期净化器 | **不判 / 延后**（export 渲染支撑；随 ADR-0004 A 留 TS；无运行时整篇解析） |
 | `src/outline/outline-model.ts` | `buildOutlineData`（`@md-studio/host` → TS `markdown-core`） | Tauri 主路径＝Rust `host_outline_build`；`buildOutlineView` 仅作 bridge reject/首屏同步兜底 + browser/e2e | **主路径已切 Rust（R3-2）；TS 留 fallback + browser/e2e（不计入生产主路径；ADR-0003 D2 渲染支撑）** |
 | `src/outline/outline.worker.ts` + `packages/host/src/outline.ts` | `buildOutlineData` / `parseDocument` + `buildOutline`（TS） | browser/e2e worker 腿（`outline.worker?worker`）；Tauri 腿不执行（有 bridge 即走 Rust；仅失败时同步 fallback 同上一行） | **browser/e2e 腿保留 TS（不计入）；不删（R4-6 重定）** |
@@ -354,3 +356,11 @@ Tauri 腿 `createServices` 装配：`runtime: 'tauri'`、`fileService: createTau
 - **R3-4**：32 文件 684 tests → **0 failed**。
 - **R3-5**：19 文件 275 tests → **0 failed**。
 - 本轮**未改产品代码/未改装饰实现/未加测试**（既有单测已覆盖；缺的是 e2e/真机，归 R3-9/R3-10）；**未验证**：43 条逐条 e2e 探针、WebView 渲染/IME/字体、Tauri 搜索（R4-2）。缺口如实列：43 条语法目前只有单测层覆盖 + 旧仓 diff 0 等价证据，无 per-entry 浏览器断言。
+
+## 12. R3-7 Tauri 导出 HTML 切原生另存为（2026-12-22）
+
+- **改动**：`services/index.ts` 的 Tauri 分支 `exportHtml` 从 `createBrowserExportHtml()`（下载降级）切到 `createHostExportSink(files)`（`getTauriHostBridge(tauriDeps).files` → `files.saveHtml({ suggestedName, html })` → `host_files_save_html`）；资产/图块装配改为与 Electron 腿同源（`createHostAssetLoader` + `createExportDiagram`；`md-asset://` 协议未注册 → 本地相对图仍不显示，与 R1-9 降级矩阵一致）；渲染仍 TS `@md-studio/export`（ADR-0004 A，不判/延后）；`exportPdf` 仍 `null`（PDF 不判/延后）；`createBrowserExportHtml` 保留给浏览器/预览腿。
+- **取消/成功/失败**：`host_files_save_html` 取消 → `null` → sink 返回 `null` → `ExportOutcome = cancelled`（App 显示「已取消导出」不报红）；成功 → `HostFileRef` → `saved`（`write.name`）；失败 → `failed`（`导出失败：<宿主短句>`，不抛）。
+- **单测**：`services/services-tauri.test.ts` 7→10 tests（新增 3 条：成功走 `host_files_save_html` `{ input: { suggestedName, html } }` 且不触发 `anchor.click` 浏览器下载；取消 → `cancelled`；reject → `failed`；用 `vi.mock('@md-studio/export')` 固定产物，避免 jsdom 跑 KaTeX/Shiki/Mermaid）。
+- **读数**：`pnpm typecheck` EXIT 0；`pnpm build:web` EXIT 0（25.56s）；定向单测 11 文件 **134 passed**（services-tauri 10、services-assembly 13、export-html 10、export-html-assets 6、export-html-inline-html 3、export-assets 26、export-pdf 11、tauri-host-bridge 15、tauri-file-service 13、preview-export-stub 3、command-layout 24）；未改 Rust/crates/根配置。
+- **未验证**：真壳 `host_files_save_html` 实际弹框/写盘（第 8 次 run 编译 + R3-10 真机）；取消/成功/失败三态在真机状态栏的文案；`md-asset://` 未注册下导出本地图片仍不内联（R3-7 未碰，记 R3-9/后续）；e2e 导出 spec 待 R3-9。

@@ -151,8 +151,11 @@ export interface CreateServicesDeps {
  * - 其余能力按「未接」诚实降级：工作区/图片白名单用浏览器实现（无 md-asset 协议、
  *   无文件夹选择器）；全局搜索 null（入口不出现）；设置/日志/大纲（Web Worker 腿）/
  *   菜单/剪贴板走各自无桥分支；
- * - 导出 HTML 暂用浏览器下载降级（Tauri 侧 `host_files_save_html` 未注册；后续 R1-9 接宿主落盘）；
- * - 导出 PDF null（WebView2/WKWebView 打印后端待 R1-4 探针）；
+ * - 导出 HTML（R3-7）：`createHostExportSink(files)` 走 `host_files_save_html`（Rust 原生另存为
+ *   对话框 + 原子写，取消 → `null` → App 显示「已取消导出」不报红）；渲染仍在渲染层 TS
+ *   `@md-studio/export`（ADR-0004 A）；资产/图块装配同 Electron 腿（`createHostAssetLoader`+
+ *   `createExportDiagram`；本地相对图 `md-asset://` 协议注册待后续）；
+ * - 导出 PDF null（WebView2/WKWebView 打印后端待 R1-4 探针；R3-7 不碰）；
  * - 关窗确认不可用（未接 `host://close/prompt`；`hasNativeFiles()` 在 Tauri 为 false，
  *   App 的 beforeunload 兜底仍在，不丢未保存内容）。
  */
@@ -161,11 +164,18 @@ function createTauriServices(
   tauriDeps?: TauriFileServiceDeps,
 ): RendererServices {
   // 注入 deps 时刷新 Tauri 桥单例；产品路径（undefined）沿用 main.tsx 已建好的默认桥。
-  getTauriHostBridge(tauriDeps)
+  const files = getTauriHostBridge(tauriDeps).files
   return {
     runtime: 'tauri',
     fileService: createTauriFileService(tauriDeps),
-    exportHtml: createBrowserExportHtml(),
+    // R3-7：Tauri 导出 HTML 切原生另存为（host_files_save_html）；取消 → null → cancelled
+    exportHtml: files
+      ? createHtmlExporter({
+          sink: createHostExportSink(files),
+          createAssetLoader: createHostAssetLoader,
+          createDiagram: createExportDiagram,
+        })
+      : createBrowserExportHtml(),
     exportPdf: null,
     rendererHost: createRendererHost('tauri', {
       showMessage,

@@ -7,6 +7,15 @@ import { createServices } from './index'
 import { hasTauriHost, type TauriFileServiceDeps } from './tauri-file-service'
 import { resetTauriHostBridge } from './tauri-host-bridge'
 
+// R3-7：Tauri 导出 HTML 的真实渲染走动态 import('@md-studio/export')；单测只验「sink 走
+// host_files_save_html」这条接线，用假 exportHtml 固定产物，避免在 jsdom 里跑 KaTeX/Shiki/Mermaid。
+vi.mock('@md-studio/export', () => ({
+  exportHtml: vi.fn(async () => ({
+    ok: true,
+    value: { html: '<!doctype html><p>导出正文</p>', title: '笔记', warnings: [] },
+  })),
+}))
+
 /**
  * R1-2 / R1-9：组合根三腿选择（Tauri 优先于 Electron，浏览器兜底）。
  *
@@ -153,10 +162,68 @@ describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', ()
     expect(services.search).toBeNull()
     expect(services.saveFault).toBeNull()
     expect(services.closeConfirm.available).toBe(false)
-    // 导出 HTML 暂走浏览器下载降级（非 null），不是「假装宿主另存为」
+    // 导出 HTML 走宿主原生另存为（R3-7；非 null，但不再是浏览器下载降级）
     expect(services.exportHtml).not.toBeNull()
     // 工作区走浏览器实现（无文件夹选择器 → available=false；不伪装能开文件夹）
     expect(services.workspace.available).toBe(false)
+  })
+})
+
+describe('R3-7：Tauri 导出 HTML 切原生另存为（host_files_save_html）', () => {
+  const REQUEST = { markdown: '# 笔记', docName: '笔记.md', theme: 'light' as const }
+  const HTML = '<!doctype html><p>导出正文</p>'
+
+  it('成功：走 files.saveHtml → host_files_save_html（{ input: { suggestedName, html } }），不触发浏览器下载', async () => {
+    setTauri(true)
+    const saved = { name: '笔记.html', path: 'C:\\docs\\笔记.html' }
+    const { invoke, calls } = fakeInvoke((command) =>
+      command === 'host_files_save_html' ? saved : null,
+    )
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      const services = createServices(() => {}, { tauri: { invoke } })
+
+      const outcome = await services.exportHtml?.(REQUEST)
+
+      expect(outcome).toEqual({
+        kind: 'saved',
+        write: { name: '笔记.html', mode: 'saved' },
+        warnings: [],
+      })
+      expect(calls).toEqual([
+        {
+          command: 'host_files_save_html',
+          args: { input: { suggestedName: '笔记.html', html: HTML } },
+        },
+      ])
+      // 不再走浏览器下载降级（triggerDownload 会 anchor.click + createObjectURL）
+      expect(clickSpy).not.toHaveBeenCalled()
+    } finally {
+      clickSpy.mockRestore()
+    }
+  })
+
+  it('取消：host_files_save_html 返回 null → outcome cancelled（不报红、不写盘）', async () => {
+    setTauri(true)
+    const { invoke, calls } = fakeInvoke(() => null)
+    const services = createServices(() => {}, { tauri: { invoke } })
+
+    await expect(services.exportHtml?.(REQUEST)).resolves.toEqual({ kind: 'cancelled' })
+    expect(calls.map((call) => call.command)).toEqual(['host_files_save_html'])
+    expect(calls[0]?.args).toEqual({ input: { suggestedName: '笔记.html', html: HTML } })
+  })
+
+  it('失败：host_files_save_html reject → outcome failed（中文短句，不抛）', async () => {
+    setTauri(true)
+    const { invoke } = fakeInvoke(() => {
+      throw new Error('磁盘已满')
+    })
+    const services = createServices(() => {}, { tauri: { invoke } })
+
+    await expect(services.exportHtml?.(REQUEST)).resolves.toEqual({
+      kind: 'failed',
+      message: '导出失败：磁盘已满',
+    })
   })
 })
 
