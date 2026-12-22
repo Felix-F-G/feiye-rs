@@ -364,3 +364,34 @@ Tauri 腿 `createServices` 装配：`runtime: 'tauri'`、`fileService: createTau
 - **单测**：`services/services-tauri.test.ts` 7→10 tests（新增 3 条：成功走 `host_files_save_html` `{ input: { suggestedName, html } }` 且不触发 `anchor.click` 浏览器下载；取消 → `cancelled`；reject → `failed`；用 `vi.mock('@md-studio/export')` 固定产物，避免 jsdom 跑 KaTeX/Shiki/Mermaid）。
 - **读数**：`pnpm typecheck` EXIT 0；`pnpm build:web` EXIT 0（25.56s）；定向单测 11 文件 **134 passed**（services-tauri 10、services-assembly 13、export-html 10、export-html-assets 6、export-html-inline-html 3、export-assets 26、export-pdf 11、tauri-host-bridge 15、tauri-file-service 13、preview-export-stub 3、command-layout 24）；未改 Rust/crates/根配置。
 - **未验证**：真壳 `host_files_save_html` 实际弹框/写盘（第 8 次 run 编译 + R3-10 真机）；取消/成功/失败三态在真机状态栏的文案；`md-asset://` 未注册下导出本地图片仍不内联（R3-7 未碰，记 R3-9/后续）；e2e 导出 spec 待 R3-9。
+
+## 13. R3-6 Widgets/Themes/Export 回归验证（M3 第三波，2026-12-22）
+
+> 口径：旧代码 1:1 迁入，先证等价、找真实差距；**未改产品码/未加测试**（既有单测已覆盖；真实缺口在 Tauri 接线，归票见下）；e2e 归 R3-9、真机 R3-10。单 worker 分批跑，未跑全量 vitest 并发。
+
+**等价前提（旧仓 diff）**
+- `packages/widgets/src` 与旧仓 **0 差异**；`packages/export/src` **0 差异**；`themes/src` 仅 `tokens.test.ts` 路径适配（`styles.css` 路径，`6da895c`）；产品码未改。
+- 旧 U10–U14 的 21 个 e2e spec（`html-blocks`/`images`/`mermaid`/`widgets`/`m0-27`/`m0-37`/`m1-146`/`m1-147`/`m1-162`/`m1-237`/`m1-281`/`m1-63`/`m1-70`/`m1-73`/`m1-97`/`m1-125`×2/`m0-30`/`m1-28`/`m1-30`/`m1-11` 等）在新仓仍「待补」（`m3-e2e-map`；新仓 tests/e2e 仅 smoke+m3-baseline）→ 本轮只给**单测层**回归。
+
+### 13.1 读数（单 worker，全 0 failed）
+
+| 批次 | 文件数 | 用例数 | 明细 |
+|---|---|---|---|
+| A：`packages/widgets` 全 9 + `themes` 全 2 | 11 | **299** | widgets 9/221（impl/mermaid*/registry/image-size/render: footnotes/html/render/table）；themes 2/78（tokens/to-shiki） |
+| B：`packages/export` 9 + app 9 + host 4 + markdown-core 1 | 23 | **370** | export 9/145（assets/export/export-inline-html/footnotes/highlight/katex-css×2/print/toc）；app 9/89（export-html*、export-assets、export-pdf、preview-export-stub、App.style、App.sidebar-theme、markdown-editor-drop-image）；host 4/110（attachment-policy/remote-image-guard/asset-url/asset-roots）；markdown-core 1/26（html） |
+| **合计** | **34** | **669** | 0 failed；A 16.9s / B 27.3s |
+| Rust oracle 重跑 | — | **48 passed** | `fye-export`：38 unit + 9 oracle_diff（含 `all-syntax`/`all-syntax.min` 2 例）+ 1 property；`fye-md-core` oracle_diff 7 passed（含 all-syntax 2 例，R3-3 轮已跑） |
+
+- `all-syntax` 夹具：TS `packages/{widgets,export,markdown-core}` 无 all-syntax 单测（旧 `all-syntax.spec.ts` 是 e2e，待 R3-9）；Rust oracle 侧 2 例（`fixture-markdown-all-syntax`/`.min`）已随 export/md-core oracle 重跑通过。
+
+### 13.2 U10–U14 差异/缺口清单（`docs/parity/m0-acceptance-matrix.md`）
+
+| 域 | 单测层 | Tauri 腿真实缺口 / 归票 |
+|---|---|---|
+| **U10 图片/远程图片**（F1–F10、CI-9/10、F8） | 绿：widgets 图片尺寸/渲染、export `assets`、app `export-assets`/`export-html-assets`/`drop-image`、host `attachment-policy`/`asset-url`/`asset-roots`/`remote-image-guard` | ① **`md-asset://` 协议未注册**（Rust Host）→ 编辑器内本地相对图不显示；导出时本地相对图不内联（warning `IMAGE_NOT_EMBEDDED`，R3-7 已注明）→ **归 R4-2**（`md-asset://` 白名单）；② **`remoteImage` 桥 Tauri 未接** → `createIpcProxyFetch` 回落页面 `fetch`（Tauri CSP null；跨源/CORS 行为待真机）→ **归 R4-2**（远程图代取/缓存）；③ **附件落盘/剪贴板取图未接**：`attachment` 桥 undefined + `host_attachment_save`/`host_attachment_import` 未注册 → 贴图/拖图 `saveAttachment` reject（App 显示失败，不丢字节）；`pathForFile` 占位空串 → 拖入退字节路径 → **归 R4-1**（附件/剪贴板图片）。基线 F4/F5/F9 未实现、F10 拖入非图片链接按基线保留；F1/F2/F3/F6/F8 单测层绿 |
+| **U11 Shiki**（E1–E6） | 绿：editor-core `syntax*`/`code-lang*`/`highlight`（R3-3 已跑 100 文件/1388）；export `highlight.test.ts`/`export.test.ts`；app `export-assets`/`export-html`；themes `to-shiki.test.ts` | 无 Tauri 代码缺口（编辑/导出高亮均 TS，同 Electron）；**未验证**：E3 高亮主题真机、E4 代码块复制（2.0 已实现，旧 e2e `m1-237` 待 R3-9）、E6 部分（基线即部分，缺的半边不补）、E5 不判（R6-2） |
+| **U12 KaTeX**（C1–C6） | 绿：widgets `impl.test.ts`、export `katex-css*`/`export-html-assets`、markdown-core `math.test.ts`、editor-core `preview-math-split`/`preview` | 无 Tauri 代码缺口（KaTeX 在 TS，导出/编辑同源）；C4 `\tag`/C5 mhchem out；**未验证**：C6 导出 HTML/PDF 字体一致性（真机）、`math.spec.ts`/`m1-28`/`m1-30` e2e 待 R3-9 |
+| **U13 Mermaid**（D1–D9） | 绿：widgets `impl/mermaid*`、export `export.test.ts`（D6 SVG）、app `export-assets`（`createMermaidRenderer`）；D3 部分基线、D8/D9 未实现（R6-2 不排期） | 无 Tauri 代码缺口（Mermaid 在 TS；`createExportDiagram` 同源）；**未验证**：D7 PDF 分页不切图（真机）、`mermaid.spec.ts`/`m1-147`/`m1-63` e2e 待 R3-9 |
+| **U14 HTML 沙箱**（B16/L5/CI-6/TY-15） | 绿：widgets `render/html.test.ts`、markdown-core `html.test.ts`、export `export-inline-html.test.ts`、app `export-html-inline-html.test.ts`（`editorSanitize` 同实例） | 无 Tauri 代码缺口（DOMPurify/白名单/`editorSanitize` 均 TS，Tauri 与 Electron 同代码）；**未验证**：XSS/脚本不执行/`<details>`/`<video>` 的 e2e（`inline-html.spec.ts`/`html-blocks.spec.ts`/`m0-27`/`m0-37` 待 R3-9）与真机（R3-10） |
+
+**结论**：TS 侧 widgets/themes/export 与 1.12.2 **代码等价、单测全绿（34 文件 669 tests + Rust export/md-core oracle 48/7）**；真实缺口集中在 **Tauri 腿的宿主接线**（md-asset 协议/远程图代取 → R4-2；附件落盘/剪贴板取图 → R4-1；PDF → R1-4/R4），不是 widget/主题/导出渲染逻辑的差异；e2e/真机未验归 R3-9/R3-10。
