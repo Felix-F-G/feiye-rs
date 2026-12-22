@@ -194,7 +194,7 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 | `src/menu.rs`（新，跨平台纯数据） | 菜单单表：`menu_model(platform, state)`（分组/顺序/文案/id/accelerator/勾选态）、`menu_action(id)`（点击 → 事件/动作）、`EDITOR_COMMAND_IDS`（31 条）、`recent_files_from_settings`/`recent_label`、`appmenu_request`/`recent_missing`；单测 11 个（Linux 可跑） |
 | `src/menu_runtime.rs`（新，仅 Windows/macOS 编译） | `build_menu`（`tauri::menu` 建 `Submenu`/`MenuItem`/`CheckMenuItem`/`PredefinedMenuItem`）、`handle_menu_event`（`app.emit` 或窗口/缩放动作）、`FullscreenState`/`ZoomState`、`sync_fullscreen` |
 | `src/window.rs`（新，跨平台纯常量/数学） | 窗口标题/尺寸/最小尺寸（`扉页`、`1280×860`、最小 `544×480`）与缩放档位 `[-8, 9]`/步长 `0.5`/倍率 `1.2^L`；单测 3 个 |
-| `src/window_runtime.rs`（新，仅 Windows/macOS 编译） | `setup_main_window`：`create:true` 走运行期调整（标题/尺寸/最小尺寸/居中 + 平台 chrome 尝试）；`create:false` 走 `WebviewWindowBuilder::from_config` 创建期 chrome（Windows `transparent`+`Mica`；mac `Overlay`+`hiddenTitle`） |
+| `src/window_runtime.rs`（新，仅 Windows/macOS 编译） | `setup_main_window`：`create:false`（当前 config，Rust Host `7b4345d`）走 `WebviewWindowBuilder::from_config` 创建期 chrome（Windows `transparent`+`Mica`；mac `Overlay`+`hiddenTitle`）；`create:true` 回退走运行期调整（标题/尺寸/最小尺寸/居中 + 平台 chrome 尝试） |
 | `src/lib.rs` | `run()` 接线：`.setup` 装窗口+菜单、`set_menu`、Windows `hide_menu`、`Resized`→全屏去重；`.on_menu_event` 路由；7 条 command 不变 |
 
 ### 8.2 菜单单表（逐字对齐旧 `shared/app-menu.ts` + `menu-template.ts`）
@@ -208,7 +208,7 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
   - `zoomIn/zoomOut/reload/toggleDevTools` Tauri 无预定义项 → 自定义项 + Electron role 默认键位：`view.zoom-in` `CmdOrCtrl+=`、`view.zoom-out` `CmdOrCtrl+-`、`view.reload` `CmdOrCtrl+R`、`view.devtools` `Ctrl+Shift+I`（mac `Alt+Cmd+I`）。
   - **`view.zoom-in` 为何是 `CmdOrCtrl+=`**：旧 Electron role `zoomIn` 默认 `CmdOrCtrl+Plus`，但 Tauri 2.11.6 的 `MenuItem::with_id` 解析的是 `muda::accelerator::Accelerator`（`parse_code` 无 `PLUS`/`+` 键；`CmdOrCtrl++` 也失败），而 `KeyAccelerator` 才支持 `+`，Tauri 未暴露其 setter；故取旧 m1-247 的主路径 `Ctrl+=`（旧 `main/index.ts` 的 `isZoomInInput` before-input-event 兜底）。`Ctrl+Shift+=` 未挂，由 R3-2/R3-3 前端 keydown 补（**待验证**）。
   - `app.hide`（隐藏 扉页）：自定义项、**不挂 `Cmd+H`**（旧 m1-296：Cmd+H 让给「替换」）；点击 `AppHandle::hide()`（macOS-only）。
-  - `view.devtools`：`open_devtools`/`close_devtools` 在 tauri 2.11.6 仅 `debug_assertions` 或 `feature = "devtools"` 存在；未开 feature 的 release 构建该菜单项为空操作（见 8.5 请求）。
+  - `view.devtools`：`open_devtools`/`close_devtools` 在 tauri 2.11.6 仅 `debug_assertions` 或 `feature = "devtools"` 存在；Rust Host `7b4345d` 已加 `devtools` feature → release 可用（待真机）；未加时 release 为空操作（代码有 cfg 守卫，加不加都能编）。
 - **最近打开**：启动时 `commands::settings_snapshot()` 读 `settings.json` 原文 → `recent_files_from_settings` 解析 `recentFiles`（上限 10、非字符串/空串丢弃、Windows 大小写不敏感去重，口径同旧 `packages/host/src/recent-files.ts`）；子菜单空时置灰、「清空最近打开」置灰（旧模型同口径）；条目 id 编码为 `recent.open|<path>`、label 取 basename。**运行期**新增/清空后的菜单重建待设置桥接线（R3-7/R3-11）——本票只做启动态。
 
 **菜单项 id → 事件/动作（旧 `main/index.ts` `menuHandlers` 逐条）**
@@ -223,7 +223,7 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 | `file.settings`、`app.settings`、`help.about`、`app.about`、`recent.clear`、`view.source-mode`、`view.toggle-sidebar`、`view.toggle-theme`、`edit.find-replace`、31 条编辑器命令 | emit `host://appmenu/requested` `{ id }`（`app.about`→`help.about`、`app.settings`→`file.settings`，旧 `createMacAppMenu` 复用 `showAbout`/`openSettings`） |
 | `recent.open|<path>` | 路径存在 → 读盘 emit `host://files/open-requested`（`HostFileContent`）；不存在/读失败 → emit `host://appmenu/recent-missing` `{ path }` |
 | `view.zoom-in` / `view.zoom-out` / `view.zoom-reset` | `Webview::set_zoom`（档位 `[-8,9]` 步长 `0.5` → 倍率 `1.2^L`，钳制同旧 `menu-invoke.ts`） |
-| `view.reload` / `view.devtools` | `Webview::reload` / `open_devtools`↔`close_devtools`（release 未开 feature 为空操作） |
+| `view.reload` / `view.devtools` | `Webview::reload` / `open_devtools`↔`close_devtools`（`devtools` feature 已由 Rust Host `7b4345d` 加，release 可用；待真机） |
 | `view.toggle-fullscreen` | `Window::set_fullscreen(!is_fullscreen)` + emit `host://window/fullscreen-changed` `{ fullscreen }` |
 | `app.hide` | `AppHandle::hide()`（macOS；不挂键位） |
 | `window.minimize` / `window.zoom` | `Window::minimize` / `maximize`↔`unmaximize`（mac 窗口菜单） |
@@ -231,9 +231,9 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 
 ### 8.3 窗口外壳：已对齐项与缺口（Tauri 2.11.6 源码实测）
 
-- **已对齐**：标题 `扉页`；默认 `1280×860`、最小 `544×480`（旧 `SHELL_MIN_WINDOW_WIDTH = 544`）、居中——`window_runtime::setup_main_window` 在 `setup` 运行期设置（`create:true` 当前配置下覆盖 `tauri.conf.json` 的 1200×800/800×600 占位值）。
+- **已对齐**：标题 `扉页`；默认 `1280×860`、最小 `544×480`（旧 `SHELL_MIN_WINDOW_WIDTH = 544`）、居中——`window_runtime::create_main_window`（`create:false`，Rust Host `7b4345d` 起）按 `tauri.conf.json` 的 1280×860 / min 544×480 建窗；`create:true` 回退路径在 `setup` 运行期覆盖 1200×800/800×600 占位值。
 - **Windows WCO 标题栏缺口**：旧 Electron `titleBarStyle:'hidden'` + `titleBarOverlay`（系统三钮叠在自绘顶栏上，`window-chrome.ts`）；**Tauri 2.11.6 无 Windows 等价 API**——`TitleBarStyle` 仅 macOS（`window/mod.rs` builder `#[cfg(target_os="macos")]`；`set_title_bar_style` 文档「macOS only」；`tauri-utils` 的 `title_bar_style` 文档「The style of the macOS title bar」）。当前保留系统原生标题栏（`decorations` 缺省 true），与旧自绘 WCO 顶栏有可见差异；完全对齐需 `decorations:false` + 渲染层自绘最小化/最大化/关闭按钮 + `data-tauri-drag-region`（旧 CSS 的 `-webkit-app-region` 是 Electron 能力，WebView2/WKWebView 不认）或引入 WCO 插件/升级 Tauri——**属前端 UI + 设计裁定，R3-1 不做，已列 R3-9 视觉差异**。
-- **Mica**：旧 `backgroundMaterial:'mica'`（Win11 22H2+ 自判）+ `backgroundColor:'#00000000'`；Tauri 2.11.6 走 `window_vibrancy::apply_mica`（`Effect::Mica`），文档要求窗口 transparent。`create:false` 路径已设 `transparent(true)`+`background_color(Color(0,0,0,0))`+`effects(Effect::Mica)`；`create:true`（当前 config）窗口非透明，`set_effects` 尝试应用但可见性**待 Windows 真机验证**。且旧渲染层 Mica 可见还依赖 `readHostBridge()?.shell?.mica === true` 置 `data-mica='on'`（`main.tsx:107`）——Tauri 最小桥 `shell` 仍 undefined（R3-11 接 `shell.mica`/标题栏上报），故即使窗口透明，Mica 样式当前不会生效。
+- **Mica**：旧 `backgroundMaterial:'mica'`（Win11 22H2+ 自判）+ `backgroundColor:'#00000000'`；Tauri 2.11.6 走 `window_vibrancy::apply_mica`（`Effect::Mica`），文档要求窗口 transparent。`create:false`（当前 config，Rust Host `7b4345d`：`transparent: true` + `tauri` feature `macos-private-api`）→ Windows 走 `transparent(true)`+`background_color(Color(0,0,0,0))`+`effects(Effect::Mica)`；mac 由 config 的 `transparent: true` 生效（`tauri-runtime-wry 2.11.4` `with_config` 仅在 `cfg(any(not(macos), feature="macos-private-api"))` 应用；未开 feature 时 mac 忽略且仅 debug `eprintln!`、**不报错**——原 §8.5「mac 会运行时报错」的判断已按源码更正，证据见 §8.6）。`create:true` 回退路径窗口非透明，`set_effects` 尝试应用但可见性**待 Windows 真机验证**。且旧渲染层 Mica 可见还依赖 `readHostBridge()?.shell?.mica === true` 置 `data-mica='on'`（`main.tsx:107`）——Tauri 最小桥 `shell` 仍 undefined（R3-11 接 `shell.mica`/标题栏上报），故即使窗口透明，Mica 样式当前不会生效。
 - **mac hiddenInset**：旧 `titleBarStyle:'hiddenInset'`；Tauri 创建期 `TitleBarStyle::Overlay` + `hidden_title(true)`（`create:false` 路径已设）；`create:true` 路径仅运行期 `set_title_bar_style(Overlay)`（`hiddenTitle` 属创建期配置，标题文字隐藏待真机）。
 - **Windows 隐藏菜单栏**：`window.hide_menu()`（muda `SetMenu(hwnd, null)`）；Tauri 2.11.6 的 Windows 快捷键走 `msg_hook` 里 `TranslateAcceleratorW(hwnd, menu.inner().haccel(), msg)`，HACCEL 来自 manager 的菜单表、不依赖 `SetMenu` 可见性（`tauri-2.11.6/src/app.rs:2300`）→ 隐藏后快捷键仍生效（**源码推断，待真机**）。Tauri 2.11 无 Electron `autoHideMenuBar`，Alt 不会唤出原生菜单栏（与旧口径一致）。
 - **旧 `show:false` + `ready-to-show`**：`create:false` 路径用 `visible(false)` + `on_page_load(Finished)` 时 `show()`（防白闪）；若页面加载事件未到窗口不可见（**待真机**）；`create:true` 路径保持配置的 visible 缺省 true。
@@ -250,11 +250,11 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 - **Pod（Linux）实测**：`cargo test -p feiye-app -j 2` → **31 passed**（menu 11、window 3、commands 17；真壳模块不编）；`cargo clippy -p feiye-app --all-targets -j 2 -- -D warnings` → **EXIT 0**；我的 5 个文件 `rustfmt --edition 2024 --check` 全 OK。
 - **未编译验证**：`menu_runtime.rs`/`window_runtime.rs` 仅 Windows/macOS 编译；已按 `tauri 2.11.6`、`tauri-utils 2.9.3`、`tauri-runtime 2.11.3`、`muda 0.19.3` 源码逐 API 核对（`MenuItemBuilder`/`CheckMenuItemBuilder`/`PredefinedMenuItem`/`Submenu::with_id_and_items`/`Menu::with_items`/`Emitter::emit`/`WindowEvent::Resized`/`Window::hide_menu`/`set_zoom`/`reload`/`open_devtools`/`set_fullscreen`/`set_effects`/`set_title_bar_style`/`WebviewWindowBuilder::from_config`+`transparent`/`effects`/`title_bar_style`/`hidden_title`/`on_page_load`），真壳编译待第 6 次 run；真机待 R3-10。
 - **需 rust-host / Lead 决定**：
-  1. `tauri.conf.json` 主窗口：建议 `"create": false` + `width: 1280, height: 860, minWidth: 544, minHeight: 480`（Rust 侧已按 `create` 自动分叉；改前也能运行期调整）；mac 加 `"titleBarStyle": "Overlay"`、`"hiddenTitle": true`（mac-only 字段，Windows 忽略）；`transparent: true` 不可全局加（mac 无 `macos-private-api` 会在运行时报错，且会改变 mac 透明外观）→ 仅由 `create:false` 的 Rust 路径在 Windows 设。
-  2. `Cargo.toml` 的 `tauri` 加 `features = ["devtools"]`（旧 Electron 发布版可用开发者工具；未加时 release 的「开发者工具」菜单项为空操作；debug 构建可用）。
+  1. ~~`tauri.conf.json` 主窗口~~ **已落**（Rust Host `7b4345d`，§8.6）：`create:false` + `width: 1280` / `height: 860` / `minWidth: 544` / `minHeight: 480` + `titleBarStyle: "Overlay"` + `hiddenTitle: true` + `transparent: true`；`tauri` features = `["devtools", "macos-private-api"]`。**更正**：我原判断「mac 无 `macos-private-api` 加 `transparent: true` 会运行时报错」不成立——`tauri-runtime-wry 2.11.4` 仅 `debug_assertions` 打 `eprintln!`、不报错；开了 `macos-private-api` 后 mac 也真正应用 `transparent: true`（与旧 Electron `#00000000` 同位；未设 `tauri > macosPrivateApi` 配置项）。回退方案：若 mac 真机透明外观不符，删 config `transparent` + 去 `macos-private-api` feature，Windows 仍由 `window_runtime` 的 `#[cfg(target_os="windows")]` 路径设。
+  2. ~~`Cargo.toml` 的 `tauri` 加 `features = ["devtools"]`~~ **已落**（Rust Host `7b4345d`）：release 的「开发者工具」菜单项可用（待真机）。
   3. WCO 标题栏方案（8.3）：接受原生标题栏（列 R3-9 视觉差异）或排 R3-2/R3-8 做自绘窗控 + `data-tauri-drag-region` 或引入 WCO 插件（新依赖需裁定）。
   4. R3-11：前端 `appMenu` 桥（`host://appmenu/requested`/`recent-missing`/`fullscreen-changed` 订阅 + `host_appmenu_invoke` command）；R3-7/R3-11：设置写回后重建最近打开菜单；`host_settings_snapshot` 同步注入（首帧 settings/style/platform/mica）。
-- **未验证（真机）**：Windows 隐藏菜单栏后快捷键（源码推断 HACCEL 独立）；Mica 可见性（transparent 前提 + `data-mica` 未接）；WCO 差异；mac 原生菜单/红绿灯/标题隐藏；`Resized` 与全屏状态时序；`set_zoom` 倍率换算手感；`on_page_load` show 时序；`recentFiles` 实际设置文件格式；`PredefinedMenuItem` 中文文案与原生行为（撤销/剪切/复制/粘贴/全选/退出/隐藏其他/显示全部/全部置于顶层）；`CmdOrCtrl+=` 与 `Ctrl+Shift+=`；`devtools` release。
+- **未验证（真机）**：Windows 隐藏菜单栏后快捷键（源码推断 HACCEL 独立）；Mica 可见性（transparent 前提 + `data-mica` 未接）；WCO 差异；mac 原生菜单/红绿灯/标题隐藏；`Resized` 与全屏状态时序；`set_zoom` 倍率换算手感；`on_page_load` show 时序；`recentFiles` 实际设置文件格式；`PredefinedMenuItem` 中文文案与原生行为（撤销/剪切/复制/粘贴/全选/退出/隐藏其他/显示全部/全部置于顶层）；`CmdOrCtrl+=` 与 `Ctrl+Shift+=`；`devtools` release 实际可用（feature 已开）。
 - **已知限制**：最近打开运行期不重建（启动态）；`view.source-mode` 等 checkbox 勾选态主进程镜像恒 false（真值在渲染层；Windows 菜单栏隐藏、mac 可见勾选态滞后，R3-11 重建）；顶栏下拉 role 项在 Tauri 下 no-op（R3-11）；`create:false` 路径 `on_page_load` 未触发时窗口不可见（待真机）。
 
 ### 8.6 Rust Host 落地：tauri.conf 窗口值 + tauri features（R3-1 协调项）

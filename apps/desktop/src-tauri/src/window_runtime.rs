@@ -1,17 +1,20 @@
 //! R3-1 真壳窗口外壳的 Tauri 运行时面（仅 Windows/macOS 编译；Linux 占位分支不编本模块）。
 //!
 //! 两条路径（对齐 `tauri.conf.json` 的 `create` 开关，Rust Host 维护）：
-//! - `create: true`（当前配置）：Tauri 已按 `tauri.conf.json` 建好 `main` 窗，这里在 `setup`
-//!   里做运行期调整（标题 `扉页`、`1280×860`、最小 `544×480`、居中），并尝试 Mica / mac Overlay；
-//! - `create: false`（建议 Rust Host 后续改）：由本模块用 `WebviewWindowBuilder::from_config`
-//!   建窗，可带创建期平台 chrome：Windows `transparent(true)` + `EffectsBuilder::effect(Effect::Mica)`
-//!   + 透明背景色；mac `TitleBarStyle::Overlay` + `hidden_title(true)`（旧 `hiddenInset` 口径）。
+//! - `create: false`（**当前配置**，Rust Host `7b4345d` 已设）：由本模块用
+//!   `WebviewWindowBuilder::from_config` 建窗，可带创建期平台 chrome：Windows
+//!   `transparent(true)` + `EffectsBuilder::effect(Effect::Mica)` + 透明背景色；mac
+//!   `TitleBarStyle::Overlay` + `hidden_title(true)`（旧 `hiddenInset` 口径）；config 另有全局
+//!   `transparent: true`（Windows Mica 前提；mac 由 `macos-private-api` feature 生效，见 README §8.6）；
+//! - `create: true`（回退路径）：Tauri 已按 `tauri.conf.json` 建好 `main` 窗，这里在 `setup`
+//!   里做运行期调整（标题 `扉页`、`1280×860`、最小 `544×480`、居中），并尝试 Mica / mac Overlay。
 //!
 //! 已知缺口（证据见 README §R3-1「窗口外壳」）：
 //! - Electron WCO `titleBarStyle:'hidden'` + `titleBarOverlay` 在 Tauri 2.11.6 **无 Windows 等价 API**
 //!   （`TitleBarStyle` 仅 macOS；Windows 需 `decorations: false` + 自绘窗控/拖动区，属前端与设计裁定）；
-//! - Mica 走 `window_vibrancy::apply_mica`，Tauri 文档要求窗口 transparent；`create: true` 路径下
-//!   配置窗口非透明，Mica 是否可见**待 Windows 真机验证**；
+//! - Mica 走 `window_vibrancy::apply_mica`，Tauri 文档要求窗口 transparent；当前 config 已
+//!   `transparent: true`（`create: false` 路径），可见性**待 Windows 真机验证**（另需前端 `data-mica`，
+//!   见 README §8.3）；
 //! - 旧 `show: false` + `ready-to-show` 防白闪未搬（本模块显式 `visible(true)`，优先保证窗能出来）；
 //! - mac `hiddenInset` 的 `hiddenTitle` 属创建期配置（`create: false` 路径已设）；`create: true`
 //!   路径只能运行期切 `TitleBarStyle::Overlay`，标题文字是否隐藏待真机。
@@ -49,8 +52,8 @@ fn apply_runtime_adjustments(window: &tauri::WebviewWindow) -> tauri::Result<()>
     #[cfg(target_os = "windows")]
     {
         use tauri::window::{Effect, EffectsBuilder};
-        // 配置窗口（create: true）非 transparent：Tauri 文档要求 transparent 才可见 Mica；
-        // 这里尝试应用（失败/不可见不阻断启动，真机读数回填 README §R3-1）。
+        // 回退路径（create: true）窗口非 transparent：Tauri 文档要求 transparent 才可见 Mica；
+        // 当前 config 已 create:false + transparent:true（README §8.6），本块只在回退路径生效。
         let _ = window.set_effects(EffectsBuilder::new().effect(Effect::Mica).build());
     }
     #[cfg(target_os = "macos")]

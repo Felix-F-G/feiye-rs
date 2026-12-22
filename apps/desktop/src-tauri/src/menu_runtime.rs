@@ -233,8 +233,8 @@ pub fn handle_menu_event<R: Runtime>(app: &AppHandle<R>, id: &str) {
         }
         MenuAction::ToggleDevtools => {
             // `open_devtools`/`close_devtools` 只在 debug 构建或启用 `devtools` feature 时存在
-            // （tauri 2.11：`#[cfg(any(debug_assertions, feature = "devtools"))]`）；release 未开
-            // feature 时本分支为空操作（README §R3-1 已列，建议 Rust Host 加 `devtools` feature）。
+            // （tauri 2.11：`#[cfg(any(debug_assertions, feature = "devtools"))]`）；Rust Host `7b4345d`
+            // 已给 `tauri` 加 `devtools` feature（release 可用，待真机）；未加时本分支为空操作（cfg 守卫仍可编）。
             #[cfg(any(debug_assertions, feature = "devtools"))]
             {
                 if let Some(window) = app.get_webview_window("main") {
