@@ -78,12 +78,20 @@ export interface AboutHistoryEntry {
  * 这两行随票一起删——说明里不出现没实现的快捷键。表里也不许提前塞下一版的键。
  */
 export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
-  // 2.0.0-alpha.1（2026-12-22，R2-6）：M2 收口内部基线——Rust 核心迁移（fye-md-core/fye-export）
-  // 的 oracle 对齐，功能尚未切到前端生产，不对外发布。只记事实口径，不写未实现的功能说明。
+  // 2.0.0-beta.1（2026-12-22，R3-10）：M3 编辑器/UI 对齐内部 beta——已落：Tauri 真壳窗口外壳/
+  // 原生菜单/单实例（R3-1/R3-13）、导出 HTML 原生另存为（R3-7）、大纲与文内锚点接 Rust 核心
+  // （R3-2/R3-11）；图片/远程图/附件/搜索/PDF 仍待 M4（R4-1/R4-2/R1-4）。只记事实口径，
+  // 不写未实现的功能说明，不对外发布。
+  '2.0.0-beta.1': [
+    'M3 编辑器/UI 对齐内部 beta：Tauri 真壳窗口外壳、原生菜单与单实例，导出 HTML 改为原生另存为，大纲与文内锚点接入 Rust 核心，不对外发布',
+    '图片、远程图片、附件、全局搜索与 PDF 导出仍待 M4 迁移，本版未包含',
+  ],
+  // 2.0.0-alpha.1（2026-12-22，R2-6）随 2.0.0-beta.1 升版降为历史组第一、原字面一字不动：
+  // M2 收口内部基线——Rust 核心迁移（fye-md-core/fye-export）的 oracle 对齐，功能尚未切到前端生产，不对外发布。
   '2.0.0-alpha.1': [
     'Rust 核心迁移内部基线：md-core/export oracle 34/34 对齐，功能尚未切到前端生产，不对外发布',
   ],
-  // 2.0.0-alpha.0（2026-12-21）随 alpha.1 升版降为历史组第一、原字面一字不动：
+  // 2.0.0-alpha.0（2026-12-21）随 alpha.1 升版降为历史组第二、原字面一字不动：
   // Rust 重构内部基线；功能未对齐，不对外发布。只记一句事实口径，不写未实现的功能说明。
   '2.0.0-alpha.0': [
     'Rust 重构内部基线：工程骨架已建，功能尚在迁移，不对外发布',
@@ -381,20 +389,64 @@ function versionSegment(part: string | undefined): number {
   return Number.isFinite(value) ? value : 0
 }
 
+/** 版本号拆成「数字核心 + 预发布标识」：`2.0.0-beta.1` → core `[2,0,0]`、pre `['beta','1']`；构建元数据（`+...`）忽略。 */
+function parseVersion(version: string): { core: number[]; prerelease: string[] | null } {
+  const withoutBuild = version.split('+')[0] ?? version
+  const dash = withoutBuild.indexOf('-')
+  const corePart = dash < 0 ? withoutBuild : withoutBuild.slice(0, dash)
+  const prePart = dash < 0 ? null : withoutBuild.slice(dash + 1)
+  return {
+    core: corePart.split('.').map((part) => versionSegment(part)),
+    prerelease: prePart === null || prePart === '' ? null : prePart.split('.'),
+  }
+}
+
+/** 预发布标识比较（倒序：返回负数 = a 更新）：纯数字按数值、数字 < 非数字、非数字按字典序；短前缀更旧。 */
+function comparePrereleaseDesc(left: readonly string[], right: readonly string[]): number {
+  const length = Math.max(left.length, right.length)
+  for (let index = 0; index < length; index += 1) {
+    const l = left[index]
+    const r = right[index]
+    if (l === undefined && r === undefined) break
+    if (l === undefined) return 1
+    if (r === undefined) return -1
+    if (l === r) continue
+    const lNum = /^\d+$/.test(l)
+    const rNum = /^\d+$/.test(r)
+    if (lNum && rNum) {
+      const diff = Number(r) - Number(l)
+      if (diff !== 0) return diff
+    } else if (lNum) {
+      return 1
+    } else if (rNum) {
+      return -1
+    } else {
+      return l < r ? 1 : -1
+    }
+  }
+  return 0
+}
+
 /**
  * 版本号**倒序**比较器（新→旧），可直接喂 `Array.prototype.sort`：
  * 返回负数表示 `a` 比 `b` 新。逐段按数值比，不用 `localeCompare`——字典序会把
  * `'0.9.0'` 排在 `'0.10.0'` 之后。
+ *
+ * 预发布（`-alpha.1`/`-beta.1`）按 semver 口径：数字核心相同后，正式版比预发布版新，
+ * 预发布标识逐段比（`beta.1` 新于 `alpha.1`、`alpha.1` 新于 `alpha.0`）；构建元数据忽略。
  */
 export function compareVersionDesc(a: string, b: string): number {
-  const left = a.split('.')
-  const right = b.split('.')
-  const length = Math.max(left.length, right.length)
+  const left = parseVersion(a)
+  const right = parseVersion(b)
+  const length = Math.max(left.core.length, right.core.length)
   for (let index = 0; index < length; index += 1) {
-    const diff = versionSegment(right[index]) - versionSegment(left[index])
+    const diff = (right.core[index] ?? 0) - (left.core[index] ?? 0)
     if (diff !== 0) return diff
   }
-  return 0
+  if (left.prerelease === null && right.prerelease === null) return 0
+  if (left.prerelease === null) return -1
+  if (right.prerelease === null) return 1
+  return comparePrereleaseDesc(left.prerelease, right.prerelease)
 }
 
 /**
