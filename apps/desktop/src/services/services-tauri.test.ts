@@ -129,6 +129,20 @@ describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', ()
     expect(calls).toEqual([{ command: 'host_files_initial', args: undefined }])
   })
 
+  it('R3-2：Tauri 下 outline.build 走注入 invoke 的 host_outline_build（App 的 readHostBridge()?.outline 自动选 Rust 解析）', async () => {
+    setTauri(true)
+    const outline = { tabId: 't1', roots: [], flat: [], empty: 'ready' }
+    const { invoke, calls } = fakeInvoke(() => outline)
+
+    createServices(() => {}, { tauri: { invoke } })
+    const bridge = readHostBridge()
+    expect(bridge?.outline).toBeTruthy()
+    await expect(bridge?.outline?.build({ tabId: 't1', text: '# 甲\n' })).resolves.toEqual(outline)
+    expect(calls).toEqual([
+      { command: 'host_outline_build', args: { tabId: 't1', text: '# 甲\n' } },
+    ])
+  })
+
   it('Tauri 腿未接能力诚实降级：exportPdf/search/saveFault 为 null、closeConfirm 不可用、workspace 无 picker', () => {
     setTauri(true)
     const { invoke } = fakeInvoke(() => null)

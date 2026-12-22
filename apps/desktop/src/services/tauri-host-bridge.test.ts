@@ -170,15 +170,31 @@ describe('Tauri 最小桥：只实现 files + describe', () => {
     ])
   })
 
-  it('其余分组保持 undefined（走浏览器/无桥降级）', () => {
+  it('outline.build → host_outline_build（{ tabId, text }），返回 OutlineData（R3-2 Rust 解析接线）', async () => {
+    const outline = {
+      tabId: 't1',
+      roots: [{ key: 't1:甲', id: '甲', level: 1, text: '甲', from: 0, to: 3, depth: 0, children: [] }],
+      flat: [{ key: 't1:甲', id: '甲', level: 1, text: '甲', from: 0, to: 3, depth: 0, children: [] }],
+      empty: 'ready',
+    }
+    const { invoke, calls } = fakeInvoke(() => outline)
+    const bridge = createTauriHostBridge({ invoke })
+
+    await expect(bridge.outline?.build({ tabId: 't1', text: '# 甲\n' })).resolves.toEqual(outline)
+    expect(calls).toEqual([
+      { command: 'host_outline_build', args: { tabId: 't1', text: '# 甲\n' } },
+    ])
+  })
+
+  it('其余分组保持 undefined（outline 已接；其余走浏览器/无桥降级）', () => {
     const bridge = createTauriHostBridge({ invoke: fakeInvoke(() => undefined).invoke })
 
     expect(bridge.files).toBeTruthy()
     expect(bridge.describe).toBeTypeOf('function')
+    expect(bridge.outline).toBeTruthy()
     expect(bridge.workspace).toBeUndefined()
     expect(bridge.assets).toBeUndefined()
     expect(bridge.remoteImage).toBeUndefined()
-    expect(bridge.outline).toBeUndefined()
     expect(bridge.settings).toBeUndefined()
     expect(bridge.journal).toBeUndefined()
     expect(bridge.contextMenu).toBeUndefined()
@@ -252,9 +268,11 @@ describe('readHostBridge：腿选择与 hasNativeFiles 语义', () => {
     expect(hasNativeFiles()).toBe(false)
   })
 
-  it('Tauri 在场 → 返回最小桥（files + describe）；hasNativeFiles() 仍为 false（只认 Electron 桥）', async () => {
+  it('Tauri 在场 → 返回最小桥（files + describe + outline）；hasNativeFiles() 仍为 false（只认 Electron 桥）', async () => {
+    const outline = { tabId: 't1', roots: [], flat: [], empty: 'ready' }
     const fake = vi.fn(async (command: string, _args?: unknown) => {
       if (command === 'host_files_read') return FILE
+      if (command === 'host_outline_build') return outline
       return null
     })
     setTauri(fake as unknown as (command: string, args?: InvokeArgs, options?: unknown) => unknown)
@@ -262,6 +280,7 @@ describe('readHostBridge：腿选择与 hasNativeFiles 语义', () => {
     const bridge = readHostBridge()
     expect(bridge?.files).toBeTruthy()
     expect(bridge?.describe).toBeTypeOf('function')
+    expect(bridge?.outline).toBeTruthy()
     expect(bridge?.settings).toBeUndefined()
     expect(hasNativeFiles()).toBe(false)
     expect(hasTauriHost()).toBe(true)
@@ -269,6 +288,12 @@ describe('readHostBridge：腿选择与 hasNativeFiles 语义', () => {
     // 走真 `@tauri-apps/api/core.invoke` → window.__TAURI_INTERNALS__.invoke 的默认链路。
     await expect(bridge?.files?.readText('C:\\docs\\a.md')).resolves.toEqual(FILE)
     expect(fake).toHaveBeenCalledWith('host_files_read', { path: 'C:\\docs\\a.md' }, undefined)
+    await expect(bridge?.outline?.build({ tabId: 't1', text: '# 甲\n' })).resolves.toEqual(outline)
+    expect(fake).toHaveBeenCalledWith(
+      'host_outline_build',
+      { tabId: 't1', text: '# 甲\n' },
+      undefined,
+    )
   })
 
   it('Tauri 优先于 Electron（两者同时在场的混合场景）：读桥走 Tauri 最小桥', async () => {

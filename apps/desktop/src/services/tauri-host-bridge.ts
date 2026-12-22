@@ -2,11 +2,13 @@
  * Tauri 最小宿主桥（R1-9 / R1-2，M1 接线）。
  *
  * 作用：`readHostBridge()` 在 Tauri 下返回这份对象，形状是 `HostApi`（`shared/api.ts`），
- * 但只实现 M1 最小面：
+ * 但只实现 M1 最小面 + R3-2 outline：
  * - `files`：open/save/saveHtml/exportPdf/readText/initialFile + 10 条事件订阅 +
  *   setDirtyCount + openExternal；
- * - `describe`：`host_describe`（设置面板版本行 / 自检面板用）。
- * 其余分组（workspace/assets/remoteImage/outline/settings/journal/contextMenu/watch/search/
+ * - `describe`：`host_describe`（设置面板版本行 / 自检面板用）；
+ * - `outline`：`host_outline_build`（R3-2 Rust 解析接线；`App.tsx` 的
+ *   `readHostBridge()?.outline ?? null` 自动选 Rust 解析；失败时 outline-async 走同步 TS 兜底）。
+ * 其余分组（workspace/assets/remoteImage/settings/journal/contextMenu/watch/search/
  * shell/diag/attachment/startup/clipboard/close/appMenu/appInfo/platform）保持 undefined →
  * 渲染层按既有「无桥」分支降级（见 apps/desktop/README.md §9）。
  *
@@ -24,6 +26,7 @@
  */
 import { invoke, type InvokeArgs } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
+import type { OutlineData } from '@md-studio/host'
 import type {
   HostApi,
   HostFileBridge,
@@ -32,6 +35,7 @@ import type {
   HostFileSaveInput,
   HostHtmlSaveInput,
   HostInfo,
+  HostOutlineBridge,
   HostPdfSaveInput,
   HostSaveOutcome,
 } from '../shared/api'
@@ -41,6 +45,8 @@ import { TAURI_FILE_COMMANDS, toTauriSaveArgs } from './tauri-file-service'
 export const TAURI_HOST_COMMANDS = {
   describe: 'host_describe',
   openExternal: 'host_open_external',
+  /** R3-2：Rust 解析接线（旧 `host:outline:build`，契约 #21；不新增 command 名）。 */
+  outlineBuild: 'host_outline_build',
 } as const
 
 /** 桥里订阅的 event 名（与 `crates/ipc/src/events.rs` 一致；void 事件 payload 待实测）。 */
@@ -161,9 +167,18 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
     },
   }
 
+  const outline: HostOutlineBridge = {
+    build: (input): Promise<OutlineData> =>
+      call<OutlineData>(TAURI_HOST_COMMANDS.outlineBuild, {
+        tabId: input.tabId,
+        text: input.text,
+      }),
+  }
+
   return {
     describe: (): Promise<HostInfo> => call<HostInfo>(TAURI_HOST_COMMANDS.describe),
     files,
+    outline,
   }
 }
 

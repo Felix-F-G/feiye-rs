@@ -76,7 +76,7 @@ pub fn run_placeholder() {
 
 /// Tauri 2 真壳（仅 Windows/macOS 编译；Linux 占位分支不编 tauri）。
 ///
-/// M1 探针（R1-3/R1-7 + R1-2/R1-9 前端桥）：注册 7 条最小 command（见 [`commands`]），其余 45 条 command 与 18 条
+/// M1 探针（R1-3/R1-7 + R1-2/R1-9 前端桥）：注册 7 条最小 command（见 [`commands`]）；R3-2 加 `host_outline_build`（8 条，Rust 解析接线），其余 44 条 command 与 18 条
 /// event 待 R1-9 按 `docs/architecture/ipc-contract.md` 接线。R1-2 起 `host_files_open`/`host_files_save`
 /// 接 `tauri-plugin-dialog` 真打开/另存为（`dialog:default` capability）。命令名/参数名与 `fye_ipc` 契约一致：
 /// Tauri 2 默认把 Rust 形参 `snake_case` 映射为 JS `camelCase`（如 `expected_mtime_ms` → `expectedMtimeMs`）。
@@ -190,6 +190,15 @@ mod tauri_shell {
         })
     }
 
+    /// `host_outline_build`（旧 `host:outline:build`；R3-2 Rust 解析接线）：
+    /// JS `{ tabId, text }` → `fye_md_core` 整篇解析 + `build_outline` → `OutlineData`
+    /// （key=`tabId:id`、from/to UTF-16、empty=document-empty/no-headings/ready，对齐旧
+    /// `packages/host/src/outline.ts`；命令名/形状沿用既有契约 #21，不新增 command 名）。
+    #[tauri::command]
+    fn host_outline_build(tab_id: String, text: String) -> fye_ipc::outline::OutlineData {
+        crate::commands::outline_data(&tab_id, &text)
+    }
+
     /// `host_settings_snapshot`（旧 `host:settings:snapshot`；M1 探针 R1-9 待验证同步注入方案）。
     #[tauri::command]
     fn host_settings_snapshot() -> Option<String> {
@@ -258,6 +267,7 @@ mod tauri_shell {
                 host_files_save,
                 host_files_initial,
                 host_files_set_dirty,
+                host_outline_build,
                 host_settings_snapshot,
             ])
             .run(tauri::generate_context!())

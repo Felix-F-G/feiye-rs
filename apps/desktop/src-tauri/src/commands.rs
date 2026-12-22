@@ -1,6 +1,6 @@
 //! M1 最小 command 实现（R1-3/R1-7 真壳探针；逻辑跨平台可单测，真壳注册在 `lib.rs::tauri_shell`）。
 //!
-//! 已接 5 条（与 `crates/ipc` + `docs/architecture/ipc-contract.md` 同名同形）：
+//! 已接 8 条（与 `crates/ipc` + `docs/architecture/ipc-contract.md` 同名同形；R3-2 加 `host_outline_build`）：
 //! - `host_describe`：`{ name: 扉页, version, platform }`（旧 `host:describe`）；
 //! - `host_files_read`：`fye_host::files::read_text` → `HostFileContent`（含 mtimeMs 基线）；
 //! - `host_files_save`：**已有路径**原地保存（`fye_host::files::save`：原子写 + mtime 冲突判定）→ `HostSaveOutcome`；
@@ -9,7 +9,9 @@
 //!   原文（旧 `settings.snapshot()`；M1 探针 R1-9 的同步注入方案待定，这里只做 command 侧读文件）；
 //! - `host_files_initial`：启动参数/`open-file` 文件（旧 `files.initialFile()`；R1-5 已接 argv：启动时
 //!   `extract_document_path` 解析并存槽，`read_initial_document` 消费一次；macOS `open-file` 仍未接）；
-//! - `host_files_set_dirty`：未保存标签计数（旧 `send('host:files:set-dirty', count)`，单向无返回；关窗确认 R1-2 前只记账）。
+//! - `host_files_set_dirty`：未保存标签计数（旧 `send('host:files:set-dirty', count)`，单向无返回；关窗确认 R1-2 前只记账）；
+//! - `host_outline_build`：R3-2 Rust 解析接线——`fye_md_core::parse_document` + `build_outline` →
+//!   `OutlineData`（旧 `packages/host/src/outline.ts` 的 `buildOutlineData` 同形；outline 引擎已 25/25 oracle 0 diff）。
 //!
 //! 对话框（R1-2，task-13）：真「打开」/「另存为」由 `lib.rs::tauri_shell` 接 `tauri-plugin-dialog`
 //! （仅 Windows/macOS 编译；`app.dialog().file().blocking_pick_file/save_file`）。本模块保持跨平台纯逻辑：
@@ -18,12 +20,14 @@
 //! - `files_save`：有 `path` 走原子写 + mtime 冲突；无 `path` 在纯逻辑层返回明确错误（真壳另弹另存为框，
 //!   取消返回 `canceled`，选中路径后以 `path` 调本函数）。
 //!
-//! 其余 45 条 command 与 18 条 event 待 R1-9 按 `docs/architecture/ipc-contract.md` 接线。
+//! 其余 44 条 command 与 18 条 event 待 R1-9/R3-x/R4-x 按 `docs/architecture/ipc-contract.md` 接线。
 
 use fye_host::files::{self, SaveOutcome};
 use fye_host::settings::{JsonFileSettings, SettingsStore};
 use fye_ipc::files::FilesSaveInput;
+use fye_ipc::outline::{OutlineData, OutlineEmptyState, OutlineEntry};
 use fye_ipc::types::{HostFileContent, HostFileRef, HostInfo, HostSaveOutcome};
+use fye_md_core::{OutlineNode, build_outline, parse_document};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -242,6 +246,66 @@ pub fn dirty_count() -> u32 {
     DIRTY_COUNT.load(Ordering::Relaxed)
 }
 
+/// `host_outline_build`（旧 `host:outline:build`；R3-2 Rust 解析接线）：
+/// `fye_md_core` 整篇解析 + `build_outline` → `OutlineData`（旧 `packages/host/src/outline.ts`
+/// 的 `buildOutlineData` 逐字段对齐：key=`tabId:id`、from/to UTF-16 offset、flat DFS 前序、
+/// empty=`document-empty`/`no-headings`/`ready`；`loading` 只归渲染层调度器，本函数不产出）。
+pub fn outline_data(tab_id: &str, text: &str) -> OutlineData {
+    if text.trim().is_empty() {
+        return OutlineData {
+            tab_id: tab_id.to_string(),
+            roots: Vec::new(),
+            flat: Vec::new(),
+            empty: OutlineEmptyState::DocumentEmpty,
+        };
+    }
+    let parsed = parse_document(text);
+    let nodes = build_outline(&parsed.ast);
+    let mut flat: Vec<OutlineEntry> = Vec::new();
+    let roots: Vec<OutlineEntry> = nodes
+        .iter()
+        .map(|node| to_outline_entry(tab_id, node, 0, &mut flat))
+        .collect();
+    let empty = if flat.is_empty() {
+        OutlineEmptyState::NoHeadings
+    } else {
+        OutlineEmptyState::Ready
+    };
+    OutlineData {
+        tab_id: tab_id.to_string(),
+        roots,
+        flat,
+        empty,
+    }
+}
+
+/// 大纲节点映射（旧 `toEntry`）：key=`tabId:id`、depth 从 0 起、flat 先父后子（DFS 前序＝文档顺序）。
+fn to_outline_entry(
+    tab_id: &str,
+    node: &OutlineNode,
+    depth: u32,
+    flat: &mut Vec<OutlineEntry>,
+) -> OutlineEntry {
+    let entry = OutlineEntry {
+        key: format!("{tab_id}:{}", node.id),
+        id: node.id.clone(),
+        level: u32::from(node.level),
+        text: node.text.clone(),
+        from: node.from,
+        to: node.to,
+        depth,
+        children: Vec::new(),
+    };
+    // 先占位再回填：flat 的文档顺序要求父节点先入表（旧 toEntry 同口径）
+    flat.push(entry.clone());
+    let children = node
+        .children
+        .iter()
+        .map(|child| to_outline_entry(tab_id, child, depth + 1, flat))
+        .collect();
+    OutlineEntry { children, ..entry }
+}
+
 /// M1 探针已注册的 command 名（与 `lib.rs::tauri_shell` 的 `generate_handler!` 一一对应；
 /// Linux 单测核对它们在 `fye_ipc::COMMANDS` 里）。
 pub const REGISTERED_COMMANDS: &[&str] = &[
@@ -251,6 +315,7 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     fye_ipc::commands::files::SAVE,
     fye_ipc::commands::files::INITIAL,
     fye_ipc::commands::files::SET_DIRTY,
+    fye_ipc::commands::outline::BUILD,
     fye_ipc::commands::settings::SNAPSHOT,
 ];
 
@@ -299,7 +364,7 @@ mod tests {
 
     #[test]
     fn registered_commands_are_contract_names() {
-        assert_eq!(REGISTERED_COMMANDS.len(), 7);
+        assert_eq!(REGISTERED_COMMANDS.len(), 8);
         for name in REGISTERED_COMMANDS {
             assert!(fye_ipc::is_command(name), "未登记的 command：{name}");
         }
@@ -312,9 +377,211 @@ mod tests {
                 "host_files_save",
                 "host_files_initial",
                 "host_files_set_dirty",
+                "host_outline_build",
                 "host_settings_snapshot",
             ]
         );
+    }
+
+    /// R3-2：`outline_data` 对齐旧 `packages/host/src/outline.ts` 的 `buildOutlineData`（M1-64）。
+    /// 旧 `packages/host/src/outline.test.ts` 的期望逐条搬：空文本 `document-empty`（不解析）、
+    /// 有内容没标题 `no-headings`、有标题 `ready`、永不产出 `loading`（只归渲染层调度器）、
+    /// from/to 是相对输入文本的 UTF-16 offset。
+    #[test]
+    fn outline_data_matches_old_host_engine_shape() {
+        use fye_ipc::outline::OutlineEmptyState;
+        for text in ["", "   \n \n"] {
+            let view = outline_data("t1", text);
+            assert_eq!(view.tab_id, "t1");
+            assert!(view.roots.is_empty());
+            assert!(view.flat.is_empty());
+            assert_eq!(view.empty, OutlineEmptyState::DocumentEmpty);
+        }
+        assert_eq!(
+            outline_data("t1", "只有正文\n").empty,
+            OutlineEmptyState::NoHeadings
+        );
+        let view = outline_data("t1", "# 甲\n\n正文\n");
+        assert_eq!(view.empty, OutlineEmptyState::Ready);
+        assert_eq!(
+            view.flat.iter().map(|e| e.key.as_str()).collect::<Vec<_>>(),
+            vec!["t1:甲"]
+        );
+        // 永不产出 loading（只归渲染层调度器）
+        for text in ["", "# 甲\n", "正文\n"] {
+            assert_ne!(outline_data("t1", text).empty, OutlineEmptyState::Loading);
+        }
+        // from/to 是相对输入文本的 UTF-16 offset（跳转只喂 from）
+        let view = outline_data("t1", "# 甲\n\n## 乙\n");
+        assert_eq!(
+            view.flat.iter().map(|e| e.from).collect::<Vec<_>>(),
+            vec![0, 5]
+        );
+        assert_eq!(
+            view.flat.iter().map(|e| e.to).collect::<Vec<_>>(),
+            vec![3, 9]
+        );
+    }
+
+    /// R3-2：嵌套 key/depth/flat 顺序（DFS 前序＝父先入表；旧 `toEntry` 同口径）。
+    #[test]
+    fn outline_data_nested_flat_order_and_depth() {
+        let view = outline_data("t9", "# 一\n\n### 三\n\n## 二\n");
+        assert_eq!(view.roots.len(), 1);
+        let root = &view.roots[0];
+        assert_eq!(root.key, "t9:一");
+        assert_eq!(root.id, "一");
+        assert_eq!(root.depth, 0);
+        assert_eq!(root.children.len(), 2);
+        assert_eq!(root.children[0].key, "t9:三");
+        assert_eq!(root.children[0].depth, 1);
+        assert_eq!(root.children[1].key, "t9:二");
+        assert_eq!(
+            view.flat.iter().map(|e| e.key.as_str()).collect::<Vec<_>>(),
+            vec!["t9:一", "t9:三", "t9:二"]
+        );
+        assert_eq!(
+            view.flat.iter().map(|e| e.depth).collect::<Vec<_>>(),
+            vec![0, 1, 1]
+        );
+        // key = tabId + ':' + id：同一文档换 tabId 不串标签
+        assert_eq!(outline_data("t2", "# 一\n").flat[0].key, "t2:一");
+    }
+
+    /// R3-2：重复标题追加 `-1`/`-2`；空标题不进树但占 id 位（与导出共用 `heading_ids`）。
+    #[test]
+    fn outline_data_duplicate_and_empty_headings_match_old_slugger() {
+        let view = outline_data("t1", "# A\n\n# A\n");
+        assert_eq!(
+            view.flat.iter().map(|e| e.key.as_str()).collect::<Vec<_>>(),
+            vec!["t1:a", "t1:a-1"]
+        );
+        let view = outline_data("t1", "# \n\n## B\n");
+        assert_eq!(
+            view.flat.iter().map(|e| e.key.as_str()).collect::<Vec<_>>(),
+            vec!["t1:b"]
+        );
+    }
+
+    /// R3-2：offset 是 UTF-16 码元（与 JS 字符串索引同口径；emoji 占 2）。
+    #[test]
+    fn outline_data_offsets_are_utf16() {
+        // "正文😀" = 2 + 2 码元；"\n\n" = 2 → 标题起点 6；"# 标题" 占 4 码元 → to 10
+        let view = outline_data("t1", "正文😀\n\n# 标题\n");
+        assert_eq!(view.flat[0].from, 6);
+        assert_eq!(view.flat[0].to, 10);
+    }
+
+    /// R3-2 对拍（Architect 验收建议）：Rust `outline_data` ≡ 旧 TS `buildOutlineData`。
+    /// 输入取 `crates/md-core/tests/oracle/snapshots/inputs/<case>.json` 原文，期望树取旧 TS 生成的
+    /// `outline/<case>.json`（`buildOutline` 输出，R2-1/R2-3 已 34/34 0 diff）；再按旧
+    /// `packages/host/src/outline.ts` 的规则独立算 flat DFS 前序 / key / depth / empty 对拍。
+    #[test]
+    fn outline_data_matches_ts_oracle_snapshots() {
+        use fye_ipc::outline::OutlineEmptyState;
+        use serde_json::Value;
+
+        fn tree_of(node: &Value) -> Value {
+            let mut obj = serde_json::Map::new();
+            obj.insert("id".into(), node["id"].clone());
+            obj.insert("level".into(), node["level"].clone());
+            obj.insert("text".into(), node["text"].clone());
+            obj.insert("from".into(), node["from"].clone());
+            obj.insert("to".into(), node["to"].clone());
+            obj.insert(
+                "children".into(),
+                Value::Array(
+                    node["children"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .map(tree_of)
+                        .collect(),
+                ),
+            );
+            Value::Object(obj)
+        }
+
+        fn walk(nodes: &[Value], tab: &str, depth: u32, out: &mut Vec<(String, u32, String)>) {
+            for node in nodes {
+                let id = node["id"].as_str().unwrap();
+                out.push((format!("{tab}:{id}"), depth, id.to_string()));
+                walk(node["children"].as_array().unwrap(), tab, depth + 1, out);
+            }
+        }
+
+        let snapshots = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../crates/md-core/tests/oracle/snapshots");
+        let inputs_dir = snapshots.join("inputs");
+        let outline_dir = snapshots.join("outline");
+        let mut entries: Vec<PathBuf> = fs::read_dir(&inputs_dir)
+            .expect("读 oracle inputs 目录")
+            .filter_map(|entry| entry.ok())
+            .map(|entry| entry.path())
+            .filter(|path| path.extension().and_then(|ext| ext.to_str()) == Some("json"))
+            .collect();
+        entries.sort();
+
+        let mut checked = 0usize;
+        for path in entries {
+            let input_doc: Value =
+                serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
+            let case = input_doc["case"].as_str().unwrap();
+            let text = input_doc["input"].as_str().unwrap();
+            let Ok(snapshot_raw) = fs::read_to_string(outline_dir.join(format!("{case}.json")))
+            else {
+                continue;
+            };
+            let snapshot: Value = serde_json::from_str(&snapshot_raw).unwrap();
+            let expected_outline = snapshot["expected"]["outline"].as_array().unwrap();
+
+            let view = outline_data("t1", text);
+            let got = serde_json::to_value(&view).unwrap();
+            let got_tree: Vec<Value> = got["roots"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(tree_of)
+                .collect();
+            let expected_tree: Vec<Value> = expected_outline.iter().map(tree_of).collect();
+            assert_eq!(
+                Value::Array(got_tree),
+                Value::Array(expected_tree),
+                "case {case}：树与 oracle 不一致"
+            );
+
+            // 独立按旧 `buildOutlineData` 规则算 flat（DFS 前序＝父先入表）/ key / depth
+            let mut expected_flat: Vec<(String, u32, String)> = Vec::new();
+            walk(expected_outline, "t1", 0, &mut expected_flat);
+            let got_flat: Vec<(String, u32, String)> = view
+                .flat
+                .iter()
+                .map(|entry| (entry.key.clone(), entry.depth, entry.id.clone()))
+                .collect();
+            assert_eq!(got_flat, expected_flat, "case {case}：flat 与旧规则不一致");
+
+            let expected_empty = if text.trim().is_empty() {
+                OutlineEmptyState::DocumentEmpty
+            } else if expected_outline.is_empty() {
+                OutlineEmptyState::NoHeadings
+            } else {
+                OutlineEmptyState::Ready
+            };
+            assert_eq!(view.empty, expected_empty, "case {case}：empty 不一致");
+            checked += 1;
+        }
+        assert!(checked >= 25, "应至少对拍 25 例，实际 {checked}");
+    }
+
+    /// R3-2：序列化形状＝旧 `OutlineData`（camelCase；`empty` kebab-case）。
+    #[test]
+    fn outline_data_serializes_like_old_ipc_shape() {
+        let value = serde_json::to_value(outline_data("t1", "# 甲\n")).unwrap();
+        assert_eq!(value["tabId"], "t1");
+        assert_eq!(value["empty"], "ready");
+        assert_eq!(value["flat"][0]["key"], "t1:甲");
+        assert_eq!(value["roots"][0]["children"], serde_json::json!([]));
+        assert_eq!(value["roots"][0]["from"], 0);
     }
 
     #[test]
