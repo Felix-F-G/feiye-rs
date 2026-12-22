@@ -2,16 +2,18 @@
 
 | 项 | 值 |
 |---|---|
-| 版本 | v1.0（2026-12-22，QA；R3-9 第一波） |
+| 版本 | v1.1（2026-12-22，QA；R3-9 第一波 + 第二波 U5 批次迁入） |
 | 基线 | 旧仓 `Felix-F-G/HEHY` `master` @ `ff6d0453`（1.12.2）的视觉验收点/存证位；旧仓 `HEHY/src` 只读 |
 | 旧视觉判据 | `HEHY/src/docs/tickets/m1-0-ued-baseline.md`（明暗两套 × 11 面，每面「看什么/合格判据」）；`docs/design/ued.md` §7.1（观感项必须像素级断言；CSSOM 只作辅证）；`tests/e2e/m1-0-visual-capture.spec.ts`、`m1-221-chrome-two-tier-pixels.spec.ts`、`win-invariance.spec.ts`、`m1-306-mac-shell.spec.ts`、`m1-6-titlebar-shell.spec.ts`、`m1-50-wco-inset-hotfix.spec.ts`、`m1-157-appmenu.spec.ts`、`m1-229-editor-measure.spec.ts`、`m1-125-theme-*.spec.ts` |
 | 旧真机格 | `tests/manual/1.12.2-acceptance.md`（3 格：Win 1 格内命令栏格式 + mac 2 格外壳/设置）；`tests/manual/1.12.0-acceptance.md`（5 格：Win 3 键位 + mac 2 外壳/设置） |
-| 本仓现状 | R0-5 前端源码基线已迁（`8ebafc7`）；R1-2 浏览器冒烟 `smoke.spec.ts` CI `browser-smoke` **1 passed / 5.1s**（run 50798974202）；R1-2/R1-9 Tauri 宿主腿已接（`aa43fd4` 等）；Windows 真机 alpha.0 格 1/2/3、r2 格 1/2/3 **对**（`docs/status/m1-windows-issues.md`）；R3-1 **in-progress**、R3-12 in-progress；R3-2..R3-8、R3-11 **pending**；R3-9 第一波 |
+| 本仓现状 | R0-5 前端源码基线已迁（`8ebafc7`）；R1-2 浏览器冒烟 `smoke.spec.ts` CI `browser-smoke` **1 passed / 5.1s**（run 50798974202）；R1-2/R1-9 Tauri 宿主腿已接（`aa43fd4` 等）；Windows 真机 alpha.0 格 1/2/3、r2 格 1/2/3 **对**（`docs/status/m1-windows-issues.md`）；R3-1 **in-progress**；R3-12 **done**；R3-11 **done**（`ab89baa`）；R3-2 **in-progress**；R3-3..R3-8 **pending**；R3-9 第一/二波（U5 批次 8 spec 已迁入，待 CI 首跑） |
 | 状态定义 | **已对齐**＝本仓有可核证据（CI/真机回填/像素/源码级）且不依赖未落 R3 改动；**待 R3-x**＝依赖 R3-1..R3-12 未落/在途的改动或需新证据；**未验**＝容器/Pod 无法验或本轮未跑（真机观感、像素级、DPI/IME/字体、mac 等）。**源码已迁 ≠ 视觉已对齐**（`ued.md` §7.1：观感项必须有像素级断言）。 |
 | 结论 | **视觉差异清单未关闭**：本轮只落「逐项清单 + 旧存证位对照 + 未验登记」；已对齐仅 2 项（启动/渲染/编辑器挂载、窗口标题「扉页」）；其余 **待 R3-1..R3-8 / 未验**。真机视觉/像素证据待 R3-10 与 R3-9 后段，不编造。 |
-| 配套 | `docs/parity/m3-e2e-map.md`（122 e2e 映射）、`tests/e2e/README.md`、`docs/spec/M3-scope.md` |
+| 配套 | `docs/parity/m3-e2e-map.md`（122 e2e 映射）、`tests/e2e/README.md`、`docs/spec/M3-scope.md |
+| R3-9 第二波（U5 批次） | `tests/e2e/` 已迁入 8 个 U5 旧 spec（`tracer`/`widgets`/`m1-15`/`m1-229`/`m1-23-hit`/`m1-23-spacing`/`m1-254`/`m1-37`，21 条，**待 CI 首跑**）；均为 browser 腿机读/几何断言，**不替代视觉像素/真机**；视觉状态未因迁入而改为「已对齐」 |
+| R3-10 真机格提醒（Architect） | anchor 跳转 + `#section` 兜底、outline 高亮/跳转需进 R3-10 真机清单；browser 腿（U9/R3-5）只作机读辅证 |
 
-> 本 Pod 无 glib/Chromium（Lead 2026-12-22 口径；实测 `pnpm exec playwright --version` 1.65.0、`--list` 4 tests/2 files EXIT=0、实跑 EXIT=1 4 failed：`browserType.launch: Executable doesn't exist .../chromium_headless_shell-1254/...`；`ldconfig -p` 无 libglib-2.0/libnss3/libgbm/libatk）：**视觉像素/截图/真机观感本轮均未跑**；「已对齐」只列有 CI/真机回填证据的项；其余标「待 R3-x」或「未验」，不把源码迁移当视觉验收。
+> 本 Pod 无 glib/Chromium（Lead 2026-12-22 口径；实测 `pnpm exec playwright --version` 1.65.0、`--list` 25 tests/10 files EXIT=0、实跑 EXIT=1 25 failed：`browserType.launch: Executable doesn't exist .../chromium_headless_shell-1254/...`；`ldconfig -p` 无 libglib-2.0/libnss3/libgbm/libatk）：**视觉像素/截图/真机观感本轮均未跑**；「已对齐」只列有 CI/真机回填证据的项；其余标「待 R3-x」或「未验」，不把源码迁移当视觉验收。
 
 ## 0. 结论（先看这里）
 
