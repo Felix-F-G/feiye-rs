@@ -26,3 +26,6 @@ markdown = { version = "1", features = ["serde"] }
 # 唯一真相在根；子 crate 用 `unicode-normalization.workspace = true` / `html-escape.workspace = true`。
 unicode-normalization = "0.1"
 html-escape = "0.3"
+# R2-3：TOC / search target-based 匹配半边（旧 TS compileMatcher/escapeRegExp 同源）；fye-host 已在用同版本。
+# 唯一真相在根；子 crate 用 `regex.workspace = true`。
+regex = "1"
