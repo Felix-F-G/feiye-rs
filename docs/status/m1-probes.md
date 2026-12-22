@@ -70,6 +70,8 @@
 
 ## 3.1 真机验收清单与下载
 
+- **r2 复验（2026-12-22）**：`tests/manual/2.0.0-alpha.0-r2-acceptance.md` 格 1/2/3 **全判「对」**（Windows；命令行 argv 修复确认）；r2 Release `v2.0.0-alpha.0-r2`（setup 6,351,004 B sha `9f5ced09…b391`；run 50812407179）。
+
 - **GitHub Release（M1 试出包，prerelease）**：`https://github.com/Felix-F-G/feiye-rs/releases/tag/v2.0.0-alpha.0`
   - `Feiye-2.0.0-alpha.0-setup-x64.exe`（6,357,353 B，SHA-256 `fe5201a6…5ff1`）直接下载：`https://github.com/Felix-F-G/feiye-rs/releases/download/v2.0.0-alpha.0/Feiye-2.0.0-alpha.0-setup-x64.exe`
   - `2.0.0-alpha.0-acceptance.md`、`SHA256SUMS.txt`

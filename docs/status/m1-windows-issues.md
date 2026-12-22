@@ -24,7 +24,17 @@
 
 - `d7656b9`（R1-5/task-14）：`commands.rs` 加 `extract_document_path(args, cwd)`（对齐旧 `shared/argv.ts`：跳 exe/空/`.`/`-` 开头；扩展名 md/markdown/mdown/mdx/txt 大小写不敏感；只认首个；Windows 盘符/UNC 与 POSIX 绝对路径都认；相对路径按旧 joinPath 拼 cwd）；`InitialDocumentSlot = Mutex<Option<PathBuf>>` 消费一次；`tauri_shell::run()` 启动时 `std::env::args()` + `current_dir()` 解析并 `manage(InitialDocument)`；`host_files_initial` 消费槽返回 `HostFileContent`（读失败 None）；本地 172 passed（新增 6 条 argv/槽单测）。
 - 未验证：第 5 次 run 的 Windows/macOS 真壳编译与出包；锋哥真机复验格 6；macOS `open-file` 仍未接（R1-5 后续）。
-- 已发 r2 Release：`https://github.com/Felix-F-G/feiye-rs/releases/tag/v2.0.0-alpha.0-r2`；资产 `Feiye-2.0.0-alpha.0-r2-setup-x64.exe`（6,351,004 B，SHA-256 `9f5ced093154ce749daa2a069c07eb243a5a2956961f6e8a847559774078b391`）；复验清单 `tests/manual/2.0.0-alpha.0-r2-acceptance.md`。待锋哥真机复验格 6。
+- 已发 r2 Release：`https://github.com/Felix-F-G/feiye-rs/releases/tag/v2.0.0-alpha.0-r2`；资产 `Feiye-2.0.0-alpha.0-r2-setup-x64.exe`（6,351,004 B，SHA-256 `9f5ced093154ce749daa2a069c07eb243a5a2956961f6e8a847559774078b391`）；复验清单 `tests/manual/2.0.0-alpha.0-r2-acceptance.md`。**已复验：格 6 判「对」**（2026-12-22，r2 包；`Feiye.exe <path.md>` 能启动并打开文件）。
+
+## r2 复验结果（2026-12-22，锋哥真机 Windows 11）
+
+| 格 | 结果 | 说明 |
+|---|---|---|
+| 1 装 r2 包启动（回归） | **对** | — |
+| 2 命令行 `Feiye.exe <path.md>` 打开文件（主修） | **对** | 格 6 修复确认 |
+| 3 改字保存→关闭重开→退出（回归） | **对** | — |
+
+- 结论：Windows 侧 M1 真机验证全部通过（alpha.0 格 1/2/3 + r2 格 1/2/3）；macOS 真机验证按锋哥口径留正式版，mac `open-file` 仍未接（R1-5 后续）。
 
 ## 定性说明
 

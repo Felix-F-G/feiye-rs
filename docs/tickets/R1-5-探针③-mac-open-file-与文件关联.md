@@ -20,3 +20,4 @@
 
 - 立票：2026-12-21（M0 开工，设计评审已通过）
 - 2026-12-21：Windows argv 修复 `d7656b9`；run 50812407179 五 job 成功；r2 Release `v2.0.0-alpha.0-r2`（setup 6,351,004 B sha 9f5ced09…b391）；待锋哥真机复验格 6；mac open-file 仍未接。
+- 2026-12-22：Windows argv 修复（`d7656b9`）经 r2 真机格 2 判「对」；mac open-file 仍未接，票保持 in-progress。
