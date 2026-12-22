@@ -76,14 +76,14 @@ pub fn run_placeholder() {
 
 /// Tauri 2 真壳（仅 Windows/macOS 编译；Linux 占位分支不编 tauri）。
 ///
-/// M1 探针（R1-3/R1-7 + R1-2/R1-9 前端桥）：注册 7 条最小 command（见 [`commands`]）；R3-2 加 `host_outline_build`（8 条，Rust 解析接线），其余 44 条 command 与 18 条
+/// M1 探针（R1-3/R1-7 + R1-2/R1-9 前端桥）：注册 7 条最小 command（见 [`commands`]）；R3-2 加 `host_outline_build`（8 条，Rust 解析接线）；R3-7 加 `host_files_save_html`（9 条，导出 HTML 原生另存为），其余 43 条 command 与 18 条
 /// event 待 R1-9 按 `docs/architecture/ipc-contract.md` 接线。R1-2 起 `host_files_open`/`host_files_save`
 /// 接 `tauri-plugin-dialog` 真打开/另存为（`dialog:default` capability）。命令名/参数名与 `fye_ipc` 契约一致：
 /// Tauri 2 默认把 Rust 形参 `snake_case` 映射为 JS `camelCase`（如 `expected_mtime_ms` → `expectedMtimeMs`）。
 #[cfg(any(target_os = "windows", target_os = "macos"))]
 mod tauri_shell {
-    use fye_ipc::files::FilesSaveInput;
-    use fye_ipc::types::{HostFileContent, HostInfo, HostSaveOutcome};
+    use fye_ipc::files::{FilesSaveHtmlInput, FilesSaveInput};
+    use fye_ipc::types::{HostFileContent, HostFileRef, HostInfo, HostSaveOutcome};
     use std::path::{Path, PathBuf};
     use std::sync::Mutex;
     use tauri::{Emitter, Manager};
@@ -154,6 +154,29 @@ mod tauri_shell {
     #[tauri::command]
     fn host_files_read(path: String) -> Result<HostFileContent, String> {
         crate::commands::files_read(&path)
+    }
+
+    /// `host_files_save_html`（旧 `host:files:save-html`；R3-7）：导出 HTML 原生另存为——
+    /// 弹「导出 HTML」保存框（建议名 `suggestedName`；过滤器 `HTML 文件` html/htm，对齐旧
+    /// `file-bridge.ts` `saveHtmlDocument`），取消 → `None`；选中 → [`crate::commands::write_export_html`]
+    /// 原子写（派生文件不带 mtime 基线）。导出渲染仍在渲染层（TS `@md-studio/export`，ADR-0004 A）。
+    /// 入参走 ipc-contract 的 `{ input: HostHtmlSaveInput }`（前端 `tauri-host-bridge.ts` 已按 `{ input }` 调）。
+    #[tauri::command]
+    async fn host_files_save_html(
+        app: tauri::AppHandle,
+        input: FilesSaveHtmlInput,
+    ) -> Result<Option<HostFileRef>, String> {
+        let picked = app
+            .dialog()
+            .file()
+            .set_file_name(input.suggested_name.as_str())
+            .add_filter("HTML 文件", &["html", "htm"])
+            .blocking_save_file();
+        let Some(file) = picked else {
+            return Ok(None);
+        };
+        let path = file.into_path().map_err(|error| error.to_string())?;
+        crate::commands::write_export_html(&path, &input.html).map(Some)
     }
 
     /// `host_files_initial`（旧 `host:files:initial`；R1-5 接启动参数 argv）：
@@ -290,6 +313,7 @@ mod tauri_shell {
                 host_files_open,
                 host_files_read,
                 host_files_save,
+                host_files_save_html,
                 host_files_initial,
                 host_files_set_dirty,
                 host_outline_build,

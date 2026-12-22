@@ -19,8 +19,11 @@
 //!   真壳在 `None` 时弹打开框（取消返回 `None`）；
 //! - `files_save`：有 `path` 走原子写 + mtime 冲突；无 `path` 在纯逻辑层返回明确错误（真壳另弹另存为框，
 //!   取消返回 `canceled`，选中路径后以 `path` 调本函数）。
+//! - `host_files_save_html`（R3-7）：导出 HTML 原生另存为——真壳弹「导出 HTML」保存框（HTML 文件
+//!   html/htm，对齐旧 `file-bridge.ts` `saveHtmlDocument`）后调 [`write_export_html`] 原子写；
+//!   导出渲染仍在渲染层（TS `@md-studio/export`，ADR-0004 A），Rust 只做「问路径 + 写字节」。
 //!
-//! 其余 44 条 command 与 18 条 event 待 R1-9/R3-x/R4-x 按 `docs/architecture/ipc-contract.md` 接线。
+//! 其余 43 条 command 与 18 条 event 待 R1-9/R3-x/R4-x 按 `docs/architecture/ipc-contract.md` 接线。
 
 use fye_host::files::{self, SaveOutcome};
 use fye_host::settings::{JsonFileSettings, SettingsStore};
@@ -125,6 +128,19 @@ pub fn files_save(input: &FilesSaveInput) -> Result<HostSaveOutcome, String> {
         }),
         SaveOutcome::Conflict { disk_mtime_ms } => Ok(HostSaveOutcome::Conflict { disk_mtime_ms }),
     }
+}
+
+/// 导出 HTML 的写盘（R3-7）：原子写整份 HTML，返回 `HostFileRef { name, path }`。
+///
+/// 导出产物是派生文件：**不带 `mtimeMs`**（旧 `saveHtmlDocument` 只回 `{ name, path }`；旧 `api.ts`
+/// 注释：导出产物永不参与冲突比对），也不走 `files::save` 的 mtime 基线（永远另存为，绝不原地覆盖打开的 .md）。
+pub fn write_export_html(path: &Path, html: &str) -> Result<HostFileRef, String> {
+    files::write_atomic(path, html).map_err(|error| error.to_string())?;
+    Ok(HostFileRef {
+        name: file_name_of(path),
+        path: path.to_string_lossy().into_owned(),
+        mtime_ms: None,
+    })
 }
 
 /// `host_files_open` 的纯逻辑部分：`defaultDir` 指向已存在的文件时直接读取该文件并返回
@@ -321,6 +337,7 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     fye_ipc::commands::files::OPEN,
     fye_ipc::commands::files::READ,
     fye_ipc::commands::files::SAVE,
+    fye_ipc::commands::files::SAVE_HTML,
     fye_ipc::commands::files::INITIAL,
     fye_ipc::commands::files::SET_DIRTY,
     fye_ipc::commands::outline::BUILD,
@@ -372,7 +389,7 @@ mod tests {
 
     #[test]
     fn registered_commands_are_contract_names() {
-        assert_eq!(REGISTERED_COMMANDS.len(), 8);
+        assert_eq!(REGISTERED_COMMANDS.len(), 9);
         for name in REGISTERED_COMMANDS {
             assert!(fye_ipc::is_command(name), "未登记的 command：{name}");
         }
@@ -383,6 +400,7 @@ mod tests {
                 "host_files_open",
                 "host_files_read",
                 "host_files_save",
+                "host_files_save_html",
                 "host_files_initial",
                 "host_files_set_dirty",
                 "host_outline_build",
@@ -814,6 +832,33 @@ mod tests {
         assert_eq!(first.text, "# 标题");
         assert!(read_initial_document(&slot).is_none(), "只消费一次");
         assert!(take_initial_document(&slot).is_none(), "槽已清空");
+    }
+
+    #[test]
+    fn write_export_html_is_atomic_and_has_no_mtime_baseline() {
+        let dir = TempDir::new("save-html");
+        let path = dir.path().join("导出 笔记.html");
+        let first = write_export_html(&path, "<!doctype html><p>一</p>").unwrap();
+        assert_eq!(first.name, "导出 笔记.html");
+        assert_eq!(first.path, path.to_string_lossy());
+        assert_eq!(
+            first.mtime_ms, None,
+            "派生文件不带 mtime 基线（旧 saveHtmlDocument 口径）"
+        );
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "<!doctype html><p>一</p>"
+        );
+        // 另存为可覆盖已有文件（永远弹框，不原地比对）
+        let second = write_export_html(&path, "<!doctype html><p>二</p>").unwrap();
+        assert_eq!(second.mtime_ms, None);
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            "<!doctype html><p>二</p>"
+        );
+        // 写盘失败（父目录不存在）返回明确错误，不 panic
+        let bad = dir.path().join("missing-dir").join("x.html");
+        assert!(write_export_html(&bad, "x").is_err());
     }
 
     #[test]

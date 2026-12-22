@@ -59,7 +59,7 @@
 
 ## 5. M1 探针最小命令面（R1-3/R1-7，2026-12-21）
 
-真壳 `tauri_shell`（仅 Windows/macOS 编译）注册 **8 条** command（R3-2 起加 `host_outline_build`，Frontend 接线；见 `crates/ipc/README.md` §0），实现落在跨平台的 `src/commands.rs`（Linux 单测可跑）；
+真壳 `tauri_shell`（仅 Windows/macOS 编译）注册 **9 条** command（R3-2 加 `host_outline_build`；R3-7 加 `host_files_save_html`；见 `crates/ipc/README.md` §0），实现落在跨平台的 `src/commands.rs`（Linux 单测可跑）；
 命令名/参数名/返回形状对齐 `crates/ipc` 与 `docs/architecture/ipc-contract.md`（Tauri 2 默认把形参 `snake_case` 映射为 JS `camelCase`）：
 
 | command | 入参（JS args） | 返回 | M1 实现 | 未接 / 后续 |
@@ -68,16 +68,17 @@
 | `host_files_read` | `{ path }` | `HostFileContent`（含 `mtimeMs`） | `fye_host::files::read_text`（UTF-8；非 UTF-8 报 `Unsupported`） | 编码/BOM/长路径 M4 |
 | `host_files_save` | `{ path?, suggestedName, text, expectedMtimeMs? }` | `HostSaveOutcome`（`saved`/`conflict`/`canceled`） | R1-2：有 `path` → `fye_host::files::save`（原子写 + mtime 冲突，冲突不写盘）；无 `path` → 弹另存为框（建议名 `suggestedName`，过滤器同打开），取消 → `{ kind: "canceled" }`，选中路径后写盘（mtime 基线同样生效，对齐旧 `saveDocument`） | mtime 判据对齐旧 `file-bridge.ts`：`diskMtimeMs > expectedMtimeMs + 1`（`fye_host::files::save` 已改）；真对话框待真机验证 |
 | `host_files_open` | `{ defaultDir? }` | `HostFileContent \| null` | R1-2：`defaultDir` 指向已存在文件 → 直接读（保留探针语义，便于自动化冒烟）；否则弹系统打开框（`defaultDir` 为目录时作起始目录；过滤器 `Markdown`（md/markdown/mdown/mdx/txt）+ `所有文件`），取消 → `null` | 对话框在 Windows/macOS 真机验证（Pod 无 GUI）；`defaultDir` 失效目录回退由插件处理 |
+| `host_files_save_html` | `{ input: { suggestedName, html } }` | `HostFileRef \| null` | **R3-7 已接**：弹「导出 HTML」保存框（建议名 `suggestedName`；过滤器 `HTML 文件` html/htm，对齐旧 `file-bridge.ts` `saveHtmlDocument`），取消 → `null`；选中 → `commands::write_export_html` 原子写（派生文件**不带 `mtimeMs`**，永不参与冲突比对）。入参按 ipc-contract `{ input: HostHtmlSaveInput }`（前端 `tauri-host-bridge.ts` 已按 `{ input }` 调） | 导出渲染仍在渲染层 TS `@md-studio/export`（ADR-0004 A）；真对话框待真机；`host_files_export_pdf` **不注册**（R1-4 打印探针未做，归 R4） |
 | `host_files_initial` | — | `HostFileContent \| null` | **R1-5 已接启动参数 argv**（task-14）：真壳 `run()` 启动时 `std::env::args()` + `current_dir()` → `extract_document_path` 存 `InitialDocument(Mutex<Option<PathBuf>>)` 状态槽；`host_files_initial` 消费一次并 `files_read` 返回 `HostFileContent`（读失败/无启动文件/已消费 → `null`） | macOS `open-file` Apple Event 仍未接（R1-5 后续）；Linux 占位分支 `files_initial()` 仍恒 `None` |
 | `host_files_set_dirty` | `{ count }` | —（单向无返回） | 记下未保存标签计数（`AtomicU32`；`dirty_count()` 供后续关窗确认/单测） | 关窗确认消费与坏值净化 R1-2 后续 |
 | `host_settings_snapshot` | — | `string \| null` | 读 `%APPDATA%\HEHYMD\settings.json`（macOS `~/Library/Application Support/HEHYMD/settings.json`）原文；没有文件/读不到返回 `null` | 旧 sendSync 同步语义 R1-9 探针（初始化脚本/异步 seam） |
 
-- 注册清单常量 `commands::REGISTERED_COMMANDS` 与 `generate_handler!` 一一对应；Linux 单测断言 7 条都在 `fye_ipc::COMMANDS` 里。
+- 注册清单常量 `commands::REGISTERED_COMMANDS` 与 `generate_handler!` 一一对应；Linux 单测断言 9 条都在 `fye_ipc::COMMANDS` 里。
 - **R1-5 启动参数 argv（task-14）**：`extract_document_path(args, cwd)` 对齐旧 `shared/argv.ts`——跳过 `args[0]`（可执行文件）、空串、`.`、`-` 开头（`--inspect`/macOS `-psn_*` 等）；扩展名按旧 `DOCUMENT_OPEN`（md/markdown/mdown/mdx/txt，大小写不敏感）；只认第一个文档；绝对路径认 Windows 盘符（`C:\`/`C:/`）、UNC（`\\`）与 POSIX（`/` 开头）并原样返回，相对路径按旧 `joinPath` 拼 cwd（分隔符跟 cwd 走）。真机格 6（`Feiye.exe <path.md>` 能起但没打开文件）修复：真壳启动时解析 argv 存槽、`host_files_initial` 消费一次读盘；**待第 5 次 run 编译验证 + 真机复验**。
 - **R1-2 对话框接线（task-13）**：`tauri-plugin-dialog = "~2.7.3"`（Windows/macOS target 依赖；2.7.3 要求 tauri `^2.10`、rust 1.77.2；2.9.0 会把 tauri 顶到 2.13 并要 rust 1.94，故 `~` 钉在 2.7.3；plugin name `dialog`）；`tauri::Builder::default().plugin(tauri_plugin_dialog::init())`；capabilities `default.json` 加 `dialog:default`（= allow-message/allow-save/allow-open）。`Cargo.lock` 更新：+14 包（439），`tauri-plugin-dialog 2.7.3`、`tauri-plugin-fs 2.5.2`、`tauri-plugin 2.6.3`、`rfd 0.16.1`，tauri 仍 2.11.6 / tauri-build 2.6.3。打开/另存为用 `app.dialog().file().blocking_pick_file()/blocking_save_file()`（`async fn` 命令由 Tauri 丢到线程池执行，不阻塞主线程）；`FilePath::into_path()` 转 `PathBuf`。
-- 前端 `services/tauri-host-bridge.ts`（R1-2/R1-9，`aa43fd4`+`70dc44f`）已按 `{defaultDir}` / `{path}` / 平铺 `{path?, suggestedName, text, expectedMtimeMs?}` 调这 7 条；`host_open_external` 未注册（前端走 `window.open` 兜底）。
+- 前端 `services/tauri-host-bridge.ts`（R1-2/R1-9，`aa43fd4`+`70dc44f`）已按 `{defaultDir}` / `{path}` / 平铺 `{path?, suggestedName, text, expectedMtimeMs?}` 调 files 组；`host_files_save_html` 按 `{ input }` 调（R3-7）；`host_open_external` 未注册（前端走 `window.open` 兜底）。
 - 数据目录显式钉在 `HEHYMD`（不用 Tauri `app_data_dir()` 的 `com.hehymd.app`，对齐 AGENTS 不动标识）。
-- 未注册的 47 条 command / 18 条 event：R1-9 按契约表接线；菜单/窗口/单实例/打印/协议在 R1-3/R1-4/R1-5 探针后落。
+- 未注册的 43 条 command / 18 条 event：R1-9/R3-11/R4 按契约表接线；PDF/打印（R1-4 未做）、settings 完整迁移/journal（R4-1）、mac open-file（R1-5）等见 §11。
 - `tauri.conf.json` 的 `beforeBuildCommand` 保持空：CI 的 `package-*` job 先 `pnpm install --frozen-lockfile && pnpm build:web` 出 `apps/desktop/dist`（`frontendDist: ../dist`），再 `tauri build`；不强制 runner 在 Tauri CLI 钩子里再跑 pnpm。
 
 ## 6. CI runner 探针（R1-3/R1-7；`package-windows` / `package-macos`）
@@ -195,7 +196,7 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 | `src/menu_runtime.rs`（新，仅 Windows/macOS 编译） | `build_menu`（`tauri::menu` 建 `Submenu`/`MenuItem`/`CheckMenuItem`/`PredefinedMenuItem`）、`handle_menu_event`（`app.emit` 或窗口/缩放动作）、`FullscreenState`/`ZoomState`、`sync_fullscreen` |
 | `src/window.rs`（新，跨平台纯常量/数学） | 窗口标题/尺寸/最小尺寸（`扉页`、`1280×860`、最小 `544×480`）与缩放档位 `[-8, 9]`/步长 `0.5`/倍率 `1.2^L`；单测 3 个 |
 | `src/window_runtime.rs`（新，仅 Windows/macOS 编译） | `setup_main_window`：`create:false`（当前 config，Rust Host `7b4345d`）走 `WebviewWindowBuilder::from_config` 创建期 chrome（Windows `transparent`+`Mica`；mac `Overlay`+`hiddenTitle`）；`create:true` 回退走运行期调整（标题/尺寸/最小尺寸/居中 + 平台 chrome 尝试） |
-| `src/lib.rs` | `run()` 接线：`.setup` 装窗口+菜单、`set_menu`、Windows `hide_menu`、`Resized`→全屏去重；`.on_menu_event` 路由；7 条 command 不变 |
+| `src/lib.rs` | `run()` 接线：`.setup` 装窗口+菜单、`set_menu`、Windows `hide_menu`、`Resized`→全屏去重；`.on_menu_event` 路由；command 数随票增（R3-2 8 条、R3-7 9 条） |
 
 ### 8.2 菜单单表（逐字对齐旧 `shared/app-menu.ts` + `menu-template.ts`）
 
@@ -315,7 +316,7 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 - `installer/hooks.nsh`（新，NSIS `NSIS_HOOK_POSTINSTALL`/`NSIS_HOOK_POSTUNINSTALL`）：见 §9.1 #4/#6-#11。
 - `Info.plist`（新，`src-tauri/Info.plist`，Tauri CLI 自动合并）：见 §9.1 #20/#21。
 - `scripts/check-r38-installer.mjs` + `.test.mjs`：静态门禁（tauri.conf/hooks/Info.plist 关键项），防三处漂移。
-- `crates/ipc/README.md` §0：已注册 command 清单（R3-2 起 8 条含 `host_outline_build`）。
+- `crates/ipc/README.md` §0：已注册 command 清单（R3-2 起 8 条含 `host_outline_build`；R3-7 起 9 条含 `host_files_save_html`）。
 
 ### 9.3 验证 / 未验证
 
@@ -341,9 +342,41 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
   - `handle_second_instance(app, argv, cwd)`：`app.get_webview_window("main")` → `unminimize()` → `show()` → `set_focus()`（旧 `restore/show/focus`）；`second_instance_document` 成功 → `app.emit("host://files/open-requested", HostFileContent)`（既有事件，前端 `tauri-host-bridge.ts` `files.onOpenRequested` 已订阅；不新增事件/command）。
   - `run()` 先注册 `.plugin(tauri_plugin_single_instance::init(|app, argv, cwd| handle_second_instance(app, &argv, &cwd)))`（插件在二次实例 setup 里通知单例后 `exit(0)`；Windows 走命名互斥体 + `WM_COPYDATA` 传 `cwd|args`，macOS 走 Unix socket + `RunEvent::Exit` 清理；插件源码 2.4.5 `platform_impl/{windows,macos}.rs` 核对）。
   - 冷启动路径不变：`std::env::args()` + `current_dir()` → `InitialDocument` → `host_files_initial` 消费一次（R1-5）。
-- 未新增/修改 52 条 command 与 18 条 event 常量；`REGISTERED_COMMANDS` 仍 8 条。
+- 未新增/修改 52 条 command 与 18 条 event 常量；R3-13 时 `REGISTERED_COMMANDS` 仍 8 条（R3-7 后为 9 条，见 §11）。
 
 ### 10.3 验证 / 未验证
 
 - **Pod（2026-12-22，-j 2，RUST_TEST_THREADS=2，USTC 镜像离线）**：`cargo check -p feiye-app -j 2` EXIT 0（Linux 占位分支不编插件；lock 解析成功）；`cargo metadata --offline --filter-platform x86_64-unknown-linux-gnu` EXIT 0；`cargo fmt --all -- --check` EXIT 0；`cargo clippy --workspace --all-targets -- -D warnings` EXIT 0；`cargo test --workspace` EXIT 0（**246 passed / 0 failed / 0 ignored**：feiye-app 38、export 38+9、host 23、ipc 38、md-core 89+7、browser smoke 1、export 属性 3）。
 - **未验证（真壳/真机，不伪造）**：第 8 次 run 的 Windows/macOS 真壳编译与出包（插件 + 回调代码仅 Win/mac 编译；插件源码 API 已核对：`init(|&AppHandle, Vec<String>, String|)`、`Emitter::emit`、`Manager::get_webview_window`、`Window::unminimize/show/set_focus`）；真机二次启动：不新开窗、已有窗口从最小化恢复并聚焦、argv 文档被打开（`host://files/open-requested` 前端已订阅）；无参数二次启动只聚焦；冷启动 `Feiye.exe <path.md>` 不回归；macOS 二次启动（Unix socket）与 `open`/Finder 的 `open-file`（R1-5 仍不接，`RunEvent::Opened` 待后续）；插件 `WM_COPYDATA` 传参 `cwd|args` 对含 `|` 路径（Windows 文件名非法字符，实际不会出现）与超长 argv 的边界。
+
+
+## 11. R3-7 裁定与落盘（M3，2026-12-22，Rust Host/Platform）
+
+> 依据：R3-7 差距分析（Lead 2026-12-22 裁定）。写区：`src-tauri/src/**`、`README`、`crates/ipc/README`；未动 PDF/DOCX/journal/close/settings。
+
+### 11.1 做 (d)：`host_files_save_html`（导出 HTML 原生另存为）
+
+- 旧口径（`main/file-bridge.ts:108-129` `saveHtmlDocument`）：标题「导出 HTML」、建议名 `suggestedName`、过滤器 `HTML 文件 (*.html, *.htm)`、取消 → `null`、选中 → `writeTextAtomic`、返回 `{ name, path }`（派生文件不带 `mtimeMs`）。
+- Rust：`commands::write_export_html(path, html)`（`fye_host::files::write_atomic` 原子写 + `HostFileRef { name, path, mtime_ms: None }`，单测覆盖写盘/覆盖/无 mtime/父目录缺失报错）；`tauri_shell::host_files_save_html(app, input: FilesSaveHtmlInput)` 弹保存框（`set_file_name(suggestedName)` + `add_filter("HTML 文件", &["html","htm"])`）→ `into_path` → `write_export_html`；入参走 ipc-contract `{ input: HostHtmlSaveInput }`（前端 `tauri-host-bridge.ts` 的 `files.saveHtml` 已按 `{ input }` 调，R3-2 前已备）。`generate_handler!` 8→9；`REGISTERED_COMMANDS` 8→9（`host_files_save_html` = 既有契约 #5，不新增 52 之外 command）；`host_files_export_pdf` **不注册**。
+- TS 侧：`services/index.ts` Tauri 分支 `exportHtml` 从 `createBrowserExportHtml()`（下载降级）切 `createHostExportSink(files)`（Frontend 落，另票/本轮由 Lead 转）；导出渲染仍 TS `@md-studio/export`（ADR-0004 A），Rust 只问路径+写字节。
+- 验证（Pod，-j 2，RUST_TEST_THREADS=2，USTC 镜像离线）：`cargo test -p feiye-app`（38→39？以实际读数为准）、workspace fmt/clippy/test 绿（见提交信息/Lead 回填）；真对话框（保存/取消/HTML 过滤/中文名/覆盖确认）待 R3-10 真机。
+
+### 11.2 R3-7 不判/延后（Lead 2026-12-22 裁定，beta.1 用 localStorage 后端）
+
+| 项 | 结论 | 理由 / 归属 |
+|---|---|---|
+| 设置完整迁移（v1/v2→v3、逐字段归一/夹范围/`partial`、旧 `md-studio` 目录迁移、`%APPDATA%\HEHYMD\settings.json`） | **不判/延后 R4-1** | `crates/host/settings.rs` 仅 M0 最小版；M3 beta 用 localStorage 后端（`createSettingsRuntime` 无 settings 桥 → backend=localStorage），可用但位置/迁移不符旧 |
+| 首帧同步注入（settings snapshot / platform / mica） | **不判/延后 R1-9 + R4-1** | 旧 `sendSync`；Tauri invoke 异步；`host_settings_snapshot` 已注册但前端未用；候选 `initialization_script` 只读启动对象未做；`shell.mica` 未接 |
+| 崩溃恢复 journal（`%APPDATA%\HEHYMD\journal.json`、read/write/clear/flush、恢复横幅、exit-flush、丢弃） | **不判/延后 R4-1** | Tauri `journalBridge=null`；4 条 journal command 未注册；`crates/host` 无 journal 模块；旧 `journal.json` 不读；M3 只回归 renderer 侧投影/exit-flush 单测 + 浏览器腿 |
+| 关窗未保存确认（`host://close/prompt`/`host_close_answer`/close-confirm 三选一） | **不判/延后**（R3-7 后续/R3-11 或单列） | Tauri `closeConfirm=UNAVAILABLE_CLOSE_CONFIRM`；`host_close_answer` 未注册；需 `RunEvent::WindowEvent::CloseRequested` + 事件/命令 + 前端 close 桥 |
+| 导出 PDF/打印（WebView2 `PrintToPdf` / WKWebView `createPDF`） | **不判/延后 R1-4 + R4** | R1-4 打印探针未做；`exportPdf=null`；`host_files_export_pdf` 不注册；打印/分页/字体/宽表未验证 |
+| 导出 DOCX | **不判** | 旧 1.12.2 无 DOCX 导出（旧 `packages/export/src`、`renderer/src/services` grep `docx` 0 命中）；票面「HTML/PDF/DOCX」的 DOCX 项按「不判：旧基线无此能力」 |
+| 多窗口 `host://settings/changed` | **不判** | 当前单窗口，无多窗口需求 |
+| 导出 HTML 内容对齐 | **M3 可验** | TS `@md-studio/export` 生产（ADR-0004 A）；R3-9 视觉/导出等价 + 真机样张；Tier 2 归 M4 |
+| 自动保存（有路径文档） | **M3 可验** | renderer `createAutosave` + `host_files_save`（已注册）；未命名不自动存（与旧一致） |
+| 主题 token 单源/亮暗/排版/设置运行时 | **M3 可验** | TS `themes` 未改；设置运行时 localStorage 后端；R3-6/R3-9 浏览器+e2e + R3-10 真机 |
+
+### 11.3 未验证
+
+- 第 9 次 run 的 Windows/macOS 真壳编译（`host_files_save_html` 仅 Win/mac 编；`FilesSaveHtmlInput` 反序列化 + `blocking_save_file` + `write_export_html`）；真机：导出 HTML 弹保存框/取消/HTML 过滤/中文名/覆盖确认/导出文件内容与旧一致（R3-10）；`exportHtml` 切 `createHostExportSink` 后的 Tauri 端到端（Frontend 落 TS 后一起验）。
+- 未落：settings 最小桥 (e)（Lead 裁定暂不做）、journal/close/PDF/DOCX（见 §11.2）。
