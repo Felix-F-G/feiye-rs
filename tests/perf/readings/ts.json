@@ -1,0 +1,123 @@
+{
+  "generatedBy": "tests/perf/ts-baseline.perf.test.ts (vitest, node)",
+  "n": 50,
+  "warmup": 10,
+  "bigDoc": {
+    "path": "tests/perf/large-doc.md",
+    "bytes": 87909,
+    "utf16Len": 68527,
+    "blocks": 3729,
+    "headings": 301,
+    "footnoteRefs": 300,
+    "exportHtmlBytes": 401647,
+    "exportHtmlUtf16": 370189,
+    "exportWarnings": 321
+  },
+  "cases": {
+    "count": 34,
+    "inputBytes": 14491,
+    "searchQueries": 238,
+    "exportOk": 34,
+    "exportWarnings": 37,
+    "exportHtmlBytes": 160041,
+    "exportHtmlUtf16": 153471,
+    "searchHits": 98
+  },
+  "results": {
+    "bigDoc": {
+      "parse": {
+        "minMs": 525.3519,
+        "medianMs": 558.2552,
+        "meanMs": 567.5871
+      },
+      "outline": {
+        "minMs": 1.9817,
+        "medianMs": 2.0416,
+        "meanMs": 2.0429
+      },
+      "headingIds": {
+        "minMs": 1.9202,
+        "medianMs": 1.9316,
+        "meanMs": 2.0414
+      },
+      "footnotesFromText": {
+        "minMs": 6.5626,
+        "medianMs": 6.6755,
+        "meanMs": 7.1443
+      },
+      "footnotesAst": {
+        "minMs": 6.3143,
+        "medianMs": 6.3914,
+        "meanMs": 6.8992
+      },
+      "exportHtml": {
+        "minMs": 550.4879,
+        "medianMs": 567.9893,
+        "meanMs": 576.9117
+      },
+      "exportHtmlSyncCode": {
+        "minMs": 556.0817,
+        "medianMs": 576.8793,
+        "meanMs": 585.6175
+      }
+    },
+    "cases": {
+      "parse": {
+        "minMs": 36.6359,
+        "medianMs": 38.2425,
+        "meanMs": 42.0047
+      },
+      "outline": {
+        "minMs": 0.2529,
+        "medianMs": 0.2796,
+        "meanMs": 0.2883
+      },
+      "headingIds": {
+        "minMs": 0.2445,
+        "medianMs": 0.249,
+        "meanMs": 0.2534
+      },
+      "footnotesFromText": {
+        "minMs": 1.1241,
+        "medianMs": 1.1916,
+        "meanMs": 1.4007
+      },
+      "footnotesAst": {
+        "minMs": 1.5134,
+        "medianMs": 1.599,
+        "meanMs": 1.7065
+      },
+      "searchTargets": {
+        "minMs": 0.6749,
+        "medianMs": 0.6913,
+        "meanMs": 0.6936
+      },
+      "exportHtml": {
+        "minMs": 42.2512,
+        "medianMs": 48.1986,
+        "meanMs": 48.7706
+      },
+      "exportHtmlSyncCode": {
+        "minMs": 42.1627,
+        "medianMs": 46.1317,
+        "meanMs": 47.5635
+      }
+    }
+  },
+  "tsOnly": {
+    "bigDoc": {
+      "collectSearchTargets": {
+        "minMs": 8.3367,
+        "medianMs": 8.5013,
+        "meanMs": 11.9995
+      }
+    },
+    "cases": {
+      "collectSearchTargets": {
+        "minMs": 0.24,
+        "medianMs": 0.2677,
+        "meanMs": 0.2864
+      }
+    }
+  }
+}

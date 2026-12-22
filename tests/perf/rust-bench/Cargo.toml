@@ -1,0 +1,14 @@
+[package]
+name = "feiye-perf"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+# 独立性能基线 crate：不加入根 workspace（根 Cargo.toml 属 Rust Host/Platform 写区），
+# 用 `cargo run --release --manifest-path tests/perf/rust-bench/Cargo.toml` 运行。
+[workspace]
+
+[dependencies]
+fye-md-core = { path = "../../../crates/md-core" }
+fye-export = { path = "../../../crates/export" }
+serde_json = "1"
