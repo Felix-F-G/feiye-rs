@@ -12,7 +12,7 @@
 
 ## 验收标准
 
-- [ ] 评估并接入 `tauri-plugin-single-instance`（选版与 tauri 2.11.6 兼容；加依赖先报 Lead/落根 `Cargo.toml`/`Cargo.lock`）
+- [x] 评估并接入 `tauri-plugin-single-instance ~2.4.5`（兼容 tauri 2.11.6；根 Cargo.toml/lock 落；`4ebc461`）
 - [x] 第二次启动 `Feiye.exe <path.md>`：**锋哥 beta.1 格 5 对**（不新开窗、已有窗口聚焦并打开文件；无参数只聚焦；冷启动回归）
 - [x] 冷启动 argv 仍走 `host_files_initial`（R1-5 已接；格 5 回归对）
 - [x] 单实例锁/异常退出后再启动：未单独验（真机格 5 只验正常二次启动）；Linux 占位分支可编（`cargo check`）
