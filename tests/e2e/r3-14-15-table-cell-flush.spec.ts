@@ -148,7 +148,12 @@ test.describe('R3-14/R3-15 表格格内编辑 flush（保存 / 导出 / 切源�
     await expect(page.locator(CELL_EDITOR), '源码态格内编辑面应已收尾').toHaveCount(0)
 
     // 切回 hybrid：内容一致、表格恢复渲染、编辑态不复活。
-    await page.locator('.cm-content').click()
+    // 光标必须先落在**表格外**的正文行（前置段落）：hybrid 下活动块显示源码，光标若在
+    // 表格块里，表格按活动块源码态显示、不出 `.md-table__grid`——这是旧行为（m1-236 的
+    // 「光标放尾段」、m1-290/cell-editor 的 `leaveTable` 同一口径），不是切回后不恢复。
+    // 本文件 run 12 首跑正是在 `.cm-content` 中心点击（落进表格块）读到 grid=0；
+    // 改为点首行前置段落后再切回，表格是非活动块 → 恢复 widget 渲染。
+    await page.locator('.cm-content .cm-line').first().click()
     await page.keyboard.press('Control+/')
     await expect(page.locator(GRID), '切回 hybrid 表格恢复渲染').toHaveCount(1)
     await expect(page.locator(CELL_EDITOR), '切回后编辑态不应复活').toHaveCount(0)
@@ -181,8 +186,13 @@ test.describe('R3-14/R3-15 表格格内编辑 flush（保存 / 导出 / 切源�
     await expect(page.locator(CELL_EDITOR)).toHaveCount(0)
     await page.keyboard.press('Control+End')
     await page.keyboard.type('尾注')
-    const expected = `${DOC}尾注`
-    expect(await getMarkdown(page), '键入应进 doc').toBe(expected)
+    // M1-10 旧行为：光标落在表末行下方紧贴空行时，输入正文首字符前自动补一个空行
+    // （`table-blank-line.ts`：GFM 下紧贴表格的正文行会被吸成 tableRow；补行防粘连）。
+    // `Control+End` 落在文末空行（`DOC` 以 `\n` 结尾、紧贴表格末行），故 doc = DOC + `\n尾注`，
+    // 不是 DOC + `尾注`。run 12 首跑实测 Received = DOC + `\n尾注`（与 m1-10 的
+    // `DOC + '\n\n正文'` 同型）。保存断言不放宽：仍断「保存内容 = 当前正文」。
+    const expected = `${DOC}\n尾注`
+    expect(await getMarkdown(page), '键入应进 doc（表格下自动补空行，M1-10 旧行为）').toBe(expected)
 
     const [download] = await Promise.all([
       page.waitForEvent('download'),
