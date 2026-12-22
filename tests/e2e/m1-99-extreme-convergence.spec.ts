@@ -23,6 +23,12 @@ import { openApp, requireBridge } from './bridge'
  *    每发 2 帧，cap 给到 8 留 4 倍余量，只判「发散」不判「快慢」。
  *    同时断言 ≥1 帧：**空产出即装置红**（b399 教训）——零帧意味着这段采样根本没观察到
  *    高亮活动，后面的「静置零活动」就会变成假绿。
+ *    **采样窗订正（R3-9 第三批 CI 首跑诊断，2026-12-22）**：`syntaxReady` 帧由语言包
+ *    动态 import 完成后的微任务派发，落点不在 `loadMarkdown` 的同步返回内。旧仓 `loadMs`
+ *    699–735ms 时立即快照读到 1 帧；新仓 run 9 同文件 ⑤ `loadMs` 266ms 时立即快照读到
+ *    0 帧（`highlightInitiated` 证装载期已发起高亮）。故「装载期」采样窗＝load 返回后
+ *    有界等首帧（≤`SYNTAX_READY_WAIT_MS`）＋首帧后 `SYNTAX_READY_SETTLE_MS` 沉淀再取
+ *    `loaded`；等不到首帧仍按装置红失败。判据 1／2／3 一条未放宽。
  * 3. **无持续空转**：装载返回后静置 `QUIET_MS` 让首发批沉淀，清零观测窗，再采
  *    `CONFIRM_MS`，该窗内 `syntaxDirtyRanges.count` 必须 === 0（＝零个新 syntaxReady
  *    帧）。自激轮转的形态就是「静置也一直在出帧」，这条直接抓它。
@@ -77,6 +83,21 @@ const CONFIRM_MS = 2_000
 
 /** 装载期 syntaxReady 帧上限。现状基线 2 帧（ADR-0019 before 探针），8 只判发散。 */
 const SYNTAX_READY_FRAME_CAP = 8
+
+/**
+ * R3-9 第三批 CI 首跑诊断（run 9，51016122336，2026-12-22；`docs/parity/m3-e2e-map.md` §4.1）：
+ * `syntaxReady` 帧不是 `loadMarkdown` 同步返回的一部分——它由语言包动态 import 完成后的
+ * 微任务派发（`preview.ts` `onSyntaxUpdate` → `syntaxReady`）。旧仓同档 `loadMs` 699–735ms
+ * （旧 README 登记）时立即快照读到 1 帧；新仓 run 9 同文件 ⑤ 读数 `loadMs` 266ms
+ * （快约 2.6×、`loadavg` 3.06），失败腿 45（1.2s 总耗时）在返回后的立即快照读到 0 帧，
+ * 而 `highlightInitiated` 证装载期已发起高亮、`m1-99-viewport-gate` J1 两条绿证语言加载后
+ * 染色确实到位。故把「装载期」采样窗订正为：load 返回后**有界等首帧**（≤10s）＋首帧后
+ * 500ms 沉淀，再取 `loaded`；等不到首帧仍按装置红失败（非空护栏不撤）。判据一条不动：
+ * ① `loadMs` ≤30s 无 hang；② 帧数 ∈ [1,8]；③ 静置 1500ms 清零后 2000ms 确认窗 === 0。
+ */
+const SYNTAX_READY_WAIT_MS = 10_000
+/** 首帧到达后的沉淀窗：让同批/紧随帧落进 `loaded` 快照（cap 判「发散」的窗口）。 */
+const SYNTAX_READY_SETTLE_MS = 500
 
 /** 手动重调一轮后的收敛等待窗（与静置窗同量级，取实际观测值 2,000ms）。 */
 const ROUND_SETTLE_MS = 2_000
@@ -147,6 +168,21 @@ test('M1-99 ④：5,000 带lang块装载收敛——无 hang、无持续空转',
     `装置红：doc ${docLength} ≠ 输入 ${doc.length}（块数 ${BLOCKS}，装载没落到这份文档上）`,
   ).toBe(doc.length)
 
+  const immediate = await snapshot(page)
+
+  // 采样窗订正（见常量注）：syntaxReady 帧是异步语言加载完成后的微任务派发，可能落在
+  // loadMarkdown 返回之后。先有界等首帧（≤SYNTAX_READY_WAIT_MS），再沉淀一小段，再取
+  // `loaded` 快照。等不到首帧仍是装置红（非空护栏不撤）；cap/quiet 判据原样。
+  await expect
+    .poll(async () => (await snapshot(page)).syntaxReadyFrames, {
+      timeout: SYNTAX_READY_WAIT_MS,
+      message:
+        `装置红：装载返回后 ${SYNTAX_READY_WAIT_MS}ms 内没有 syntaxReady 帧——` +
+        `采样窗没观察到高亮活动（immediate.syntaxReadyFrames=${immediate.syntaxReadyFrames}，` +
+        `immediate.highlightInitiated=${immediate.highlightInitiated}）`,
+    })
+    .toBeGreaterThanOrEqual(1)
+  await page.waitForTimeout(SYNTAX_READY_SETTLE_MS)
   const loaded = await snapshot(page)
 
   // 判据②前半：有界（先判有界，再判非空——先证装置不空）
@@ -178,12 +214,16 @@ test('M1-99 ④：5,000 带lang块装载收敛——无 hang、无持续空转',
       blocks: BLOCKS,
       bytes: doc.length,
       loadMs,
+      immediateSyntaxReadyFrames: immediate.syntaxReadyFrames,
+      immediateHighlightInitiated: immediate.highlightInitiated,
       syntaxReadyFramesDuringLoad: loaded.syntaxReadyFrames,
       highlightInitiatedDuringLoad: loaded.highlightInitiated,
       syntaxReadyFramesInQuietWindow: settled.syntaxReadyFrames,
       highlightInitiatedInQuietWindow: settled.highlightInitiated,
       quietMs: QUIET_MS,
       confirmMs: CONFIRM_MS,
+      syntaxReadyWaitMs: SYNTAX_READY_WAIT_MS,
+      syntaxReadySettleMs: SYNTAX_READY_SETTLE_MS,
       loadavg,
       threshold: {
         loadCapMs: LOAD_CAP_MS,
