@@ -9,7 +9,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::ast::{Document, Node};
 use crate::outline::{OutlineNode, build_outline};
-use crate::text::slice_utf16;
+use crate::text::{SourceIndex, slice_utf16};
 
 /// 顶层 `[TOC]` 段落块（`from`/`to` 为 UTF-16 offset，指向源码里的段落在文档中的区间）。
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -26,6 +26,9 @@ pub struct TocBlock {
 /// 转义写法 `\[TOC\]` 的源码切片不等于 `[TOC]`，不算。无标题时由调用方决定是否产 nav
 /// （旧仓口径：无标题则退普通段落、不产 `.md-toc__empty`）。
 pub fn collect_toc_blocks(doc: &Document, text: &str) -> Vec<TocBlock> {
+    // R2-6：逐顶层段落查源码切片；走一次构建的 SourceIndex（原公开 `slice_utf16` 每次从文档头
+    // 扫描，顶层段落多时退化成 O(n²)）。
+    let index = SourceIndex::new(text);
     let mut out = Vec::new();
     for node in &doc.children {
         if node.kind() != "paragraph" {
@@ -34,7 +37,7 @@ pub fn collect_toc_blocks(doc: &Document, text: &str) -> Vec<TocBlock> {
         let Some(position) = node.position() else {
             continue;
         };
-        let Some(slice) = slice_utf16(text, position.start.offset, position.end.offset) else {
+        let Some(slice) = index.slice_utf16(position.start.offset, position.end.offset) else {
             continue;
         };
         if slice.trim().eq_ignore_ascii_case("[TOC]") {

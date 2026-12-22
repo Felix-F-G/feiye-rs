@@ -15,7 +15,7 @@ use serde::{Deserialize, Serialize};
 use crate::ast::Document;
 use crate::frontmatter::parse_front_matter;
 use crate::links::normalize_link_label;
-use crate::text::{Offset, byte_to_utf16, fence_close, fence_open, lines};
+use crate::text::{Offset, SourceIndex, fence_close, fence_open, lines};
 
 /// 一条脚注定义：`from`/`to` 是定义块整体（含 `[^label]:`），内容范围去掉标记。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -163,8 +163,9 @@ fn create_footnote_index(refs: &[FootnoteRefSpan], defs: Vec<FootnoteDef>) -> Fo
 
 /// 扫描脚注引用（不含定义标记 `[^x]:`；跳过围栏/行内代码、HTML 注释、front matter、转义）。
 pub fn scan_footnote_refs(text: &str) -> Vec<FootnoteRefSpan> {
-    let shaded = shade_ranges(text);
-    scan_refs(text, &shaded, &[])
+    let index = SourceIndex::new(text);
+    let shaded = shade_ranges(text, &index);
+    scan_refs(text, &index, &shaded, &[])
 }
 
 /// AST → 脚注索引（旧仓 `buildFootnotes(ast, { text, onWarning })` 的 Rust 主交付，R2-2）。
@@ -178,17 +179,19 @@ pub fn build_footnotes(ast: &Document, text: Option<&str>) -> FootnoteIndex {
     let (ast_refs, defs) = collect_ast_footnotes(ast);
     let refs = match text {
         Some(source) => {
-            let keep: Vec<(usize, usize)> = defs
+            let index = SourceIndex::new(source);
+            let mut keep: Vec<(usize, usize)> = defs
                 .iter()
                 .map(|def| {
                     (
-                        crate::text::utf16_to_byte(source, def.from).unwrap_or(0),
-                        crate::text::utf16_to_byte(source, def.to).unwrap_or(source.len()),
+                        index.utf16_to_byte(def.from).unwrap_or(0),
+                        index.utf16_to_byte(def.to).unwrap_or(source.len()),
                     )
                 })
                 .collect();
-            let shaded = shade_ranges(source);
-            scan_refs(source, &shaded, &keep)
+            keep.sort_unstable();
+            let shaded = shade_ranges(source, &index);
+            scan_refs(source, &index, &shaded, &keep)
         }
         None => ast_refs,
     };
@@ -251,9 +254,12 @@ fn collect_ast_footnotes_node(
 
 /// 文本 → 脚注索引（旧仓 `buildFootnotesFromText` 的对应；双边原语核验路线）。
 pub fn build_footnotes_from_text(text: &str) -> FootnoteIndex {
-    let shaded = shade_ranges(text);
-    let defs = collect_defs(text, &shaded);
-    let refs = scan_refs(text, &shaded, &[]);
+    // R2-6：位置查询走一次构建的 SourceIndex（原逐 def/ref 调 `byte_to_utf16` 是从文档头扫描，
+    // 脚注多时 O(n²)）；扫描遮蔽区用递增游标（原逐字节 `in_ranges` 线性扫区间表）。
+    let index = SourceIndex::new(text);
+    let shaded = shade_ranges(text, &index);
+    let defs = collect_defs(text, &index, &shaded);
+    let refs = scan_refs(text, &index, &shaded, &[]);
     create_footnote_index(&refs, defs)
 }
 
@@ -282,10 +288,10 @@ fn push_merged(ranges: &mut Vec<(usize, usize)>, from: usize, to: usize) {
 }
 
 /// 计算遮蔽区（字节区间）：front matter、围栏代码块（含围栏行）、行内代码、HTML 注释。
-fn shade_ranges(text: &str) -> Vec<(usize, usize)> {
+fn shade_ranges(text: &str, index: &SourceIndex<'_>) -> Vec<(usize, usize)> {
     let mut raw: Vec<(usize, usize)> = Vec::new();
     if let Some(fm) = parse_front_matter(text) {
-        let to_byte = crate::text::utf16_to_byte(text, fm.to).unwrap_or(text.len());
+        let to_byte = index.utf16_to_byte(fm.to).unwrap_or(text.len());
         raw.push((0, to_byte));
     }
     let ls = lines(text);
@@ -391,7 +397,11 @@ fn parse_def_marker(line: &str) -> Option<(String, usize)> {
     Some((label.to_string(), indent + 2 + label_len + 2 + ws))
 }
 
-fn collect_defs(text: &str, shaded: &[(usize, usize)]) -> Vec<FootnoteDef> {
+fn collect_defs(
+    text: &str,
+    index: &SourceIndex<'_>,
+    shaded: &[(usize, usize)],
+) -> Vec<FootnoteDef> {
     let ls = lines(text);
     let mut defs = Vec::new();
     let mut i = 0usize;
@@ -436,25 +446,37 @@ fn collect_defs(text: &str, shaded: &[(usize, usize)]) -> Vec<FootnoteDef> {
         defs.push(FootnoteDef {
             label: normalize_link_label(&label),
             from: line.start_u16,
-            to: byte_to_utf16(text, block_end),
-            content_from: byte_to_utf16(text, marker_end),
-            content_to: byte_to_utf16(text, marker_end.max(content_end)),
+            to: index.byte_to_utf16(block_end),
+            content_from: index.byte_to_utf16(marker_end),
+            content_to: index.byte_to_utf16(marker_end.max(content_end)),
         });
         i = cursor;
     }
     defs
 }
 
+/// 递增游标式区间判定（`ranges` 已按起点升序、互不重叠）：`cursor` 随 `pos` 单调推进。
+fn in_ranges_cursor(ranges: &[(usize, usize)], cursor: &mut usize, pos: usize) -> bool {
+    while *cursor < ranges.len() && ranges[*cursor].1 <= pos {
+        *cursor += 1;
+    }
+    *cursor < ranges.len() && ranges[*cursor].0 <= pos && pos < ranges[*cursor].1
+}
+
 fn scan_refs(
     text: &str,
+    index: &SourceIndex<'_>,
     shaded: &[(usize, usize)],
     keep: &[(usize, usize)],
 ) -> Vec<FootnoteRefSpan> {
     let bytes = text.as_bytes();
     let mut refs = Vec::new();
     let mut i = 0usize;
+    let mut shaded_cursor = 0usize;
+    let mut keep_cursor = 0usize;
     while i + 1 < bytes.len() {
-        let is_shaded = in_ranges(shaded, i) && !in_ranges(keep, i);
+        let is_shaded = in_ranges_cursor(shaded, &mut shaded_cursor, i)
+            && !in_ranges_cursor(keep, &mut keep_cursor, i);
         if bytes[i] == b'[' && bytes[i + 1] == b'^' && !is_shaded && !is_escaped(bytes, i) {
             let label_start = i + 2;
             let mut j = label_start;
@@ -482,8 +504,8 @@ fn scan_refs(
                 if !is_def_marker {
                     refs.push(FootnoteRefSpan {
                         label: normalize_link_label(&text[label_start..j]),
-                        from: byte_to_utf16(text, i),
-                        to: byte_to_utf16(text, to),
+                        from: index.byte_to_utf16(i),
+                        to: index.byte_to_utf16(to),
                     });
                 }
                 i = to;
