@@ -14,7 +14,7 @@
 ## 0. 结论（先看这里）
 
 1. **旧仓 122 个 spec 已逐文件数清**：122 文件、28,928 行；登记 514 tests（#W771；字面 `test()/it()` 497）。
-2. **本仓当前等价覆盖**：**已有 22 个旧 spec 等价**（`smoke` 1 + U5 第一批 8 + U5 剩余 7 + 第四批 U6/U7/U8/U9/U18 6；对应本仓 23 文件 89 条：22 个旧 spec 等价文件 86 条 + `m3-baseline` 3 条）＋ **待补 94 文件** ＋ **不适用 6 文件**（旧 Electron WCO/Mica/菜单栏/像素基线专属，25 条字面用例；Tauri 由 R3-1/R3-8/R3-9 重做）。**run 9（51016122336，head `095f9f1`）首跑 58 passed / 1 failed / 3.3m**；唯一红 `m1-99-extreme-convergence` 装载腿是采样窗竞态（见 §4.1），不是产品回归；**红不写成绿**，待 run 10 复跑。**第四批 30 条待 CI 首跑**（run 11）。
+2. **本仓当前等价覆盖**：**已有 22 个旧 spec 等价**（`smoke` 1 + U5 第一批 8 + U5 剩余 7 + 第四批 U6/U7/U8/U9/U18 6；对应本仓 23 文件 89 条：22 个旧 spec 等价文件 86 条 + `m3-baseline` 3 条）＋ **待补 94 文件** ＋ **不适用 6 文件**（旧 Electron WCO/Mica/菜单栏/像素基线专属，25 条字面用例；Tauri 由 R3-1/R3-8/R3-9 重做）。**run 9（51016122336，head `095f9f1`）首跑 58 passed / 1 failed / 3.3m**；唯一红 `m1-99-extreme-convergence` 装载腿是采样窗竞态（见 §4.1），不是产品回归；**run 10（51022181479，head `f915069`，含采样窗订正 `df110e4` + 重腿 job `75b04c0`）：browser-smoke 43 passed（1.0m）＋ browser-smoke-heavy 16 passed（2.4m）＝ 59 条全绿**，run 9 红已转绿（§4.1）。**第四批 30 条待 CI 首跑**（run 11）。
 3. **不把 122 全量一次倾泻进 Pod**：第一波落「冒烟 + 基线小批 + 映射/视觉文档」；第二波先做 **U5 的 8 个 browser 腿 spec**（`tracer`/`widgets`/`m1-15`/`m1-229`/`m1-23-hit`/`m1-23-spacing`/`m1-254`/`m1-37`，原样迁入 + 旧 `bridge.ts` 测试桥封装）；第三波做 **U5 剩余 7 个**（`m1-288`/`m1-39`/`m1-99-extreme`/`m1-99-viewport`/`m1-103-build-scope`/`m1-103-load-frame-readout`/`m0-acceptance`，原样迁入；U5 至此全部收口）；**run 9 首跑后按耗时/抖动把重腿拆到 `playwright.heavy.config.ts` + 建议 job `browser-smoke-heavy`**（§4.2；快腿 43 条留 `browser-smoke`）；**第四批做 U6/U7/U8/U9/U18 快腿 6 个旧 spec**（`all-syntax`/`block-markers`/`table-overflow`/`m1-272-find-entry`/`outline`/`m1-233-quick-open`，原样迁入，30 条；§4.3）；其余域按 R3-2..R3-8 落地后分批；Pod 单 worker、CI 跑。
 4. **旧 Electron 专属 6 文件不复用旧断言**（见 §3）；Tauri 的新等价（窗口/菜单/标题栏/mac 外壳/像素基线）归 R3-1/R3-8/R3-9，并在 `m3-visual-diff.md` 逐项登记。
 5. **`m1-103-*` 两个 spec 不依赖预览/构建产物/Electron**：只用 `./bridge` 的 `getDecorationBuildStats`/`resetDecorationBuildStats`/`getBuildPhaseStats`/`resetBuildPhaseStats`/`getViewport`/`openDocument`（新仓 `test-bridge.ts` 已挂，`?e2e=1` 构造即 enable），故原样迁入、不标不适用。`m1-103-load-frame-readout` 是只读数不判门的装置（`QA-READOUT`）。
@@ -191,7 +191,7 @@
 
 ### 4.1 run 9 首跑（51016122336，head `095f9f1`）：59 条逐条读数 + `m1-99` ④ 采样窗诊断
 
-**读数**：`browser-smoke`（当时 `playwright.smoke.config.ts` 收 17 文件 59 条）**58 passed / 1 failed / 3.3m**；日志 `/tmp/run9-smoke.log`（CI job 08:56:53Z 起，08:57:32Z 开跑，09:00:49Z 结束）；逐条耗时合计 **193.8s ≈ 3.23m**。**红不写成绿**：`m1-99-extreme-convergence` ④ 红，待 run 10 复跑。
+**读数**：`browser-smoke`（当时 `playwright.smoke.config.ts` 收 17 文件 59 条）**58 passed / 1 failed / 3.3m**；日志 `/tmp/run9-smoke.log`（CI job 08:56:53Z 起，08:57:32Z 开跑，09:00:49Z 结束）；逐条耗时合计 **193.8s ≈ 3.23m**。**run 9 红不写成绿**：`m1-99-extreme-convergence` ④ 红；**run 10（§4.1 第 7 条）已转绿**。
 
 **逐条读数（59 条；`#`＝run 9 执行顺序；耗时＝日志括号读数）**：
 
@@ -267,7 +267,8 @@
    - **不是新仓产品差异**：`diff -rq HEHY/src/packages/editor-core/src feiye-rs/packages/editor-core/src` 非测试源文件无差异（仅 2 个 `.test.ts` 路径/内容有差异；`syntax.ts`/`preview.ts`/`languages.ts`/`decorations.ts`/`build-phase-stats.ts` 同源）；`MarkdownEditor.tsx` 仅 import 路径不同；`bridge.ts` 的 `loadMarkdown` 逐字相同；`m1-99-viewport-gate` J1 预热/未预热两条绿（2.5s/2.1s，语言加载后 `cm-md-syn-*` 到位）；`m1-103-build-scope` 13/13 绿（统计桥/视口/构建正常）；`m1-103-load-frame-readout` 绿（1200 档 loadMs 78／5000 档 129）。**没有 hang、没有持续空转**；`highlightInitiated`（同文件 ⑤＝2）证装载期已发起高亮，只是异步完成帧晚于立即快照。
 4. **结论**：**负载下采样窗太短/设备侧脆弱**（旧 spec 同款设计），不是新仓真实回归；`loadMs 266` 与 `loadavg 3.06` 是触发条件，不是判据失败的原因。判据 1/2/3 本身未坏。
 5. **订正（只动采样窗/等待条件；判据一条未放宽）**：`tests/e2e/m1-99-extreme-convergence.spec.ts` ④ 在 `loadMarkdown` 返回后先取 `immediate` 快照（记读数），再 `expect.poll` **有界等首帧**（`SYNTAX_READY_WAIT_MS = 10_000`，等不到仍按装置红失败），首帧后 `SYNTAX_READY_SETTLE_MS = 500` 沉淀，再取 `loaded` 快照；`loaded.syntaxReadyFrames` 仍断 `∈ [1, 8]`、`loadMs ≤ 30s` 无 hang、静置 1500ms 清零后 2000ms 确认窗 `=== 0` 无持续空转（`QUIET_MS`/`CONFIRM_MS`/`LOAD_CAP_MS`/`SYNTAX_READY_FRAME_CAP` 均未改）。`QA-READOUT` 增记 `immediateSyntaxReadyFrames`／`immediateHighlightInitiated`／`syntaxReadyWaitMs`／`syntaxReadySettleMs`，旧字段 `syntaxReadyFramesDuringLoad`／`highlightInitiatedDuringLoad` 保留。
-6. **未验证 / 仍红**：Pod 无 Chromium（单 spec 实跑 EXIT=1，5 failed：`browserType.launch: Executable doesn't exist ...`），**run 9 的红保持为红**；订正后待 **run 10** 实跑。若 run 10 仍红（10s 内等不到首帧），按真实产品差异/新装置问题重查，不继续放宽判据或超时凑绿。
+6. **未验证 / 仍红（run 9 时点）**：Pod 无 Chromium（单 spec 实跑 EXIT=1，5 failed：`browserType.launch: Executable doesn't exist ...`），run 9 的红在订正后保持为红、待 run 10 实跑；若 run 10 仍红（10s 内等不到首帧），按真实产品差异/新装置问题重查，不继续放宽判据或超时凑绿。
+7. **run 10 验证（51022181479，head `f915069`；含采样窗订正 `df110e4` + 重腿 job `75b04c0`）**：`browser-smoke` **43 passed（1.0m）** ＋ `browser-smoke-heavy` **16 passed（2.4m）** ＝ **59 条全绿**；run 9 红转绿。`m1-99-extreme` ④ `QA-READOUT`：`loadMs 262`、`immediateSyntaxReadyFrames 0`、`immediateHighlightInitiated 2`、`syntaxReadyFramesDuringLoad 1`、`highlightInitiatedDuringLoad 4`、`syntaxReadyFramesInQuietWindow 0`——**立即快照 0 帧（与 run 9 失败同形）→ 有界等首帧后读到 1 帧 → 500ms 沉淀后 loaded=1 → 静置 1500ms 清零 + 2000ms 确认窗 0 帧**；采样窗诊断被 run 10 直接验证，判据 1/2/3 未改。重腿 16 条耗时合计 139.6s：`m1-103-build-scope` 13 条 122.5s（L2-B 48.2s 最长）、`m1-99-extreme` 2 条 12.6s、`m1-103-load-frame-readout` 1 条 4.5s；快腿 43 条 1.0m（逐条耗时见 `/tmp/run10-fast.log`；run 9 的 59 条逐条读数见上表）。
 
 ### 4.2 重腿拆分（`playwright.heavy.config.ts` + 建议 job `browser-smoke-heavy`）
 
@@ -317,15 +318,15 @@
 
 | # | 项 | 状态 | 归属 / 下一步 |
 |---|---|---|---|
-| 1 | 本仓 U5 第三批 34 条（`m1-288` 5、`m1-39` 1、`m1-99-extreme` 2、`m1-99-viewport` 4、`m1-103-build-scope` 13、`m1-103-load-frame-readout` 1、`m0-acceptance` 8） | **run 9 首跑：33 绿 / 1 红**（红＝`m1-99-extreme` ④ 装载腿，立即快照 0 帧，采样窗竞态 §4.1；**红保持为红，不写成绿**）；订正后待 **run 10** 复跑；Pod 无 Chromium（单 spec 实跑 EXIT=1，5 failed：`browserType.launch: Executable doesn't exist ...`） | Lead 推 `rewrite` + dispatch run 10（快腿 43 + 重腿 16）；回填 passed/耗时 |
+| 1 | 本仓 U5 第三批 34 条（`m1-288` 5、`m1-39` 1、`m1-99-extreme` 2、`m1-99-viewport` 4、`m1-103-build-scope` 13、`m1-103-load-frame-readout` 1、`m0-acceptance` 8） | **run 9：33 绿 / 1 红**（红＝`m1-99-extreme` ④ 装载腿，立即快照 0 帧，采样窗竞态 §4.1）；**run 10（51022181479，head `f915069`）订正后转绿：fast 43 passed（1.0m）＋ heavy 16 passed（2.4m）；`m1-99` ④ 读数 immediate 0／duringLoad 1／quiet 0，loadMs 262**；Pod 无 Chromium（单 spec 实跑 EXIT=1，5 failed：`browserType.launch: Executable doesn't exist ...`） | 已闭环（run 10 全绿）；回填逐条耗时见 §4.1 |
 | 2 | 本仓 94 个待补 spec（U5 已收口：16 个旧 spec 已有等价；第四批 U6/U7/U8/U9/U18 已落 6 个） | **待补**：其余域按 R3-2..R3-8 落地后分批迁移/重写；下一批候选＝U18 `global-search`（12）、U8 `m1-11-indented-code-search`（5）/`find`（19）、U9 `toc`（4）/`m0-33`（3）/`m1-208`（4）/`m1-234`（5）、U7 `m1-10`（2）/`m1-161`（1）/`m1-259`（9）/`m1-283`（7）/`m1-290`（2）/`table-styles`（2）、U6 `footnotes`（3）/`m0-29`（3）/`m0-30`（3）/`m0-31`（1）/`m0-40`（6）/`m1-9`（1）/`m1-17`（3）/`m1-128`（3）/`m1-136`（4）/`m1-151`（2）/`m1-277`（4）/`m1-284`（6）/`m1-286`（7）/`m1-287`（7）/`task-list`（7） | R3-2..R3-8、R3-9；不一次全量倾泻 |
 | 3 | 旧仓 514 vs 字面 497 | 差 17 条（循环/参数化） | CI/旧仓 `--list` 复核；本 Pod 未跑旧仓 `--list`（旧仓无 `node_modules`，`@playwright/test` 不可解析） |
 | 4 | 旧仓 6 个不适用文件（25 条） | **不适用**（Electron WCO/Mica/菜单栏/像素基线） | R3-1/R3-8/R3-9 重做；不把旧断言硬搬 |
 | 5 | R3-1/R3-7/R3-8/R3-9 在途（R3-2..R3-6/R3-11/R3-12 done） | 本仓 UI 等价覆盖在 R3-1/R3-7/R3-8 落地后才有可核读数 | 按 M3-scope §6 分波 |
 | 6 | 视觉存证（`m1-0-visual-capture` 11 面 × 明暗） | **待补**（R3-9 后段；Pod 无 Chromium） | 按 Tauri/WebView 重拍；见 `m3-visual-diff.md` |
 | 7 | 旧仓 `m0-acceptance` 八场景 | **已有等价（浏览器腿）**，8 条原样迁入、**run 9 已绿 8/8（10.7s）**；**Tauri 真机专属面未覆盖**：原生文件夹选择器、原生另存为对话框（`host_files_save_html`）、重载后内容仍在/journal 恢复、自动保存真盘写回 | 浏览器腿＝CI `browser-smoke`；真机面＝R3-10 真机验收 + R4-1 记账（见 §3 末说明） |
-| 8 | 第三批重腿与 CI 15 分钟余量 | **run 9 实测**：59 条 3.3m（重腿 ~2.1m：`m1-103-build-scope` 118.0s、`m1-99-extreme` 8.4s、`m1-103-load-frame-readout` 4.2s；快腿 ~1.1m），15 分钟有余量；**已拆重腿**到 `playwright.heavy.config.ts`（run 9 时 smoke 43/14 + heavy 16/3；第四批后 smoke 73/20 + heavy 16/3＝89/23）；**`browser-smoke-heavy` job 待 Lead 加 `ci.yml`**（§4.2 定义） | Lead 改 `ci.yml`（QA 不改 CI）；run 10/run 11 验证两档 |
-| 9 | `m1-99-extreme` ④ 采样窗订正后的实跑 | **未验证**：Pod 无 Chromium；订正只动采样窗（有界等首帧 ≤10s＋500ms 沉淀），判据 1/2/3 未放宽；若 run 10 仍红（10s 内等不到首帧）→ 按真实产品差异/装置问题重查，不放宽判据 | run 10 CI `browser-smoke-heavy`；回填读数 |
+| 8 | 第三批重腿与 CI 15 分钟余量 | **run 9 实测**：59 条 3.3m（重腿 ~2.1m：`m1-103-build-scope` 118.0s、`m1-99-extreme` 8.4s、`m1-103-load-frame-readout` 4.2s；快腿 ~1.1m）；**已拆重腿**到 `playwright.heavy.config.ts`；**run 10（51022181479）实测**：fast 43 passed（1.0m）＋ heavy 16 passed（2.4m），`browser-smoke-heavy` job 已由 Lead 加 `75b04c0`；第四批后 smoke 73/20 + heavy 16/3＝89/23 | 已闭环（run 10）；run 11 验证第四批 30 条 |
+| 9 | `m1-99-extreme` ④ 采样窗订正后的实跑 | **run 10 已验证绿**：`m1-99-extreme` ④ 5.3s；`QA-READOUT`：`immediateSyntaxReadyFrames 0`／`immediateHighlightInitiated 2`／`syntaxReadyFramesDuringLoad 1`／`highlightInitiatedDuringLoad 4`／`syntaxReadyFramesInQuietWindow 0`／`loadMs 262`——立即快照 0 帧、等待后 1 帧、静置 0 帧，采样窗诊断被 run 10 直接验证；判据 1/2/3 未改 | 已闭环；见 §4.1 第 7 条 |
 | 10 | 第四批 U6/U7/U8/U9/U18 快腿 6 文件 30 条（`all-syntax` 4、`block-markers` 6、`table-overflow` 3、`m1-272-find-entry` 4、`outline` 6、`m1-233-quick-open` 7） | **未验证**：Pod 无 Chromium（单 spec 实跑 `all-syntax` EXIT=1，4 failed：`browserType.launch: Executable doesn't exist ...`）；`--list` smoke 73/20、heavy 16/3（EXIT=0）；`tsc` EXIT=0；**待 CI 首跑（run 11）** | Lead 推 `rewrite` + dispatch；回填 30 条读数/耗时 |
 
 ## 6. 来源与证据索引
