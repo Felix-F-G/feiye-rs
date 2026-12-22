@@ -71,8 +71,10 @@ jobs:
           node-version: 24
       - name: 票务门禁（Status/Blocked by/写区 + done 不留裸框）
         run: node scripts/check-tickets.mjs
-      - name: check-tickets 回归样例
-        run: node --test scripts/check-tickets.test.mjs
+      - name: R3-8 安装器/文件关联静态门禁（tauri.conf / hooks.nsh / Info.plist）
+        run: node scripts/check-r38-installer.mjs
+      - name: scripts 回归样例（check-tickets + check-r38-installer）
+        run: node --test scripts/check-tickets.test.mjs scripts/check-r38-installer.test.mjs
 
   frontend-checks:
     name: frontend pnpm check（typecheck + build；lint/test/boundaries 待接线）

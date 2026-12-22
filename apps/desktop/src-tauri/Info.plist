@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  R3-8（2026-12-22，Rust Host/Platform）：macOS Info.plist 覆盖项（Tauri CLI 2.11.5 自动把
+  `src-tauri/Info.plist` 合并进默认 Info.plist，且合并项最后写入、覆盖默认值；见
+  `tauri-cli/src/interface/rust.rs` `tauri_config_to_bundle_settings` 的 `info_plist` 分支）。
+
+  对齐旧 electron-builder.yml（1.12.2）：
+  - CFBundleDisplayName = 扉页；CFBundleName = Feiye（旧：显示名中文，.app/可执行/CFBundleName ASCII 面）
+  - CFBundleDocumentTypes：旧 `fileAssociations` 两条（ext md / markdown，name Markdown，role Editor）
+    → 这里显式覆盖 `bundle.fileAssociations` 在 mac 上生成的 CFBundleDocumentTypes（Windows 仍走
+    `bundle.fileAssociations` 的 NSIS 自动关联 + `installer/hooks.nsh` 补全；mac 与旧口径逐字对齐）。
+  - CFBundleExecutable 由 Tauri 默认按 mainBinaryName（Feiye）生成，不覆盖。
+-->
+<plist version="1.0">
+<dict>
+  <key>CFBundleDisplayName</key>
+  <string>扉页</string>
+  <key>CFBundleName</key>
+  <string>Feiye</string>
+  <key>CFBundleDocumentTypes</key>
+  <array>
+    <dict>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>md</string>
+      </array>
+      <key>CFBundleTypeName</key>
+      <string>Markdown</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Default</string>
+    </dict>
+    <dict>
+      <key>CFBundleTypeExtensions</key>
+      <array>
+        <string>markdown</string>
+      </array>
+      <key>CFBundleTypeName</key>
+      <string>Markdown</string>
+      <key>CFBundleTypeRole</key>
+      <string>Editor</string>
+      <key>LSHandlerRank</key>
+      <string>Default</string>
+    </dict>
+  </array>
+</dict>
+</plist>

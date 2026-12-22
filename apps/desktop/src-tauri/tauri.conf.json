@@ -37,6 +37,8 @@
     "active": true,
     "targets": "all",
     "category": "Productivity",
+    "publisher": "扉页",
+    "copyright": "Copyright © 2026 扉页",
     "shortDescription": "扉页 Markdown 编辑器",
     "longDescription": "扉页（Feiye）Markdown 编辑器，对齐 1.12.2 行为。",
     "icon": [
@@ -50,14 +52,26 @@
     "fileAssociations": [
       {
         "ext": [
-          "md",
-          "markdown"
+          "md"
         ],
-        "name": "Markdown Document",
-        "description": "Markdown 文档",
+        "name": "HEHYMD.md",
+        "description": "扉页 Markdown 文档",
         "role": "Editor",
         "mimeType": "text/markdown"
       }
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerHooks": "installer/hooks.nsh",
+        "languages": [
+          "SimpChinese"
+        ],
+        "startMenuFolder": "扉页"
+      }
+    },
+    "macOS": {
+      "minimumSystemVersion": "13.0"
+    }
   }
 }

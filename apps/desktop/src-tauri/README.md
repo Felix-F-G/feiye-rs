@@ -59,7 +59,7 @@
 
 ## 5. M1 探针最小命令面（R1-3/R1-7，2026-12-21）
 
-真壳 `tauri_shell`（仅 Windows/macOS 编译）注册 **7 条** command，实现落在跨平台的 `src/commands.rs`（Linux 单测可跑）；
+真壳 `tauri_shell`（仅 Windows/macOS 编译）注册 **8 条** command（R3-2 起加 `host_outline_build`，Frontend 接线；见 `crates/ipc/README.md` §0），实现落在跨平台的 `src/commands.rs`（Linux 单测可跑）；
 命令名/参数名/返回形状对齐 `crates/ipc` 与 `docs/architecture/ipc-contract.md`（Tauri 2 默认把形参 `snake_case` 映射为 JS `camelCase`）：
 
 | command | 入参（JS args） | 返回 | M1 实现 | 未接 / 后续 |
@@ -268,3 +268,57 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
   - **`app.macOSPrivateApi: true` 必配**（第 6 次 run 50995122092 实测）：`tauri-build 2.6.3` `manifest.rs` 的 allowlist 检查要求 `Cargo.toml` 的 CLI 托管 feature 与 `tauri.conf.json` 的 `app.features()` 一致——`tauri` 带 `macos-private-api` 而 config 未设 `app.macOSPrivateApi: true` 会报 `The tauri dependency features ... does not match the allowlist defined under tauri.conf.json`。已在 `app` 下补 `"macOSPrivateApi": true`（`tauri-utils 2.9.3` `AppConfig.macos_private_api`，serde `rename = "macOSPrivateApi"`；副作用：`fullScreenEnabled` 偏好为 true，与旧 Electron 透明/Mica 口径一致）。`devtools` 不在 CLI 托管 feature 列表（`AppConfig::all_features()` = tray-icon/macos-private-api/protocol-asset/isolation），不参与 allowlist 比对，无需 config 键。回退方案：删 config `transparent` + `app.macOSPrivateApi` + `Cargo.toml` 的 `macos-private-api`，仅 Windows 由 `window_runtime` 的 cfg 路径设。
 - 验证（Pod，-j 2，RUST_TEST_THREADS=2，离线 + USTC 镜像）：`cargo metadata --offline --filter-platform x86_64-unknown-linux-gnu` EXIT 0；`cargo check -p feiye-app -j 2` EXIT 0；`Cargo.lock` 无变化（features 不改 lock）；`cargo fmt --all -- --check` EXIT 0；`cargo clippy --workspace --all-targets -- -D warnings` EXIT 0；`cargo test --workspace` EXIT 0（**239 passed / 0 failed / 0 ignored**：feiye-app 31、export 38 + integration 9、host 23、ipc 38、md-core 89 + 7、browser smoke 1、export 属性 3）。
 - 未验证：`create:false` 路径 Windows `transparent(true)`+Mica / mac Overlay+hiddenTitle 的创建期行为与 `on_page_load` show 时序、`hide_menu` 后快捷键、Mica 可见性、WCO 差异——均待第 6 次 run 编译 + R3-10 真机。
+
+
+## 9. R3-8 文件关联 / 安装 / 卸载 / 升级 / macOS 外壳对齐（M3，2026-12-22，Rust Host/Platform）
+
+> 只读调研：旧 `scripts/win-install/HEHYMD-setup.nsi`（493 行）、`apps/desktop/src/main/index.ts`（单实例/`second-instance`/`open-file`）、
+> `main/open-file.ts`、`main/user-data-migration.ts`、`electron-builder.yml` mac 段；Tauri 侧核对 `tauri-utils 2.9.3`、
+> `tauri-bundler 2.11.1`（`installer.nsi`、`includes/FileAssociation.nsh`、`macos/app.rs`）、`tauri-build 2.6.3`、`tauri-cli 2.11.5` 源码。
+> 写区：`apps/desktop/src-tauri/{tauri.conf.json,Info.plist,installer/hooks.nsh,README.md}`、`scripts/check-r38-installer.*`、`crates/ipc/README.md`；
+> **未改 `src-tauri/src/**`**（单实例/`open-file`/`second-instance` 转发是 Rust 代码，待 Frontend R3-2 落码后或本票后续单独提交）。
+
+### 9.1 差距表（旧行为 → Tauri 2 对应 → 状态）
+
+| # | 旧行为（1.12.2 证据） | Tauri 2 对应 | 本票状态 |
+|---:|---|---|---|
+| 1 | per-user 安装、不提权、`InstallDir = %LOCALAPPDATA%\Programs\Feiye`、允许改目录（NSIS 15-17、98） | `bundle.windows.nsis.installMode: "currentUser"`（Tauri 默认即 currentUser；`RequestExecutionLevel user`） | **已对齐**；**默认目录为 `$LOCALAPPDATA\扉页`**（Tauri 模板 `$LOCALAPPDATA\${PRODUCTNAME}`）≠ 旧 `Programs\Feiye` —— 需自定义模板/目录才有 `installDir` 配置项（Tauri 2.11 无），**未对齐，留后续票**；升级旧 Electron 版不读旧 `InstallDir`（`Software\HEHYMD`）→ 会另装一份（hooks 只写 `Software\HEHYMD\InstallDir` 为新目录） |
+| 2 | 不注册开机自启、不写系统级注册表、卸载保留 `%APPDATA%\HEHYMD`（NSIS 15-17、52） | 未写 Run 键；`installMode=currentUser` 只写 HKCU；Tauri 模板卸载仅当用户勾「删除应用数据」才删 `$APPDATA\${BUNDLEID}`（= `$APPDATA\com.hehymd.app`），`HEHYMD` 不删；**无 `deleteAppDataOnUninstall`** | **已对齐**（不动 `%APPDATA%\HEHYMD`）；Tauri 卸载勾选框的 `$APPDATA\com.hehymd.app` 是另一目录（app 不写它），可接受 |
+| 3 | Uninstall 注册表键 `HKCU\Software\Microsoft\Windows\CurrentVersion\Uninstall\HEHYMD`，DisplayName 扉页 / Publisher 扉页 / DisplayIcon / InstallLocation / UninstallString / QuietUninstallString / NoModify / NoRepair / EstimatedSize（NSIS 218-233） | Tauri 模板 `${UNINSTKEY}` = `...\Uninstall\扉页`（`installer.nsi:78`）；DisplayName/DisplayIcon/DisplayVersion/Publisher/InstallLocation/UninstallString/NoModify/NoRepair/EstimatedSize 由模板写 | **部分**：Publisher=扉页（`bundle.publisher`）、QuietUninstallString 由 hooks 补；**键名 `...\Uninstall\扉页` ≠ 旧 `...\Uninstall\HEHYMD`**（升级同键覆盖依赖此名），`DisplayIcon` 无 `,0`、`InstallLocation` 带引号 —— 需自定义模板，**未对齐，留后续票** |
+| 4 | `HKCU\Software\HEHYMD`：`InstallDir`、`Version`（NSIS 222-223；升级链读） | hooks POSTINSTALL 写 `InstallDir`/`Version`；POSTUNINSTALL 整键删 | **已对齐**（新目录值） |
+| 5 | 文件关联 ProgID `HEHYMD.md`：`.md` 默认值、ProgID 键 `""`=「扉页 Markdown 文档」`FriendlyTypeName`、`DefaultIcon`、`shell\open\command`；`HEHYMD.md_backup` 备份旧默认（NSIS 237-245、308-350） | `bundle.fileAssociations`：`ext ["md"]`、`name "HEHYMD.md"`、`description "扉页 Markdown 文档"`、`role Editor`、`mimeType text/markdown` → `APP_ASSOCIATE "md" "HEHYMD.md" ...` 写 `.md` 默认 + `HEHYMD.md_backup` + ProgID 键（**无 FriendlyTypeName**） | **已对齐主体**（ProgID/描述/Icon/command）；FriendlyTypeName 未写（Tauri 宏无此项，影响小） |
+| 6 | 不抢默认程序：`.md` 默认只在「空或本来就是 HEHYMD.md」时写；否则保留旧默认，只进「打开方式」（NSIS 322-328） | Tauri `APP_ASSOCIATE` **无条件**写 `.md` 默认 | **hooks 修正**：POSTINSTALL 读 `HEHYMD.md_backup`，非空且非本 ProgID → 写回旧默认；卸载 `APP_UNASSOCIATE` 把备份写回 |
+| 7 | 「打开方式」显示名：`Software\Classes\Applications\Feiye.exe\FriendlyAppName`=扉页、DefaultIcon、`shell\open\command`、`SupportedTypes .md`；`.md\OpenWithProgids\HEHYMD.md`；MuiCache 清理（NSIS 247-271） | Tauri 无 | **hooks 补全**（POSTINSTALL 写；POSTUNINSTALL 摘 `OpenWithProgids` 值 + 删 `Applications\Feiye.exe` 整键） |
+| 8 | `.md\Content Type` = `text/markdown`，旧值备份到 ProgID 下 `ContentTypePrev/PrevSet`（哨兵 `!md-none`），卸载还原（NSIS 273-320、362-410） | Tauri 无 | **hooks 补全**（换用 `.md\HEHYMD.ContentTypePrev*` 值名，因 Tauri 安装段无 ProgID 钩子、卸载 `APP_UNASSOCIATE` 已先删 ProgID 键；语义同旧：只记一次、只在当前值仍为 `text/markdown` 时还原、哨兵→删值） |
+| 9 | `SHChangeNotify(SHCNE_ASSOCCHANGED)` 安装与卸载各一次（NSIS 331、418） | Tauri 宏无通知 | **hooks 补全**（`System::Call 'shell32::SHChangeNotify(134217728,0,0,0)'`） |
+| 10 | 快捷方式：桌面 `扉页.lnk`、开始菜单 `扉页\扉页.lnk` + `卸载 扉页.lnk`（NSIS 217-220） | Tauri：开始菜单 `startMenuFolder`（已设 `扉页`）+ 主入口；桌面入口默认完成页勾选 | **hooks 补**：POSTINSTALL 建桌面 `扉页.lnk` 与开始菜单 `卸载 扉页.lnk`；POSTUNINSTALL 删 `卸载 扉页.lnk` |
+| 11 | 旧名 HEHYMD（1.9.1 及更早）入口清理：`HEHYMD.lnk`、`HEHYMD.exe`、`uninstall-HEHYMD.exe`（NSIS 199-204） | hooks POSTINSTALL 删（只删确指路径） | **已对齐**（仅同 `$INSTDIR`/桌面/开始菜单；旧用户目录 `Programs\HEHYMD` 不迁移，与旧 NSIS 一致） |
+| 12 | 装前探测旧版是否在运行（写权限试开 + 错误码 32/33 拦、其他问用户）、探测日志 `%TEMP%\HEHYMD-setup-probe.log`（NSIS 420-493） | Tauri 模板 `CheckIfAppIsRunning`（nsis_tauri_utils） | **未对齐**（行为不同：Tauri 直接提示关闭；探测日志无）—— 留后续票或接受差异 |
+| 13 | 卸载删目录守卫：路径长度 ≥4 且目录内仍有 `Feiye.exe`/`HEHYMD.exe` 才 `RMDir /r`（NSIS 329-341） | Tauri 模板 `RMDir "$INSTDIR"`（非递归，只删空目录） | **接受差异**（Tauri 不递归删用户自选目录，更安全）；用户自选目录内安装文件保留 |
+| 14 | 卸载器文件名 `uninstall-Feiye.exe`（NSIS 44） | Tauri `uninstall.exe` | **接受差异**（Tauri 模板固定名；无配置项） |
+| 15 | 安装器界面简体中文（NSIS 129 `MUI_LANGUAGE "SimpChinese"`） | `bundle.windows.nsis.languages: ["SimpChinese"]`（`displayLanguageSelector` 缺省 false → 不弹语言选择，与旧单语言一致） | **已对齐** |
+| 16 | 安装器 PE 版本信息 ProductName=Feiye、Publisher/CompanyName=扉页、Copyright（NSIS 40-51、104-109） | `bundle.publisher`=扉页、`bundle.copyright`；Tauri 模板 VIProductVersion/ProductName 取 productName | **部分**（ProductName 为「扉页」非旧「Feiye」；不阻塞安装） |
+| 17 | Windows 单实例锁 + `second-instance`：聚焦已有窗口并打开第二个实例 argv 的文档（`main/index.ts:649-680`，`openPathInWindow`） | 需 `tauri-plugin-single-instance` 2.x（回调 `(app, argv, cwd)` → 聚焦 + `emit host://files/open-requested`）或手工命名锁 | **未实现**：需加依赖 + 改 `src-tauri/src/**`（Frontend 写区）—— 等 R3-2 落码后单独提交或 R3-11/R4；已评估：插件 2.x 的 MSRV/tauri 2.11 兼容待选版本（2.3.x 约需 tauri ^2.2，安全） |
+| 18 | `RequestSingleInstanceLock` 失败退出；`open-file`（mac，冷启动排队进 `initial`、已就绪直接打开、`preventDefault`）；冷启动初始文件与 argv 共用 `pendingInitialPath`（`main/index.ts:652-668`、`open-file.ts`） | Tauri 2.11 无 `open-file` 事件 API（macOS Apple Event 需 objc/`tauri-plugin-deep-link` 或 `RunEvent::Opened`）；argv 冷启动已由 R1-5 处理 | **macOS `open-file` 未接**（R1-5 后续，本轮不做）；`builder.run` → `app.run` + `RunEvent::Opened` 接线需 `src-tauri/src/**` |
+| 19 | 任务栏身份 `app.setAppUserModelId('com.hehymd.app')`（`main/index.ts:695`） | Tauri NSIS 模板 `DeleteAppUserModelId`/`SetAppUserModelId`（BUNDLEID=com.hehymd.app）；可执行文件直接启动时任务栏图标/固定可能按 exe 路径 | **部分**（安装快捷键路径有 AUMID；直接运行 exe 未显式设）—— 留真机观察 |
+| 20 | mac 显示名三层：CFBundleDisplayName 扉页、CFBundleName/可执行 Feiye（`electron-builder.yml` extendInfo + 三层名字口径） | `Info.plist` 覆盖：`CFBundleDisplayName=扉页`、`CFBundleName=Feiye`（Tauri 默认即 productName/扉页，显式钉住） | **已对齐**（`src-tauri/Info.plist`，Tauri CLI 自动合并且覆盖默认；`CFBundleExecutable` 仍 `mainBinaryName=Feiye`） |
+| 21 | mac 文件关联：`CFBundleDocumentTypes` md + markdown、name Markdown、role Editor（旧 `electron-builder.yml`） | Tauri 由 `bundle.fileAssociations` 生成 `CFBundleDocumentTypes`（ext 为 md 时 `LSItemContentTypes` 推 `net.daringfireball.markdown`）；**本票用 `Info.plist` 显式覆盖为旧两条**（md / markdown、Markdown、Editor、`LSHandlerRank Default`），Windows 仍走 `fileAssociations` 的 NSIS 关联 | **已对齐**（旧口径逐字；注意 `Info.plist` 合并项最后写入，覆盖 `fileAssociations` 派生的同名键——mac 上 `HEHYMD.md` ProgID 名无意义，故 mac 与 win 不同名是刻意） |
+| 22 | mac `open-file`：双击 .md/拖 Dock → kAEOpenDocuments（冷启动排队 / 已运行直开） | 见 #18 | **未实现**（同 #18） |
+| 23 | mac 最低系统 macOS 13（旧 Electron 45 支持线） | `bundle.macOS.minimumSystemVersion: "13.0"` | **已对齐** |
+| 24 | mac 不签名不公证（旧 `identity: null`，ADR-0027） | 未设 `signingIdentity`/`hardenedRuntime`（Tauri 默认 ad-hoc） | **已对齐**（不签名不公证） |
+| 25 | mac 标题栏 hiddenInset / Windows WCO/Mica | R3-1（`window_runtime` + tauri.conf `create:false`/`transparent`/`Overlay`/`hiddenTitle` + `macOSPrivateApi`） | 已由 R3-1 落；WCO 缺口仍在（R3-9） |
+| 26 | 旧 Electron 安装包不识别 Tauri 安装包（`HEHYMD-setup.nsi` 的探测/卸载器） | 两个安装器并存：同一 `HEHYMD.md` ProgID 后装者覆盖关联；`%APPDATA%\HEHYMD` 共用 | **升级链未对齐**：旧版残留（`Programs\Feiye`、旧 Uninstall 键、旧快捷方式 `扉页.lnk` 同目标/Tauri 同位置可覆盖）由 R4-4 真机升级矩阵验证；需在 R4 决定卸载旧版/共存策略 |
+
+### 9.2 本票落盘
+
+- `tauri.conf.json`：`bundle.publisher: 扉页`、`bundle.copyright`、`bundle.fileAssociations` = `[{ext:["md"], name:"HEHYMD.md", description:"扉页 Markdown 文档", role:"Editor", mimeType:"text/markdown"}]`、`bundle.windows.nsis` = `{installMode:"currentUser", installerHooks:"installer/hooks.nsh", languages:["SimpChinese"], startMenuFolder:"扉页"}`、`bundle.macOS.minimumSystemVersion:"13.0"`。
+- `installer/hooks.nsh`（新，NSIS `NSIS_HOOK_POSTINSTALL`/`NSIS_HOOK_POSTUNINSTALL`）：见 §9.1 #4/#6-#11。
+- `Info.plist`（新，`src-tauri/Info.plist`，Tauri CLI 自动合并）：见 §9.1 #20/#21。
+- `scripts/check-r38-installer.mjs` + `.test.mjs`：静态门禁（tauri.conf/hooks/Info.plist 关键项），防三处漂移。
+- `crates/ipc/README.md` §0：已注册 command 清单（R3-2 起 8 条含 `host_outline_build`）。
+
+### 9.3 验证 / 未验证
+
+- **Pod 静态验证（2026-12-22）**：`node scripts/check-r38-installer.mjs` EXIT 0（`R38_INSTALLER_OK`）；`node --test scripts/check-r38-installer.test.mjs` 2 passed；`peer`/键名按 `tauri-utils 2.9.3` `NsisConfig`（`installMode`/`installerHooks`/`languages`/`displayLanguageSelector`/`startMenuFolder`）、`BundleConfig`（`publisher`/`copyright`/`fileAssociations`）、`MacConfig`（`minimumSystemVersion`）字段逐项核对；hooks 按 `tauri-bundler 2.11.1` `installer.nsi` 的 `NSIS_HOOK_*` 插入点（`!ifmacrodef`）与 `${UNINSTKEY}`/`${VERSION}`/`$INSTDIR` 变量核对；`Info.plist` 合并逻辑按 `tauri-cli 2.11.5` `tauri_config_to_bundle_settings`（`tauri_dir/Info.plist` + `config.macos.info_plist` → `merge_plist`，bundler `create_info_plist` 最后写入覆盖）。
+- **未验证（需 runner/真机）**：`makensis` 编译 hooks（第 7 次 run Windows 出包，失败即红）；mac 出包后 `Info.plist` 合并结果与 Finder 关联/冲突（R3-10）；安装/升级/卸载注册表逐项（用 `reg query` 对照 §9.1）、「打开方式」显示扉页、双击 .md 冷启动打开、已有默认程序不被抢、重置默认后卸载还原、`Applications\Feiye.exe` 清账、快捷方式、卸载保留 `%APPDATA%\HEHYMD`、中文界面/中文安装目录（`$LOCALAPPDATA\扉页`）、WebView2 bootstrapper 下载（离线环境行为）。
+- **留给后续票**：#1 默认目录/升级读旧目录、#3 卸载键名、#12 装前运行探测、#16 PE 版本信息、#17 Windows 单实例、#18/#22 mac `open-file`、#26 旧版升级策略 —— 需自定义 NSIS 模板（`bundle.windows.nsis.template`）或 `src-tauri/src/**` 代码 + 依赖（`tauri-plugin-single-instance` 评估结论见 #17）。

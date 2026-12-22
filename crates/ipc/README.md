@@ -5,6 +5,10 @@
 > 命名口径以 [`docs/architecture/ipc-contract.md`](../../docs/architecture/ipc-contract.md) 为准；本文是落码映射表。
 > 本 crate **不依赖 tauri**：纯 serde 类型 + 常量，M1 由 `feiye-app` 用 `tauri::command` 包装。
 
+## 0. 已注册 command（真壳 `feiye-app` `tauri_shell`；截至 R3-2 共 8 条）
+
+`host_describe`、`host_files_open`、`host_files_read`、`host_files_save`、`host_files_initial`、`host_files_set_dirty`、`host_settings_snapshot`、`host_outline_build`（R3-2 Rust 解析接线，既有契约 #21）。其余 44 条待 R3-11/R4 接线；详见 `apps/desktop/src-tauri/README.md` §5 与 `commands::REGISTERED_COMMANDS`。
+
 ## 1. 命名规则
 
 | 项 | 规则 | 示例 |
