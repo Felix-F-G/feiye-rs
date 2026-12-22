@@ -26,81 +26,81 @@
   "results": {
     "bigDoc": {
       "buildToc": {
-        "meanMs": 0.9741,
-        "medianMs": 0.9731,
-        "minMs": 0.964
+        "meanMs": 1.0052,
+        "medianMs": 0.9583,
+        "minMs": 0.95
       },
       "exportHtml": {
-        "meanMs": 623.8621,
-        "medianMs": 621.6509,
-        "minMs": 597.2426
+        "meanMs": 540.0276,
+        "medianMs": 537.3611,
+        "minMs": 521.5145
       },
       "footnotesAst": {
-        "meanMs": 1.9397,
-        "medianMs": 1.9391,
-        "minMs": 1.9271
+        "meanMs": 1.9078,
+        "medianMs": 1.9039,
+        "minMs": 1.8948
       },
       "footnotesFromText": {
-        "meanMs": 5.0343,
-        "medianMs": 4.9893,
-        "minMs": 4.971
+        "meanMs": 4.3224,
+        "medianMs": 4.3167,
+        "minMs": 4.2945
       },
       "headingIds": {
-        "meanMs": 0.6157,
-        "medianMs": 0.6166,
-        "minMs": 0.609
+        "meanMs": 0.6161,
+        "medianMs": 0.5988,
+        "minMs": 0.5909
       },
       "outline": {
-        "meanMs": 0.6064,
-        "medianMs": 0.6085,
-        "minMs": 0.6003
+        "meanMs": 0.5961,
+        "medianMs": 0.5964,
+        "minMs": 0.591
       },
       "parse": {
-        "meanMs": 459.4846,
-        "medianMs": 457.8547,
-        "minMs": 442.8457
+        "meanMs": 451.3737,
+        "medianMs": 448.1402,
+        "minMs": 432.9561
       }
     },
     "cases": {
       "buildToc": {
-        "meanMs": 0.1753,
-        "medianMs": 0.1746,
-        "minMs": 0.1732
+        "meanMs": 0.1757,
+        "medianMs": 0.1752,
+        "minMs": 0.174
       },
       "exportHtml": {
-        "meanMs": 23.4984,
-        "medianMs": 23.2044,
-        "minMs": 23.0215
+        "meanMs": 20.4024,
+        "medianMs": 20.3224,
+        "minMs": 20.1921
       },
       "footnotesAst": {
-        "meanMs": 0.2922,
-        "medianMs": 0.2899,
-        "minMs": 0.2874
+        "meanMs": 0.2869,
+        "medianMs": 0.2858,
+        "minMs": 0.2842
       },
       "footnotesFromText": {
-        "meanMs": 0.3426,
-        "medianMs": 0.3417,
-        "minMs": 0.3395
+        "meanMs": 0.3383,
+        "medianMs": 0.337,
+        "minMs": 0.3341
       },
       "headingIds": {
-        "meanMs": 0.0967,
-        "medianMs": 0.0961,
-        "minMs": 0.0954
+        "meanMs": 0.0966,
+        "medianMs": 0.096,
+        "minMs": 0.0952
       },
       "outline": {
-        "meanMs": 0.0985,
-        "medianMs": 0.0982,
-        "minMs": 0.0967
+        "meanMs": 0.0989,
+        "medianMs": 0.098,
+        "minMs": 0.0972
       },
       "parse": {
-        "meanMs": 17.9126,
-        "medianMs": 17.9011,
-        "minMs": 17.8357
+        "meanMs": 17.7931,
+        "medianMs": 17.7536,
+        "minMs": 17.6531
       },
       "searchTargets": {
-        "meanMs": 5.5983,
-        "medianMs": 5.5933,
-        "minMs": 5.5613
+        "meanMs": 0.6317,
+        "medianMs": 0.6307,
+        "minMs": 0.626
       }
     }
   },

@@ -51,3 +51,4 @@ FEIYE_PERF=1 pnpm exec vitest run tests/perf/ts-baseline.perf.test.ts \
 - **长度口径**：Rust `String::len()` 是 UTF-8 字节、JS `String.length` 是 UTF-16 code unit；`readings` 同时记 `exportHtmlBytes` 与 `exportHtmlUtf16`，对照时别拿字节比 UTF-16（大文档 401,647 B / 370,189 UTF-16，Rust/TS 两边一致；`FEIYE_PERF_DUMP_HTML` 双 dump + `cmp` 可逐字节核对）。
 - 共享 Pod（80 vCPU 宿主）未绑核，读数有波动；结论看 min/median/mean 三值，不按单次小数位下结论。
 - 本目录只跑性能读数，不做门禁断言；`cargo test --workspace` 不会收集 `rust-bench`（非 workspace 成员），`pnpm test:web` 会以快速模式跑 `ts-baseline.perf.test.ts`（不写基线）。
+- R3-12（`681c9b8`）后读数：`docs/status/m3-perf.md`（export 直接吃 `&Document` 去掉 AST→JSON 中转；`search_targets` 线程本地有界 matcher 缓存）；R2-6 基线见 `docs/status/m2-perf.md`。
