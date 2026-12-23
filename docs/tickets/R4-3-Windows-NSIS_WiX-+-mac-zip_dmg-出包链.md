@@ -1,7 +1,7 @@
 # R4-3 Windows NSIS/WiX + mac zip/dmg 出包链
 
-**Status:** pending
-**Blocked by:** R1-7
+**Status:** in-progress
+**Blocked by:** —（R1-7 已证 NSIS/mac app+dmg；自定义 NSIS 模板/R4-4 真机待续）
 **写区:** scripts/**、.github/**
 **Owner:** Rust Host/Platform
 **里程碑:** M4
