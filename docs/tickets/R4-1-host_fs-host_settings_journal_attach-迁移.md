@@ -1,7 +1,7 @@
 # R4-1 host/fs-host/settings/journal/attach 迁移
 
-**Status:** pending
-**Blocked by:** R3-7
+**Status:** in-progress
+**Blocked by:** —（R3-7 已 done）
 **写区:** crates/host/**
 **Owner:** Rust Host/Platform
 **里程碑:** M4
@@ -19,3 +19,4 @@ host/fs-host/settings/journal/attach 迁移
 ## Notes
 
 - 立票：2026-12-21（M0 开工，设计评审已通过）
+- 2026-12-23 开始 M4：Lead 裁定 ① 同步首帧用 **A（init script 注入只读启动对象）**；按 readiness 顺序：**R4-1a（设置/journal/首帧注入）** 先做 → R4-1b（附件/剪贴板图片/工作区/assets）→ R4-1c（关窗确认/菜单/窗口/外壳/诊断/启动/剪贴板/appMenu）→ R4-1d（剩余/多窗口不判）。拆子票先在 `docs/tickets/R4-1-a-*.md`/`R4-1-b-*.md`/`R4-1-c-*.md` 记（或票面 Notes 内分节）；52 command/18 event 不变，不新增；旧 `md-studio` 迁移与 `%APPDATA%\HEHYMD` 路径归 1a。

@@ -1,7 +1,7 @@
 # R4-6 TS 基线裁剪与 md-edit-helpers 改名
 
-**Status:** pending
-**Blocked by:** R3-11、R4-1、browser/e2e 腿去留裁定（ADR-0003 Decision 13）
+**Status:** in-progress
+**Blocked by:** —（按 r4-decisions 并行/先行）
 **写区:** packages/markdown-core/**、packages/export/**、packages/host/**、apps/desktop/src/**、vitest.config.ts、tsconfig.json、dependency-cruiser 配置
 **Owner:** Frontend + Rust Core
 **里程碑:** M4
@@ -24,3 +24,4 @@
 - 依赖 R3-11（前端生产切 Rust）与 R4-1（host 迁 Rust）；开工前复核前端生产 import 实况。
 - 2026-12-22 Architect 裁定 `70d2c00`：browser/e2e 腿保留 ⇒ TS 整篇解析/导出不删；「瘦 helper 子集」口径需重定（或先裁 browser 腿去留）；R4-6 以 browser/e2e 腿去留 + Tier 2 裁决（ADR-0004）为前提，开工前重评。
 - 2026-12-22 Architect `6f52042`（ADR-0003 Decision 13）：R4-6 重定为「browser/e2e 腿去留裁定 + 按裁定的 TS 基线裁剪/改名（不预设裁剪量）」；前提事实：即使 browser 腿退役，`parseDocument` 仍被 `find.ts`/`anchor-link.ts` 兜底/`frontmatter-warning.ts`/`copy-as-html.ts` 使用，`packages/export` 在 ADR-0004 A 下仍是生产导出 → 「瘦 helper 子集（删整篇）」当前不可达；2a 保留腿（推荐，R3-9 依赖）→ 不删整篇、只标边界/删死代码/不改名；2b 退役腿 → 可删仅 browser 腿消费模块，整篇仍不删；`md-edit-helpers` 名仅在真正只剩 helper 时成立。票面验收已按此改。
+- 2026-12-23 开始 M4：按 `docs/status/r4-decisions.md` ③/⑤ 开工（R4-6 2a 保留 browser/e2e 腿；R4-5 test-docs 门+四数）。
