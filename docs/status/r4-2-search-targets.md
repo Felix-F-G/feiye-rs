@@ -2,15 +2,15 @@
 
 > 性质：**只读分析 + 设计文档**（未改产品码/根配置/CI/票面 Status）。
 > 依据：`docs/status/r4-decisions.md` ②（**R4-2 搜索 targets：A**——`collectSearchTargets` 语义迁 Rust + 旧 TS 生成 targets 做 oracle 差分；修订 ADR-0003 D4/D6）、`docs/status/r4-readiness.md` §2.3、ADR-0003 D4/D6/D13、`crates/md-core/docs/oracle-diff.md` §7.5、`crates/md-core/src/search.rs`、`packages/markdown-core/src/search.ts`、`packages/host/src/search-engine.ts` / `search-node.ts`、`crates/host/src/search.rs`。
-> 用途：供 Rust Core 下一步落码；**§5 有 1 项需 Lead 在 R4-2 开工前拍板（P1 跨文件搜索语义）**。
+> 用途：供 Rust Core 下一步落码；**P1 已裁定（Lead 2026-12-23）：A-2 保旧（行级原文；与 browser/e2e 腿一致）**；本版按此更新（§5）。
 
 ## 0. 结论（先看）
 
 1. **A 的必做件**：在 `crates/md-core` 增 `collect_search_targets(text, &ParsedDocument) -> Vec<SearchTarget>`（与旧 TS `collectSearchTargets` 同语义、同 JSON 形状），用现有 **34 例 `search` oracle 快照的 `expected.targets`** 做 0 diff 差分；**不需要改生成器/快照**（`gen.oracle.test.ts:204-215` 已由 TS `collectSearchTargets` 生成 `targets`）；`known-deviations` 默认 `[]`。
-2. **落点**：**`crates/md-core`**（与 `search_targets` 匹配半边同模块/同类型；纯函数、无 fs）。`crates/host` 跨文件搜索引擎（遍历/限额/取消/进度/事件）在 R4-2 用 `fye-md-core`（需给 `crates/host/Cargo.toml` 加 `fye-md-core` path 依赖；目标方向，见 crate-boundaries §3，Rust Host/Platform 落）。
+2. **落点**：**`crates/md-core`**（与 `search_targets` 匹配半边同模块/同类型；纯函数、无 fs）。**P1=A-2 下 R4-2 跨文件搜索引擎保持行级原文（`crates/host/src/search.rs`），不消费 `collect_search_targets`、也不需要 `crates/host` 加 `fye-md-core` 依赖**（`fye-md-core` path 依赖只在未来 in-doc find 或 A-1 时才需要；目标方向见 crate-boundaries §3）。
 3. **TS 侧 `collectSearchTargets` 仍留 TS**（不删）：`editor-core/find.ts:12,134`（编辑期同步查找，按 doc 串 memo）+ browser/e2e 腿 + oracle 生成器；D2 的 `find.ts` 保留调用点不变。**A 是「Rust 新增同语义实现」不是「TS 删掉」**（ADR-0003 D4/D6 按此修订）。
 4. **`SEARCH_MAX_*`/取消/进度/批/截窗是引擎层（跨文件循环），与 targets 抽取正交**：`collect_search_targets` 是纯函数、无上限/取消/进度；文件级跳过（10M 字符、NUL 8K、读错）在解析/targets 之前；命中/匹配文件上限、批次、进度、preview 截窗、取消/generation 在引擎循环与事件映射（§4）。
-5. **需 Lead 拍板 P1（重要）**：旧 1.12.2 跨文件搜索是**行级原文匹配**（`scanTexts`，`packages/host/src/search-engine.ts:120-198`，不解析、不用 targets）；`collectSearchTargets` 只在**文内查找**（`editor-core/find.ts`）与 oracle 生成器里用。A 若让 Tauri 跨文件搜索走 **targets 语义**（渲染文本、与文内查找同源），**结果语义会变**（markup/HTML 块/数学块/表格/code 围栏/URL 等）且与 browser/e2e 腿（旧行级）不同；若要求「搜索与旧实现等价」，跨文件引擎应保持行级原文（`crates/host` 扩 `SEARCH_MAX_*`/取消/进度/截窗），此时 Rust `collect_search_targets` 在 R4-2 **无生产消费者**（仅 oracle/能力储备）。三选一与推荐见 §5，**请 Lead 定后再让 Rust Core 写引擎**；`collect_search_targets` 本身无论哪选都可先落（oracle 0 diff 是纯能力，不阻塞）。
+5. **P1 已裁定（Lead 2026-12-23）：A-2 保旧**——旧 1.12.2 跨文件搜索是**行级原文匹配**（`scanTexts`，`packages/host/src/search-engine.ts:120-198`，不解析、不用 targets）；**Tauri 跨文件搜索保持行级原文、不改为 targets**（与 browser/e2e 腿一致）；引擎=`crates/host/src/search.rs` 行级引擎补 `SEARCH_MAX_*`/取消/generation/进度/批/截窗；`collect_search_targets` Rust 仍落（oracle 34 例 0 diff）但 **R4-2 生产消费者=无**（纯能力/oracle/未来 in-doc find）；A-1（targets 渲染文本）不采用。详见 §5。
 
 ## 1. 旧 TS `collectSearchTargets`：位置、输入、输出、边界
 
@@ -59,7 +59,7 @@ interface SearchTarget {
 
 ## 2. Rust 落点建议：`crates/md-core`（不是 `crates/host`）
 
-**建议：`crates/md-core/src/search.rs` 增 `collect_search_targets`**（或同目录新模块，`lib.rs` re-export；二者等价，**推荐就放 `search.rs`**，与 `search_targets`/`SearchTarget`/`SearchSegment`/`SearchTargetKind`/`FindOptions` 同文件，类型单源）。
+**建议：`crates/md-core/src/search.rs` 增 `collect_search_targets`**（或同目录新模块，`lib.rs` re-export；二者等价，**推荐就放 `search.rs`**，与 `search_targets`/`SearchTarget`/`SearchSegment`/`SearchTargetKind`/`FindOptions` 同文件，类型单源）。**P1=A-2 下它是纯能力/oracle（R4-2 跨文件搜索不消费，留未来 in-doc find）；引擎侧不动。**
 
 - **签名（建议）**：
 
@@ -114,42 +114,43 @@ pub fn collect_search_targets(text: &str, parsed: &ParsedDocument) -> Vec<Search
 
 ## 5. 需 Lead 决定项（R4-2 开工前）
 
-### P1（关键）跨文件搜索语义：targets（渲染文本）还是旧行级原文？
+### P1（已裁定，Lead 2026-12-23）跨文件搜索语义：**A-2 保旧**
 
-**事实**：旧 1.12.2 跨文件搜索 = `scanTexts` **按行对原文**跑 `compileMatcher`（`packages/host/src/search-engine.ts:120-198`），**不解析、不用 targets**；旧文内查找 = `collectSearchTargets` + `searchTargets`（渲染文本）。A 把 `collectSearchTargets` 迁 Rust 后，若 Tauri 跨文件搜索用它，语义会变：
+**裁定**：**A-2 保旧**——**Tauri 跨文件搜索保持旧 `scanTexts` 行级原文**（不改为 targets；与 browser/e2e 腿一致）；**不采用 A-1**（targets 渲染文本）；A-3（两腿统一 targets）不采用。理由：旧 1.12.2 跨文件搜索 = `scanTexts` 按行对原文跑 `compileMatcher`（`packages/host/src/search-engine.ts:120-198`，不解析、不用 targets）；A-1 会改变结果语义（markup/HTML/数学/表格/code 围栏/URL/跨行正则差异）且与 browser/e2e 腿不一致，不符合「搜索与旧实现等价」。`collectSearchTargets` 只在文内查找（`editor-core/find.ts`）与 oracle 生成器里用。
 
-- 搜 `**`/`#`/`<div>`/`](url)` 等 markup：旧行级能命中；targets 渲染文本不命中（markup 被剥）。
-- HTML 块/数学块：旧行级搜原文；targets 为 `dom-only`，不命中。
-- 表格：旧行级搜原文（含 `|`/对齐行）；targets 只搜 cell 渲染文本（分隔行不可搜、cell 间 `\n`）。
-- 代码块：旧行级搜围栏行+内容；targets 只搜内容行（围栏行不可搜）；mermaid 为 dom-only。
-- 行内 code：旧行级搜反引号原文；targets 搜 `value`（剥反引号）。
-- 正则跨行：旧行级不跨行；targets 的 inline text 可含 `\n`（软换行），`\s+` 可跨行。
-- preview：旧 preview=原文行截窗；targets 命中若显示源码行则 preview 仍是原文行（建议）；若显示渲染文本则不同。
+**对引擎的结论**：
 
-**三选一**：
+- **引擎 = 行级**：`crates/host/src/search.rs` 现有最小行级引擎（`search_text`/`search_file`）**补全**为旧 `scanTexts` 语义（`SEARCH_MAX_*`/取消/generation/进度/批/截窗），**不消费 `collect_search_targets`**；与旧 `packages/host/src/search-engine.test.ts` 语义逐条对齐（oracle 搬运）。
+- **`collect_search_targets` = 纯能力/oracle**：Rust 仍在 `crates/md-core` 实现（oracle 34 例 `expected.targets` 0 diff）但 **R4-2 生产消费者=无**（留未来 in-doc find/能力储备，ADR-0003 D4/D6 修订按此口径）；`search_targets` 匹配半边不变（文内查找/未来用）。
+- **`crates/host` 依赖**：A-2 下跨文件引擎**不需要** `fye-md-core`（不加 `crates/host/Cargo.toml` 依赖；`fye-md-core` 只在 A-1/未来 in-doc find 时才需）。
+- **引擎规格（A-2，供 Rust Core 落码）**：
+  - 输入/输出/事件形状：照旧 `SearchEvent`（`batch{matches}`/`progress{scanned,total}`/`invalid-query{empty|newline}`/`cancelled{scanned}`/`done{matchCount,fileCount,truncated}`，带 `generation`），与 `packages/host/src/contracts.ts`/`crates/ipc/src/search.rs` 同形。
+  - 查询校验：含 `\n`/`\r` → `invalid-query{newline}`（不读文件）；`trim()===''` → `empty`；非法正则 → `done{0,0,false}` 不读文件（旧 `search-engine.ts:86-107`）。
+  - 按行匹配：行号 1 基、`from/to` 行内偏移（UTF-16）、`preview` 原文行截窗（`SEARCH_MAX_PREVIEW_CHARS=500`、`SEARCH_PREVIEW_CONTEXT=100`、`clipPreview` 同旧 `search-engine.ts:184-213`；`from/to` 行内绝对偏移不变、`previewFrom/To` 窗内偏移）；行尾 `\r` 剥（CRLF 夹具）；`caseSensitive`/`word`（ASCII `[A-Za-z0-9_]` 边界）/`regex` 透传；跨行不匹配（正则按行）。
+  - 文件跳过（引擎单源）：`SEARCH_MAX_FILE_CHARS=10_000_000`（`size` 已知超阈短路不读；无 size 读后 `text.length` 兜底）；前 `SEARCH_BINARY_SNIFF_CHARS=8000` 含 `\u0000` 跳过；`read` 抛错跳过；跳过文件也计 `scanned`；`IGNORED_DIRECTORIES`/`isMarkdownFile`/深度 12/符号链接跳过/size `stat` 由 `crates/host` 读盘层（`search-node` 语义）提供，引擎不做遍历决策（旧 `search-node.ts:8-30,67-109`）。
+  - 上限：`SEARCH_MAX_HITS=1000`（触发 `truncated=true` 即停扫）；`SEARCH_MAX_MATCH_FILES=200`（达到即 `truncated=true`）；批次 `SEARCH_BATCH_SIZE=50`（文件边界也 flush；一批不跨文件）；进度 `SEARCH_PROGRESS_EVERY=500`（每 500 文件一报，跳过的也计 `scanned`）。
+  - 取消：每文件前查取消令牌（`shouldContinue` 语义）→ `cancelled{scanned}` 终态（不 flush、不发 done）；`host_search_cancel` 单向 + generation；新轮开始旧轮事件按 generation 丢弃（渲染层 `search-service.ts`）。
+  - 后台线程：Tauri 后台线程（`std::thread` + 取消令牌 / async）不阻塞 UI；每轮 generation 串行。
+  - 等价性验收：旧 `packages/host/src/search-engine.test.ts` 语义（无效查询/按行/CRLF/batch/progress/取消/上限/二进制与超尺寸/preview 截窗/排序）逐条搬运为 Rust 单测（或 oracle 夹具）；`global-search.spec.ts`（H6）e2e 期望不变（browser 腿）+ R4-4 真机 Tauri 搜索格。
+  - 不做：不接 `collect_search_targets`、不跑 `parse_document`、不改 `scanTexts`（browser/e2e 腿保留）。
 
-| 选项 | 内容 | 优点 | 代价 |
-|---|---|---|---|
-| **A-1（Lead 决策 ② 字面落法；推荐若接受语义变更）** | Tauri 跨文件搜索 = `read → parse_document → collect_search_targets → search_targets → SearchMatch`（渲染文本匹配；preview/跳转仍走源码行，见 P2） | 复用已 oracle 0 diff 的 targets+匹配半边；与文内查找「搜索查渲染文本」统一；Rust 不重写行级 `scanTexts` | **改变 1.12.2 跨文件搜索行为**（上列差异）→ 需 Lead/锋哥确认；browser/e2e 腿仍旧行级（两腿不同）；需 Rust oracle + 真机搜索格 |
-| **A-2（严格对齐旧行为）** | 跨文件引擎保持行级原文（扩 `crates/host/src/search.rs`：`SEARCH_MAX_*`/取消/进度/批/截窗；`compileMatcher` 语义；旧 `scanTexts` 单测作 oracle）；Rust `collect_search_targets` 仍落（oracle 34/34 0 diff）但 R4-2 **不接生产**（无运行时消费者，留给后续 in-doc find/能力储备） | 与旧 1.12.2 行为等价（验收「搜索与旧实现等价」）；browser/e2e 腿同语义 | A 的 `collectSearchTargets` 迁 Rust 在 R4-2 无生产消费者（需说明/接受）；与 Lead 决策 ② 的「Rust 侧 targets+匹配」预期不符 |
-| **A-3（两腿统一 targets）** | Tauri + browser 腿都切 targets（browser 腿用 TS `collectSearchTargets` + 新 targets 引擎或改 `scanTexts`）；改旧行为 + 改 browser 引擎 + e2e 期望 | 两腿一致 | 改旧行为需锋哥确认；改 browser 引擎/e2e 面大；工作量大 |
+> 历史选项留档（不采用）：**A-1** Tauri 跨文件 = `read → parse_document → collect_search_targets → search_targets → SearchMatch`（渲染文本；改变旧行为 + 与 browser 腿不同；需锋哥确认）；**A-3** 两腿统一 targets（改 browser 引擎/e2e）。
 
-**Architect 建议**：**A-1 作为 R4-2 实现路径**（符合 Lead 决策 ② 与 readiness §2.3 A 的「Rust 侧只读盘 + targets + 匹配」），但**必须把「跨文件搜索从行级原文改为渲染文本」作为已知行为变更报 Lead/锋哥确认**（R4-2 验收「搜索与旧实现等价」按「事件契约/上限/取消/进度/截窗与旧 `scanTexts` 等价；匹配语义=targets（与文内查找同源），与旧行级原文差异逐条登记」口径）；browser/e2e 腿保留旧 `scanTexts`（R4-6 2a），Tauri 腿搜索由 Rust 单测/oracle + R4-4 真机格验证。若 Lead/锋哥要求严格对齐旧行级行为 → 改 A-2（此时 `collect_search_targets` 只作能力/oracle，不接生产）；若要求两腿一致 → A-3（另立 browser 腿切换票）。**在 Lead 拍板前，Rust Core 可先落 `collect_search_targets`（纯能力 + oracle，不依赖 P1 选择）与 `search_targets` 端到端测试；引擎循环等 P1 定。**
+### P2（A-2 下落点，差异说明）
 
-### P2 跨行命中与 `SearchMatch` 映射（A-1 下）
-
-- `search_targets` 命中不跨 segment；inline 软换行（`\n` 在同一 segment）时正则（`\s+`）可跨行 → `sourceFrom/sourceTo` 跨行。旧 `SearchMatch` 按行（`line` 1 基、`from/to` 行内偏移），旧 `scanTexts` 不跨行。**建议**：A-1 引擎映射时对跨行命中按行裁切/拆分（或丢弃跨行命中并记 known deviation），并写测试；preview 用源码行 `clipPreview`（500/100）保持旧 `preview/from/to` 形状；`line` 由 `sourceFrom` 算（1 基），`from/to = sourceFrom/sourceTo - lineStart`。**Rust Core 实现时定并报我核**。
-- 若 `sourceFrom` 落在 `\r\n` 行尾（`\r`）上：旧 `scanTexts` 行内容 `\r` 已剥；targets 的源码 offset 含 `\r`（UTF-16）——映射时按旧口径 `from/to` 对归一化行内容，需处理；建议测试覆盖 CRLF 夹具（`edge-crlf`/`synthetic-crlf`/`mixed-eol`）。
+- **P2 本节（A-1 影子）已废弃**：A-1 下的「跨行命中按行裁切/丢弃」在 A-2 不存在——行级引擎按行匹配，正则不跨行，与旧 `scanTexts` 同。
+- **A-2 需注意的等价点**（对应旧 `search-engine.test.ts`，均为 Rust 行级引擎的验收项）：① 同行多个命中逐个产出、`from/to` 行内偏移；② CRLF 行尾 `\r` 不进 preview/偏移；③ 零宽匹配防死循环（`a*` 等零宽命中跳过/推进）；④ 跨行复用 matcher 不串状态（旧 `lastIndex` 纪律；Rust `regex` 无状态问题，但每行匹配语义须等价）；⑤ `word` 边界按 ASCII `[A-Za-z0-9_]`、`regex` 与 JS RegExp 的已知差异（lookahead/lookbehind/反向引用——旧 `crates/host/src/search.rs` 头注已记「Rust regex 非 JS RegExp」，A-2 下须在 R4-2 票面登记为已知差异或对非法 regex 走 `InvalidRegex`/无命中口径与旧 `compileMatcher` 对齐）；⑥ preview 截窗 500/100 与绝对 `from/to` 不变；⑦ 批次不跨文件、文件边界 flush；⑧ 进度每 500 文件、跳过也计 `scanned`；⑨ 取消终态不 flush、`cancelled{scanned}`。
+- **说明**：`global-search.spec.ts` e2e 的查询是「needle/TODO/regex `n\d+`/非法 `[`」等普通文本，A-2 行级与旧行为一致；browser/e2e 腿仍走 `scanTexts`（TS），Tauri 腿走 Rust 行级引擎；两腿同语义。
 
 ### P3 `crates/host` 依赖与落点
 
-- `crates/host/Cargo.toml` 现无 `fye-md-core`；A-1/A-2 的 `collect_search_targets` 落 md-core 后，跨文件引擎在 `crates/host` 需要加 `fye-md-core = { path = "../md-core" }`（Rust Host/Platform 落；无新第三方依赖；crate-boundaries §3 目标方向，Architect review 已给）。`crates/md-core` 不加 fs/tauri 依赖。
+- **A-2 下 `crates/host` 不需要 `fye-md-core` 依赖**（跨文件引擎行级，不消费 targets）；`crates/host/Cargo.toml` 不加。若未来做 in-doc find（或改选 A-1），再加 `fye-md-core = { path = "../md-core" }`（Rust Host/Platform 落；无新第三方依赖；crate-boundaries §3 目标方向，Architect review 已给）。`crates/md-core` 不加 fs/tauri 依赖。
 - 事件/command：`host_search_start`（`SearchStartInput`，`crates/ipc/src/search.rs`）、`host_search_cancel`（单向）、`host://search/batch`（`SearchEvent`，带 generation）——52 条不变、无新 command；handler 落 `feiye-app`（`apps/desktop/src-tauri/src/**`）+ 引擎 `crates/host/src/search.rs`；后台线程（`std::thread` + 取消令牌，或 async）不阻塞 UI；每轮 generation 单例/串行（旧 `search-bridge` 语义）。
 - 前端：`search-service.ts` 的 Tauri 腿新增 `createTauriSearchService`（bridge `search` 组）；browser/Electron 腿不变（`search-service.ts:1` `scanTexts` 浏览器腿；Electron 腿旧桥）。R4-2 写区：`crates/host/**`、`crates/md-core/**`；前端桥/适配需 Lead 扩 R4-2 写区或另票（`apps/desktop/src/**` 属 Frontend）——**需 Lead 定**。
 
 ### P4 `crates/search` 是否拆
 
-- M4 不拆（crate-boundaries §2：`search` M4 再拆；R4-2 落 `crates/host/src/search.rs`）；如后续拆 `crates/search`，`collect_search_targets` 仍在 `crates/md-core`（纯函数）不动。
+- M4 不拆（crate-boundaries §2：`search` M4 再拆；R4-2 落 `crates/host/src/search.rs` 行级引擎）；如后续拆 `crates/search`，`collect_search_targets` 仍在 `crates/md-core`（纯函数）不动。
 
 ## 6. ADR-0003 D4/D6 修订（原文与改法）
 
@@ -161,14 +162,14 @@ pub fn collect_search_targets(text: &str, parsed: &ParsedDocument) -> Vec<Search
 
 **改法（追加 M4 修订节，不改原文；见 ADR-0003「M4 修订（2026-12-23）」）**：
 
-- D4：`collectSearchTargets` 由「留 TS、Rust 不实现」改为「**R4-2 选 A：Rust 在 `crates/md-core` 实现同语义 `collect_search_targets`（供 R4-2 跨文件搜索后端；旧 TS 生成 targets 作 oracle 34 例 0 diff）；TS `collectSearchTargets` 仍留 TS（`editor-core/find.ts` 编辑期查找 + browser/e2e 腿 + oracle 生成器），D2/D3 不变；`crates/md-core` 恢复内部源码级表格扫描（`parseTableSource` 语义，仅服务 targets 抽取，不作为编辑期 helper 导出）；`search_targets` 匹配半边不变。**「不实现 `collectSearchTargets`」改为「Rust 实现 `collect_search_targets`；匹配半边仍 `search_targets`」**」。
-- D6：「`collectSearchTargets` 不迁 Rust」改为「**迁 Rust（R4-2 选 A）**；TS 保留调用点（find/browser 腿/oracle）按 D2/D3；R2-3 票面「不迁」由本 M4 修订取代（R2-3 已关票，历史不改）」；其余（匹配半边、oracle 差分、`known-deviations`）不变。
+- D4：`collectSearchTargets` 由「留 TS、Rust 不实现」改为「**R4-2 选 A：Rust 在 `crates/md-core` 实现同语义 `collect_search_targets`（纯能力/oracle；**P1=A-2 下 R4-2 跨文件搜索不消费**，留未来 in-doc find；旧 TS 生成 targets 作 oracle 34 例 0 diff）；TS `collectSearchTargets` 仍留 TS（`editor-core/find.ts` 编辑期查找 + browser/e2e 腿 + oracle 生成器），D2/D3 不变；`crates/md-core` 恢复内部源码级表格扫描（`parseTableSource` 语义，仅服务 targets 抽取，不作为编辑期 helper 导出）；`search_targets` 匹配半边不变。**「不实现 `collectSearchTargets`」改为「Rust 实现 `collect_search_targets`；匹配半边仍 `search_targets`」**」。**P1=A-2：Tauri 跨文件搜索保持旧 `scanTexts` 行级原文（`crates/host/src/search.rs` 补 `SEARCH_MAX_*`/取消/generation/进度/批/截窗）；A-1 不改。**
+- D6：「`collectSearchTargets` 不迁 Rust」改为「**迁 Rust（R4-2 选 A）**；`crates/md-core` 的 `collect_search_targets` 为纯能力/oracle（P1=A-2 下 R4-2 生产消费者=无）；TS 保留调用点（find/browser 腿/oracle）按 D2/D3；R2-3 票面「不迁」由本 M4 修订取代（R2-3 已关票，历史不改）」；其余（匹配半边、oracle 差分、`known-deviations`）不变。
 - D13（2a 保留 browser/e2e 腿）不变；R4-6 范围=import 审计/边界/死代码候选，不改名不删整篇。
 
 ## 7. 落地顺序（供 Rust Core）
 
-1. **R4-2a（不依赖 P1）**：`crates/md-core` 恢复内部表格源码切分 + `collect_search_targets` + 类型/re-export；`oracle_diff.rs` 加 `search_target_collection`（34/34 0 diff）与 `search_targets_end_to_end`（238 条 0 diff）；补 2–3 个合成用例（§3.1 缺口）如需；`known-deviations` 0；`cargo test -p fye-md-core -j 2`、fmt/clippy。
-2. **R4-2b（P1 拍板后）**：`crates/host/src/search.rs` 跨文件引擎（A-1：read → parse → targets → match → SearchMatch 映射；或 A-2：行级引擎）+ `SEARCH_MAX_*`/取消/进度/批/截窗 + 单测/oracle（A-1 用 targets/queries + 事件序列；A-2 用旧 `search-engine.test.ts` 语义搬运）；`crates/host/Cargo.toml` 加 `fye-md-core`（若 A-1）。
+1. **R4-2a（纯能力/oracle；P1 已定，不阻塞）**：`crates/md-core` 恢复内部表格源码切分 + `collect_search_targets` + 类型/re-export；`oracle_diff.rs` 加 `search_target_collection`（34/34 0 diff）与 `search_targets_end_to_end`（238 条 0 diff）；补 2–3 个合成用例（§3.1 缺口）如需；`known-deviations` 0；`cargo test -p fye-md-core -j 2`、fmt/clippy。**R4-2 生产消费者=无（P1=A-2）**，不接 `host_search_*`/不新增 command。
+2. **R4-2b（P1=A-2）**：`crates/host/src/search.rs` **行级引擎**补全（旧 `scanTexts` 语义：`SEARCH_MAX_*`/取消/generation/进度/批/截窗 + 跳过判定 + preview 截窗）+ 单测（旧 `search-engine.test.ts` 语义逐条搬运；CRLF/上限/取消/preview/二进制与超尺寸/排序）；**不加 `fye-md-core` 依赖、不消费 `collect_search_targets`**；读盘遍历/`stat`/深度 12/忽略目录/符号链接跳过由 `crates/host` 读盘层（旧 `search-node` 语义）提供。
 3. **R4-2c**：`host_search_start/cancel` + `host://search/batch` 接线（`apps/desktop/src-tauri/src/**`）+ 前端 `createTauriSearchService`（`apps/desktop/src/**`，Lead 扩写区/另票）+ `search-service` 单测；`host://search/batch` 事件带 generation。
 4. **R4-2d**：真机/CI 验证（Tauri 搜索、取消、进度、大工作区、截窗、CRLF；R4-4 真机格）。
 
@@ -177,4 +178,4 @@ pub fn collect_search_targets(text: &str, parsed: &ParsedDocument) -> Vec<Search
 - 旧 TS：`packages/markdown-core/src/search.ts:22-69,94-283,288-343,346-358`；`packages/markdown-core/src/index.ts:72`；`packages/editor-core/src/find.ts:12,129-137,204,219`；`packages/host/src/search-engine.ts:32-51,74-198,184-213`；`packages/host/src/search-node.ts:30,67-109`；`packages/host/src/contracts.ts`（`SearchEvent`/`SearchMatch`/`SearchFileInput`）；`apps/desktop/src/services/search-service.ts:1,39-70`。
 - Rust：`crates/md-core/src/search.rs:35-115,119,178-245,247-327`；`crates/md-core/src/ast.rs:23-39,56-90`；`crates/md-core/src/blocks.rs:87-98`；`crates/md-core/src/parse.rs:54-65`；`crates/md-core/tests/oracle_diff.rs:288-327`；`crates/md-core/tests/oracle/gen.oracle.test.ts:88-96,204-215`；`crates/host/src/search.rs:21-75,199-225`；`crates/ipc/src/search.rs`；`crates/host/Cargo.toml`（现无 `fye-md-core`）。
 - 旧仓：`HEHY/src/packages/markdown-core/src/search.ts`、`HEHY/src/packages/host/src/search-engine.ts`、`HEHY/src/packages/host/src/search-node.ts`、`HEHY/src/tests/e2e/global-search.spec.ts`（H6）。
-- 决策/方案：`docs/status/r4-decisions.md` ②、`docs/status/r4-readiness.md` §2.3、ADR-0003 D4/D6/D13、`crates/md-core/docs/oracle-diff.md` §7.5。
+- 决策/方案：`docs/status/r4-decisions.md` ②、**P1 裁定（Lead 2026-12-23）：A-2 保旧**（`docs/status/r4-2-search-targets.md` §5）、`docs/status/r4-readiness.md` §2.3、ADR-0003 D4/D6/D13（M4 修订）、`crates/md-core/docs/oracle-diff.md` §7.5。
