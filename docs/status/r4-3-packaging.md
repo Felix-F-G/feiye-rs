@@ -7,8 +7,8 @@
 ## 0. 结论（先看）
 
 1. **主交付 = Windows NSIS setup.exe + test-docs zip**（Lead 裁定 ⑤；mac = app+dmg+zip 第二目标，不签名）。WiX/MSI **不判/延后**（旧 1.12.2 无；如锋哥要求再做）。
-2. **现状**：`ci.yml` `package-windows`（`tauri build --bundles nsis`，仅 tag/手动）与 `package-macos`（`--bundles app,dmg`）；产物清单只有 `ARTIFACT bytes sha256`（无条目数/打包 HEAD）；`test-docs` 包**不存在**；R4-5 已落纯函数/CLI（`test-docs-gate.mjs`/`dist-identity.mjs`/`zip.mjs`/`verify-package.mjs`，21 tests）但**未接 `package.json` `test:scripts`/`ci.yml` docs-checks**，也未在出包 job 消费。
-3. **R4-3 最小可落（不改产品逻辑，仅 `ci.yml`/`scripts/**`/`package.json`）**：
+2. **现状**：`ci.yml` `package-windows`（`tauri build --bundles nsis`，仅 tag/手动）与 `package-macos`（`--bundles app,dmg`）；产物清单只有 `ARTIFACT bytes sha256`（无条目数/打包 HEAD）；`test-docs` 包**不存在**；R4-5 已落纯函数/CLI（`test-docs-gate.mjs`/`dist-identity.mjs`/`zip.mjs`/`verify-package.mjs`，21 tests）但**未接 `package.json` `test:scripts`/`ci.yml` docs-checks**，也未在出包 job 消费。**→ 2026-12-23 已落码（本文件 §8）：`test:scripts`/docs-checks 改 `node --test scripts/*.test.mjs`；`build-test-docs.mjs`/`compute-identity.mjs` 已落；`ci.yml` 已加步骤（待 run 25 实跑）。**
+3. **R4-3 最小可落（不改产品逻辑，仅 `ci.yml`/`scripts/**`/`package.json`；①–③ 已落 §8，④ 待 Rust Host 2/下批，⑤–⑥ 可选）**：
    - ① `package.json` 加 `test:scripts`（`node --test scripts/*.test.mjs`）并挂进 `pnpm check` / `ci.yml` docs-checks（含 `verify-package`/`test-docs-gate`/`dist-identity` 单测）；
    - ② `package-windows` 出包后：构建 test-docs zip（旧 `dist-win-nsis.mjs` 的 test-docs 面：同版清单 `2.0.0-beta.1-r3-acceptance.md`（最新 rN）+ `使用说明.txt` 末行「版本 x.y.z」；**不带历史夹具**——Lead 2026-12-23 裁定）；`verify-package.mjs --test-docs <zip>` 门；四数（`computeArtifactFourNumbers` 吃 setup.exe + zip，`PACKAGE_BYTES/SHA256/ENTRIES/HEAD` 机读行；打包 HEAD = `git rev-parse HEAD`）；产物清单补 `ARTIFACT ... entries= head=`（或 `PACKAGE_*` 行）；上传产物含 setup + test-docs zip；
    - ③ `package-macos`：`--bundles app,dmg` 之外补 zip（`--bundles app,dmg,zip` 或脚本 zip；命名对齐旧 `Feiye-<ver>-mac-arm64-app.zip`）；dmg 卷名/签名策略文档化（ADR-0027 未签名/不公证；mac 出包探针 run 19/20 已验证 app/dmg）；
@@ -89,6 +89,33 @@ node scripts/compute-identity.mjs --artifact <bundle>/nsis/Feiye_<ver>_x64-setup
 - **R4-5 已落脚本与本设计对齐**：`test-docs-gate.mjs` 四判据 + `使用说明.txt` 版本行；`dist-identity.mjs` 四数（bytes/sha256/entries/head）+ `DIST-IDENTITY.json`（`fiye-dist-identity` kind）；`verify-package.mjs --test-docs <zip> [--identity <json>] [--head <sha>]`。R4-5 票面 Notes：`69f1e50`（test-docs 门 11 tests）+ `a545f8d`（四数/zip/verify-package + 10 tests；三文件 21 passed）；状态见 `docs/status/r4-5-test-docs-gate.md`（第一笔记录；第二笔四数/verify-package 以票面 Notes 为准）。
 - **R1-7/R1-8**：R1-7（出包链探针）in-progress、run 19/20 已证 mac app/dmg、Windows NSIS 已证（第 7 次 run）；R1-8（旧版升级）归 R4-4；R4-3 不依赖 R1-8，但 R4-4 依赖 R4-3 产物。
 - **旧仓参照**：`scripts/dist-win-nsis.mjs`（NSIS 出包 + 保留策略）、`scripts/win-install/HEHYMD-setup.nsi`（安装器行为）、`scripts/dist-mac-dmg.mjs` / `lib/mac-dmg.mjs`、`scripts/lib/{test-docs-gate,dist-identity,zip}.mjs`、`scripts/verify-package.mjs`、`scripts/verify-dist-provenance.mjs`。
+
+## 8. 落码回填（2026-12-23，Architect；R4-3 本地可测部分）
+
+**已落文件（本笔 commit）**：
+
+| 文件 | 改动 |
+|---|---|
+| `package.json` | **仅 `test:scripts` 一行**：`node --test scripts/check-tickets.test.mjs scripts/check-r38-installer.test.mjs` → `node --test scripts/*.test.mjs`（纳入 R4-5 三测试 + R4-3 两测试；`check` 已含 `test:scripts`） |
+| `scripts/build-test-docs.mjs` | 新建：test-docs 构建（同版清单 + `使用说明.txt`；缺省最新清单按 `compareVersions`，当前 = `2.0.0-beta.1-r3`；`--out` `.zip`→zip/否则目录；`--version`/`--checklist`/`--manual-dir`/`--instructions`；构建前 `auditTestDocs` 自检，红则不产出 exit 1；机读行 `TESTDOCS_BUILD_*`） |
+| `scripts/build-test-docs.test.mjs` | 新建：**9 tests**（最新选择/指定/版本不符红/默认说明/目录与 zip/CLI 端到端 `verify-package` 绿/红不产出/用法/真实仓库默认可规划） |
+| `scripts/compute-identity.mjs` | 新建：单件产物四数薄 CLI（`computeArtifactFourNumbers`；`PACKAGE_*` 行；`--out` 写 `{bytes, sha256, entries, head}` 可喂 `verify-package --test-docs --identity`；`--entries` 缺省 1（单件产物）；`--head` 缺省 `git rev-parse HEAD`） |
+| `scripts/compute-identity.test.mjs` | 新建：**4 tests**（PACKAGE_* 与文件一致/缺省 entries=1/`--out` JSON 四键/缺 HEAD 读 git/缺产物 exit 1/用法 exit 2） |
+| `.github/workflows/ci.yml` | docs-checks：`node --test scripts/*.test.mjs`（原只两项）；`package-windows`：NSIS 构建后加「test-docs 构建 + test-docs 门」（`build-test-docs` → `verify-package --test-docs`，失败即红）与「包身份四数」（找 `bundle/nsis/*-setup*.exe` → `compute-identity --out release/DIST-IDENTITY.json`；找不到 setup exit 1），上传加 `release/test-docs.zip`、`release/DIST-IDENTITY.json`；`package-macos`：app/dmg 构建后加「mac zip 备件」（`ditto -c -k --keepParent <app> <bundle>/macos/扉页_<ver>_aarch64-app.zip`；dmg 主 + zip 备）；**既有步骤不改**（仅 docs-checks 命令替换为全量 glob） |
+| `docs/status/r4-3-packaging.md` | 本节回填 |
+
+**读数（Pod 本地，2026-12-23）**：
+
+- `pnpm test:scripts`：**46 passed / 0 failed**（EXIT 0；4.2s；逐文件：check-tickets 10、check-r38-installer 2、test-docs-gate 11、dist-identity 5、verify-package 5、build-test-docs 9、compute-identity 4）。
+- 真实仓库 `tests/manual` 端到端（输出到 `/tmp`，不污染仓库）：`node scripts/build-test-docs.mjs --out /tmp/r43-test-docs/test-docs.zip` → `TESTDOCS_BUILD_VERSION=2.0.0-beta.1-r3`、`TESTDOCS_BUILD_CHECKLIST=2.0.0-beta.1-r3-acceptance.md`、`ENTRIES=2`、`BYTES=2281`、`SHA256=f96437a5…`；`node scripts/verify-package.mjs --test-docs /tmp/r43-test-docs/test-docs.zip` → `TESTDOCS_GATE=OK`、`TESTDOCS_CHECKLIST=2.0.0-beta.1-r3-acceptance.md`、`PACKAGE_BYTES=2281`、`PACKAGE_ENTRIES=2`、`PACKAGE_HEAD=<git HEAD>`、**EXIT 0**；`node scripts/compute-identity.mjs <fake-setup.exe> --out DIST-IDENTITY.json` → `PACKAGE_BYTES=10`/`ENTRIES=1`/`HEAD=<git HEAD>`、JSON 四键、EXIT 0。
+- **说明件缺省顺序**（代码内）：`--instructions` > `<manual-dir>/使用说明.txt`（若存在，如 QA 随清单落档）> 脚本生成默认；末行均须「版本 <版本>」；不符则自检红。当前 `tests/manual/` 无 `使用说明.txt` → 用脚本生成默认；R4-4 QA 落 `tests/manual/使用说明.txt` 后 CI 自动采用（无需改 CI）。
+- **`使用说明.txt` 默认文案**：扉页 `<ver>` 测试文档包；包内两件（使用说明.txt + 清单）；每格「怎么验/预期/证据」；结果只写对/不对/留空；卸载不删 `%APPDATA%\HEHYMD`；末行 `版本 <ver>`。
+
+**未验证（待 run 25 / 真机）**：
+- Windows runner：`build-test-docs` 生成 `release/test-docs.zip` 是否过门；`*-setup*.exe` 实际名/路径（预期 `扉页_2.0.0-beta.1_x64-setup.exe`，`bundle/nsis` 下）；`compute-identity` 真实四数/HEAD；上传 `release/**` 是否成功；`node --test scripts/*.test.mjs` 在 runner（Node 24）与 `pnpm test:scripts` 在 Windows 的 glob 展开（Node 24 支持 glob；Pod 已过）。
+- macOS runner：`ditto` zip 路径/命名（预期 `bundle/macos/扉页.app` → `扉页_<ver>_aarch64-app.zip`）、产物清单是否含 zip、上传；**未用 `--bundles app,dmg,zip`**（Tauri CLI zip bundle 未实测，ditto 稳；如 Lead 要 CLI zip 可另试）。
+- 真实 setup.exe/dmg 四数与 test-docs 真包：Pod 无产物/无 makensis/dmg 工具链，只能假文件/假 zip 单测 + 本地真实清单 zip 验证；真实读数由 run 25 出。
+- **未做/后续**：自定义 NSIS 模板（Rust Host 2/下批；Lead 裁定 P1 做；`hooks.nsh`/`tauri.conf.json` 本笔未改）；R4-4 真机清单 `tests/manual/<新版本>-r4-acceptance.md`（QA，待 R4-3 新包后落）；WiX 不判/延后。
 
 ## 5. 需 Lead 决定项
 

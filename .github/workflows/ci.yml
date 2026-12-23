@@ -73,8 +73,8 @@ jobs:
         run: node scripts/check-tickets.mjs
       - name: R3-8 安装器/文件关联静态门禁（tauri.conf / hooks.nsh / Info.plist）
         run: node scripts/check-r38-installer.mjs
-      - name: scripts 回归样例（check-tickets + check-r38-installer）
-        run: node --test scripts/check-tickets.test.mjs scripts/check-r38-installer.test.mjs
+      - name: scripts 回归样例（check-tickets + check-r38-installer + R4-5 门/四数 + R4-3 构建/四数 CLI）
+        run: node --test scripts/*.test.mjs
 
   frontend-checks:
     name: frontend pnpm check（typecheck + build；lint/test/boundaries 待接线）
@@ -218,6 +218,28 @@ jobs:
           Write-Host "TAURI_BUILD_EXIT=$code elapsed=$([math]::Round($sw.Elapsed.TotalSeconds,1))s"
           exit $code
 
+      # R4-3：test-docs 包（同版清单 + 使用说明.txt；不带历史夹具）+ R4-5 test-docs 门；失败即红。
+      - name: test-docs 构建 + test-docs 门（R4-3/R4-5）
+        shell: pwsh
+        run: |
+          node scripts/build-test-docs.mjs --out release/test-docs.zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/verify-package.mjs --test-docs release/test-docs.zip
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      # R4-3：setup.exe 四数（bytes/SHA-256/entries/head；HEAD=git rev-parse HEAD）→ DIST-IDENTITY.json + PACKAGE_* 行。
+      - name: 包身份四数（setup.exe → release/DIST-IDENTITY.json）
+        shell: pwsh
+        run: |
+          $bundleCandidates = @("apps/desktop/src-tauri/target/release/bundle", "target/release/bundle")
+          $bundleDir = $bundleCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
+          if (-not $bundleDir) { Write-Host "SETUP_NONE bundle 目录不存在（出包探针未产出）"; exit 1 }
+          $nsisDir = Join-Path $bundleDir "nsis"
+          $setup = Get-ChildItem -LiteralPath $nsisDir -Filter "*-setup*.exe" -File | Select-Object -First 1
+          if (-not $setup) { Write-Host "SETUP_NONE $nsisDir 下找不到 *-setup*.exe"; exit 1 }
+          node scripts/compute-identity.mjs $setup.FullName --out release/DIST-IDENTITY.json
+          exit $LASTEXITCODE
+
       - name: 产物清单（大小 / SHA-256）
         if: always()
         shell: pwsh
@@ -243,6 +265,8 @@ jobs:
           path: |
             apps/desktop/src-tauri/target/release/bundle/**
             target/release/bundle/**
+            release/test-docs.zip
+            release/DIST-IDENTITY.json
           if-no-files-found: ignore
           retention-days: 7
 
@@ -312,6 +336,19 @@ jobs:
           code=$?
           echo "TAURI_BUILD_EXIT=$code elapsed=$(( $(date +%s) - sw_start ))s"
           exit $code
+
+      # R4-3：mac 第二目标 = dmg 主 + zip 备（旧 `dist-mac-dmg` 的 zip 腿；Tauri CLI 的 `zip` bundle 未实测，用 ditto 打包 .app）。
+      - name: mac zip 备件（ditto 打包 .app；dmg 主 + zip 备）
+        run: |
+          set -euo pipefail
+          dir=apps/desktop/src-tauri/target/release/bundle/macos
+          [ -d "$dir" ] || dir=target/release/bundle/macos
+          app=$(find "$dir" -maxdepth 1 -name "*.app" -print -quit)
+          if [ -z "$app" ]; then echo "MAC_APP_NONE $dir 下找不到 *.app"; exit 1; fi
+          ver=$(node -e "console.log(JSON.parse(require('fs').readFileSync('package.json','utf8')).version)")
+          out="$dir/扉页_${ver}_aarch64-app.zip"
+          ditto -c -k --keepParent "$app" "$out"
+          echo "MAC_ZIP=$out bytes=$(stat -f%z "$out")"
 
       - name: 产物清单（大小 / SHA-256）
         if: always()
