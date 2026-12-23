@@ -25,6 +25,7 @@ import { createRendererHost } from './renderer-host'
 import {
   createBrowserSearchService,
   createElectronSearchService,
+  createTauriSearchService,
   type SearchService,
 } from './search-service'
 import { createSaveFaultStore, type SaveFaultStore } from './save-fault'
@@ -168,6 +169,8 @@ function createTauriServices(
   const files = bridge.files
   // R4-1b：附件桥（剪贴板取图兜底走 host_attachment_read_clipboard_image；写盘仍走 FileService.saveAttachment）
   const attachment = bridge.attachment
+  // R4-2b：全局搜索（桥在场即挂；Tauri 后台线程；空 root/无工作区时服务本地 done 0，面板照常出现空态）
+  const search = bridge.search ? createTauriSearchService(bridge.search) : null
   return {
     runtime: 'tauri',
     fileService: createTauriFileService(tauriDeps),
@@ -192,7 +195,8 @@ function createTauriServices(
     workspace: createBrowserWorkspaceService(),
     // R4-1b：Tauri 腿白名单同步走宿主 host_assets_sync（空/缺省路径过滤同 Electron 适配器；md-asset 协议归 R4-2）
     assets: createElectronAssetRoots(bridge),
-    search: null,
+    // R4-2b：Tauri 搜索服务（global-search 入口出现；browser 腿仍 createBrowserSearchService）
+    search,
     saveFault: null,
     closeConfirm: UNAVAILABLE_CLOSE_CONFIRM,
   }

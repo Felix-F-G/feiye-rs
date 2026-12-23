@@ -174,6 +174,18 @@ export function createElectronSearchService(bridge: HostSearchBridge): SearchSer
   }
 }
 
+/**
+ * Tauri 实现（R4-2b）：与 Electron 共用同一套桥语义（`HostSearchBridge`：start/cancel/onEvent）——
+ * generation 回显过滤、终态（done/cancelled/invalid-query）后解绑、空 root 本地 done 不打扰宿主、
+ * start 失败给终态不吊死。差异只在 Tauri 桥：`start` 平铺 `{generation, query, caseSensitive?,
+ * word?, regex?, root}` → `host_search_start`；`cancel(generation)` → `host_search_cancel { generation }`；
+ * `onEvent` 订阅 `host://search/batch`（payload `SearchEvent`，含 generation）。
+ * 注意：Rust regex 与 JS RegExp 的已知差异（lookaround/反向引用等）已登记，不在 TS 侧修。
+ */
+export function createTauriSearchService(bridge: HostSearchBridge): SearchService {
+  return createElectronSearchService(bridge)
+}
+
 function isTerminal(event: SearchEvent): boolean {
   return event.type === 'done' || event.type === 'cancelled' || event.type === 'invalid-query'
 }

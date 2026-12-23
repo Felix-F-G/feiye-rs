@@ -235,14 +235,16 @@ describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', ()
     expect(calls[3]?.args).toEqual({ docPaths: ['C:\\docs\\a.md'] })
   })
 
-  it('Tauri 腿未接能力诚实降级：exportPdf/search/saveFault 为 null、closeConfirm 不可用、workspace 无 picker', () => {
+  it('Tauri 腿未接能力诚实降级：exportPdf/saveFault 为 null、closeConfirm 不可用、workspace 无 picker；search 已接（R4-2b）', () => {
     setTauri(true)
     const { invoke } = fakeInvoke(() => null)
 
     const services = createServices(() => {}, { tauri: { invoke } })
 
     expect(services.exportPdf).toBeNull()
-    expect(services.search).toBeNull()
+    // R4-2b：Tauri 搜索服务已接（global-search 入口出现；空 root/无工作区本地 done 0）
+    expect(services.search).not.toBeNull()
+    expect(services.search?.virtual).toBeNull()
     expect(services.saveFault).toBeNull()
     expect(services.closeConfirm.available).toBe(false)
     // 导出 HTML 走宿主原生另存为（R3-7；非 null，但不再是浏览器下载降级）

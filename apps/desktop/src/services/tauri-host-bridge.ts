@@ -38,6 +38,7 @@ import type {
   ClipboardImage,
   JournalEntry,
   OutlineData,
+  SearchEvent,
   SettingsProblem,
 } from '@md-studio/host'
 import type {
@@ -54,6 +55,8 @@ import type {
   HostOutlineBridge,
   HostPdfSaveInput,
   HostSaveOutcome,
+  HostSearchBridge,
+  HostSearchStartInput,
   HostSettingsBridge,
   HostShellBridge,
 } from '../shared/api'
@@ -80,6 +83,9 @@ export const TAURI_HOST_COMMANDS = {
   attachmentImport: 'host_attachment_import',
   attachmentReadClipboardImage: 'host_attachment_read_clipboard_image',
   assetsSync: 'host_assets_sync',
+  /** R4-2b：全局搜索（命令名以 `crates/ipc/src/commands.rs` 为准；start 平铺、cancel {generation}）。 */
+  searchStart: 'host_search_start',
+  searchCancel: 'host_search_cancel',
 } as const
 
 /** 桥里订阅的 event 名（与 `crates/ipc/src/events.rs` 一致；void 事件 payload 待实测）。 */
@@ -96,6 +102,8 @@ export const TAURI_HOST_EVENTS = {
   closeDiscarded: 'host://files/close-discarded',
   /** R4-1a：多窗口设置同步（契约 #14；单窗口可延后，桥先订阅不炸）。 */
   settingsChanged: 'host://settings/changed',
+  /** R4-2b：全局搜索批次/进度/终态事件（payload `SearchEvent`，含 generation；既有事件 #9）。 */
+  searchBatch: 'host://search/batch',
 } as const
 
 export interface TauriHostBridgeDeps {
@@ -275,6 +283,22 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
     },
   }
 
+  // R4-2b：全局搜索桥（Rust 后台线程串行/取消文件边界；start 平铺入参、cancel {generation}、
+  // 事件 host://search/batch payload=SearchEvent）。generation 过滤/终态/空 root 本地 done 由
+  // `createTauriSearchService`（复用 `createElectronSearchService` 同一套桥语义）处理。
+  const search: HostSearchBridge = {
+    start: async (input: HostSearchStartInput): Promise<void> => {
+      // 平铺（Rust 3eb5658：{ generation, query, caseSensitive?, word?, regex?, root }）
+      await call<void>(TAURI_HOST_COMMANDS.searchStart, { ...input })
+    },
+    cancel: (generation: number): void => {
+      // 单向；失败静默（与旧 send 同语义）
+      void call<void>(TAURI_HOST_COMMANDS.searchCancel, { generation }).catch(() => undefined)
+    },
+    onEvent: (listener: (event: SearchEvent) => void): (() => void) =>
+      subscribeEvent<SearchEvent>(subscribe, TAURI_HOST_EVENTS.searchBatch, (event) => listener(event)),
+  }
+
   const shell: HostShellBridge = {
     mica: boot?.mica === true,
     // 单向：标题栏色上报；R4-1c 前命令未注册 → 静默失败（不抛给 UI）
@@ -296,6 +320,7 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
     shell,
     attachment,
     assets,
+    search,
   }
 }
 

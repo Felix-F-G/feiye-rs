@@ -43,14 +43,19 @@ interface ListenCall {
   readonly event: string
   readonly handler: (payload: unknown) => void
   readonly unlisten: ReturnType<typeof vi.fn>
+  active: boolean
 }
 
 function fakeListen(): { listen: TauriHostBridgeDeps['listen']; calls: ListenCall[] } {
   const calls: ListenCall[] = []
   const impl = async (event: string, handler: (payload: unknown) => void) => {
-    const unlisten = vi.fn()
-    calls.push({ event, handler, unlisten })
-    return unlisten
+    const call: ListenCall = { event, handler, unlisten: vi.fn(), active: true }
+    // 取消订阅 = 标记失活（真 Tauri unlisten 语义；emit 侧只触 active 条目）
+    call.unlisten.mockImplementation(() => {
+      call.active = false
+    })
+    calls.push(call)
+    return call.unlisten
   }
   return { listen: impl as unknown as TauriHostBridgeDeps['listen'], calls }
 }
@@ -197,11 +202,11 @@ describe('Tauri 最小桥：只实现 files + describe', () => {
     expect(bridge.shell).toBeTruthy()
     expect(bridge.attachment).toBeTruthy()
     expect(bridge.assets).toBeTruthy()
+    expect(bridge.search).toBeTruthy()
     expect(bridge.workspace).toBeUndefined()
     expect(bridge.remoteImage).toBeUndefined()
     expect(bridge.contextMenu).toBeUndefined()
     expect(bridge.watch).toBeUndefined()
-    expect(bridge.search).toBeUndefined()
     expect(bridge.diag).toBeUndefined()
     expect(bridge.startup).toBeUndefined()
     expect(bridge.clipboard).toBeUndefined()
@@ -396,5 +401,55 @@ describe('R4-1b：attachment / assets 桥（host_attachment_* / host_assets_sync
     const failBridge = createTauriHostBridge({ invoke: failing.invoke })
     expect(() => failBridge.assets?.sync(['C:\\a.md'])).not.toThrow()
     await Promise.resolve()
+  })
+})
+
+describe('R4-2b：search 桥（host_search_start 平铺 / host_search_cancel {generation} / host://search/batch）', () => {
+  it('start：平铺 { generation, query, caseSensitive?, word?, regex?, root } → host_search_start（不是 { input } 包装）', async () => {
+    const { invoke, calls } = fakeInvoke(() => null)
+    const bridge = createTauriHostBridge({ invoke })
+    const input = {
+      generation: 3,
+      query: 'alpha',
+      caseSensitive: true,
+      word: false,
+      regex: false,
+      root: 'C:\\work',
+    }
+    await expect(bridge.search?.start(input)).resolves.toBeUndefined()
+    expect(calls).toEqual([{ command: 'host_search_start', args: input }])
+  })
+
+  it('cancel：host_search_cancel { generation } 单向；失败静默不抛', async () => {
+    const { invoke, calls } = fakeInvoke(() => null)
+    const bridge = createTauriHostBridge({ invoke })
+    expect(() => bridge.search?.cancel(7)).not.toThrow()
+    expect(calls).toEqual([{ command: 'host_search_cancel', args: { generation: 7 } }])
+    const failing = fakeInvoke(() => {
+      throw new Error('未注册')
+    })
+    const failBridge = createTauriHostBridge({ invoke: failing.invoke })
+    expect(() => failBridge.search?.cancel(1)).not.toThrow()
+    await Promise.resolve()
+  })
+
+  it('onEvent：订阅 host://search/batch，payload（SearchEvent 含 generation）原样转给监听者；取消调用 unlisten', async () => {
+    const { invoke } = fakeInvoke(() => null)
+    const { listen, calls } = fakeListen()
+    const bridge = createTauriHostBridge({ invoke, listen })
+    const seen: unknown[] = []
+    const off = bridge.search?.onEvent((event) => seen.push(event)) ?? (() => undefined)
+    expect(calls.map((e) => e.event)).toContain('host://search/batch')
+    const payload = {
+      type: 'batch',
+      generation: 2,
+      matches: [{ path: 'a.md', line: 1, from: 0, to: 5, preview: 'alpha', previewFrom: 0, previewTo: 5 }],
+    }
+    await Promise.resolve()
+    await Promise.resolve()
+    calls.find((e) => e.active && e.event === 'host://search/batch')?.handler(payload)
+    expect(seen).toEqual([payload])
+    off()
+    expect(calls.find((e) => e.event === 'host://search/batch')?.unlisten).toHaveBeenCalledTimes(1)
   })
 })
