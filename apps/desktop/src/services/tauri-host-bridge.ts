@@ -36,15 +36,27 @@ import type {
   AttachmentWriteInput,
   AttachmentWriteResult,
   ClipboardImage,
+  HostMenuSpec,
   JournalEntry,
   OutlineData,
   SearchEvent,
   SettingsProblem,
 } from '@md-studio/host'
+import type { HostDiagEntry } from '../shared/diag'
 import type {
   HostApi,
+  HostAppInfoBridge,
+  HostAppMenuBridge,
+  HostAppMenuInvokeRequest,
+  HostAppMenuInvokeResult,
   HostAssetBridge,
   HostAttachmentBridge,
+  HostClipboardBridge,
+  HostCloseAnswer,
+  HostCloseBridge,
+  HostClosePromptEvent,
+  HostContextMenuBridge,
+  HostDiagBridge,
   HostFileBridge,
   HostFileContent,
   HostFileRef,
@@ -59,6 +71,7 @@ import type {
   HostSearchStartInput,
   HostSettingsBridge,
   HostShellBridge,
+  HostStartupBridge,
 } from '../shared/api'
 import { readBoot } from './boot'
 import { TAURI_FILE_COMMANDS, toTauriSaveArgs } from './tauri-file-service'
@@ -86,6 +99,23 @@ export const TAURI_HOST_COMMANDS = {
   /** R4-2b：全局搜索（命令名以 `crates/ipc/src/commands.rs` 为准；start 平铺、cancel {generation}）。 */
   searchStart: 'host_search_start',
   searchCancel: 'host_search_cancel',
+  /** R4-1c：关窗/菜单/应用菜单/外壳/诊断/启动/身份/剪贴板（命令名按 crates/ipc 逐字）。 */
+  closeAnswer: 'host_close_answer',
+  appmenuInvoke: 'host_appmenu_invoke',
+  windowIsFullscreen: 'host_window_is_fullscreen',
+  menuPopup: 'host_menu_popup',
+  menuCopyText: 'host_menu_copy_text',
+  menuOpenPath: 'host_menu_open_path',
+  menuShowItemInFolder: 'host_menu_show_item_in_folder',
+  menuCopyImage: 'host_menu_copy_image',
+  menuWriteClipboardHtml: 'host_menu_write_clipboard_html',
+  diagReport: 'host_diag_report',
+  diagReportMain: 'host_diag_report_main',
+  diagOpenLogs: 'host_diag_open_logs',
+  diagLogsPath: 'host_diag_logs_path',
+  startupMark: 'host_startup_mark',
+  appVersion: 'host_app_version',
+  clipboardReadText: 'host_clipboard_read_text',
 } as const
 
 /** 桥里订阅的 event 名（与 `crates/ipc/src/events.rs` 一致；void 事件 payload 待实测）。 */
@@ -104,6 +134,11 @@ export const TAURI_HOST_EVENTS = {
   settingsChanged: 'host://settings/changed',
   /** R4-2b：全局搜索批次/进度/终态事件（payload `SearchEvent`，含 generation；既有事件 #9）。 */
   searchBatch: 'host://search/batch',
+  /** R4-1c：关窗确认/应用菜单意图/最近缺失/全屏变化（crates/ipc/src/events.rs）。 */
+  closePrompt: 'host://close/prompt',
+  appmenuRequested: 'host://appmenu/requested',
+  appmenuRecentMissing: 'host://appmenu/recent-missing',
+  windowFullscreenChanged: 'host://window/fullscreen-changed',
 } as const
 
 export interface TauriHostBridgeDeps {
@@ -299,6 +334,106 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
       subscribeEvent<SearchEvent>(subscribe, TAURI_HOST_EVENTS.searchBatch, (event) => listener(event)),
   }
 
+  // R4-1c：关窗确认桥（Rust 未落时命令/事件未注册：订阅不炸、answer reject 由调用方按旧语义处理；
+  // App 的 closeConfirm 端口/状态机原有，这里只桥接）
+  const close: HostCloseBridge = {
+    onPrompt: (listener: (event: HostClosePromptEvent) => void): (() => void) =>
+      subscribeEvent<HostClosePromptEvent>(subscribe, TAURI_HOST_EVENTS.closePrompt, (event) =>
+        listener(event),
+      ),
+    answer: async (choice: HostCloseAnswer): Promise<void> => {
+      await call<void>(TAURI_HOST_COMMANDS.closeAnswer, { choice })
+    },
+  }
+
+  // R4-1c：单入口应用菜单桥（invoke 顶栏下拉/菜单项；事件 = 原生菜单/菜单栏意图/最近缺失/全屏变化）
+  const appMenu: HostAppMenuBridge = {
+    invoke: (request: HostAppMenuInvokeRequest): Promise<HostAppMenuInvokeResult> =>
+      call<HostAppMenuInvokeResult>(TAURI_HOST_COMMANDS.appmenuInvoke, { ...request }),
+    onRequested: (listener: (request: HostAppMenuInvokeRequest) => void): (() => void) =>
+      subscribeEvent<HostAppMenuInvokeRequest>(
+        subscribe,
+        TAURI_HOST_EVENTS.appmenuRequested,
+        (event) => listener(event),
+      ),
+    onRecentMissing: (listener: (path: string) => void): (() => void) =>
+      subscribeEvent<{ path: string }>(
+        subscribe,
+        TAURI_HOST_EVENTS.appmenuRecentMissing,
+        (event) => listener(event.path),
+      ),
+    isFullScreen: (): Promise<boolean> => call<boolean>(TAURI_HOST_COMMANDS.windowIsFullscreen),
+    onFullScreenChanged: (listener: (fullscreen: boolean) => void): (() => void) =>
+      subscribeEvent<{ fullscreen: boolean }>(
+        subscribe,
+        TAURI_HOST_EVENTS.windowFullscreenChanged,
+        (event) => listener(event.fullscreen),
+      ),
+  }
+
+  // R4-1c：右键菜单 6 条（host_menu_*；Tauri 下自绘/原生实现待 Rust，桥先接）
+  const contextMenu: HostContextMenuBridge = {
+    popup: (items: readonly HostMenuSpec[]): Promise<string | null> =>
+      call<string | null>(TAURI_HOST_COMMANDS.menuPopup, { items: [...items] }),
+    copyText: async (text: string): Promise<void> => {
+      await call<void>(TAURI_HOST_COMMANDS.menuCopyText, { text })
+    },
+    openPath: async (path: string): Promise<void> => {
+      await call<void>(TAURI_HOST_COMMANDS.menuOpenPath, { path })
+    },
+    showItemInFolder: async (path: string): Promise<void> => {
+      await call<void>(TAURI_HOST_COMMANDS.menuShowItemInFolder, { path })
+    },
+    copyImageToClipboard: async (path: string): Promise<void> => {
+      await call<void>(TAURI_HOST_COMMANDS.menuCopyImage, { path })
+    },
+    writeClipboardHtml: async (html: string, text: string): Promise<void> => {
+      await call<void>(TAURI_HOST_COMMANDS.menuWriteClipboardHtml, { html, text })
+    },
+  }
+
+  // R4-1c：诊断桥（report/reportMain 单向火后不管；openLogsDir/logsPath 走 invoke）
+  const diag: HostDiagBridge = {
+    report: (entry: HostDiagEntry): void => {
+      void call<void>(TAURI_HOST_COMMANDS.diagReport, { ...entry }).catch(() => undefined)
+    },
+    reportMain: (entry: HostDiagEntry): void => {
+      void call<void>(TAURI_HOST_COMMANDS.diagReportMain, { ...entry }).catch(() => undefined)
+    },
+    openLogsDir: (): Promise<boolean> => call<boolean>(TAURI_HOST_COMMANDS.diagOpenLogs),
+    logsPath: (): Promise<string> => call<string>(TAURI_HOST_COMMANDS.diagLogsPath),
+  }
+
+  // R4-1c：启动计时（单向；firstFrame → 'first-frame'，Rust StartupMark kebab-case）
+  const startup: HostStartupBridge = {
+    mark: (mark, doc): void => {
+      const markArg = mark === 'firstFrame' ? 'first-frame' : mark
+      void call<void>(TAURI_HOST_COMMANDS.startupMark, {
+        mark: markArg,
+        ...(doc ? { doc } : {}),
+      }).catch(() => undefined)
+    },
+  }
+
+  const appInfo: HostAppInfoBridge = {
+    version: (): Promise<string> => call<string>(TAURI_HOST_COMMANDS.appVersion),
+  }
+
+  // R4-1c：剪贴板纯文本——同步 reader seam 不硬改（旧 sendSync；Tauri invoke 异步）：
+  // `readTextSync` 暂占位 ''；`readText` 异步命令已接（供后续 seam 异步化/缓存回填）。
+  let clipboardCache = ''
+  const clipboard: HostClipboardBridge & { readText(): Promise<string> } = {
+    readTextSync: (): string => clipboardCache,
+    readText: async (): Promise<string> => {
+      try {
+        clipboardCache = await call<string>(TAURI_HOST_COMMANDS.clipboardReadText)
+        return clipboardCache
+      } catch {
+        return ''
+      }
+    },
+  }
+
   const shell: HostShellBridge = {
     mica: boot?.mica === true,
     // 单向：标题栏色上报；R4-1c 前命令未注册 → 静默失败（不抛给 UI）
@@ -321,6 +456,13 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
     attachment,
     assets,
     search,
+    close,
+    appMenu,
+    contextMenu,
+    diag,
+    startup,
+    appInfo,
+    clipboard,
   }
 }
 

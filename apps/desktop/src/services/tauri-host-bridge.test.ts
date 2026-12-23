@@ -203,16 +203,16 @@ describe('Tauri 最小桥：只实现 files + describe', () => {
     expect(bridge.attachment).toBeTruthy()
     expect(bridge.assets).toBeTruthy()
     expect(bridge.search).toBeTruthy()
+    expect(bridge.close).toBeTruthy()
+    expect(bridge.appMenu).toBeTruthy()
+    expect(bridge.contextMenu).toBeTruthy()
+    expect(bridge.diag).toBeTruthy()
+    expect(bridge.startup).toBeTruthy()
+    expect(bridge.appInfo).toBeTruthy()
+    expect(bridge.clipboard).toBeTruthy()
     expect(bridge.workspace).toBeUndefined()
     expect(bridge.remoteImage).toBeUndefined()
-    expect(bridge.contextMenu).toBeUndefined()
     expect(bridge.watch).toBeUndefined()
-    expect(bridge.diag).toBeUndefined()
-    expect(bridge.startup).toBeUndefined()
-    expect(bridge.clipboard).toBeUndefined()
-    expect(bridge.close).toBeUndefined()
-    expect(bridge.appMenu).toBeUndefined()
-    expect(bridge.appInfo).toBeUndefined()
     // 无 boot（R4-1a）：platform 不设、snapshot null、mica false —— 走原 fallback
     expect(bridge.platform).toBeUndefined()
     expect(bridge.settings?.snapshot()).toBeNull()
@@ -451,5 +451,114 @@ describe('R4-2b：search 桥（host_search_start 平铺 / host_search_cancel {ge
     expect(seen).toEqual([payload])
     off()
     expect(calls.find((e) => e.event === 'host://search/batch')?.unlisten).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('R4-1c：close / appMenu / contextMenu / diag / startup / appInfo / clipboard 桥', () => {
+  it('close：onPrompt 订阅 host://close/prompt（payload {unsaved}）；answer → host_close_answer { choice }', async () => {
+    const { invoke, calls } = fakeInvoke(() => null)
+    const { listen, calls: listens } = fakeListen()
+    const bridge = createTauriHostBridge({ invoke, listen })
+    const seen: unknown[] = []
+    const off = bridge.close?.onPrompt((event) => seen.push(event)) ?? (() => undefined)
+    expect(listens.map((e) => e.event)).toContain('host://close/prompt')
+    await Promise.resolve()
+    await Promise.resolve()
+    listens.find((e) => e.active && e.event === 'host://close/prompt')?.handler({ unsaved: 3 })
+    expect(seen).toEqual([{ unsaved: 3 }])
+    off()
+    await expect(bridge.close?.answer('save-all')).resolves.toBeUndefined()
+    expect(calls).toEqual([{ command: 'host_close_answer', args: { choice: 'save-all' } }])
+  })
+
+  it('appMenu：invoke → host_appmenu_invoke（平铺 {id,path?}）；事件 requested/recent-missing/fullscreen-changed；isFullScreen → host_window_is_fullscreen', async () => {
+    const { invoke, calls } = fakeInvoke((command) => {
+      if (command === 'host_appmenu_invoke') return { ok: true }
+      if (command === 'host_window_is_fullscreen') return true
+      return null
+    })
+    const { listen, calls: listens } = fakeListen()
+    const bridge = createTauriHostBridge({ invoke, listen })
+    const requested: unknown[] = []
+    const missing: string[] = []
+    const full: boolean[] = []
+    bridge.appMenu?.onRequested((r) => requested.push(r))
+    bridge.appMenu?.onRecentMissing((p) => missing.push(p))
+    bridge.appMenu?.onFullScreenChanged((f) => full.push(f))
+    expect(listens.map((e) => e.event)).toEqual(
+      expect.arrayContaining([
+        'host://appmenu/requested',
+        'host://appmenu/recent-missing',
+        'host://window/fullscreen-changed',
+      ]),
+    )
+    await Promise.resolve()
+    await Promise.resolve()
+    const active = (name: string): ((payload: unknown) => void) | undefined =>
+      listens.find((e) => e.active && e.event === name)?.handler
+    active('host://appmenu/requested')?.({ id: 'file.settings' })
+    active('host://appmenu/recent-missing')?.({ path: 'C:\\gone.md' })
+    active('host://window/fullscreen-changed')?.({ fullscreen: true })
+    expect(requested).toEqual([{ id: 'file.settings' }])
+    expect(missing).toEqual(['C:\\gone.md'])
+    expect(full).toEqual([true])
+
+    await expect(bridge.appMenu?.invoke({ id: 'recent.open', path: 'C:\\a.md' })).resolves.toEqual({
+      ok: true,
+    })
+    await expect(bridge.appMenu?.isFullScreen()).resolves.toBe(true)
+    expect(calls).toEqual([
+      { command: 'host_appmenu_invoke', args: { id: 'recent.open', path: 'C:\\a.md' } },
+      { command: 'host_window_is_fullscreen', args: undefined },
+    ])
+  })
+
+  it('contextMenu 6 条：host_menu_popup {items} / copy_text {text} / open_path / show_item_in_folder / copy_image {path} / write_clipboard_html {html,text}', async () => {
+    const { invoke, calls } = fakeInvoke((command) => (command === 'host_menu_popup' ? 'copy' : null))
+    const bridge = createTauriHostBridge({ invoke })
+    await expect(bridge.contextMenu?.popup([{ kind: 'item', id: 'copy', label: '复制' }])).resolves.toBe('copy')
+    await expect(bridge.contextMenu?.copyText('文本')).resolves.toBeUndefined()
+    await expect(bridge.contextMenu?.openPath('C:\\a.md')).resolves.toBeUndefined()
+    await expect(bridge.contextMenu?.showItemInFolder('C:\\a.md')).resolves.toBeUndefined()
+    await expect(bridge.contextMenu?.copyImageToClipboard('C:\\a.png')).resolves.toBeUndefined()
+    await expect(bridge.contextMenu?.writeClipboardHtml('<b>x</b>', 'x')).resolves.toBeUndefined()
+    expect(calls).toEqual([
+      { command: 'host_menu_popup', args: { items: [{ kind: 'item', id: 'copy', label: '复制' }] } },
+      { command: 'host_menu_copy_text', args: { text: '文本' } },
+      { command: 'host_menu_open_path', args: { path: 'C:\\a.md' } },
+      { command: 'host_menu_show_item_in_folder', args: { path: 'C:\\a.md' } },
+      { command: 'host_menu_copy_image', args: { path: 'C:\\a.png' } },
+      { command: 'host_menu_write_clipboard_html', args: { html: '<b>x</b>', text: 'x' } },
+    ])
+  })
+
+  it('diag/startup/appInfo/clipboard：diag 单向 + open_logs/logs_path；startup firstFrame→first-frame；app_version；clipboard read_text 异步', async () => {
+    const { invoke, calls } = fakeInvoke((command) => {
+      if (command === 'host_diag_open_logs') return true
+      if (command === 'host_diag_logs_path') return 'C:\\logs'
+      if (command === 'host_app_version') return '2.0.0-beta.1'
+      if (command === 'host_clipboard_read_text') return '剪贴板原文'
+      return null
+    })
+    const bridge = createTauriHostBridge({ invoke })
+    bridge.diag?.report({ level: 'error', event: 'unhandledrejection', message: 'boom' })
+    bridge.diag?.reportMain?.({ level: 'info', event: 'keyprobe' })
+    await expect(bridge.diag?.openLogsDir()).resolves.toBe(true)
+    await expect(bridge.diag?.logsPath()).resolves.toBe('C:\\logs')
+    bridge.startup?.mark('firstFrame')
+    bridge.startup?.mark('document', { kind: 'file', name: 'a.md', bytes: 12 })
+    await expect(bridge.appInfo?.version()).resolves.toBe('2.0.0-beta.1')
+    expect(bridge.clipboard?.readTextSync()).toBe('')
+    await expect((bridge.clipboard as { readText?: () => Promise<string> })?.readText?.()).resolves.toBe('剪贴板原文')
+    expect(calls).toEqual([
+      { command: 'host_diag_report', args: { level: 'error', event: 'unhandledrejection', message: 'boom' } },
+      { command: 'host_diag_report_main', args: { level: 'info', event: 'keyprobe' } },
+      { command: 'host_diag_open_logs', args: undefined },
+      { command: 'host_diag_logs_path', args: undefined },
+      { command: 'host_startup_mark', args: { mark: 'first-frame' } },
+      { command: 'host_startup_mark', args: { mark: 'document', doc: { kind: 'file', name: 'a.md', bytes: 12 } } },
+      { command: 'host_app_version', args: undefined },
+      { command: 'host_clipboard_read_text', args: undefined },
+    ])
   })
 })

@@ -137,8 +137,15 @@ describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', ()
     expect(bridge?.shell).toBeTruthy()
     expect(bridge?.settings?.snapshot()).toBeNull()
     expect(bridge?.shell?.mica).toBe(false)
+    // R4-1c：appMenu/contextMenu/diag/startup/appInfo/clipboard/close 已接（桥在场）
+    expect(bridge?.appMenu).toBeTruthy()
+    expect(bridge?.contextMenu).toBeTruthy()
+    expect(bridge?.diag).toBeTruthy()
+    expect(bridge?.startup).toBeTruthy()
+    expect(bridge?.appInfo).toBeTruthy()
+    expect(bridge?.clipboard).toBeTruthy()
+    expect(bridge?.close).toBeTruthy()
     // 未实现分组保持 undefined：走既有「无桥」降级
-    expect(bridge?.appMenu).toBeUndefined()
     expect(bridge?.platform).toBeUndefined()
 
     await expect(bridge?.files?.initialFile()).resolves.toEqual(FILE)
@@ -235,6 +242,60 @@ describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', ()
     expect(calls[3]?.args).toEqual({ docPaths: ['C:\\docs\\a.md'] })
   })
 
+  it('R4-1c：Tauri 腿 close/contextMenu/openExternal/diag/startup/appInfo/clipboard 接线（服务层）', async () => {
+    setTauri(true)
+    const { invoke, calls } = fakeInvoke((command) => {
+      if (command === 'host_menu_popup') return 'copy'
+      if (command === 'host_diag_open_logs') return true
+      if (command === 'host_app_version') return '2.0.0-beta.1'
+      if (command === 'host_window_is_fullscreen') return false
+      return null
+    })
+    const services = createServices(() => {}, { tauri: { invoke } })
+    const bridge = readHostBridge()
+    // closeConfirm：close 桥在场 → 端口 available（App 既有自绘框状态机；Rust 未落时不会来 prompt）
+    expect(services.closeConfirm.available).toBe(true)
+    // 右键菜单 6 条挂到 rendererHost（menuHost 装配条件 App.tsx 本次未改——Tauri 自绘/原生待 Rust）
+    expect(services.rendererHost.popupMenu).toBeTypeOf('function')
+    expect(services.rendererHost.copyText).toBeTypeOf('function')
+    expect(services.rendererHost.openPath).toBeTypeOf('function')
+    expect(services.rendererHost.showItemInFolder).toBeTypeOf('function')
+    expect(services.rendererHost.copyImageToClipboard).toBeTypeOf('function')
+    expect(services.rendererHost.writeClipboardHtml).toBeTypeOf('function')
+    // 外链走 host_open_external（files.openExternal 桥）
+    await services.rendererHost.openExternal('https://example.com')
+    await services.rendererHost.popupMenu?.([{ kind: 'item', id: 'copy', label: '复制' }])
+    await services.rendererHost.copyText?.('文本')
+    await expect(services.rendererHost.openPath?.('C:\\a.md')).resolves.toBeUndefined()
+    await expect(services.rendererHost.showItemInFolder?.('C:\\a.md')).resolves.toBeUndefined()
+    await expect(services.rendererHost.copyImageToClipboard?.('C:\\a.png')).resolves.toBeUndefined()
+    await expect(services.rendererHost.writeClipboardHtml?.('<b>x</b>', 'x')).resolves.toBeUndefined()
+    // App 直接读的桥组：appInfo / appMenu / diag / startup / clipboard
+    await expect(bridge?.appInfo?.version()).resolves.toBe('2.0.0-beta.1')
+    await expect(bridge?.appMenu?.isFullScreen()).resolves.toBe(false)
+    await expect(bridge?.diag?.openLogsDir()).resolves.toBe(true)
+    expect(() => bridge?.startup?.mark('firstFrame')).not.toThrow()
+    expect(bridge?.clipboard?.readTextSync()).toBe('')
+    expect(calls.map((c) => c.command)).toEqual([
+      'host_open_external',
+      'host_menu_popup',
+      'host_menu_copy_text',
+      'host_menu_open_path',
+      'host_menu_show_item_in_folder',
+      'host_menu_copy_image',
+      'host_menu_write_clipboard_html',
+      'host_app_version',
+      'host_window_is_fullscreen',
+      'host_diag_open_logs',
+      'host_startup_mark',
+    ])
+    expect(calls[0]?.args).toEqual({ url: 'https://example.com' })
+    expect(calls[1]?.args).toEqual({ items: [{ kind: 'item', id: 'copy', label: '复制' }] })
+    expect(calls[2]?.args).toEqual({ text: '文本' })
+    expect(calls[6]?.args).toEqual({ html: '<b>x</b>', text: 'x' })
+    expect(calls[10]?.args).toEqual({ mark: 'first-frame' })
+  })
+
   it('Tauri 腿未接能力诚实降级：exportPdf/saveFault 为 null、closeConfirm 不可用、workspace 无 picker；search 已接（R4-2b）', () => {
     setTauri(true)
     const { invoke } = fakeInvoke(() => null)
@@ -246,7 +307,8 @@ describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', ()
     expect(services.search).not.toBeNull()
     expect(services.search?.virtual).toBeNull()
     expect(services.saveFault).toBeNull()
-    expect(services.closeConfirm.available).toBe(false)
+    // R4-1c：close 桥在场 → closeConfirm.available 为 true（Rust 未落时不会来 prompt；beforeunload 兜底仍在）
+    expect(services.closeConfirm.available).toBe(true)
     // 导出 HTML 走宿主原生另存为（R3-7；非 null，但不再是浏览器下载降级）
     expect(services.exportHtml).not.toBeNull()
     // 工作区走浏览器实现（无文件夹选择器 → available=false；不伪装能开文件夹）

@@ -171,6 +171,11 @@ function createTauriServices(
   const attachment = bridge.attachment
   // R4-2b：全局搜索（桥在场即挂；Tauri 后台线程；空 root/无工作区时服务本地 done 0，面板照常出现空态）
   const search = bridge.search ? createTauriSearchService(bridge.search) : null
+  // R4-1c：右键菜单能力组（6 条 host_menu_*；Tauri 自绘/原生实现待 Rust，桥先接）
+  const menu = bridge.contextMenu
+  // R4-1c：关窗确认端口（host://close/prompt + host_close_answer；Rust 未落时端口可用但不会来 prompt，
+  // App 的 beforeunload 兜底仍由 hasNativeFiles()=false 保留——不双确认）
+  const close = bridge.close
   return {
     runtime: 'tauri',
     fileService: createTauriFileService(tauriDeps),
@@ -191,6 +196,20 @@ function createTauriServices(
       ...(attachment
         ? { readClipboardImage: (): Promise<ClipboardImage | null> => attachment.readClipboardImage() }
         : {}),
+      // R4-1c：外链走 host_open_external（白名单 http/https/mailto；Rust 未注册时按真错误走）
+      ...(files ? { openExternal: (url: string): Promise<void> => files.openExternal(url) } : {}),
+      // R4-1c：右键菜单 6 条能力（host_menu_*；Tauri 下 menuHost 装配条件见 App.tsx，本次不改 App 行为面）
+      ...(menu
+        ? {
+            popupMenu: (items: readonly HostMenuSpec[]) => menu.popup(items),
+            copyText: (text: string) => menu.copyText(text),
+            openPath: (path: string) => menu.openPath(path),
+            showItemInFolder: (path: string) => menu.showItemInFolder(path),
+            copyImageToClipboard: (path: string) => menu.copyImageToClipboard(path),
+            writeClipboardHtml: (html: string, text: string) =>
+              menu.writeClipboardHtml(html, text),
+          }
+        : {}),
     }),
     workspace: createBrowserWorkspaceService(),
     // R4-1b：Tauri 腿白名单同步走宿主 host_assets_sync（空/缺省路径过滤同 Electron 适配器；md-asset 协议归 R4-2）
@@ -198,7 +217,8 @@ function createTauriServices(
     // R4-2b：Tauri 搜索服务（global-search 入口出现；browser 腿仍 createBrowserSearchService）
     search,
     saveFault: null,
-    closeConfirm: UNAVAILABLE_CLOSE_CONFIRM,
+    // R4-1c：close 桥在就接真端口（host://close/prompt → App 自绘框 → host_close_answer）
+    closeConfirm: close ? createHostCloseConfirmPort(close) : UNAVAILABLE_CLOSE_CONFIRM,
   }
 }
 
