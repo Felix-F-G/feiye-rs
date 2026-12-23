@@ -33,9 +33,17 @@ export interface FeiyeBoot {
   readonly mica: boolean
 }
 
-/** 读并校验启动对象；缺失/形状不对返回 undefined（无 boot 腿保持现状）。 */
-export function readBoot(win: Window = window): FeiyeBoot | undefined {
-  const raw = (win as Window & { __FEIYE_BOOT__?: unknown }).__FEIYE_BOOT__
+/**
+ * 读并校验启动对象；缺失/形状不对返回 undefined（无 boot 腿保持现状）。
+ *
+ * **无 window 环境安全**（node 单测 / 非 DOM 运行）：`readBoot()` 无参在 node 下返回
+ * undefined 而不是在默认参数里求值 `window` 抛 ReferenceError（R4-1a 回归：anchor-link.test
+ * 是 node 环境，经 createTauriHostBridge → readBoot() 无参）。调用方可显式传 `win`。
+ */
+export function readBoot(win?: Window): FeiyeBoot | undefined {
+  const w = win ?? (typeof window === 'undefined' ? undefined : window)
+  if (w === undefined) return undefined
+  const raw = (w as Window & { __FEIYE_BOOT__?: unknown }).__FEIYE_BOOT__
   if (typeof raw !== 'object' || raw === null) return undefined
   const candidate = raw as Record<string, unknown>
   const platform = candidate['platform']
@@ -54,8 +62,10 @@ export function readBoot(win: Window = window): FeiyeBoot | undefined {
  * - `shell.mica === true` → `data-mica='on'`（Mica 一次性握手，晚一帧会闪底色）。
  * 无桥（浏览器/e2e）走原 fallback：win 缺省、默认皮、无 mica、键位落 editor-core 探测口径。
  */
-export function applyFirstFrame(bridge: HostApi | undefined, win: Window = window): void {
-  const doc = win.document
+export function applyFirstFrame(bridge: HostApi | undefined, win?: Window): void {
+  const w = win ?? (typeof window === 'undefined' ? undefined : window)
+  if (w === undefined) return
+  const doc = w.document
   const root = doc.documentElement
   const hostPlatform = bridge?.platform
   setKeymapPlatform(hostPlatform === undefined ? null : hostPlatform === 'darwin' ? 'mac' : 'win')
