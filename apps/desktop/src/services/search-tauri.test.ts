@@ -19,11 +19,11 @@ interface InvokeCall {
 function harness(handler: (command: string, args?: unknown) => unknown = () => null): {
   service: ReturnType<typeof createTauriSearchService>
   calls: InvokeCall[]
-  events: { event: string; handler: (payload: unknown) => void }[]
+  events: { event: string; handler: (payload: unknown) => void; active: boolean }[]
   emit: (payload: SearchEvent) => void
 } {
   const calls: InvokeCall[] = []
-  const events: { event: string; handler: (payload: unknown) => void }[] = []
+  const events: { event: string; handler: (payload: unknown) => void; active: boolean }[] = []
   const invoke = (async (command: string, args?: unknown) => {
     calls.push({ command, args })
     return handler(command, args)
