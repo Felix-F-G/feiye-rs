@@ -1,6 +1,6 @@
 # R3-14 表格格内编辑时 Ctrl+S 需按两次
 
-**Status:** in-progress
+**Status:** done
 **Blocked by:** —
 **写区:** packages/editor-core/**、apps/desktop/src/**
 **Owner:** Frontend/Editor-UI
@@ -23,3 +23,4 @@
 - 关键代码：`packages/editor-core/src/table-edit.ts` `commitTableCellEdit`/`flushOnFocusOut`/`tableCellEditGuard`；`apps/desktop/src/App.tsx` Ctrl+S `saveRef` 路径；`MarkdownEditor.tsx` 的 view 访问。mac 同代码同根因（同步修）。
 - 2026-12-22 修复：`c360bda`（`flushActiveTableCellEdit` + `saveById` 前 flush + `MarkdownEditor` mode reconfigure 前 flush）+ `eb9000f`（`exportActive`/`pdfExportActive` 读取前 flush；「复制为 HTML」不适用——格内右键无该入口、通用档无未提交格内值）；根因：格内 textarea 未提交值不在 doc 里，保存/切模式直接读旧 doc；旧 1.12.2 同 bug。**待 run 12 真壳编译 + beta.1-r2 真机复验格 4①/4②**。
 - 2026-12-22 run 12：`r3-14-15-table-cell-flush` R3-14 两条（Ctrl+S 一次落盘 1.2s、导出含新值 1.7s）绿；另「表格外 Ctrl+S 不回归」红为装置期望（M1-10 自动补空行），QA 订正 `e7fbd13`；产品码 `0d13352` 已出 beta.1-r2（run 12）；真机待锋哥复验。
+- 2026-12-23 锋哥 r2 真机复验：**格 2 对**（表格格内 Ctrl+S 一次落盘）；run 18 e2e 466 条全绿；Lead 关票。

@@ -1,6 +1,6 @@
 # R3-15 Ctrl+/ 切源码模式丢最后一行表格数据
 
-**Status:** in-progress
+**Status:** done
 **Blocked by:** —
 **写区:** packages/editor-core/**、apps/desktop/src/**
 **Owner:** Frontend/Editor-UI
@@ -22,3 +22,4 @@
 - 关键代码：`MarkdownEditor.tsx` mode reconfigure effect（`setTableEdit.of(null)` + `compartment.reconfigure`）；`table-edit.ts` `commitTableCellEdit`；`preview.source-mode-cell-edit.test.ts`（#W346 不卡死契约，需扩「不丢字」断言）。
 - 2026-12-22 修复 `c360bda`；旧 1.12.2 同代码同根因（TS/CM6；旧仓未改）；mac 同步生效。
 - 2026-12-22 run 12：`r3-14-15` R3-15 红为装置问题（切回前点 `.cm-content` 中心落入表格→活动块源码旧行为；应点表格外首行）；QA 订正 `e7fbd13`（断言未放宽）；待 run 13 复跑；产品码 `0d13352` 已出 beta.1-r2；真机待锋哥复验。
+- 2026-12-23 锋哥 r2 真机复验：**格 3 对**（表格最后一行 Ctrl+/ 切源码不丢、切回 hybrid 表格正常）；run 18 e2e 466 条全绿；Lead 关票。
