@@ -1,7 +1,7 @@
 # R3-18 导出 HTML 版心与编辑器一致（屏幕态）
 
-**Status:** pending
-**Blocked by:** 锋哥确认是否改（1.12.2 旧行为 vs 改进）
+**Status:** in-progress
+**Blocked by:** —
 **写区:** themes/base.css、themes/src/**、packages/export/**、tests/e2e/**（QA）
 **Owner:** Frontend（+ QA e2e）
 **里程碑:** M3/M4
@@ -12,7 +12,7 @@
 
 ## 方案（待锋哥拍板）
 
-- A 保持 1.12.2 原样（只记录已知差异；不改）。
+- A 保持 1.12.2 原样（只记录已知差异；不改）。— **锋哥 2026-12-23 选 B**
 - **B 推荐**：屏幕态导出页加版心，与编辑器 `--editor-measure: 40em` 对齐：
   `@media screen { .md-document { max-width: var(--editor-measure, 40em); margin-inline: auto; padding-block: 2em; padding-inline: 1.5em; } }`（具体值可调；打印/PDF 保持 `@media print` 的 `max-width:none` + `@page`，不受影响）。
   改动点：`themes/base.css`（TS 单源；`themes/src` 生成/测试）；`packages/export` 快照/断言；`tests/e2e` 导出相关（若断言 `.md-document` 无宽度不冲突）；`--editor-measure` 已有 token 不改。
@@ -20,11 +20,13 @@
 
 ## 验收标准（若选 B）
 
-- [ ] 屏幕态导出 HTML 版心 = `var(--editor-measure)`（默认 40em）居中 + 合理 padding；宽表/代码块在版心内横向滚动不撑破页面
-- [ ] 打印/PDF 变体（`md-export--print`/`@media print`）仍 `max-width:none` + `@page` 不变
-- [ ] `themes`/`export` 单测 + 导出快照（如有）更新；`--list`/e2e 导出相关（m1-17 等）不回归；真机导出 HTML 复验
-- [ ] 旧 1.12.2 差异在票尾记（旧宽 vs 新版心）
+- [x] 屏幕态导出 HTML 版心 = `var(--editor-measure)`（默认 40em）居中 + padding 2em/1.5em；宽表/代码块在版心内横向滚动（`4cf28a1`；QA e2e 3 条待 run 19）
+- [x] 打印/PDF 变体仍 `max-width:none` + `@page` 不变（Frontend 单测 + QA e2e 腿①/② 静态+emulateMedia print 断言）
+- [~] `themes`/`export` 单测更新：`tokens.test.ts` +3、`export.test.ts` +1（155 passed）；定向 18 文件 290 passed；`--list` 430+39=469；**e2e 导出相关 + 全量待 run 19**；真机复验留 r3/下一版
+- [x] 旧 1.12.2 差异记：旧屏幕态全宽（`themes/base.css`/`compose-html.ts` 与旧仓 cmp 0）→ B 版心（40em + padding）；打印/PDF 不变
 
 ## Notes
 
 - 立票：2026-12-23（锋哥 r2 回填格 4 备注；附件已看；旧仓 `themes/base.css`/`compose-html.ts` 与旧仓 `cmp` 相同）；**待锋哥确认 A/B** 后 Frontend 落码。
+- 2026-12-23 锋哥拍板：**选 B（屏幕态加版心）**；Frontend 落码 + QA e2e；打印/PDF 不变。
+- 2026-12-23 Frontend `4cf28a1`：`themes/base.css` 增 `@media screen { .md-document { max-width: var(--editor-measure, 40em); margin-inline: auto; padding-block: 2em; padding-inline: 1.5em } }`；打印段原样；`tokens.test.ts` +3、`export.test.ts` +1；定向 18 文件 290 passed；typecheck/build 绿。QA `6d13fd4`：新写 `r3-18-export-measure.spec.ts` 3 条（style 规则/真实渲染 640+688+居中/print 回整幅/不回归）；`--list` 430+39=469；待 run 19；真机复验留 r3/下一版。
