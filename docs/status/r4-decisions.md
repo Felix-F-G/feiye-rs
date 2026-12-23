@@ -38,3 +38,11 @@ R4-1a（设置/journal/首帧注入）→ R4-1b（附件/剪贴板图片/工作�
 - **`edit.*` role**：`document.execCommand` best-effort（原生 Predefined 项权威）；真机手感 R4-4。
 - **标题栏色值**：`host_shell_report_titlebar` 校验暂存不应用（Tauri 2.11 无 Windows WCO 等价 API；`data-mica` 仍恒 false；R3-1 已登记）。
 - **`host_remote_image_fetch` / `host_watch_sync`**：仍不注册（R4-2 后续：远程图纯 guard 已落 `bf9f9be`；监听 Rust Core-2 中断待重试；`md-asset://` 协议注册未落）。
+
+## R4-2 余项裁定（2026-12-23，Lead；Rust `84bef3f` 49→51 条）
+
+- **`md-asset://` 协议**：已注册（Tauri `register_uri_scheme_protocol`，白名单/长路径/MIME/404；兼容 `http(s)://md-asset.localhost` 归一）；**Windows WebView2 若走 `http://md-asset.localhost`**：R4-4 真机若证实需放行该源，Frontend 在 `index.html` CSP 加 `http://md-asset.localhost`（与 `img-src 'self' data: https: md-asset:` 并列）或改用 `convertFileSrc`；禁止为绕过放宽到 `*`。
+- **远程图真实 HTTP**：**引入 `reqwest`**（lock 已有 0.13.5；需联网拉源码/TLS feature 一次：`reqwest = { version = "0.13", default-features = false, features = ["rustls-tls", "http2"?] }` 或最小 `["rustls-tls"]`；Rust Host 2 接入 `RemoteImageHttp` 真实实现；Pod 可联网（cargo 镜像）；若拉不到则保持明确 `network:` 错误并记票尾，不伪造成功）。
+- **监听**：轮询后端（100ms + 250ms 去抖 + 500ms 自写忽略 + 降级事件）已接 `host_watch_sync`（51 条）；`notify` 事件驱动后端**不在 lock、不硬加** → 记「轮询后端替代，notify 后续/另票」；`mark_self_write` 已接 `files_save`/`write_export_html`；附件/工作区写通道不接（旧同口径）。
+- **`host_files_export_pdf`** 仍不注册（PDF 不判/延后 R1-4/R4-4）；51 条 = 52 − PDF。
+- R4-4 真机项：`md-asset` 加载/远程图/监听外部改文件/自写时序/降级。
