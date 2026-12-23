@@ -20,3 +20,7 @@ R4-1a（设置/journal/首帧注入）→ R4-1b（附件/剪贴板图片/工作�
 - Frontend：`apps/desktop/src/**`——R4-1a TS（boot 消费/settings/journal 桥/测试）。
 - QA-2：`scripts/lib/test-docs-gate.mjs`、`scripts/lib/dist-identity.mjs`、`scripts/verify-package.mjs`、`tests/**`、`docs/**`——R4-5。
 - Architect：`docs/adr/0003*`、`docs/status/r4-6-import-audit.md`、`docs/status/r4-2-search-targets.md`——R4-6 + ADR 修订（只读分析/文档；不改产品码）。
+
+## P1 搜索语义裁定（2026-12-23，Lead）
+
+- **A-2 保旧**：Tauri 跨文件搜索保持旧 1.12.2 `scanTexts` **行级原文**语义（与 browser/e2e 腿一致，严格 parity；不改为 targets 渲染文本）；`collect_search_targets` Rust + oracle 仍落（纯能力/未来 in-doc find；R4-2 生产消费者=无，票尾记）；引擎补 `SEARCH_MAX_*`/取消/generation/进度/截窗。Architect 在 ADR-0003 / `r4-2-search-targets.md` 记 P1=A-2。
