@@ -29,3 +29,12 @@ R4-1a（设置/journal/首帧注入）→ R4-1b（附件/剪贴板图片/工作�
 
 - **R4-3**：P1 **做自定义 NSIS 模板**（R4-4 前；先 CI/四数/test-docs/mac zip，再 NSIS 模板对齐旧安装器：默认目录 `%LOCALAPPDATA%\Programs\Feiye`/卸载器名/Uninstall 键 `HEHYMD`/开始菜单卸载/卸载删除数据勾选/旧名清理；模板 runner 编译失败则降级记录并另票，不阻塞四数）；P2 mac **dmg 主 + zip 备**；P3 包体报告不阻断；P4 `release/` 保留最近两版；P5 R4-3 出包实跑后关 R4-5。`package.json` `test:scripts` 与 CI docs-checks 改 `node --test scripts/*.test.mjs`（纳入 R4-5 三测试）；`verify-package` 仅 `--test-docs <zip>`；setup.exe 四数用 `computeArtifactFourNumbers` 薄 CLI；mac `--bundles app,dmg,zip` 待 runner 实测否则 `ditto`。
 - **R4-4**：P1 真机 3 批（A+B / F+G / C+D+E）；P2 1.12.2→2.0 实机升级必做；P3 mac 真机留正式版（R4-4 mac 格不判/延后，R1-5 挂）；P4 打印/PDF 等 R1-4（未落→不判/延后）；P5 文件关联 C1–C5 必做；P6 关票引用 R1-4/R1-5/R1-8 读数或「不判+理由」；R4-4 清单交 QA 按 `r4-4-migration.md` §2 落 `tests/manual/<新版本>-r4-acceptance.md`（待 R4-3 出新包）。
+
+## R4-1c Rust 落码后裁定（2026-12-23，Lead；Rust `802a995` 31→49 条）
+
+- **关窗确认**：Tauri `CloseRequested` 状态机已有（dirty=0 直关；dirty>0 `prevent_close`+`host://close/prompt`+`host_close_answer` discard/save-all/cancel；10s 超时取消；`host://files/close-discarded`）；**两行 App 切换由 Lead 直接改**（`hasNativeFiles()` 由 Tauri close 桥在场判定；`menuHost` 装配条件加 `runtime === 'tauri'` 且 `rendererHost.popupMenu !== undefined`）——Rust 部分已落，切换非投机。
+- **`host_menu_popup`**：Tauri 2.11 无 `Menu.popup` 等价物 → **保持明确 Err**，右键菜单待 R4-1c 后续（自绘/插件）另票；**`host_menu_copy_image`** 图片解码/剪贴板图片 API 未接 → 保持 Err。其余 `host_menu_*` 已落。
+- **`write_clipboard_html`**：只写 text/plain 兜底；HTML flavor 双写另票/后续。
+- **`edit.*` role**：`document.execCommand` best-effort（原生 Predefined 项权威）；真机手感 R4-4。
+- **标题栏色值**：`host_shell_report_titlebar` 校验暂存不应用（Tauri 2.11 无 Windows WCO 等价 API；`data-mica` 仍恒 false；R3-1 已登记）。
+- **`host_remote_image_fetch` / `host_watch_sync`**：仍不注册（R4-2 后续：远程图纯 guard 已落 `bf9f9be`；监听 Rust Core-2 中断待重试；`md-asset://` 协议注册未落）。
