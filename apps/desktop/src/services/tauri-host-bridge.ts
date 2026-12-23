@@ -2,15 +2,20 @@
  * Tauri 最小宿主桥（R1-9 / R1-2，M1 接线）。
  *
  * 作用：`readHostBridge()` 在 Tauri 下返回这份对象，形状是 `HostApi`（`shared/api.ts`），
- * 但只实现 M1 最小面 + R3-2 outline：
+ * 已接分组（R1-9 / R3-2 / R4-1a）：
  * - `files`：open/save/saveHtml/exportPdf/readText/initialFile + 10 条事件订阅 +
  *   setDirtyCount + openExternal；
  * - `describe`：`host_describe`（设置面板版本行 / 自检面板用）；
  * - `outline`：`host_outline_build`（R3-2 Rust 解析接线；`App.tsx` 的
- *   `readHostBridge()?.outline ?? null` 自动选 Rust 解析；失败时 outline-async 走同步 TS 兜底）。
- * 其余分组（workspace/assets/remoteImage/settings/journal/contextMenu/watch/search/
- * shell/diag/attachment/startup/clipboard/close/appMenu/appInfo/platform）保持 undefined →
- * 渲染层按既有「无桥」分支降级（见 apps/desktop/README.md §9）。
+ *   `readHostBridge()?.outline ?? null` 自动选 Rust 解析；失败时 outline-async 走同步 TS 兜底）；
+ * - `platform` / `settings` / `shell`（R4-1a）：首帧同步值来自 `window.__FEIYE_BOOT__`
+ *   （Tauri `initialization_script` 注入；`readBoot()`）：`platform` 原值、`settings.snapshot()`
+ *   原文、`shell.mica`；`settings.read/write/flush` → `host_settings_*`、`shell.reportTitlebarColors`
+ *   → `host_shell_report_titlebar`；无 boot 时 platform undefined / snapshot null / mica false；
+ * - `journal`（R4-1a）：`read/write/clear/flush` → `host_journal_*`（`App.tsx` 崩溃恢复/exit flush
+ *   既有逻辑通用，桥接即可）；
+ * 其余分组（workspace/assets/remoteImage/contextMenu/watch/search/diag/attachment/startup/
+ * clipboard/close/appMenu/appInfo）保持 undefined → 渲染层按既有「无桥」分支降级（README §9）。
  *
  * 命令/事件名与 `crates/ipc/src/{commands,events}.rs` 逐字一致：
  * - command `host_<group>_<action>`；event `host://<group>/<kebab>`；
@@ -26,7 +31,7 @@
  */
 import { invoke, type InvokeArgs } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import type { OutlineData } from '@md-studio/host'
+import type { JournalEntry, OutlineData, SettingsProblem } from '@md-studio/host'
 import type {
   HostApi,
   HostFileBridge,
@@ -35,10 +40,14 @@ import type {
   HostFileSaveInput,
   HostHtmlSaveInput,
   HostInfo,
+  HostJournalBridge,
   HostOutlineBridge,
   HostPdfSaveInput,
   HostSaveOutcome,
+  HostSettingsBridge,
+  HostShellBridge,
 } from '../shared/api'
+import { readBoot } from './boot'
 import { TAURI_FILE_COMMANDS, toTauriSaveArgs } from './tauri-file-service'
 
 /** 桥里用到的、不属于 files 组的 command 名（与 `crates/ipc/src/commands.rs` 一致）。 */
@@ -47,6 +56,15 @@ export const TAURI_HOST_COMMANDS = {
   openExternal: 'host_open_external',
   /** R3-2：Rust 解析接线（旧 `host:outline:build`，契约 #21；不新增 command 名）。 */
   outlineBuild: 'host_outline_build',
+  /** R4-1a：设置/journal 桥（命令名以 `crates/ipc/src/commands.rs` 为准）。 */
+  settingsRead: 'host_settings_read',
+  settingsWrite: 'host_settings_write',
+  settingsFlush: 'host_settings_flush',
+  journalRead: 'host_journal_read',
+  journalWrite: 'host_journal_write',
+  journalClear: 'host_journal_clear',
+  journalFlush: 'host_journal_flush',
+  shellTitlebar: 'host_shell_report_titlebar',
 } as const
 
 /** 桥里订阅的 event 名（与 `crates/ipc/src/events.rs` 一致；void 事件 payload 待实测）。 */
@@ -61,6 +79,8 @@ export const TAURI_HOST_EVENTS = {
   focusModeRequested: 'host://view/focus-mode-requested',
   typewriterModeRequested: 'host://view/typewriter-mode-requested',
   closeDiscarded: 'host://files/close-discarded',
+  /** R4-1a：多窗口设置同步（契约 #14；单窗口可延后，桥先订阅不炸）。 */
+  settingsChanged: 'host://settings/changed',
 } as const
 
 export interface TauriHostBridgeDeps {
@@ -175,10 +195,59 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
       }),
   }
 
+  // R4-1a：首帧同步值来自 `window.__FEIYE_BOOT__`（Tauri initialization_script 注入；无 boot 腿 undefined/null/false）。
+  // 在桥创建时读一次：`main.tsx` 在首帧前创建/读取桥，boot 由壳在页面脚本前写好。
+  const boot = readBoot()
+
+  const settings: HostSettingsBridge = {
+    snapshot: (): string | null => boot?.settings ?? null,
+    read: (): Promise<{ readonly raw: string | null; readonly problem: SettingsProblem }> =>
+      call<{ raw: string | null; problem: SettingsProblem }>(TAURI_HOST_COMMANDS.settingsRead),
+    write: (raw: string): Promise<string> =>
+      call<string>(TAURI_HOST_COMMANDS.settingsWrite, { raw }),
+    onChanged: (listener: (raw: string) => void): (() => void) =>
+      subscribeEvent<string>(subscribe, TAURI_HOST_EVENTS.settingsChanged, (raw) => listener(raw)),
+    // 单向（旧 send）：退出路径同步落盘；火后不管，失败不抛给 UI（与旧语义一致）
+    flush: (raw: string): void => {
+      void call<void>(TAURI_HOST_COMMANDS.settingsFlush, { raw }).catch(() => undefined)
+    },
+  }
+
+  const journal: HostJournalBridge = {
+    read: (): Promise<readonly JournalEntry[]> =>
+      call<JournalEntry[]>(TAURI_HOST_COMMANDS.journalRead),
+    // 返回 void（Tauri `()` 序列化为 null；`HostJournalBridge` 契约是 Promise<void>）
+    write: async (entries: readonly JournalEntry[]): Promise<void> => {
+      await call<void>(TAURI_HOST_COMMANDS.journalWrite, { entries })
+    },
+    clear: async (): Promise<void> => {
+      await call<void>(TAURI_HOST_COMMANDS.journalClear)
+    },
+    // 单向（旧 send）：退出路径同步原子写；火后不管
+    flush: (entries: readonly JournalEntry[]): void => {
+      void call<void>(TAURI_HOST_COMMANDS.journalFlush, { entries }).catch(() => undefined)
+    },
+  }
+
+  const shell: HostShellBridge = {
+    mica: boot?.mica === true,
+    // 单向：标题栏色上报；R4-1c 前命令未注册 → 静默失败（不抛给 UI）
+    reportTitlebarColors: (colors): void => {
+      void call<void>(TAURI_HOST_COMMANDS.shellTitlebar, {
+        color: colors.color,
+        symbolColor: colors.symbolColor,
+      }).catch(() => undefined)
+    },
+  }
+
   return {
     describe: (): Promise<HostInfo> => call<HostInfo>(TAURI_HOST_COMMANDS.describe),
     files,
     outline,
+    platform: boot?.platform,
+    settings,
+    journal,
+    shell,
   }
 }
 

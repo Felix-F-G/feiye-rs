@@ -186,21 +186,21 @@ describe('Tauri 最小桥：只实现 files + describe', () => {
     ])
   })
 
-  it('其余分组保持 undefined（outline 已接；其余走浏览器/无桥降级）', () => {
+  it('其余分组保持 undefined（outline/settings/journal/shell 已接；其余走浏览器/无桥降级）', () => {
     const bridge = createTauriHostBridge({ invoke: fakeInvoke(() => undefined).invoke })
 
     expect(bridge.files).toBeTruthy()
     expect(bridge.describe).toBeTypeOf('function')
     expect(bridge.outline).toBeTruthy()
+    expect(bridge.settings).toBeTruthy()
+    expect(bridge.journal).toBeTruthy()
+    expect(bridge.shell).toBeTruthy()
     expect(bridge.workspace).toBeUndefined()
     expect(bridge.assets).toBeUndefined()
     expect(bridge.remoteImage).toBeUndefined()
-    expect(bridge.settings).toBeUndefined()
-    expect(bridge.journal).toBeUndefined()
     expect(bridge.contextMenu).toBeUndefined()
     expect(bridge.watch).toBeUndefined()
     expect(bridge.search).toBeUndefined()
-    expect(bridge.shell).toBeUndefined()
     expect(bridge.diag).toBeUndefined()
     expect(bridge.attachment).toBeUndefined()
     expect(bridge.startup).toBeUndefined()
@@ -208,7 +208,10 @@ describe('Tauri 最小桥：只实现 files + describe', () => {
     expect(bridge.close).toBeUndefined()
     expect(bridge.appMenu).toBeUndefined()
     expect(bridge.appInfo).toBeUndefined()
+    // 无 boot（R4-1a）：platform 不设、snapshot null、mica false —— 走原 fallback
     expect(bridge.platform).toBeUndefined()
+    expect(bridge.settings?.snapshot()).toBeNull()
+    expect(bridge.shell?.mica).toBe(false)
   })
 })
 
@@ -281,7 +284,11 @@ describe('readHostBridge：腿选择与 hasNativeFiles 语义', () => {
     expect(bridge?.files).toBeTruthy()
     expect(bridge?.describe).toBeTypeOf('function')
     expect(bridge?.outline).toBeTruthy()
-    expect(bridge?.settings).toBeUndefined()
+    // R4-1a：settings/journal/shell 已接（无 boot：platform undefined / snapshot null / mica false）
+    expect(bridge?.settings).toBeTruthy()
+    expect(bridge?.journal).toBeTruthy()
+    expect(bridge?.shell).toBeTruthy()
+    expect(bridge?.platform).toBeUndefined()
     expect(hasNativeFiles()).toBe(false)
     expect(hasTauriHost()).toBe(true)
 

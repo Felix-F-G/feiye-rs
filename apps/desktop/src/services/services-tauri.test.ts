@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { HostApi } from '../shared/api'
 import { hasNativeFiles, readHostBridge } from './electron-file-service'
 import { createServices } from './index'
+import { createSettingsRuntime } from '../settings/settings-runtime'
 import { hasTauriHost, type TauriFileServiceDeps } from './tauri-file-service'
 import { resetTauriHostBridge } from './tauri-host-bridge'
 
@@ -60,12 +61,14 @@ function setWindowHost(host: unknown): void {
 beforeEach(() => {
   setTauri(false)
   setWindowHost(undefined)
+  delete (window as unknown as Record<string, unknown>).__FEIYE_BOOT__
   resetTauriHostBridge()
 })
 
 afterEach(() => {
   setTauri(false)
   setWindowHost(undefined)
+  delete (window as unknown as Record<string, unknown>).__FEIYE_BOOT__
   resetTauriHostBridge()
 })
 
@@ -128,9 +131,13 @@ describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', ()
     const bridge = readHostBridge()
     expect(bridge?.files).toBeTruthy()
     expect(bridge?.describe).toBeTypeOf('function')
+    // R4-1a：settings/journal/shell 已接（无 boot：snapshot null / mica false / platform undefined）
+    expect(bridge?.settings).toBeTruthy()
+    expect(bridge?.journal).toBeTruthy()
+    expect(bridge?.shell).toBeTruthy()
+    expect(bridge?.settings?.snapshot()).toBeNull()
+    expect(bridge?.shell?.mica).toBe(false)
     // 未实现分组保持 undefined：走既有「无桥」降级
-    expect(bridge?.settings).toBeUndefined()
-    expect(bridge?.journal).toBeUndefined()
     expect(bridge?.appMenu).toBeUndefined()
     expect(bridge?.platform).toBeUndefined()
 
@@ -150,6 +157,34 @@ describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', ()
     expect(calls).toEqual([
       { command: 'host_outline_build', args: { tabId: 't1', text: '# 甲\n' } },
     ])
+  })
+
+  it('R4-1a：Tauri+boot → 桥暴露 platform/settings/journal/shell；settings-runtime 走 userData（不落 localStorage）', async () => {
+    setTauri(true)
+    const raw = JSON.stringify({ version: 3, style: 'settings', theme: 'light' })
+    ;(window as unknown as Record<string, unknown>).__FEIYE_BOOT__ = {
+      platform: 'darwin',
+      settings: raw,
+      mica: true,
+    }
+    const { invoke, calls } = fakeInvoke((command) => {
+      if (command === 'host_settings_read') return { raw, problem: 'ok' }
+      return null
+    })
+    const services = createServices(() => {}, { tauri: { invoke } })
+    const bridge = readHostBridge()
+    expect(bridge?.platform).toBe('darwin')
+    expect(bridge?.settings?.snapshot()).toBe(raw)
+    expect(bridge?.shell?.mica).toBe(true)
+    expect(bridge?.journal).toBeTruthy()
+    // settings-runtime 自动探测到 Tauri settings 桥 → userData 后端（不再落 localStorage 兜底）
+    const runtime = createSettingsRuntime()
+    expect(runtime.backend).toBe('userData')
+    expect(runtime.store.get().style).toBe('settings')
+    await expect(runtime.diagnose()).resolves.toBe('ok')
+    expect(calls.map((call) => call.command)).toContain('host_settings_read')
+    // 平台/窗口壳也按 boot 走：App 的 readHostPlatform() 同源
+    expect(services.runtime).toBe('tauri')
   })
 
   it('Tauri 腿未接能力诚实降级：exportPdf/search/saveFault 为 null、closeConfirm 不可用、workspace 无 picker', () => {
