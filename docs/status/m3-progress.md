@@ -50,3 +50,10 @@
 - R3-8（Rust Host）：文件关联/安装/macOS 外壳；R3-11 前端桥（appMenu/settings）。
 - R3-9 第二波：R3-2..R3-8 落地后按域补 e2e/视觉；R3-10 beta.1。
 - run 11（51030188802，head 6c0f038）：**browser-smoke 147 passed (2.9m) + heavy 16 passed (2.4m) = 163 条全绿**（第四/五/六批 104 条首跑全绿、0 skipped）；R3-9 已有 34 旧 spec 等价；剩余 82 文件待补 + 视觉清单关闭。
+
+## run 17/18（public 后 Actions 恢复，2026-12-23）
+
+- 仓库改 public（`private:false`）；Actions 恢复；run 17（head 977ea4a）：smoke 424/427（3 红为装置时序）+ heavy 39；Windows success；macOS 排队后 cancelled。
+- QA 订正 `db92c4c`（m1-152 L2-7 等 effect、m1-83 等活动标签、m1-84 等 3 附件完成信号；断言未放宽）。
+- run 18（51220404274，head b3b3dc7）：**smoke 427 passed（7.0m）+ heavy 39 passed（3.4m）= 466 条全绿**；Windows/rust/frontend/tickets success；macOS 排队中。
+- R3-9 e2e 侧清零；剩视觉差异清单；R3-10 等 r2 4 格复验；R3-16 待格 1 信息。
