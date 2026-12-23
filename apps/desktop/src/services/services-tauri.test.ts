@@ -5,6 +5,7 @@ import type { HostApi } from '../shared/api'
 import { hasNativeFiles, readHostBridge } from './electron-file-service'
 import { createServices } from './index'
 import { createSettingsRuntime } from '../settings/settings-runtime'
+import { createHostAssetLoader } from './export-assets'
 import { hasTauriHost, type TauriFileServiceDeps } from './tauri-file-service'
 import { resetTauriHostBridge } from './tauri-host-bridge'
 
@@ -294,6 +295,63 @@ describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', ()
     expect(calls[2]?.args).toEqual({ text: '文本' })
     expect(calls[6]?.args).toEqual({ html: '<b>x</b>', text: 'x' })
     expect(calls[10]?.args).toEqual({ mark: 'first-frame' })
+  })
+
+  it('R4-2：Tauri 腿 watch（host_watch_sync + 事件）与 remoteImage（host_remote_image_fetch + 导出远程图走 host 桥）', async () => {
+    setTauri(true)
+    const events: { event: string; handler: (payload: unknown) => void }[] = []
+    const listen = (async (event: string, handler: (payload: unknown) => void) => {
+      events.push({ event, handler })
+      return vi.fn()
+    }) as unknown as TauriFileServiceDeps['listen']
+    const { invoke, calls } = fakeInvoke((command) => {
+      if (command === 'host_remote_image_fetch') {
+        return { ok: true, status: 200, mime: 'image/png', bytes: [1, 2, 3] }
+      }
+      return null
+    })
+    const services = createServices(() => {}, { tauri: { invoke, listen } })
+    const bridge = readHostBridge()
+    expect(bridge?.remoteImage).toBeTruthy()
+    expect(bridge?.watch).toBeTruthy()
+
+    // watch：App 走 services.fileService.watchDocs/onWatchEvent/onWatchDegraded（tauri-file-service 已接）
+    const changes: unknown[] = []
+    const degraded: string[] = []
+    const offEvent = services.fileService.onWatchEvent?.((event) => changes.push(event))
+    const offDegraded = services.fileService.onWatchDegraded?.((reason) => degraded.push(reason))
+    services.fileService.watchDocs?.({
+      root: 'C:\\w',
+      files: ['C:\\w\\a.md'],
+    })
+    expect(calls).toEqual([
+      {
+        command: 'host_watch_sync',
+        args: { targets: { root: 'C:\\w', files: ['C:\\w\\a.md'] } },
+      },
+    ])
+    expect(events.map((e) => e.event)).toEqual(
+      expect.arrayContaining(['host://watch/external-change', 'host://watch/degraded']),
+    )
+    events.find((e) => e.event === 'host://watch/external-change')?.handler({
+      path: 'C:\\w\\a.md',
+      kind: 'change',
+    })
+    events.find((e) => e.event === 'host://watch/degraded')?.handler('监听注册失败')
+    expect(changes).toEqual([{ path: 'C:\\w\\a.md', kind: 'change' }])
+    expect(degraded).toEqual(['监听注册失败'])
+    offEvent?.()
+    offDegraded?.()
+
+    // remoteImage：导出远程图走 host 桥（createHostAssetLoader 的 createIpcProxyFetch → readHostBridge().remoteImage）
+    const loader = createHostAssetLoader(null)
+    const asset = await loader.load('https://example.com/a.png')
+    expect(asset?.dataUri).toBe('data:image/png;base64,AQID')
+    expect(asset?.bytes).toBe(3)
+    expect(calls.at(-1)).toEqual({
+      command: 'host_remote_image_fetch',
+      args: { url: 'https://example.com/a.png' },
+    })
   })
 
   it('Tauri 腿未接能力诚实降级：exportPdf/saveFault 为 null、closeConfirm 不可用、workspace 无 picker；search 已接（R4-2b）', () => {

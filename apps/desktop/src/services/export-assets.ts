@@ -2,7 +2,7 @@ import type { AssetData, AssetLoader, DiagramRenderer } from '@md-studio/export'
 import { resolveLocalAssetUrl } from '@md-studio/host'
 import { createMermaidRenderer, type MermaidRendererOptions } from '@md-studio/widgets/impl'
 
-import type { HostApi } from '../shared/api'
+import { readHostBridge } from './electron-file-service'
 import { peekExportProxyFetch } from './export-proxy-seam'
 
 /**
@@ -118,7 +118,9 @@ async function fetchAsAssetData(url: string, fetchImpl: ExportFetch): Promise<As
  * 桥缺席（浏览器 dev 腿语境误用 Electron 工厂）回落页面 fetch：行为与旧一致。
  */
 function createIpcProxyFetch(): ExportFetch {
-  const bridge = (window as Window & { readonly host?: HostApi }).host?.remoteImage
+  // R4-2：读宿主桥（Electron `window.host` 原值不变；Tauri 走 tauri-host-bridge.remoteImage →
+  // host_remote_image_fetch；浏览器腿 undefined → 回落页面 fetch，行为不变）。
+  const bridge = readHostBridge()?.remoteImage
   if (bridge === undefined) return (url) => fetch(url)
   return async (url) => {
     if (/^md-asset:/i.test(url)) return fetch(url)

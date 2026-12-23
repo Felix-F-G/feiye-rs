@@ -211,8 +211,8 @@ describe('Tauri 最小桥：只实现 files + describe', () => {
     expect(bridge.appInfo).toBeTruthy()
     expect(bridge.clipboard).toBeTruthy()
     expect(bridge.workspace).toBeTruthy()
-    expect(bridge.remoteImage).toBeUndefined()
-    expect(bridge.watch).toBeUndefined()
+    expect(bridge.remoteImage).toBeTruthy()
+    expect(bridge.watch).toBeTruthy()
     // 无 boot（R4-1a）：platform 不设、snapshot null、mica false —— 走原 fallback
     expect(bridge.platform).toBeUndefined()
     expect(bridge.settings?.snapshot()).toBeNull()
@@ -621,5 +621,55 @@ describe('R4-1b2：workspace 桥（9 命令，Rust f4f4ec3 平铺入参）', () 
       { command: 'host_workspace_trash', args: { path: 'C:\\w\\a.md' } },
       { command: 'host_workspace_delete_hard', args: { path: 'C:\\w\\a.md' } },
     ])
+  })
+})
+
+describe('R4-2：remoteImage / watch 桥（host_remote_image_fetch / host_watch_sync + watch 事件）', () => {
+  it('remoteImage.fetch：host_remote_image_fetch { url }；bytes number[] → Uint8Array；ok:false 原样返回不 reject', async () => {
+    const okResult = { ok: true, status: 200, mime: 'image/png', bytes: [1, 2, 3] }
+    const { invoke, calls } = fakeInvoke((command) =>
+      command === 'host_remote_image_fetch' ? okResult : null,
+    )
+    const bridge = createTauriHostBridge({ invoke })
+    const result = await bridge.remoteImage?.fetch('https://example.com/a.png')
+    expect(calls).toEqual([
+      { command: 'host_remote_image_fetch', args: { url: 'https://example.com/a.png' } },
+    ])
+    expect(result?.ok).toBe(true)
+    expect(result?.status).toBe(200)
+    expect(result?.mime).toBe('image/png')
+    expect(result?.bytes).toBeInstanceOf(Uint8Array)
+    expect(Array.from(result?.bytes ?? [])).toEqual([1, 2, 3])
+
+    const denied = { ok: false, status: 403, reason: 'blocked-host' }
+    const deniedBridge = createTauriHostBridge({
+      invoke: fakeInvoke(() => denied).invoke,
+    })
+    await expect(deniedBridge.remoteImage?.fetch('https://blocked.example/a.png')).resolves.toEqual(denied)
+  })
+
+  it('watch：sync → host_watch_sync { targets: { root, files } } 单向；external-change/degraded 事件 payload 映射', async () => {
+    const { invoke, calls } = fakeInvoke(() => null)
+    const { listen, calls: listens } = fakeListen()
+    const bridge = createTauriHostBridge({ invoke, listen })
+    bridge.watch?.sync({ root: 'C:\\w', files: ['C:\\w\\a.md'] })
+    expect(calls).toEqual([
+      { command: 'host_watch_sync', args: { targets: { root: 'C:\\w', files: ['C:\\w\\a.md'] } } },
+    ])
+    const changes: unknown[] = []
+    const degraded: string[] = []
+    bridge.watch?.onExternalChange((e) => changes.push(e))
+    bridge.watch?.onDegraded((r) => degraded.push(r))
+    expect(listens.map((e) => e.event)).toEqual(
+      expect.arrayContaining(['host://watch/external-change', 'host://watch/degraded']),
+    )
+    await Promise.resolve()
+    await Promise.resolve()
+    const active = (name: string): ((payload: unknown) => void) | undefined =>
+      listens.find((e) => e.active && e.event === name)?.handler
+    active('host://watch/external-change')?.({ path: 'C:\\w\\a.md', kind: 'change' })
+    active('host://watch/degraded')?.('监听注册失败')
+    expect(changes).toEqual([{ path: 'C:\\w\\a.md', kind: 'change' }])
+    expect(degraded).toEqual(['监听注册失败'])
   })
 })

@@ -70,12 +70,17 @@ import type {
   HostOutlineBridge,
   HostPdfSaveInput,
   HostSaveOutcome,
+  HostRemoteImageBridge,
   HostSearchBridge,
   HostSearchStartInput,
   HostSettingsBridge,
   HostShellBridge,
   HostStartupBridge,
+  HostWatchBridge,
+  HostWatchEvent,
+  HostWatchTargets,
   HostWorkspaceBridge,
+  RemoteImageResult,
 } from '../shared/api'
 import { readBoot } from './boot'
 import { TAURI_FILE_COMMANDS, toTauriSaveArgs } from './tauri-file-service'
@@ -130,6 +135,9 @@ export const TAURI_HOST_COMMANDS = {
   workspaceRename: 'host_workspace_rename',
   workspaceTrash: 'host_workspace_trash',
   workspaceDeleteHard: 'host_workspace_delete_hard',
+  /** R4-2：远程图代取 + 工作区监听（命令名按 crates/ipc）。 */
+  remoteImageFetch: 'host_remote_image_fetch',
+  watchSync: 'host_watch_sync',
 } as const
 
 /** 桥里订阅的 event 名（与 `crates/ipc/src/events.rs` 一致；void 事件 payload 待实测）。 */
@@ -153,6 +161,9 @@ export const TAURI_HOST_EVENTS = {
   appmenuRequested: 'host://appmenu/requested',
   appmenuRecentMissing: 'host://appmenu/recent-missing',
   windowFullscreenChanged: 'host://window/fullscreen-changed',
+  /** R4-2：外部变更/监听降级（crates/ipc/src/events.rs）。 */
+  watchExternalChange: 'host://watch/external-change',
+  watchDegraded: 'host://watch/degraded',
 } as const
 
 export interface TauriHostBridgeDeps {
@@ -473,6 +484,43 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
       call<WorkspaceMutationResult>(TAURI_HOST_COMMANDS.workspaceDeleteHard, { path }),
   }
 
+  // R4-2：远程图代取桥（host_remote_image_fetch { url }；Rust bytes=Vec<u8> → JSON number[]，
+  // 这里转回 Uint8Array<ArrayBuffer>（RemoteImageResult 契约；可直接作 Response BodyInit）。
+  // 失败形状 ok:false + reason 原样返回、不 reject（URL 判定/guard 在宿主侧逐跳做）。
+  const remoteImage: HostRemoteImageBridge = {
+    fetch: async (url: string): Promise<RemoteImageResult> => {
+      type WireRemoteImageResult = Omit<RemoteImageResult, 'bytes'> & { bytes?: number[] | Uint8Array }
+      const result = await call<WireRemoteImageResult>(TAURI_HOST_COMMANDS.remoteImageFetch, { url })
+      const bytes =
+        result.bytes === undefined
+          ? undefined
+          : result.bytes instanceof Uint8Array
+            ? result.bytes
+            : Uint8Array.from(result.bytes)
+      return { ...result, ...(bytes === undefined ? {} : { bytes }) } as RemoteImageResult
+    },
+  }
+
+  // R4-2：工作区监听桥（与 tauri-file-service.watchDocs/onWatchEvent/onWatchDegraded 同命令/事件；
+  // 该 fileService 已供 App 消费；本组供 readHostBridge()?.watch 语义对齐 Electron）。
+  const watch: HostWatchBridge = {
+    sync: (targets: HostWatchTargets): void => {
+      void call<void>(TAURI_HOST_COMMANDS.watchSync, {
+        targets: { root: targets.root, files: [...targets.files] },
+      }).catch(() => undefined)
+    },
+    onExternalChange: (listener: (event: HostWatchEvent) => void): (() => void) =>
+      subscribeEvent<HostWatchEvent>(
+        subscribe,
+        TAURI_HOST_EVENTS.watchExternalChange,
+        (event) => listener(event),
+      ),
+    onDegraded: (listener: (reason: string) => void): (() => void) =>
+      subscribeEvent<string>(subscribe, TAURI_HOST_EVENTS.watchDegraded, (reason) =>
+        listener(reason),
+      ),
+  }
+
   const shell: HostShellBridge = {
     mica: boot?.mica === true,
     // 单向：标题栏色上报；R4-1c 前命令未注册 → 静默失败（不抛给 UI）
@@ -503,6 +551,8 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
     appInfo,
     clipboard,
     workspace,
+    remoteImage,
+    watch,
   }
 }
 
