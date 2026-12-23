@@ -400,7 +400,7 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 - **平台轴**：`JsonFileSettings::with_platform("darwin"|"win32")`（缺省 win32，`linux` 同 win）；app 层 `settings_store()` 传 `platform_name()`。
 - **旧 `md-studio` 目录迁移**：`migrate_legacy_user_data(app_data_root)`（默认 `HEHYMD`/`["md-studio"]`/`["settings.json","journal.json"]`）：只复制白名单两文件；旧有新没有才复制；两边都有保留新值（`skipped`）；旧目录只读不删不改名；单文件失败记 `failed` 不抛；幂等。`app_data_root()` = Windows `%APPDATA%`、mac `~/Library/Application Support`；`app_data_dir()` = 根下 `HEHYMD`（数据目录不变）。
 - **API 兼容**：`SettingsStore` trait（`read_raw`/`write_raw`/`snapshot`）与 `JsonFileSettings::new/path` 保留；新增 `with_platform`/`platform`/`read_report`/`migrate_if_needed`。`snapshot()` 仍返回文件**原文**（`host_settings_snapshot` 不坏；boot.settings 取的就是它）。
-- 单测（`cargo test -p fye-host`）：45 passed（settings 20 + journal 8 + 既有 files/search/watch/lib）；覆盖默认/键序往返/夹取/归一/v1/v2→v3/partial 各坏字段/损坏保留/迁移落盘/平台轴/读诊断/写拒绝/非 UTF-8/目录路径/旧目录迁移幂等与自复制防御。
+- 单测（`cargo test -p fye-host`）：45 passed（settings 19 + journal 8 + 既有 files/search/watch/lib 18）；覆盖默认/键序往返/夹取/归一/v1/v2→v3/partial 各坏字段/损坏保留/迁移落盘/平台轴/读诊断/写拒绝/非 UTF-8/目录路径/旧目录迁移幂等与自复制防御。
 
 ### 12.2 `crates/host/src/journal.rs`（对齐旧 `journal.ts` + `journal-file.ts`）
 
