@@ -23,3 +23,23 @@
 
 ## 未验证
 - 真实 test-docs zip 解包/门（R4-3 构建 + CI）；四数（bytes/SHA-256/条目数/HEAD）在真实出包产物上（CI）；CI `ci.yml` 接入（Rust Host/Platform）。
+
+## 第二笔（2026-12-23）：包身份四数 + verify-package
+
+- `scripts/lib/zip.mjs`：移植旧 `HEHY/src/scripts/lib/zip.mjs`（纯 Node zip 读写，供假 bundle 单测与 `--test-docs` 解包；跨平台不依赖 `unzip`/`zip` 命令）。
+- `scripts/lib/dist-identity.mjs`（移植旧 `dist-identity.mjs`/`verify-dist-provenance.mjs` 思路，适配新仓 Tauri 产物、**不移植旧 Electron asar 校验**）：
+  - `IDENTITY_KIND='feiye-dist-identity'`、`IDENTITY_SCHEMA=1`、`IDENTITY_BASENAME='DIST-IDENTITY.json'`；
+  - `computeDistIdentity({distDir, version, head, now})` → files 清单（path/sha256/bytes）+ `fileCount`/`bytesTotal`/`digest`（清单排序 sha256）+ `head`（打包 HEAD，调用方给，不跑 git）+ `version`；`DIST-IDENTITY.json` 自身不进清单（自指豁免）；
+  - `readIdentity`（结构/摘要/计数/字节和自洽校验，篡改即抛）、`compareIdentities`（digest/fileCount/bytesTotal + 差异样本）、`identityFourNumbers`、`computeArtifactFourNumbers`（单件产物 bytes/sha256 现算 + entries/head）、`compareFourNumbers`、`identityLines`（`IDENTITY_*`）、`fourNumbersLines`（`PACKAGE_*`）。
+- `scripts/verify-package.mjs`（新仓最小闭环；**旧 setup/asar/NSIS 模式不移植**——R4-3 出包链自建）：
+  - `--test-docs <zip> [--identity <json>] [--head <sha>]`：`extractZip` 解包 → `auditTestDocs`/`testDocsReportLines`（判据四条）→ 打印 `TESTDOCS_*`；再算四数打印 `PACKAGE_BYTES/SHA256/ENTRIES/HEAD`；`--identity` 给定期望四数 JSON 时逐项校验（`PACKAGE_IDENTITY=OK|SKIPPED|MISMATCH <keys>`）；退出码 0 通过 / 1 门红或四数不符 / 2 用法或文件错误；`--head` 缺省读当前 git HEAD（读不到 `-`）。
+  - **R4-5 裁定落地**：test-docs 包按 ① 只带同版清单 + `使用说明.txt`（+ 若带 README 则末行须「版本 x」），不要求清单正文引用历史夹具（夹具不随包）；`verify-package --test-docs` 按包内实际文件判；`tests/manual/` 现有文件不改不删；`使用说明.txt` 由 R4-3 构建时生成。
+- 单测（`node --test`，假 bundle/假 zip/假身份 JSON）：
+  - `scripts/dist-identity.test.mjs` **5 tests / 5 passed**：四数/files 清单/自指豁免/序列化确定性/读回自洽/篡改 sha-mismatch 与 digest 不符抛/缺件多件差异/单件产物四数与 `compareFourNumbers`。
+  - `scripts/verify-package.test.mjs` **5 tests / 5 passed**：绿包（同版清单 + 使用说明 → `TESTDOCS_GATE=OK` + 四数行 + `--head` 覆盖）、红（未引用件 `TESTDOCS_UNREFERENCED` 退出 1）、红（README 末行版本不符 `TESTDOCS_VERSION_MISMATCH` 退出 1）、`--identity` 匹配 `OK` / head+bytes 不符 `MISMATCH bytes,head` 退出 1、用法（`--help` 0；无参/未知 `--setup` → 2）。
+- **三文件合跑**：`node --test scripts/test-docs-gate.test.mjs scripts/dist-identity.test.mjs scripts/verify-package.test.mjs` → **21 tests / 21 passed / 0 failed / EXIT 0**。
+
+## 仍未做/未验证（第三笔或 R4-3/CI）
+- `ci.yml` / `package.json` `test:scripts` 接入（根配置/CI 属 Rust Host/Platform：把 `scripts/test-docs-gate.test.mjs`、`dist-identity.test.mjs`、`verify-package.test.mjs` 加入 `test:scripts` 与 CI；R4-3 出包后调 `verify-package --test-docs <zip> --identity <json>`）。
+- 真实产物校验：真实 test-docs zip / setup / dmg 上跑四数与门（R4-3 出包链 + CI）；真实打包 HEAD 读取（CI 里 `--head $GITHUB_SHA` 或 git HEAD）；包体预算检查（≤50MB/首选 ≤30MB；本模块未做预算门——旧脚本亦无独立预算门，可加 `--budget-bytes` 参数或 R4-3 检查）。
+- `tests/manual/` 现有文件不改不删；`使用说明.txt`/包内 README 末行版本由 R4-3 构建时生成。
