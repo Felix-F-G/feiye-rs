@@ -235,8 +235,13 @@ jobs:
           $bundleDir = $bundleCandidates | Where-Object { Test-Path -LiteralPath $_ } | Select-Object -First 1
           if (-not $bundleDir) { Write-Host "SETUP_NONE bundle 目录不存在（出包探针未产出）"; exit 1 }
           $nsisDir = Join-Path $bundleDir "nsis"
-          $setup = Get-ChildItem -LiteralPath $nsisDir -Filter "*-setup*.exe" -File | Select-Object -First 1
+          # run 25 实测：bundle/nsis 可能残留旧版 setup（缓存/历史构建），必须按当前包版本挑，不能取 First 1。
+          $pkgVersion = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          $allSetups = @(Get-ChildItem -LiteralPath $nsisDir -Filter "*-setup*.exe" -File)
+          $setup = $allSetups | Where-Object { $_.Name -like "*$pkgVersion*" } | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $setup) { $setup = $allSetups | Sort-Object LastWriteTime -Descending | Select-Object -First 1 }
           if (-not $setup) { Write-Host "SETUP_NONE $nsisDir 下找不到 *-setup*.exe"; exit 1 }
+          Write-Host "IDENTITY_SETUP=$($setup.Name) version=$pkgVersion"
           node scripts/compute-identity.mjs $setup.FullName --out release/DIST-IDENTITY.json
           exit $LASTEXITCODE
 
