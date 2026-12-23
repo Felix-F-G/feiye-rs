@@ -76,7 +76,7 @@ pub fn run_placeholder() {
 
 /// Tauri 2 真壳（仅 Windows/macOS 编译；Linux 占位分支不编 tauri）。
 ///
-/// M1 探针（R1-3/R1-7 + R1-2/R1-9 前端桥）：注册 7 条最小 command（见 [`commands`]）；R3-2 加 `host_outline_build`（8 条，Rust 解析接线）；R3-7 加 `host_files_save_html`（9 条，导出 HTML 原生另存为）；R4-1a 加 settings/journal 7 条（16 条）；R4-1b 加 attachment 3 条 + assets 1 条（20 条）；R4-2b 加 search 2 条（22 条），其余 30 条 command 与未接的
+/// M1 探针（R1-3/R1-7 + R1-2/R1-9 前端桥）：注册 7 条最小 command（见 [`commands`]）；R3-2 加 `host_outline_build`（8 条，Rust 解析接线）；R3-7 加 `host_files_save_html`（9 条，导出 HTML 原生另存为）；R4-1a 加 settings/journal 7 条（16 条）；R4-1b 加 attachment 3 条 + assets 1 条（20 条）；R4-2b 加 search 2 条（22 条）；R4-1b2 加 workspace 9 条（31 条），其余 21 条 command 与未接的
 /// event 待 R1-9 按 `docs/architecture/ipc-contract.md` 接线。R1-2 起 `host_files_open`/`host_files_save`
 /// 接 `tauri-plugin-dialog` 真打开/另存为（`dialog:default` capability）。命令名/参数名与 `fye_ipc` 契约一致：
 /// Tauri 2 默认把 Rust 形参 `snake_case` 映射为 JS `camelCase`（如 `expected_mtime_ms` → `expectedMtimeMs`）。
@@ -361,6 +361,101 @@ mod tauri_shell {
         crate::commands::search_cancel(generation, emit);
     }
 
+    /// `host_workspace_choose`（旧 `host:workspace:choose`；R4-1b2）：弹「打开文件夹」目录选择框
+    /// （`defaultDir` 指向已存在目录时作起始目录）；取消 → `None`；成功即同笔登记写根并返回路径
+    /// （旧 `chooseWorkspace`：`setWorkspaceRoot(root)`）。入参 `{ defaultDir? }`。
+    #[tauri::command]
+    async fn host_workspace_choose(
+        app: tauri::AppHandle,
+        default_dir: Option<String>,
+    ) -> Option<String> {
+        let mut dialog = app.dialog().file().set_title("打开文件夹");
+        if let Some(dir) = default_dir
+            .as_deref()
+            .map(Path::new)
+            .filter(|path| path.is_dir())
+        {
+            dialog = dialog.set_directory(dir);
+        }
+        let picked = dialog.blocking_pick_folder()?;
+        let path = picked.into_path().ok()?;
+        crate::commands::workspace_choose_finish(Some(path))
+    }
+
+    /// `host_workspace_scan`（旧 `host:workspace:scan`；R4-1b2）：`{ root }` → `WorkspaceScan`；
+    /// 只读元数据（`readdir`），不读内容（OneDrive 占位）；根读不了 → reject 可读错误。
+    #[tauri::command]
+    fn host_workspace_scan(root: String) -> Result<fye_ipc::workspace::WorkspaceScan, String> {
+        crate::commands::workspace_scan(&root)
+    }
+
+    /// `host_workspace_read`（旧 `host:workspace:read`；R4-1b2）：`{ path }` → `HostFileContent`
+    /// （点开标签时才调；与 `host_files_read` 同一读盘/`mtimeMs` 口径）。
+    #[tauri::command]
+    fn host_workspace_read(path: String) -> Result<fye_ipc::types::HostFileContent, String> {
+        crate::commands::workspace_read(&path)
+    }
+
+    /// `host_workspace_set_root`（旧 `host:workspace:root`；R4-1b2 单向）：`{ root: string | null }`
+    /// 登记/清空写通道根（`null` = 收回写权限）。
+    #[tauri::command]
+    fn host_workspace_set_root(root: Option<String>) {
+        crate::commands::workspace_set_root(root.as_deref());
+    }
+
+    /// `host_workspace_create_file`（旧 `host:workspace:create-file`；R4-1b2）：平铺 `{ dir, name, unique? }`
+    /// → 七态；串行；根 = 已登记根；撞名 `conflict`（`unique=true` 自动序号）。
+    #[tauri::command]
+    fn host_workspace_create_file(
+        dir: String,
+        name: String,
+        unique: Option<bool>,
+    ) -> fye_ipc::types::WorkspaceMutationResult {
+        crate::commands::workspace_create_file(&fye_ipc::workspace::WorkspaceCreateInput {
+            dir,
+            name,
+            unique,
+        })
+    }
+
+    /// `host_workspace_create_folder`（旧 `host:workspace:create-folder`；R4-1b2）：同 `create_file`。
+    #[tauri::command]
+    fn host_workspace_create_folder(
+        dir: String,
+        name: String,
+        unique: Option<bool>,
+    ) -> fye_ipc::types::WorkspaceMutationResult {
+        crate::commands::workspace_create_folder(&fye_ipc::workspace::WorkspaceCreateInput {
+            dir,
+            name,
+            unique,
+        })
+    }
+
+    /// `host_workspace_rename`（旧 `host:workspace:rename`；R4-1b2）：`{ path, name }` → 七态；
+    /// 只改名不移动；纯大小写改名不算撞名；根自身/根外 `outside-root`。
+    #[tauri::command]
+    fn host_workspace_rename(
+        path: String,
+        name: String,
+    ) -> fye_ipc::types::WorkspaceMutationResult {
+        crate::commands::workspace_rename(&path, &name)
+    }
+
+    /// `host_workspace_trash`（旧 `host:workspace:trash`；R4-1b2）：`{ path }` → 七态；移回收站
+    /// （Windows `SHFileOperationW` / macOS `~/.Trash`；失败回 `trash-failed`，不假装成功）。
+    #[tauri::command]
+    fn host_workspace_trash(path: String) -> fye_ipc::types::WorkspaceMutationResult {
+        crate::commands::workspace_trash(&path)
+    }
+
+    /// `host_workspace_delete_hard`（旧 `host:workspace:delete-hard`；R4-1b2）：`{ path }` → 七态；
+    /// 唯一不可恢复口（二次确认在渲染层/编排层，ADR-0025）；根自身/根外 `outside-root`。
+    #[tauri::command]
+    fn host_workspace_delete_hard(path: String) -> fye_ipc::types::WorkspaceMutationResult {
+        crate::commands::workspace_delete_hard(&path)
+    }
+
     /// Tauri 2 真壳入口：注册 dialog 插件 + 最小 command + 窗口外壳/原生菜单并运行事件循环。
     ///
     /// R1-5：启动时用 `std::env::args()` + `current_dir()` 解析文档路径（Windows 双击/命令行
@@ -462,6 +557,15 @@ mod tauri_shell {
                 host_assets_sync,
                 host_search_start,
                 host_search_cancel,
+                host_workspace_choose,
+                host_workspace_scan,
+                host_workspace_read,
+                host_workspace_set_root,
+                host_workspace_create_file,
+                host_workspace_create_folder,
+                host_workspace_rename,
+                host_workspace_trash,
+                host_workspace_delete_hard,
             ])
             .run(tauri::generate_context!())
             .expect("error while running Feiye Tauri application");

@@ -22,7 +22,7 @@
 | `attachment-policy.ts` | 附件命名/目录/序号规则单源 | `src/attachment.rs`（规则纯函数 + `main/attachments.ts` 写盘：`write_attachment`/`import_attachment`，`AttachmentFs` 注入） | **R4-1b 已落**：目录 `assets/`、`image-YYYYMMDD-HHmmss-n.<ext>`（本地时间，`chrono`）存在性递增、原名附件 `-2` 递增、URL 段/链接转义、三态结果、原子落盘；剪贴板读图待平台腿 |
 | `asset-roots.ts`、`asset-url.ts` | `md-asset://` 白名单/URL 解析 | `src/asset_roots.rs` + `src/asset_url.rs` | **R4-1b 已落**：白名单整体替换/大小写分隔符不敏感/前缀边界、`asset_base_url`/`asset_url_to_path`/`resolve_local_asset_url`/`asset_root_key`；协议注册/读文件归 R4-2 |
 | `remote-image-guard.ts` | 远程图 URL 拒绝面 | `src/remote_image.rs`（`judge_remote_image_url`/`RemoteImageJudgement`/`RemoteImageRejectReason`；纯 URL 归一 + 拒绝面） | **R4-2a 已落**：协议/loopback/link-local（含 169.254.169.254）/private-range/端口；WHATWG IPv4 数字形态（0x/八进制/短形态）与 IPv6 压缩/IPv4-mapped 归一；逐跳调用；不引 URL/HTTP 依赖（自实现最小归一） |
-| `workspace-scan.ts`、`workspace-mutation.ts`、`workspace-node.ts`、`workspace-limits.ts` | 目录树扫描（只元数据）、写通道七态、根限定 | 未建（IPC 类型在 `fye-ipc::workspace`） | M4（R4-1） |
+| `workspace-scan.ts`、`workspace-mutation.ts`、`workspace-node.ts`、`workspace-limits.ts` | 目录树扫描（只元数据）、写通道七态、根限定 | `src/workspace_scan.rs`（`scan_workspace`/`ScanOptions`/`DirEntryInfo`）、`src/workspace_mutation.rs`（`validate_entry_name`/`has_entry_name`/`unique_entry_name`/`is_within_root`/`is_workspace_root`）、`src/workspace.rs`（`WorkspaceOps` 执行器 + `trash_item`）、`src/workspace_limits.rs`（5000/12） | **R4-1b2 已落**：扫描只 `readdir` 元数据（忽略目录/`.md`+`.markdown`/符号链接跳过/自然序/上限 5000+深度 12/子目录读不了保留空节点/根读不了报错）；写通道七态（`Ok/Conflict/InvalidName/OutsideRoot/NotFound/TrashFailed/Failed`）、非法名/保留设备名/唯一命名/根内段解析（大小写按平台）、撞名不覆盖、改名纯大小写不算撞名、回收站（Win `SHFileOperationW` / mac `~/.Trash` / 其它明确 `trash-failed`）、硬删（目录递归/不加 force）；`join_path`/`IGNORED_DIRECTORIES`/`is_markdown_file` 与 `search.rs` 共用单源 |
 | `outline.ts` | 大纲数据形状（`OutlineData`） | IPC 类型在 `fye-ipc::outline`；引擎 M2 落 `fye-md-core` | M2（R2-3） |
 | `contracts.ts`、`errors.ts`、`index.ts`、`node.ts` | 契约类型、错误、入口 | 契约镜像在 `fye-ipc`；错误在 `src/error.rs` | 部分（`HostError` M0 最小面） |
 
@@ -86,6 +86,11 @@ sparse 镜像 + `--offline` 跑（见 `crates/ipc/README.md` §6），`Cargo.loc
 - 新增常量/入口：`SEARCH_MAX_HITS=1000`、`SEARCH_MAX_MATCH_FILES=200`、`SEARCH_PROGRESS_EVERY=500`、`SEARCH_BATCH_SIZE=50`、`SEARCH_BINARY_SNIFF_CHARS=8000`、`SEARCH_MAX_FILE_CHARS=10_000_000`、`SEARCH_MAX_PREVIEW_CHARS=500`、`SEARCH_PREVIEW_CONTEXT=100`、`MAX_SEARCH_DEPTH=12`、`IGNORED_DIRECTORIES`；`scan_texts`/`scan_workspace`/`collect_search_files`/`SearchFileInput`/`ScanTextsOptions`/`SearchEvent`。
 - 已知差异（不假装等价）：Rust `regex` 无 lookahead/lookbehind/反向引用（JS 合法 → 本引擎 `done{0,0,false}`）；Rust 接受而 JS 拒绝的语法会匹配；`\d`/`\w`/`\s` 与 `(?i)` 的 Unicode 语义与 JS 不完全一致；零宽推进按字符边界（JS 按 UTF-16 码元）；preview 截窗在星外字符代理对边界回退字符边界（仅展示串，from/to 不变）。详见 `src/search.rs` 头注。
 - 未验证（不伪造）：真壳 `host_search_start/cancel` invoke 握手与 `host://search/batch` 事件到渲染层的真实时序（后台线程不阻塞 UI、大批量/取消延迟）→ Windows/macOS runner + 真机；前端 `createTauriSearchService` 由 Frontend 后续接（当前 `tauri-host-bridge.ts` 的 `search` 组仍 undefined）；大工作区真性能读数待真机；browser/e2e 腿仍走 TS `scanTexts`。
+
+### 4.3 R4-1b2 读数（2026-12-23，Pod，-j 2）
+
+- **R4-1b2（workspace 9 命令）**：`cargo test -p fye-host -j 2` **126 passed**（新增 `workspace` 9 + `workspace_mutation` 5 + `workspace_scan` 10 = 24；另有 Rust Core 2 的 `remote_image` 14；`search` 仍 27）；`cargo test -p feiye-app -j 2` **60 passed**（新增 4：七态映射、scan 映射、read、9 命令端到端 + 根闸门）；`cargo clippy -p fye-host -p feiye-app --all-targets -- -D warnings` EXIT 0；`cargo fmt --all -- --check` EXIT 0。
+- 已知差异/未验证：自然序对非 ASCII 名字按 Unicode 码点而非 zh-Hans-CN 拼音序（树内容不变、仅展示顺序；ASCII 数字自然序已对齐 `file2.md` < `file10.md`）；`trash_item` Windows `SHFileOperationW`（`FOF_ALLOWUNDO`）与 macOS `~/.Trash` 改名（撞名追加 ` 2`）**未在真机验证**；Linux Pod 上平台 trash 明确 `trash-failed`（单测注入假 trash）；回收站失败/跨卷/权限/占用、Windows 长路径/UNC/符号链接/junction、真实盘写（只读/磁盘满/占用）→ 真机；`before_write` 钩子已留（R4-2 监听接 `markSelfWrite`，当前 app 传 `None`）；前端 workspace TS 桥（`createTauriWorkspace`/`host_workspace_*`）由 Frontend 后续接（当前 `tauri-host-bridge.ts` workspace 组 undefined）。
 
 ### 4.3 R4-2a 读数（2026-12-23，Pod，-j 2）
 

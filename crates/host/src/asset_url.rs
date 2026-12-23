@@ -27,7 +27,7 @@ const LONG_PREFIX: &str = "\\\\?\\";
 const LONG_UNC_PREFIX: &str = "\\\\?\\UNC\\";
 
 /// 拆出长路径前缀（旧 `splitLongPrefix`）：返回 `(prefix, unqualified)`。
-fn split_long_prefix(path: &str) -> (&str, &str) {
+pub(crate) fn split_long_prefix(path: &str) -> (&str, &str) {
     if let Some(rest) = path.strip_prefix(LONG_UNC_PREFIX) {
         (LONG_UNC_PREFIX, rest)
     } else if let Some(rest) = path.strip_prefix(LONG_PREFIX) {

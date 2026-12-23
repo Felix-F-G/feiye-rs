@@ -1,7 +1,8 @@
 //! M1 最小 command 实现（R1-3/R1-7 真壳探针；逻辑跨平台可单测，真壳注册在 `lib.rs::tauri_shell`）。
 //!
-//! 已接 22 条（与 `crates/ipc` + `docs/architecture/ipc-contract.md` 同名同形；R3-2 加 `host_outline_build`，
-//! R4-1a 加 settings/journal 7 条，R4-1b 加 attachment 3 条 + assets 1 条，R4-2b 加 search 2 条）：
+//! 已接 31 条（与 `crates/ipc` + `docs/architecture/ipc-contract.md` 同名同形；R3-2 加 `host_outline_build`，
+//! R4-1a 加 settings/journal 7 条，R4-1b 加 attachment 3 条 + assets 1 条，R4-2b 加 search 2 条，
+//! R4-1b2 加 workspace 9 条）：
 //! - `host_describe`：`{ name: 扉页, version, platform }`（旧 `host:describe`）；
 //! - `host_files_read`：`fye_host::files::read_text` → `HostFileContent`（含 mtimeMs 基线）；
 //! - `host_files_save`：**已有路径**原地保存（`fye_host::files::save`：原子写 + mtime 冲突判定）→ `HostSaveOutcome`；
@@ -34,7 +35,7 @@
 //!   html/htm，对齐旧 `file-bridge.ts` `saveHtmlDocument`）后调 [`write_export_html`] 原子写；
 //!   导出渲染仍在渲染层（TS `@md-studio/export`，ADR-0004 A），Rust 只做「问路径 + 写字节」。
 //!
-//! 其余 30 条 command 与未接的 event 待 R1-9/R3-x/R4-x 按 `docs/architecture/ipc-contract.md` 接线。
+//! 其余 21 条 command 与未接的 event 待 R1-9/R3-x/R4-x 按 `docs/architecture/ipc-contract.md` 接线。
 
 use fye_host::asset_roots::{AssetWhitelist, resolve_asset_request};
 use fye_host::attachment::{
@@ -54,6 +55,13 @@ use fye_host::settings::{
     SettingsStore, USER_DATA_DIR_NAME, default_settings_for, migrate_legacy_user_data,
     serialize_settings,
 };
+use fye_host::workspace::{
+    WorkspaceCreateInput as HostCreateInput, WorkspaceMutationOutcome, WorkspaceOps,
+};
+use fye_host::workspace_scan::{
+    ScanOptions, WorkspaceEntry as HostWorkspaceEntry,
+    WorkspaceEntryKind as HostWorkspaceEntryKind, scan_workspace,
+};
 use fye_ipc::attachment::{
     AttachmentExtension as IpcAttachmentExtension, AttachmentImportInput,
     AttachmentImportKind as IpcAttachmentImportKind, AttachmentWriteInput, AttachmentWriteResult,
@@ -67,15 +75,16 @@ use fye_ipc::search::{
 use fye_ipc::settings::SettingsReadResult;
 use fye_ipc::types::{
     ClipboardImage, HostFileContent, HostFileRef, HostInfo, HostSaveOutcome, JournalEntry,
-    SettingsProblem as IpcSettingsProblem,
+    SettingsProblem as IpcSettingsProblem, WorkspaceMutationResult,
 };
+use fye_ipc::workspace::{WorkspaceCreateInput, WorkspaceEntry, WorkspaceEntryKind, WorkspaceScan};
 use fye_md_core::{OutlineNode, build_outline, parse_document};
 use serde::Serialize;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::mpsc::{self, Receiver, Sender};
-use std::sync::{Arc, Mutex, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock, RwLock};
 
 /// 产品显示名（旧 `PRODUCT_DISPLAY_NAME`；`host_describe.name`）。
 pub const PRODUCT_DISPLAY_NAME: &str = "扉页";
@@ -703,6 +712,146 @@ pub fn search_cancel(generation: u32, emit: impl Fn(IpcSearchEvent) + Send + 'st
     let _ = with_search_runtime(emit, |runtime| runtime.cancel(generation));
 }
 
+/// 写通道的工作区根（旧 `workspace-bridge.ts` `currentRoot`）：`None` = 未登记，mutation 一律
+/// `outside-root`。`host_workspace_choose` 成功时同笔登记；`host_workspace_set_root` 登记/清空。
+static WORKSPACE_ROOT: RwLock<Option<String>> = RwLock::new(None);
+
+/// 当前登记的根（诊断/测试用；旧 `getWorkspaceRoot`）。
+pub fn workspace_root() -> Option<String> {
+    WORKSPACE_ROOT
+        .read()
+        .map(|guard| guard.clone())
+        .unwrap_or(None)
+}
+
+/// `host_workspace_set_root`：登记/清空写通道的根（旧 `setWorkspaceRoot`；`None` = 收回写权限）。
+pub fn workspace_set_root(root: Option<&str>) {
+    if let Ok(mut guard) = WORKSPACE_ROOT.write() {
+        *guard = root.map(str::to_string);
+    }
+}
+
+/// 写操作串行队列（旧 `workspace-bridge.ts` `createSerialQueue` + 模块级 `mutations`）：
+/// 文件树操作彼此有先后意义，前一条落定（无论成败）再跑下一条。用锁实现（不引入 tokio）。
+static WORKSPACE_MUTATION_LOCK: Mutex<()> = Mutex::new(());
+
+fn with_workspace_lock<R>(action: impl FnOnce() -> R) -> R {
+    let guard = WORKSPACE_MUTATION_LOCK.lock();
+    let result = action();
+    drop(guard);
+    result
+}
+
+/// host 七态 → IPC `WorkspaceMutationResult`。
+pub fn ipc_workspace_mutation(outcome: WorkspaceMutationOutcome) -> WorkspaceMutationResult {
+    match outcome {
+        WorkspaceMutationOutcome::Ok { path } => WorkspaceMutationResult::Ok { path },
+        WorkspaceMutationOutcome::Conflict => WorkspaceMutationResult::Conflict,
+        WorkspaceMutationOutcome::InvalidName { reason } => {
+            WorkspaceMutationResult::InvalidName { reason }
+        }
+        WorkspaceMutationOutcome::OutsideRoot => WorkspaceMutationResult::OutsideRoot,
+        WorkspaceMutationOutcome::NotFound => WorkspaceMutationResult::NotFound,
+        WorkspaceMutationOutcome::TrashFailed { reason } => {
+            WorkspaceMutationResult::TrashFailed { reason }
+        }
+        WorkspaceMutationOutcome::Failed { reason } => WorkspaceMutationResult::Failed { reason },
+    }
+}
+
+fn host_workspace_create_input(input: &WorkspaceCreateInput) -> HostCreateInput {
+    HostCreateInput {
+        dir: input.dir.clone(),
+        name: input.name.clone(),
+        unique: input.unique.unwrap_or(false),
+    }
+}
+
+fn ipc_workspace_entry(entry: HostWorkspaceEntry) -> WorkspaceEntry {
+    WorkspaceEntry {
+        name: entry.name,
+        path: entry.path,
+        kind: match entry.kind {
+            HostWorkspaceEntryKind::File => WorkspaceEntryKind::File,
+            HostWorkspaceEntryKind::Directory => WorkspaceEntryKind::Directory,
+        },
+        children: entry
+            .children
+            .map(|children| children.into_iter().map(ipc_workspace_entry).collect()),
+    }
+}
+
+/// `host_workspace_choose` 的纯逻辑收尾：选中目录 → 同笔登记写根并返回（旧 `chooseWorkspace`）。
+pub fn workspace_choose_finish(picked: Option<PathBuf>) -> Option<String> {
+    let root = picked.map(|path| path.to_string_lossy().into_owned())?;
+    workspace_set_root(Some(&root));
+    Some(root)
+}
+
+/// `host_workspace_scan`：只读目录树扫描（旧 `scanWorkspace`；只元数据、不读内容）。
+pub fn workspace_scan(root: &str) -> Result<WorkspaceScan, String> {
+    let scan = scan_workspace(root, &ScanOptions::default())?;
+    Ok(WorkspaceScan {
+        root: scan.root,
+        entries: scan.entries.into_iter().map(ipc_workspace_entry).collect(),
+        truncated: scan.truncated,
+    })
+}
+
+/// `host_workspace_read`：按路径读整份文档（旧 `readWorkspaceDocument` → `readDocument`，即 `files_read`）。
+pub fn workspace_read(path: &str) -> Result<HostFileContent, String> {
+    files_read(path)
+}
+
+/// `host_workspace_create_file`：新建文件（串行；根 = 已登记根；旧 `createWorkspaceFile`）。
+pub fn workspace_create_file(input: &WorkspaceCreateInput) -> WorkspaceMutationResult {
+    with_workspace_lock(|| {
+        let root = workspace_root();
+        let ops = WorkspaceOps::default();
+        ipc_workspace_mutation(
+            ops.create_file(root.as_deref(), &host_workspace_create_input(input)),
+        )
+    })
+}
+
+/// `host_workspace_create_folder`：新建文件夹（旧 `createWorkspaceFolder`）。
+pub fn workspace_create_folder(input: &WorkspaceCreateInput) -> WorkspaceMutationResult {
+    with_workspace_lock(|| {
+        let root = workspace_root();
+        let ops = WorkspaceOps::default();
+        ipc_workspace_mutation(
+            ops.create_folder(root.as_deref(), &host_workspace_create_input(input)),
+        )
+    })
+}
+
+/// `host_workspace_rename`：只改名不移动（旧 `renameWorkspaceEntry`）。
+pub fn workspace_rename(path: &str, name: &str) -> WorkspaceMutationResult {
+    with_workspace_lock(|| {
+        let root = workspace_root();
+        let ops = WorkspaceOps::default();
+        ipc_workspace_mutation(ops.rename(root.as_deref(), path, name))
+    })
+}
+
+/// `host_workspace_trash`：移到回收站（旧 `trashWorkspaceEntry`；失败单独 `trash-failed`）。
+pub fn workspace_trash(path: &str) -> WorkspaceMutationResult {
+    with_workspace_lock(|| {
+        let root = workspace_root();
+        let ops = WorkspaceOps::default();
+        ipc_workspace_mutation(ops.trash(root.as_deref(), path))
+    })
+}
+
+/// `host_workspace_delete_hard`：永久删除（旧 `deleteWorkspaceEntry`；唯一不可恢复口）。
+pub fn workspace_delete_hard(path: &str) -> WorkspaceMutationResult {
+    with_workspace_lock(|| {
+        let root = workspace_root();
+        let ops = WorkspaceOps::default();
+        ipc_workspace_mutation(ops.delete_hard(root.as_deref(), path))
+    })
+}
+
 /// 首帧启动对象（M4 裁定 ①）：`window.__FEIYE_BOOT__` 的 JSON 形状。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BootPayload {
@@ -945,6 +1094,15 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     fye_ipc::commands::assets::SYNC,
     fye_ipc::commands::search::START,
     fye_ipc::commands::search::CANCEL,
+    fye_ipc::commands::workspace::CHOOSE,
+    fye_ipc::commands::workspace::SCAN,
+    fye_ipc::commands::workspace::READ,
+    fye_ipc::commands::workspace::SET_ROOT,
+    fye_ipc::commands::workspace::CREATE_FILE,
+    fye_ipc::commands::workspace::CREATE_FOLDER,
+    fye_ipc::commands::workspace::RENAME,
+    fye_ipc::commands::workspace::TRASH,
+    fye_ipc::commands::workspace::DELETE_HARD,
 ];
 
 #[cfg(test)]
@@ -993,7 +1151,7 @@ mod tests {
 
     #[test]
     fn registered_commands_are_contract_names() {
-        assert_eq!(REGISTERED_COMMANDS.len(), 22);
+        assert_eq!(REGISTERED_COMMANDS.len(), 31);
         for name in REGISTERED_COMMANDS {
             assert!(fye_ipc::is_command(name), "未登记的 command：{name}");
         }
@@ -1022,6 +1180,15 @@ mod tests {
                 "host_assets_sync",
                 "host_search_start",
                 "host_search_cancel",
+                "host_workspace_choose",
+                "host_workspace_scan",
+                "host_workspace_read",
+                "host_workspace_set_root",
+                "host_workspace_create_file",
+                "host_workspace_create_folder",
+                "host_workspace_rename",
+                "host_workspace_trash",
+                "host_workspace_delete_hard",
             ]
         );
     }
@@ -2318,5 +2485,258 @@ mod tests {
         search_cancel(101, |_event| {});
         search_cancel(999, |_event| {});
         assert!(rx.recv_timeout(Duration::from_millis(150)).is_err());
+    }
+    /// R4-1b2：host 七态 → IPC `WorkspaceMutationResult` 逐变体映射。
+    #[test]
+    fn workspace_mutation_outcomes_map_to_ipc_shape() {
+        use fye_host::workspace::WorkspaceMutationOutcome as Outcome;
+        let cases = [
+            (
+                Outcome::Ok {
+                    path: "C:\\doc\\a.md".into(),
+                },
+                serde_json::json!({"kind": "ok", "path": "C:\\doc\\a.md"}),
+            ),
+            (Outcome::Conflict, serde_json::json!({"kind": "conflict"})),
+            (
+                Outcome::InvalidName {
+                    reason: "bad".into(),
+                },
+                serde_json::json!({"kind": "invalid-name", "reason": "bad"}),
+            ),
+            (
+                Outcome::OutsideRoot,
+                serde_json::json!({"kind": "outside-root"}),
+            ),
+            (Outcome::NotFound, serde_json::json!({"kind": "not-found"})),
+            (
+                Outcome::TrashFailed {
+                    reason: "busy".into(),
+                },
+                serde_json::json!({"kind": "trash-failed", "reason": "busy"}),
+            ),
+            (
+                Outcome::Failed {
+                    reason: "denied".into(),
+                },
+                serde_json::json!({"kind": "failed", "reason": "denied"}),
+            ),
+        ];
+        for (outcome, expected) in cases {
+            assert_eq!(
+                serde_json::to_value(ipc_workspace_mutation(outcome)).unwrap(),
+                expected
+            );
+        }
+    }
+
+    /// R4-1b2：`workspace_scan` 映射（root/entries/kind/children/truncated）——只读元数据。
+    #[test]
+    fn workspace_scan_maps_tree_shape() {
+        let dir = TempDir::new("ws-scan-cmd");
+        let root = dir.path();
+        std::fs::create_dir_all(root.join("docs")).unwrap();
+        std::fs::write(root.join("a.md"), "x").unwrap();
+        std::fs::write(root.join("docs").join("b.md"), "y").unwrap();
+        std::fs::write(root.join("skip.txt"), "z").unwrap();
+        let scan = workspace_scan(&root.to_string_lossy()).unwrap();
+        assert_eq!(scan.root, root.to_string_lossy());
+        assert!(!scan.truncated);
+        assert_eq!(
+            scan.entries
+                .iter()
+                .map(|e| e.name.as_str())
+                .collect::<Vec<_>>(),
+            vec!["docs", "a.md"]
+        );
+        assert_eq!(scan.entries[0].kind, WorkspaceEntryKind::Directory);
+        let children = scan.entries[0].children.as_deref().unwrap();
+        assert_eq!(children.len(), 1);
+        assert_eq!(children[0].name, "b.md");
+        assert_eq!(children[0].kind, WorkspaceEntryKind::File);
+        assert!(children[0].children.is_none());
+        // 根读不了 → 可读错误（reject）
+        let error = workspace_scan(&root.join("missing").to_string_lossy()).unwrap_err();
+        assert!(error.contains("无法读取文件夹"), "{error}");
+    }
+
+    /// R4-1b2：`workspace_read` = `files_read`（`HostFileContent` + mtime 基线）。
+    #[test]
+    fn workspace_read_returns_file_content() {
+        let dir = TempDir::new("ws-read-cmd");
+        let path = dir.path().join("a.md");
+        std::fs::write(&path, "hello").unwrap();
+        let content = workspace_read(&path.to_string_lossy()).unwrap();
+        assert_eq!(content.name, "a.md");
+        assert_eq!(content.text, "hello");
+        assert!(content.mtime_ms.unwrap() > 0.0);
+    }
+
+    /// R4-1b2：9 条命令的全局面：根闸门/扫描/新建/改名/回收站失败面/硬删/choose 收尾（单一测试触碰全局根，避免并行串味）。
+    #[test]
+    fn workspace_commands_end_to_end_and_root_gate() {
+        let dir = TempDir::new("ws-cmd-e2e");
+        let root = dir.path();
+        let docs = root.join("docs");
+        std::fs::create_dir_all(&docs).unwrap();
+        let root_string = root.to_string_lossy().into_owned();
+        let docs_string = docs.to_string_lossy().into_owned();
+        let create_input = |name: &str, unique: Option<bool>| WorkspaceCreateInput {
+            dir: docs_string.clone(),
+            name: name.to_string(),
+            unique,
+        };
+
+        // 根未登记：mutation 一律 outside-root（连路径都不解析）
+        workspace_set_root(None);
+        assert_eq!(
+            workspace_create_file(&create_input("a.md", None)),
+            WorkspaceMutationResult::OutsideRoot
+        );
+        assert!(workspace_root().is_none());
+
+        // 登记根：新建文件 → ok（落空文件）；撞名 → conflict；unique=true → 自动序号
+        workspace_set_root(Some(&root_string));
+        assert_eq!(workspace_root().as_deref(), Some(root_string.as_str()));
+        let created = workspace_create_file(&create_input("a.md", None));
+        let WorkspaceMutationResult::Ok { path: created_path } = created else {
+            panic!("期望 ok，得到 {created:?}");
+        };
+        assert_eq!(created_path, docs.join("a.md").to_string_lossy());
+        assert!(docs.join("a.md").exists());
+        assert_eq!(
+            workspace_create_file(&create_input("a.md", None)),
+            WorkspaceMutationResult::Conflict
+        );
+        let unique = workspace_create_file(&create_input("a.md", Some(true)));
+        let WorkspaceMutationResult::Ok { path: unique_path } = unique else {
+            panic!("期望 ok，得到 {unique:?}");
+        };
+        assert_eq!(unique_path, docs.join("a 2.md").to_string_lossy());
+
+        // 新建文件夹 + 非法名
+        let folder = workspace_create_folder(&create_input("notes", None));
+        assert!(
+            matches!(folder, WorkspaceMutationResult::Ok { .. }),
+            "{folder:?}"
+        );
+        assert!(docs.join("notes").is_dir());
+        let invalid = workspace_create_file(&create_input("a:b.md", None));
+        assert!(
+            matches!(invalid, WorkspaceMutationResult::InvalidName { ref reason } if !reason.is_empty()),
+            "{invalid:?}"
+        );
+
+        // 根外目录 → outside-root（根内判定）
+        let outside = TempDir::new("ws-cmd-outside");
+        let outside_input = WorkspaceCreateInput {
+            dir: outside.path().to_string_lossy().into_owned(),
+            name: "x.md".into(),
+            unique: None,
+        };
+        assert_eq!(
+            workspace_create_file(&outside_input),
+            WorkspaceMutationResult::OutsideRoot
+        );
+
+        // 改名：只改名不移动；撞名 conflict；根自身 outside-root
+        let source = docs.join("a.md").to_string_lossy().into_owned();
+        let renamed = workspace_rename(&source, "b.md");
+        let WorkspaceMutationResult::Ok { path: renamed_path } = renamed else {
+            panic!("期望 ok，得到 {renamed:?}");
+        };
+        assert_eq!(renamed_path, docs.join("b.md").to_string_lossy());
+        assert!(docs.join("b.md").exists());
+        assert!(!docs.join("a.md").exists());
+        assert_eq!(
+            workspace_rename(&docs.join("b.md").to_string_lossy(), "notes"),
+            WorkspaceMutationResult::Conflict
+        );
+        assert_eq!(
+            workspace_rename(&root_string, "x.md"),
+            WorkspaceMutationResult::OutsideRoot
+        );
+
+        // 读：改名后的文件
+        let content = workspace_read(&docs.join("b.md").to_string_lossy()).unwrap();
+        assert_eq!(content.name, "b.md");
+        assert_eq!(content.text, "");
+
+        // 扫描：树里能看到新建的 notes 目录与 b.md（根一层 docs）
+        let scan = workspace_scan(&root_string).unwrap();
+        assert_eq!(
+            scan.entries
+                .iter()
+                .map(|e| e.name.as_str())
+                .collect::<Vec<_>>(),
+            vec!["docs"]
+        );
+        let docs_children = scan.entries[0].children.as_deref().unwrap();
+        let child_names: Vec<&str> = docs_children.iter().map(|e| e.name.as_str()).collect();
+        assert!(child_names.contains(&"b.md"), "{child_names:?}");
+        assert!(child_names.contains(&"notes"), "{child_names:?}");
+
+        // trash：不存在的路径 → not-found（不触平台回收站）；根自身 → outside-root；
+        // 存在的文件：Linux 非产品平台 → trash-failed（明确错误面，不假装成功）；Windows/macOS 真机走平台实现。
+        assert_eq!(
+            workspace_trash(&docs.join("missing.md").to_string_lossy()),
+            WorkspaceMutationResult::NotFound
+        );
+        assert_eq!(
+            workspace_trash(&root_string),
+            WorkspaceMutationResult::OutsideRoot
+        );
+        let b_path = docs.join("b.md").to_string_lossy().into_owned();
+        let trashed = workspace_trash(&b_path);
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+        assert!(
+            matches!(trashed, WorkspaceMutationResult::TrashFailed { ref reason } if reason.contains("回收站不可用")),
+            "{trashed:?}"
+        );
+        #[cfg(any(target_os = "windows", target_os = "macos"))]
+        {
+            let _ = trashed;
+        }
+
+        // delete_hard：唯一不可恢复口；文件删掉、再删 → not-found；根自身 → outside-root
+        assert_eq!(
+            workspace_delete_hard(&b_path),
+            WorkspaceMutationResult::Ok {
+                path: b_path.clone()
+            }
+        );
+        assert!(!docs.join("b.md").exists());
+        assert_eq!(
+            workspace_delete_hard(&b_path),
+            WorkspaceMutationResult::NotFound
+        );
+        assert_eq!(
+            workspace_delete_hard(&root_string),
+            WorkspaceMutationResult::OutsideRoot
+        );
+        // 目录硬删（递归）
+        let notes_path = docs.join("notes").to_string_lossy().into_owned();
+        assert_eq!(
+            workspace_delete_hard(&notes_path),
+            WorkspaceMutationResult::Ok { path: notes_path }
+        );
+        assert!(!docs.join("notes").exists());
+
+        // choose 收尾：取消不动根；选中 → 同笔登记并返回
+        assert_eq!(workspace_choose_finish(None), None);
+        assert_eq!(workspace_root().as_deref(), Some(root_string.as_str()));
+        let picked = TempDir::new("ws-cmd-chosen");
+        let chosen = workspace_choose_finish(Some(picked.path().to_path_buf()));
+        let chosen_string = picked.path().to_string_lossy().into_owned();
+        assert_eq!(chosen.as_deref(), Some(chosen_string.as_str()));
+        assert_eq!(workspace_root().as_deref(), Some(chosen_string.as_str()));
+
+        // 收尾：清空根，避免影响其它测试
+        workspace_set_root(None);
+        assert!(workspace_root().is_none());
+        assert_eq!(
+            workspace_create_file(&create_input("c.md", None)),
+            WorkspaceMutationResult::OutsideRoot
+        );
     }
 }

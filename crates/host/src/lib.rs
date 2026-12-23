@@ -10,7 +10,11 @@
 //!   `image-YYYYMMDD-HHmmss-n.<ext>` 存在性递增、原名附件 `-2` 递增、URL 转义、三态结果；剪贴板读图待平台腿）；
 //! - [`asset_url`]：`md-asset://` URL 编解码/相对地址解析（旧 `asset-url.ts` + `windows-path.ts` 消费面子集）；
 //! - [`asset_roots`]：`md-asset://` 目录白名单（旧 `asset-roots.ts`；协议注册/读文件归 R4-2）；
-//! - [`search`]：按行跨文件搜索的最小引擎（字面量/正则、大小写、整词、UTF-16 偏移对齐）；
+//! - [`search`]：按行跨文件搜索的完整引擎（R4-2b：`SEARCH_MAX_*`/取消/generation/进度/批/preview 截窗/读盘层）；
+//! - [`workspace`]：文件树写操作 fs 执行器（R4-1b2；旧 `workspace-node.ts`：根闸门/命名/撞名/改名/回收站/硬删）；
+//! - [`workspace_scan`]：工作区只读目录树扫描（R4-1b2；旧 `workspace-scan.ts`：只 readdir 元数据、忽略目录、自然序）；
+//! - [`workspace_mutation`]：写操作纯规则（R4-1b2；旧 `workspace-mutation.ts`：非法名/同名/唯一命名/根内判定）；
+//! - [`workspace_limits`]：扫描上限常量（R4-1b2；旧 `workspace-limits.ts`）；
 //! - [`remote_image`]：远程图代取拒绝面与逐跳/响应/体积判定（旧 `remote-image-guard.ts` + `main/remote-image.ts`
 //!   的纯逻辑；无 IO/无网络，真实 fetch 接线待后续）；
 //! - [`watch`]：监听面快照轮询（`Watcher` trait + `PollingWatcher`；`notify` 后端 M4 再接）。
@@ -29,6 +33,10 @@ pub mod remote_image;
 pub mod search;
 pub mod settings;
 pub mod watch;
+pub mod workspace;
+pub mod workspace_limits;
+pub mod workspace_mutation;
+pub mod workspace_scan;
 
 pub use error::{HostError, HostResult};
 pub use remote_image::{

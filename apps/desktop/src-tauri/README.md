@@ -524,3 +524,47 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 - Rust `regex` 与 JS RegExp 差异（§14.1）为已知差异，**不声称等价**；若真机/QA 需要逐条等价，另立票评估换引擎/预校验/转译。
 - 读盘遍历不排序（`readdir` 序）与旧一致；Windows 长路径读走 `to_long_path`；符号链接在 Unix 有单测，Windows junction/符号链接行为待真机。
 - 票尾 Notes 由 Lead 回填（`docs/tickets/**` 为 Lead 写区）；`crates/host/README.md` 已同步映射表与 §4.2 读数。
+
+## 15. R4-1b2 workspace 9 命令（M4，2026-12-23，Rust Host/Platform）
+
+> 写区：新 `crates/host/src/{workspace,workspace_scan,workspace_mutation,workspace_limits}.rs`（+`lib.rs` mod）、`crates/host/src/{search,asset_url}.rs`（仅 `search` 共用 `workspace_scan` 的 `join_path`/`IGNORED_DIRECTORIES`/`is_markdown_file` 单源 + `split_long_prefix` 设 `pub(crate)`）、`apps/desktop/src-tauri/src/{commands,lib}.rs`、本 README、`crates/host/README.md`；**未动** `apps/desktop/src/**`、`crates/ipc/**`（52/18 不变）、`crates/md-core/**`、`tests/**`、`docs/tickets/**`、根配置/CI。无新依赖。
+
+### 15.1 host 模块（旧 `workspace-{scan,mutation,node,limits}.ts` + `main/workspace-bridge.ts`）
+
+- **`workspace_limits.rs`**：`WORKSPACE_SCAN_MAX_ENTRIES=5000`、`WORKSPACE_SCAN_MAX_DEPTH=12`。
+- **`workspace_scan.rs`**（旧 `workspace-scan.ts`）：`scan_workspace(root, &ScanOptions) -> Result<WorkspaceScan, String>`——只 `readdir` 元数据（不 stat/open/read；OneDrive 占位不触发下载）、忽略目录 15 项、只 `.md`/`.markdown`、符号链接跳过、自然序（目录在前；大小写不敏感；数字段按数值比较）、上限截断 `truncated=true`、深度 12（更深目录节点保留、子项不列、不置标志）、子目录读不了保留空 `children`、根读不了 `Err("无法读取文件夹：{root}")`、每次 `readdir` 走 `to_long_path`。`ScanOptions { max_entries, max_depth, readdir: Option<ReadDirectory> }`（注入假 dirent/失败）；`DirEntryInfo { name, is_dir, is_file, is_symlink }`；共享导出 `IGNORED_DIRECTORIES`/`is_markdown_file`/`join_path`（`search.rs` 复用同一份）。
+- **`workspace_mutation.rs`**（旧 `workspace-mutation.ts`，纯函数）：`validate_entry_name`（空/控制字符/八非法字符/./.. /结尾空格句点/保留设备名；`COM0`/`LPT10`/`conifer.md` 放行；原因文案逐字照旧）、`has_entry_name`（大小写不敏感）、`unique_entry_name`（`未命名 2.md`/`notes 2`；`.md` 隐藏名整段主干）、`is_within_root`/`is_workspace_root(root, target, case_fold)`（段解析吃 `.`/`..`/长路径/UNC；`C:\docs` 非 `C:\docs2` 前缀；`case_fold=true` 为 Win32 口径，执行器在 mac/Linux 按 `target_os` 传 `false`）。
+- **`workspace.rs`**（旧 `workspace-node.ts` 执行器）：`WorkspaceOps { trash_item: Option<TrashItemFn>, before_write: Option<BeforeWriteFn> }` + 方法 `create_file`/`create_folder`/`rename`/`trash`/`delete_hard(root: Option<&str>, …) -> WorkspaceMutationOutcome`（七态 `Ok{path}`/`Conflict`/`InvalidName{reason}`/`OutsideRoot`/`NotFound`/`TrashFailed{reason}`/`Failed{reason}`）。闸门：根未登记 → `OutsideRoot`（不解析路径）；先 `before_write` 标自写再碰盘（rename 标源+目标两条）；根自身/根外 → `OutsideRoot`；`create_new` 独占创建/`create_dir` 不覆盖；撞名（大小写不敏感、跨类型）=`Conflict`（`unique=true` 自动序号）；改名纯大小写不算撞名、源不存在 `NotFound`；`trash` 失败单独 `TrashFailed`；`delete_hard` 目录 `remove_dir_all`/文件 `remove_file`、不加 force。`trash_item(path)`：Windows `SHFileOperationW(FO_DELETE, FOF_ALLOWUNDO|NOCONFIRMATION|SILENT|NOERRORUI)`；macOS `HOME/.Trash` 同卷改名（撞名 `name 2.ext`）；其它平台 `Err("回收站不可用：…")`。
+
+### 15.2 命令（22→31，不新增契约外 command）
+
+| command | 入参（Tauri 按名） | 返回 | 语义 |
+|---|---|---|---|
+| `host_workspace_choose` | `{ defaultDir? }` | `string \| null` | `tauri-plugin-dialog` 目录框（标题「打开文件夹」；`defaultDir` 是目录则作起始）；取消 `null`；成功同笔登记写根 |
+| `host_workspace_scan` | `{ root }` | `WorkspaceScan` | 只读树；根读不了 reject 可读错误 |
+| `host_workspace_read` | `{ path }` | `HostFileContent` | = `files_read`（`mtimeMs` 基线） |
+| `host_workspace_set_root` | `{ root: string \| null }` | `()` | 单向；登记/清空写根（`null` 收回写权限） |
+| `host_workspace_create_file` | 平铺 `{ dir, name, unique? }` | `WorkspaceMutationResult` | 串行；根=已登记根 |
+| `host_workspace_create_folder` | 平铺 `{ dir, name, unique? }` | `WorkspaceMutationResult` | 同上 |
+| `host_workspace_rename` | `{ path, name }` | `WorkspaceMutationResult` | 只改名不移动 |
+| `host_workspace_trash` | `{ path }` | `WorkspaceMutationResult` | 回收站；失败 `trash-failed` |
+| `host_workspace_delete_hard` | `{ path }` | `WorkspaceMutationResult` | 唯一不可恢复口（二次确认在渲染层） |
+
+- `REGISTERED_COMMANDS` 22→31、`generate_handler!` 同步 31 条；`crates/ipc` 未改（52/18 不变）。入参形状对齐旧 preload（`choose(invoke(cmd, defaultDir)`) 用 `{ defaultDir? }`、`scan/read/trash/delete_hard` 的 `{ root }/{ path }`、`createFile/createFolder` 平铺 `{ dir, name, unique? }`、`rename` `{ path, name }`、`setRoot` `{ root }`）；若 TS 桥采用 `{ input }` 包一层，只改 TS 或说一声改 Rust。
+- 全局状态：`WORKSPACE_ROOT: RwLock<Option<String>>`（旧 `currentRoot`；`choose` 成功/`set_root` 写）；`WORKSPACE_MUTATION_LOCK: Mutex<()>` 串行执行 mutation（旧 `createSerialQueue`；不引 tokio）。app 层 `workspace_*` 函数与 `ipc_workspace_mutation` 映射七态。
+- 前端 workspace TS 桥（`host_workspace_*` / `createTauriWorkspace`）由 Frontend 后续接（当前 `tauri-host-bridge.ts` workspace 组 undefined）。
+
+### 15.3 验证读数（Pod，-j 2；按 Lead 口径未跑 workspace 全量）
+
+- `cargo test -p fye-host -j 2`：**126 passed / 0 failed**（本批新增 `workspace` 9 + `workspace_mutation` 5 + `workspace_scan` 10 = 24；另有 Rust Core 2 的 `remote_image` 14；`search` 27 不变）。
+- `cargo test -p feiye-app -j 2`：**60 passed / 0 failed**（新增 4：七态→IPC 映射、scan 映射、read、9 命令端到端 + 根闸门/串行/回收站失败面/硬删/choose 收尾）。
+- `cargo clippy -p fye-host -p feiye-app --all-targets -- -D warnings` EXIT 0；`cargo fmt --all -- --check` EXIT 0。
+
+### 15.4 未验证 / 票尾（不伪造）
+
+- 真壳 `host_workspace_choose` 目录框（`blocking_pick_folder` + `set_directory` + 标题）与 9 条 invoke 握手 → Windows/macOS runner + 真机。
+- `trash_item`：Windows `SHFileOperationW`（`FOF_ALLOWUNDO`；结构体布局/ABI 按 Win32 文档，**未在真机验证**、Pod 不编 tauri/Windows 分支）、macOS `~/.Trash` 改名（撞名 ` 2`；跨卷/权限失败 → `trash-failed`）→ 真机；Linux Pod 平台 trash 明确 `trash-failed`（单测注入假 trash 验成功/失败/`trash-failed` 分支）。
+- 真实盘写：只读目录/磁盘满/文件占用、Windows 长路径（`to_long_path`）/UNC/符号链接/junction、OneDrive 占位不读 → 真机。
+- `before_write` 自写标记钩子已留（`WorkspaceOps.before_write`），app 当前传 `None`；R4-2 监听接 `markSelfWrite` 时接入。
+- 自然序对非 ASCII 名字按 Unicode 码点序而非 zh-Hans-CN 拼音序（树内容不变、仅展示顺序；ASCII 数字自然序 `file2.md` < `file10.md` 已对齐）。
+- 前端 workspace TS 桥 → Frontend；票尾 Notes 由 Lead 回填（`docs/tickets/**` 为 Lead 写区）。

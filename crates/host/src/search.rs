@@ -41,6 +41,9 @@
 //! `host_search_start` 使用的完整引擎入口。
 
 use crate::error::HostError;
+use crate::workspace_scan::join_path;
+/// 搜索忽略目录与 Markdown 判定复用 `workspace-scan` 单源（旧 `search-node.ts` 同款）。
+pub use crate::workspace_scan::{IGNORED_DIRECTORIES, is_markdown_file};
 use regex::Regex;
 use std::path::Path;
 
@@ -62,25 +65,6 @@ pub const SEARCH_MAX_PREVIEW_CHARS: usize = 500;
 pub const SEARCH_PREVIEW_CONTEXT: usize = 100;
 /// 搜索遍历深度上限（旧 `search-node.ts` `MAX_SEARCH_DEPTH`；与 workspace 扫描默认一致）。
 pub const MAX_SEARCH_DEPTH: usize = 12;
-/// 搜索忽略的目录名（旧 `workspace-scan.ts` `IGNORED_DIRECTORIES`，小写比较）。
-pub const IGNORED_DIRECTORIES: &[&str] = &[
-    "node_modules",
-    ".git",
-    "dist",
-    "out",
-    "build",
-    "coverage",
-    ".next",
-    ".nuxt",
-    ".cache",
-    ".turbo",
-    ".pnpm-store",
-    "release",
-    "target",
-    ".idea",
-    ".vscode",
-];
-
 /// 搜索查询与选项（旧 `SearchRunOptions` / `FindOptions` 的宿主侧形状；`search_text` 用）。
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchQuery {
@@ -647,23 +631,6 @@ pub fn search_file(
 ) -> Result<Vec<SearchMatch>, SearchError> {
     let file = crate::files::read_text(file_path)?;
     search_text(display_path, &file.text, query)
-}
-
-/// 是否搜索的 Markdown 文件（旧 `isMarkdownFile`：只 `.md`/`.markdown`，大小写不敏感；
-/// `.mdx`/`.txt` 留给「打开文件」对话框，不进搜索）。
-pub fn is_markdown_file(name: &str) -> bool {
-    let lower = name.to_ascii_lowercase();
-    lower.ends_with(".md") || lower.ends_with(".markdown")
-}
-
-/// 旧 `workspace-scan.ts` `joinPath`：分隔符跟父路径走（含 `\` 用 `\`，否则 `/`）。
-fn join_path(directory: &str, name: &str) -> String {
-    let separator = if directory.contains('\\') { '\\' } else { '/' };
-    if directory.ends_with('\\') || directory.ends_with('/') {
-        format!("{directory}{name}")
-    } else {
-        format!("{directory}{separator}{name}")
-    }
 }
 
 /// 收集工作区全部 Markdown 文件为引擎输入表（旧 `collectNodeSearchFiles`；不读内容——`read` 惰性）。
