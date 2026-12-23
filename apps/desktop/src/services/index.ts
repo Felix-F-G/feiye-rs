@@ -164,7 +164,10 @@ function createTauriServices(
   tauriDeps?: TauriFileServiceDeps,
 ): RendererServices {
   // 注入 deps 时刷新 Tauri 桥单例；产品路径（undefined）沿用 main.tsx 已建好的默认桥。
-  const files = getTauriHostBridge(tauriDeps).files
+  const bridge = getTauriHostBridge(tauriDeps)
+  const files = bridge.files
+  // R4-1b：附件桥（剪贴板取图兜底走 host_attachment_read_clipboard_image；写盘仍走 FileService.saveAttachment）
+  const attachment = bridge.attachment
   return {
     runtime: 'tauri',
     fileService: createTauriFileService(tauriDeps),
@@ -181,9 +184,14 @@ function createTauriServices(
       showMessage,
       // 与 Electron 同口径：docPath 是绝对路径，走 md-asset://；Tauri 侧协议注册待后续（README §9）
       toAssetUrl: resolveLocalAssetUrl,
+      // R4-1b：剪贴板取图兜底（Rust 平台未接时 Err → 桥静默 null；App 按普通粘贴继续）
+      ...(attachment
+        ? { readClipboardImage: (): Promise<ClipboardImage | null> => attachment.readClipboardImage() }
+        : {}),
     }),
     workspace: createBrowserWorkspaceService(),
-    assets: createBrowserAssetRoots(),
+    // R4-1b：Tauri 腿白名单同步走宿主 host_assets_sync（空/缺省路径过滤同 Electron 适配器；md-asset 协议归 R4-2）
+    assets: createElectronAssetRoots(bridge),
     search: null,
     saveFault: null,
     closeConfirm: UNAVAILABLE_CLOSE_CONFIRM,

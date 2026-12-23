@@ -31,9 +31,19 @@
  */
 import { invoke, type InvokeArgs } from '@tauri-apps/api/core'
 import { listen, type UnlistenFn } from '@tauri-apps/api/event'
-import type { JournalEntry, OutlineData, SettingsProblem } from '@md-studio/host'
+import type {
+  AttachmentImportInput,
+  AttachmentWriteInput,
+  AttachmentWriteResult,
+  ClipboardImage,
+  JournalEntry,
+  OutlineData,
+  SettingsProblem,
+} from '@md-studio/host'
 import type {
   HostApi,
+  HostAssetBridge,
+  HostAttachmentBridge,
   HostFileBridge,
   HostFileContent,
   HostFileRef,
@@ -65,6 +75,11 @@ export const TAURI_HOST_COMMANDS = {
   journalClear: 'host_journal_clear',
   journalFlush: 'host_journal_flush',
   shellTitlebar: 'host_shell_report_titlebar',
+  /** R4-1b：附件/图片白名单（命令名以 `crates/ipc/src/commands.rs` 为准）。 */
+  attachmentSave: 'host_attachment_save',
+  attachmentImport: 'host_attachment_import',
+  attachmentReadClipboardImage: 'host_attachment_read_clipboard_image',
+  assetsSync: 'host_assets_sync',
 } as const
 
 /** 桥里订阅的 event 名（与 `crates/ipc/src/events.rs` 一致；void 事件 payload 待实测）。 */
@@ -229,6 +244,37 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
     },
   }
 
+  // R4-1b：附件组（贴图/拖图落盘走 Rust；pathForFile 仍占位——Tauri 拖放路径数组 R4-1c）
+  const attachment: HostAttachmentBridge = {
+    save: (input: AttachmentWriteInput): Promise<AttachmentWriteResult> =>
+      // bytes 走 JSON 数字数组（与 tauri-file-service.saveAttachment 同一形态；大字节传输待真机）
+      call<AttachmentWriteResult>(TAURI_HOST_COMMANDS.attachmentSave, {
+        input: { ...input, bytes: Array.from(input.bytes) },
+      }),
+    importFromPath: (input: AttachmentImportInput): Promise<AttachmentWriteResult> =>
+      call<AttachmentWriteResult>(TAURI_HOST_COMMANDS.attachmentImport, { input }),
+    // Tauri 2 无 File.path/webUtils.getPathForFile 等价物：占位空串 → App 退回读字节走 saveAttachment（R4-1c/拖放）
+    pathForFile: (): string => '',
+    // 剪贴板取图兜底：平台未接时 Rust 明确 Err → 静默 null（App 按普通粘贴继续，不吞事件）
+    readClipboardImage: async (): Promise<ClipboardImage | null> => {
+      try {
+        return await call<ClipboardImage | null>(TAURI_HOST_COMMANDS.attachmentReadClipboardImage)
+      } catch {
+        return null
+      }
+    },
+  }
+
+  // R4-1b：本地图片协议白名单（`md-asset://` 协议本身归 R4-2；这里只把打开文档路径同步给宿主）
+  const assets: HostAssetBridge = {
+    sync: (docPaths: readonly string[]): void => {
+      // 单向：失败静默（与旧 assets.sync send 同语义）
+      void call<void>(TAURI_HOST_COMMANDS.assetsSync, { docPaths: [...docPaths] }).catch(
+        () => undefined,
+      )
+    },
+  }
+
   const shell: HostShellBridge = {
     mica: boot?.mica === true,
     // 单向：标题栏色上报；R4-1c 前命令未注册 → 静默失败（不抛给 UI）
@@ -248,6 +294,8 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
     settings,
     journal,
     shell,
+    attachment,
+    assets,
   }
 }
 

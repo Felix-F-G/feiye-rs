@@ -195,14 +195,14 @@ describe('Tauri 最小桥：只实现 files + describe', () => {
     expect(bridge.settings).toBeTruthy()
     expect(bridge.journal).toBeTruthy()
     expect(bridge.shell).toBeTruthy()
+    expect(bridge.attachment).toBeTruthy()
+    expect(bridge.assets).toBeTruthy()
     expect(bridge.workspace).toBeUndefined()
-    expect(bridge.assets).toBeUndefined()
     expect(bridge.remoteImage).toBeUndefined()
     expect(bridge.contextMenu).toBeUndefined()
     expect(bridge.watch).toBeUndefined()
     expect(bridge.search).toBeUndefined()
     expect(bridge.diag).toBeUndefined()
-    expect(bridge.attachment).toBeUndefined()
     expect(bridge.startup).toBeUndefined()
     expect(bridge.clipboard).toBeUndefined()
     expect(bridge.close).toBeUndefined()
@@ -327,5 +327,74 @@ describe('readHostBridge：腿选择与 hasNativeFiles 语义', () => {
     expect(readHostBridge()).toBe(host)
     expect(hasNativeFiles()).toBe(true)
     expect(hasTauriHost()).toBe(false)
+  })
+})
+
+describe('R4-1b：attachment / assets 桥（host_attachment_* / host_assets_sync）', () => {
+  it('attachment.save：host_attachment_save { input }（bytes→number[]）；importFromPath：host_attachment_import { input }；pathForFile 占位空串', async () => {
+    const written = { kind: 'written', path: 'C:\\docs\\assets\\图-1.png', src: 'assets/图-1.png', byteLength: 3 }
+    const { invoke, calls } = fakeInvoke((command) => {
+      if (command === 'host_attachment_save') return written
+      if (command === 'host_attachment_import') return written
+      return null
+    })
+    const bridge = createTauriHostBridge({ invoke })
+
+    await expect(
+      bridge.attachment?.save({
+        docPath: 'C:\\docs\\a.md',
+        bytes: new Uint8Array([1, 2, 255]),
+        mime: 'image/png',
+      }),
+    ).resolves.toEqual(written)
+    await expect(
+      bridge.attachment?.importFromPath({
+        docPath: 'C:\\docs\\a.md',
+        sourcePath: 'C:\\in\\图.png',
+      }),
+    ).resolves.toEqual(written)
+    expect(bridge.attachment?.pathForFile(new File(['x'], 'a.png'))).toBe('')
+
+    expect(calls).toEqual([
+      {
+        command: 'host_attachment_save',
+        args: {
+          input: { docPath: 'C:\\docs\\a.md', bytes: [1, 2, 255], mime: 'image/png' },
+        },
+      },
+      {
+        command: 'host_attachment_import',
+        args: { input: { docPath: 'C:\\docs\\a.md', sourcePath: 'C:\\in\\图.png' } },
+      },
+    ])
+  })
+
+  it('attachment.readClipboardImage：无参 → host_attachment_read_clipboard_image；成功原样返回，Err → 静默 null（不抛）', async () => {
+    const image = { bytes: [1, 2, 3], mime: 'image/png' }
+    const ok = fakeInvoke((command) => (command === 'host_attachment_read_clipboard_image' ? image : null))
+    const okBridge = createTauriHostBridge({ invoke: ok.invoke })
+    await expect(okBridge.attachment?.readClipboardImage()).resolves.toEqual(image)
+    expect(ok.calls).toEqual([{ command: 'host_attachment_read_clipboard_image', args: undefined }])
+
+    const failing = fakeInvoke(() => {
+      throw new Error('剪贴板图片读取尚未接线')
+    })
+    const failBridge = createTauriHostBridge({ invoke: failing.invoke })
+    await expect(failBridge.attachment?.readClipboardImage()).resolves.toBeNull()
+  })
+
+  it('assets.sync：单向 host_assets_sync { docPaths }（失败静默不抛）', async () => {
+    const { invoke, calls } = fakeInvoke(() => null)
+    const bridge = createTauriHostBridge({ invoke })
+    bridge.assets?.sync(['C:\\docs\\a.md', 'C:\\docs\\b.md'])
+    expect(calls).toEqual([
+      { command: 'host_assets_sync', args: { docPaths: ['C:\\docs\\a.md', 'C:\\docs\\b.md'] } },
+    ])
+    const failing = fakeInvoke(() => {
+      throw new Error('未注册')
+    })
+    const failBridge = createTauriHostBridge({ invoke: failing.invoke })
+    expect(() => failBridge.assets?.sync(['C:\\a.md'])).not.toThrow()
+    await Promise.resolve()
   })
 })

@@ -187,6 +187,54 @@ describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', ()
     expect(services.runtime).toBe('tauri')
   })
 
+  it('R4-1b：Tauri 腿 attachment/assets——saveAttachment/importAttachment 走 host_attachment_*；rendererHost 取图兜底；assets.sync 走 host_assets_sync', async () => {
+    setTauri(true)
+    const written = { kind: 'written', path: 'C:\\docs\\assets\\图-1.png', src: 'assets/图-1.png', byteLength: 2 }
+    const image = { bytes: [1, 2], mime: 'image/png' }
+    const { invoke, calls } = fakeInvoke((command) => {
+      if (command === 'host_attachment_save') return written
+      if (command === 'host_attachment_import') return written
+      if (command === 'host_attachment_read_clipboard_image') return image
+      return null
+    })
+    const services = createServices(() => {}, { tauri: { invoke } })
+    const bridge = readHostBridge()
+    expect(bridge?.attachment).toBeTruthy()
+    expect(bridge?.assets).toBeTruthy()
+    // 写盘走 FileService（已有调用，Rust 已注册）：bytes → number[]
+    await expect(
+      services.fileService.saveAttachment?.({
+        docPath: 'C:\\docs\\a.md',
+        bytes: new Uint8Array([1, 2]),
+        mime: 'image/png',
+      }),
+    ).resolves.toEqual(written)
+    await expect(
+      services.fileService.importAttachment?.({
+        docPath: 'C:\\docs\\a.md',
+        sourcePath: 'C:\\in\\图.png',
+      }),
+    ).resolves.toEqual(written)
+    // 剪贴板取图兜底走 rendererHost.readClipboardImage（Rust 平台未接 Err → 桥静默 null）
+    await expect(services.rendererHost.readClipboardImage?.()).resolves.toEqual(image)
+    // 白名单同步：过滤 null/空串后平铺 { docPaths }
+    services.assets.sync(['C:\\docs\\a.md', null, ''])
+    expect(calls.map((call) => call.command)).toEqual([
+      'host_attachment_save',
+      'host_attachment_import',
+      'host_attachment_read_clipboard_image',
+      'host_assets_sync',
+    ])
+    expect(calls[0]?.args).toEqual({
+      input: { docPath: 'C:\\docs\\a.md', bytes: [1, 2], mime: 'image/png' },
+    })
+    expect(calls[1]?.args).toEqual({
+      input: { docPath: 'C:\\docs\\a.md', sourcePath: 'C:\\in\\图.png' },
+    })
+    expect(calls[2]?.args).toBeUndefined()
+    expect(calls[3]?.args).toEqual({ docPaths: ['C:\\docs\\a.md'] })
+  })
+
   it('Tauri 腿未接能力诚实降级：exportPdf/search/saveFault 为 null、closeConfirm 不可用、workspace 无 picker', () => {
     setTauri(true)
     const { invoke } = fakeInvoke(() => null)
