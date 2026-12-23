@@ -39,3 +39,8 @@
 - run `51052809857`（push，head `dcb6a28`）与 `51054241317`（dispatch）：仍全部秒败；CI 未恢复。
 - QA 第十二/十三批已迁完：快 427 + heavy 39 = **466 条**（旧 122 spec：113 等价 / 3 待补视觉或 R4-1 / 6 不适用）；全部待 CI 恢复后回填（run 17+）。
 - 本机推送在途；远端 `dcb6a28`。
+
+## 已解除（2026-12-23 08:56 北京）
+
+- 仓库改为 public（`private:false`，API 改；公开前已扫无完整密钥）；Actions 恢复：run 17 正常分配 runner，Windows/rust/frontend/tickets/heavy 成功；browser-smoke 424/427（3 红为装置时序，QA 订正 `db92c4c`）；macOS job 排队 15min 后 cancelled（runner 0，未执行）。
+- 公开后标准 runner 免费；Actions permissions 保持 Allow all；workflow permissions read、approve PR false；建议外部 fork PR 审批设 Require approval for all outside collaborators。
