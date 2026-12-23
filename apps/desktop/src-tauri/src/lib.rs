@@ -239,10 +239,54 @@ mod tauri_shell {
         crate::commands::outline_data(&tab_id, &text)
     }
 
-    /// `host_settings_snapshot`（旧 `host:settings:snapshot`；M1 探针 R1-9 待验证同步注入方案）。
+    /// `host_settings_snapshot`（旧 `host:settings:snapshot`；R4-1a 起首帧值由 `window.__FEIYE_BOOT__`
+    /// 注入，本 command 保留为既有契约）。
     #[tauri::command]
     fn host_settings_snapshot() -> Option<String> {
         crate::commands::settings_snapshot()
+    }
+
+    /// `host_settings_read`（旧 `host:settings:read`；R4-1a）：`{ raw, problem }`（raw = 归一后原文）。
+    #[tauri::command]
+    fn host_settings_read() -> Result<fye_ipc::settings::SettingsReadResult, String> {
+        crate::commands::settings_read()
+    }
+
+    /// `host_settings_write`（旧 `host:settings:write`；R4-1a）：`{ raw }` → 归一后的原文；
+    /// 坏载荷返回错误（磁盘保留原值）。
+    #[tauri::command]
+    fn host_settings_write(raw: String) -> Result<String, String> {
+        crate::commands::settings_write(&raw)
+    }
+
+    /// `host_settings_flush`（旧 `host:settings:flush`；R4-1a 单向退出兜底）：坏载荷/写失败只吞掉。
+    #[tauri::command]
+    fn host_settings_flush(raw: String) {
+        crate::commands::settings_flush(&raw);
+    }
+
+    /// `host_journal_read`（旧 `host:journal:read`；R4-1a）：`JournalEntry[]`。
+    #[tauri::command]
+    fn host_journal_read() -> Vec<fye_ipc::types::JournalEntry> {
+        crate::commands::journal_read()
+    }
+
+    /// `host_journal_write`（旧 `host:journal:write`；R4-1a）：`{ entries }`；坏条丢、写失败只丢兜底。
+    #[tauri::command]
+    fn host_journal_write(entries: Vec<fye_ipc::types::JournalEntry>) {
+        crate::commands::journal_write(&entries);
+    }
+
+    /// `host_journal_clear`（旧 `host:journal:clear`；R4-1a）：写空 journal。
+    #[tauri::command]
+    fn host_journal_clear() {
+        crate::commands::journal_clear();
+    }
+
+    /// `host_journal_flush`（旧 `host:journal:flush`；R4-1a 单向退出兜底）：与 write 同一份归一/落盘。
+    #[tauri::command]
+    fn host_journal_flush(entries: Vec<fye_ipc::types::JournalEntry>) {
+        crate::commands::journal_flush(&entries);
     }
 
     /// Tauri 2 真壳入口：注册 dialog 插件 + 最小 command + 窗口外壳/原生菜单并运行事件循环。
@@ -257,15 +301,27 @@ mod tauri_shell {
     /// 与原生菜单（`menu_runtime`：菜单/快捷键单表对齐旧 `menu-template.ts`；点击 → `app.emit`）；
     /// Windows 隐藏菜单栏（只留快捷键，可见入口仍是渲染层顶栏下拉）；全屏变化经 Resized 去重后
     /// 发 `host://window/fullscreen-changed`。
+    ///
+    /// R4-1a：首帧同步注入（M4 裁定 ①）——`setup` 里对 `main` 窗口调
+    /// `WebviewWindow::initialization_script`（`app/webview/webview_window.rs`；页面脚本前执行），
+    /// 注入只读 `window.__FEIYE_BOOT__ = { platform, settings, mica }`（[`crate::commands::boot_script`]，
+    /// `settings` = 启动瞬间 `settings_snapshot()` 原文；注入前做旧 `md-studio` 目录只读复制迁移）。
+    /// 本 Pod（Linux）不编 tauri，真壳首帧时序待 Windows/macOS runner + 真机验证。
     pub fn run() {
         let args: Vec<String> = std::env::args().collect();
         let cwd = std::env::current_dir().unwrap_or_default();
         let initial = crate::commands::extract_document_path(&args, &cwd);
+        // R4-1a：先做旧 `md-studio` → `HEHYMD` 目录一次性只读复制迁移（幂等），再取启动快照与 boot 脚本。
+        let _ = crate::commands::migrate_legacy_user_data_if_needed();
+        let snapshot = crate::commands::settings_snapshot();
+        let boot_script = crate::commands::boot_script(
+            crate::commands::platform_name(),
+            snapshot.as_deref(),
+            crate::commands::boot_mica(),
+        );
         // R3-1：菜单启动态——最近打开取设置文件原文（旧 `syncMenu` 的启动态；运行期新增/清空后的
         // 菜单重建待设置桥接线 R3-7/R3-11）。其余视图开关主进程镜像恒 false（与旧 createMenuTemplate 缺省一致）。
-        let recent_files = crate::menu::recent_files_from_settings(
-            crate::commands::settings_snapshot().as_deref(),
-        );
+        let recent_files = crate::menu::recent_files_from_settings(snapshot.as_deref());
         let menu_state = crate::menu::MenuState {
             recent_files,
             ..Default::default()
@@ -282,7 +338,10 @@ mod tauri_shell {
             .manage(crate::menu_runtime::ZoomState::default())
             .setup(move |app| {
                 // R3-1 窗口外壳：标题「扉页」、1280×860、最小 544×480、居中；平台 chrome 尝试见 window_runtime。
-                crate::window_runtime::setup_main_window(app)?;
+                // R4-1a 首帧注入：`initialization_script` 只存在于窗口 builder（Tauri 2.11.6
+                // `WebviewWindowBuilder::initialization_script`，无运行期 setter），当前 `create:false`
+                // 路径由 `window_runtime::create_main_window` 建窗时链上；脚本在页面脚本前执行。
+                crate::window_runtime::setup_main_window(app, Some(boot_script.as_str()))?;
                 // R3-1 原生菜单：单表见 menu.rs（与旧 shared/app-menu.ts + menu-template.ts 逐字对齐）。
                 let menu = crate::menu_runtime::build_menu(app.handle(), &menu_state)?;
                 app.handle().set_menu(menu)?;
@@ -318,6 +377,13 @@ mod tauri_shell {
                 host_files_set_dirty,
                 host_outline_build,
                 host_settings_snapshot,
+                host_settings_read,
+                host_settings_write,
+                host_settings_flush,
+                host_journal_read,
+                host_journal_write,
+                host_journal_clear,
+                host_journal_flush,
             ])
             .run(tauri::generate_context!())
             .expect("error while running Feiye Tauri application");

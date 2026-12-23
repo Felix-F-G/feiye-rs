@@ -2,16 +2,20 @@
 //!
 //! 承接旧仓 `packages/host` 与 `apps/desktop/src/main` 的宿主能力。M0 落四个模块骨架：
 //! - [`files`]：读文本、同目录临时文件 + rename 原子写、mtime 基线冲突判定（`FileStore` trait + `LocalFiles`）；
-//! - [`settings`]：`settings.json` 读取诊断/整份写回（`SettingsStore` trait + `JsonFileSettings`）；
+//! - [`settings`]：`settings.json` 完整语义（v1/v2→v3、逐字段归一/夹范围、`partial`、损坏保留、
+//!   旧 `md-studio` 目录一次性只读复制迁移、平台轴；`SettingsStore` trait + `JsonFileSettings`）；
+//! - [`journal`]：崩溃恢复日志 `journal.json`（`JournalEntry`/`JournalState` 纯模型 + 原子文件后端；
+//!   损坏/空当空 journal，单条坏只丢那条）；
 //! - [`search`]：按行跨文件搜索的最小引擎（字面量/正则、大小写、整词、UTF-16 偏移对齐）；
 //! - [`watch`]：监听面快照轮询（`Watcher` trait + `PollingWatcher`；`notify` 后端 M4 再接）。
 //!
-//! 旧仓 `packages/host` 其余模块（附件策略、资源协议白名单、远程图守卫、journal、最近文件、
+//! 旧仓 `packages/host` 其余模块（附件策略、资源协议白名单、远程图守卫、最近文件、
 //! EOL/编码、Windows 长路径、工作区扫描/变更、串行队列等）映射见 `crates/host/README.md`。
 //! 本 crate 不依赖 `fye-ipc`：领域类型在 app 适配层映射为 IPC 契约类型，保持 crate 边界单向。
 
 pub mod error;
 pub mod files;
+pub mod journal;
 pub mod search;
 pub mod settings;
 pub mod watch;

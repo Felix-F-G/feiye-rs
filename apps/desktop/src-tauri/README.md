@@ -376,7 +376,69 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 | 自动保存（有路径文档） | **M3 可验** | renderer `createAutosave` + `host_files_save`（已注册）；未命名不自动存（与旧一致） |
 | 主题 token 单源/亮暗/排版/设置运行时 | **M3 可验** | TS `themes` 未改；设置运行时 localStorage 后端；R3-6/R3-9 浏览器+e2e + R3-10 真机 |
 
+> **R4-1a（2026-12-23）已落**：设置完整迁移、首帧同步注入、journal 四项（上表前三行）——见 §12；多窗口 `settings.changed` 仍不判/延后（单窗口），关窗确认/PDF/DOCX 不变。
+
 ### 11.3 未验证
 
 - 第 9 次 run 的 Windows/macOS 真壳编译（`host_files_save_html` 仅 Win/mac 编；`FilesSaveHtmlInput` 反序列化 + `blocking_save_file` + `write_export_html`）；真机：导出 HTML 弹保存框/取消/HTML 过滤/中文名/覆盖确认/导出文件内容与旧一致（R3-10）；`exportHtml` 切 `createHostExportSink` 后的 Tauri 端到端（Frontend 落 TS 后一起验）。
 - 未落：settings 最小桥 (e)（Lead 裁定暂不做）、journal/close/PDF/DOCX（见 §11.2）。
+
+## 12. R4-1a settings/journal Rust 完整语义 + 首帧 boot 注入（M4，2026-12-23，Rust Host/Platform）
+
+> 依据：M4 开工裁定 ①（`docs/status/r4-decisions.md`）与 `R4-1a` 拆分（`docs/status/r4-readiness.md` §1.2）。写区：`crates/host/src/{settings,journal,lib}.rs`、`apps/desktop/src-tauri/src/{commands,lib,window_runtime}.rs`、本 README。**未动** `crates/ipc/**`（52 command / 18 event 不变）、`apps/desktop/src/**`（Frontend 落 TS 桥）、`tests/**`、`docs/tickets/**`、根配置/CI。
+> 说明：`window_runtime.rs` 只加 `setup_main_window(app, boot_script)` 参数与建窗链 `initialization_script`（Tauri 2.11.6 的 `initialization_script` 只存在于 `WebviewWindowBuilder`，无运行期 setter；`create:false` 主窗由本模块在 `setup` 里建）。
+
+### 12.1 `crates/host/src/settings.rs`（对齐旧 `packages/host/src/{settings,settings-file}.ts` + `main/user-data-migration.ts`）
+
+- **纯函数**：`parse_settings_report(raw, platform)` / `parse_settings` / `serialize_settings` / `default_settings_for` / 夹范围（`clamp_sidebar_width`/`clamp_editor_font_size`/`clamp_autosave_interval`）/ `normalize_style`/`normalize_theme_mode`/`normalize_recent_files` / `SettingsProblem`（`ok|empty|corrupt|unsupported-version|migrated|partial`，`as_str()` 同旧字面量）。`serialize_settings` 键序与旧 `JSON.stringify` 一致（整数值不带 `.0`；`lastOpenDirs` 只写有值的栏）。
+- **版本迁移**：`SETTINGS_VERSION=3`；v1 → 侧栏保留、新增项默认；v2 → 只把 `editor.fontSize=15` 读成 16（其余逐项保留）；v2 带坏字段 `partial` 优先于 `migrated`；v3 的 15 合法；`version` 缺失/不认识 → `unsupported-version`。
+- **逐字段归一/夹范围**：侧栏宽 `[200,560]`（非有限/缺 width 按皮+平台默认：win settings 280 / outlook 300、mac 240）；字号 `[12,24]`；自动保存间隔 `[500,60000]`；`theme` 只认 light/dark/system；`style` 只认 settings/outlook；`recentFiles` 去重（`\`→`/`+小写）丢空/非字符串、截 10；`lastOpenDirs` 空白串/非字符串丢该栏。缺键＝默认（不算坏数据），键在场且类型不对＝`partial`（含缺整组/缺 `theme` 的旧 `!isRecord`/`normalizeThemeMode !== value` 口径）。
+- **损坏保留**：`read_raw` 不写盘；坏 JSON/非对象 → `corrupt` + 默认值；非 UTF-8 → `raw=None` + `corrupt`；读不了的路径（目录/无权限，旧 `readTextFileSync` 吞错）→ `empty` + 默认值，不抛、不挡启动。
+- **启动迁移**：`JsonFileSettings::migrate_if_needed()`（旧 `createSettingsFileStore`）——`migrated` 读入后立刻原子写 v3，迁移写失败不抛；v3 缺新键读入不回写（保留旧字节）。
+- **读诊断**：`read_report()` = 旧 `host:settings:read`：`raw` = 归一后序列化（恒 `Some`，含损坏/无文件时回退默认值），`problem` = 本次读诊断（非 UTF-8 → corrupt；无文件/空文件 → empty）。
+- **写**：`SettingsStore::write_raw` = 旧 `applySettingsPayload`：`corrupt`/`unsupported-version` 拒绝（错误文案 `设置内容无法解析，已保留原设置`，磁盘原值不动）；其余（含 empty/migrated/partial）归一后原子写，返回归一后原文。`write_raw` 的 parse 用缺省 win32（旧 `applySettingsPayload` 不传 platform），再按本后端平台夹一次宽度（旧 `store.update` 合并链；incoming 已有限，正常路径逐值不变）。
+- **平台轴**：`JsonFileSettings::with_platform("darwin"|"win32")`（缺省 win32，`linux` 同 win）；app 层 `settings_store()` 传 `platform_name()`。
+- **旧 `md-studio` 目录迁移**：`migrate_legacy_user_data(app_data_root)`（默认 `HEHYMD`/`["md-studio"]`/`["settings.json","journal.json"]`）：只复制白名单两文件；旧有新没有才复制；两边都有保留新值（`skipped`）；旧目录只读不删不改名；单文件失败记 `failed` 不抛；幂等。`app_data_root()` = Windows `%APPDATA%`、mac `~/Library/Application Support`；`app_data_dir()` = 根下 `HEHYMD`（数据目录不变）。
+- **API 兼容**：`SettingsStore` trait（`read_raw`/`write_raw`/`snapshot`）与 `JsonFileSettings::new/path` 保留；新增 `with_platform`/`platform`/`read_report`/`migrate_if_needed`。`snapshot()` 仍返回文件**原文**（`host_settings_snapshot` 不坏；boot.settings 取的就是它）。
+- 单测（`cargo test -p fye-host`）：45 passed（settings 20 + journal 8 + 既有 files/search/watch/lib）；覆盖默认/键序往返/夹取/归一/v1/v2→v3/partial 各坏字段/损坏保留/迁移落盘/平台轴/读诊断/写拒绝/非 UTF-8/目录路径/旧目录迁移幂等与自复制防御。
+
+### 12.2 `crates/host/src/journal.rs`（对齐旧 `journal.ts` + `journal-file.ts`）
+
+- `JOURNAL_VERSION=1`、`JOURNAL_FILE_NAME="journal.json"`；`JournalEntry{id,name,pathHint?,text,savedText,updatedAt}` 与 `crates/ipc/src/types.rs::JournalEntry` 同形（app 层映射）；`to_json_value`/`from_json_value` camelCase、`pathHint` 缺省不写。
+- `parse_journal` 不抛：空/坏 JSON/非对象/版本不认识 → 空 journal；单条坏只丢那条；`id` 非空字符串、`text` 字符串是硬条件；`name` 空 → `未命名.md`、`pathHint` 空省略、`savedText` 非字符串 → `""`、`updatedAt` 非有限/非数字 → 0。
+- `serialize_journal` 键序 `version,entries`、条目 `id,name,pathHint?,text,savedText,updatedAt`（整数值不带 `.0`，同旧 `JSON.stringify`）；`upsert_journal_entry`/`remove_journal_entry`/`pending_recoveries` 同旧。
+- `JsonFileJournal::{read,write,write_entries,clear}`：读失败/损坏当空；写 = 父目录自建 + `files::write_atomic` 原子写；`write_entries` 走旧 `writeJournalPayload` 同一份 parse 归一（坏条丢、缺省兜底）；`clear` 写空状态 `{"version":1,"entries":[]}`；写失败只丢兜底（app 层吞错，不抛给渲染层）。
+- 单测（`cargo test -p fye-host`）：8 个（形状/空与坏输入/坏条逐条/序列化键序往返/增删与恢复名单/文件读写无临时文件/损坏与 clear/entries 归一）。
+
+### 12.3 注册 7 条 command（9→16，不新增 52 之外 command）
+
+| command | 入参（Tauri 按名） | 返回 | 语义 |
+|---|---|---|---|
+| `host_settings_read` | — | `{ raw: string\|null, problem }` | 旧 `host:settings:read`：raw=归一后原文，problem=读诊断 |
+| `host_settings_write` | `{ raw: string }` | `string` | 旧 `applySettingsPayload`：归一原子写、返回归一原文；坏载荷 reject（磁盘保留原值） |
+| `host_settings_flush` | `{ raw: string }` | `()` | 退出兜底写；坏载荷/写失败吞掉（旧 send 无回执） |
+| `host_journal_read` | — | `JournalEntry[]` | 旧 `journal.read()`；损坏/空 → `[]` |
+| `host_journal_write` | `{ entries: JournalEntry[] }` | `()` | 旧 `writeJournalPayload`：坏条丢、写失败只丢兜底 |
+| `host_journal_clear` | — | `()` | 旧 `journal.clear()`：写空 journal |
+| `host_journal_flush` | `{ entries: JournalEntry[] }` | `()` | 与 write 同一份归一/落盘（单向退出兜底） |
+
+- `REGISTERED_COMMANDS` 9→16；`generate_handler!` 同步 16 条；`crates/ipc` 未改（52/18 不变）。`host_shell_report_titlebar` 未注册（R4-1c）。
+- 入参与 Frontend `28f858a` 桥对齐：`host_settings_write/flush` 用 `{ raw }`、`host_journal_write/flush` 用 `{ entries }`。
+- `host_settings_snapshot` 保留（既有契约；boot.settings 与之同源）。
+
+### 12.4 同步首帧注入（M4 裁定 ①）
+
+- 形状：只读 `window.__FEIYE_BOOT__ = { platform: 'win32'|'darwin'|'linux', settings: string|null, mica: boolean }`；`platform` 用 `std::env::consts::OS` 映射（`windows`→`win32`、`macos`→`darwin`、其余→`linux`，与 `platform_name()` 同一处）；`settings` = 启动瞬间 `settings_snapshot()` **原文**（`null` = 没有配置文件；前端 `parseSettings` 归一后消费）；`mica` 见下。
+- 注入：`run()` 先做旧目录迁移 → 取启动快照 → 生成脚本；`setup` 调 `window_runtime::setup_main_window(app, Some(&boot_script))`，`create:false` 建窗时链 `WebviewWindowBuilder::initialization_script(script)`（Tauri 2.11.6 源码 `webview_window.rs:945`；`init.js` 之外无运行期 setter）。脚本在页面脚本前执行，形状 `Object.defineProperty(window, "__FEIYE_BOOT__", { value: Object.freeze({...}), writable: false, configurable: false, enumerable: true })`（只读；值由 `serde_json::to_string` 转义，`settings` 原文里的引号/反斜杠/控制字符/中文安全）。
+- `mica` 口径：**先恒 `false`**。旧 `MICA_ARGV_FLAG` = `win32 && Windows build >= 22621`（`main/window-chrome.ts`）；Rust `window_runtime` 当前对 Windows 无条件尝试 `Effect::Mica`（无 build 判定，且 Mica 可见性依赖前端 `data-mica='on'`，未真机验证）——不等价，不冒充「Mica 实际生效」，故 boot.mica 恒 false；真机确认后按实际回填（R4-1c/真机格）。
+- `create:true` 回退路径（当前配置固定 `create:false`）窗口由 Tauri 按配置创建、无创建期 builder 挂脚本，不注入 boot；切回 `create:true` 前须另找注入点。
+- 启动顺序：旧 `md-studio` 目录迁移（幂等）→ 取 `settings_snapshot()` 原文 → 生成 boot 脚本 → 建窗注入；`host_settings_snapshot` 仍可读同一原文。
+- 单测（`cargo test -p feiye-app`）：`boot_payload_and_script_are_json_safe_and_read_only` 覆盖形状、`Object.defineProperty`/`Object.freeze`、`settings` 含引号/反斜杠/换行/中文的 JSON 往返、`settings=None`、`mica=false`、Linux 无数据目录时 `initial_boot_script()` 的 null 快照；`legacy_user_data_migration_from_app_root` 覆盖旧目录迁移；`settings_*`/`journal_*` 覆盖命令面。
+
+### 12.5 验证读数（Pod，-j 2，RUST_TEST_THREADS=2）
+
+- `cargo test -p fye-host -j 2`：**45 passed / 0 failed**（0 ignored；另 0 个 doctest）。
+- `cargo test -p feiye-app -j 2`：**45 passed / 0 failed**（0 ignored；另 0 个 doctest）。
+- workspace 全量 `cargo test --workspace -j 2`、`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings` 读数见提交后回填/Lead 记录（本 Pod 无 tauri 目标编译；`window_runtime.rs`/`lib.rs` 的 Win/mac 分支仅静态核对 Tauri 2.11.6 源码 API）。
+- 未验证（不伪造）：真壳首帧（`initialization_script` 是否在页面脚本前执行、`data-theme`/`data-style`/`data-platform` 不闪）→ Windows/macOS runner + 真机；`%APPDATA%\HEHYMD` 真盘读写与旧 `md-studio` 真目录迁移 → 真机；Windows `Effect::Mica` 与 `build>=22621` 判定 → 真机；`host_settings_read/write/flush`、`host_journal_*` 的真壳 invoke 握手与退出 flush → runner/真机；mac `~/Library/Application Support/HEHYMD` → 真机。
+- 未落/待办：`crates/host/README.md` 映射表（R4-1a 行）与 `crates/ipc/README.md` 注册表未改（不在本票 Rust 写区）；票面 Notes/遗留由 Lead 回填（`docs/tickets/**` 为 Lead 写区）。

@@ -1,17 +1,25 @@
 //! M1 最小 command 实现（R1-3/R1-7 真壳探针；逻辑跨平台可单测，真壳注册在 `lib.rs::tauri_shell`）。
 //!
-//! 已接 8 条（与 `crates/ipc` + `docs/architecture/ipc-contract.md` 同名同形；R3-2 加 `host_outline_build`）：
+//! 已接 16 条（与 `crates/ipc` + `docs/architecture/ipc-contract.md` 同名同形；R3-2 加 `host_outline_build`，
+//! R4-1a 加 settings/journal 7 条）：
 //! - `host_describe`：`{ name: 扉页, version, platform }`（旧 `host:describe`）；
 //! - `host_files_read`：`fye_host::files::read_text` → `HostFileContent`（含 mtimeMs 基线）；
 //! - `host_files_save`：**已有路径**原地保存（`fye_host::files::save`：原子写 + mtime 冲突判定）→ `HostSaveOutcome`；
 //! - `host_files_open`：**M1 探针最小语义**（见下）；
 //! - `host_settings_snapshot`：读 `%APPDATA%\HEHYMD\settings.json`（macOS `~/Library/Application Support/HEHYMD/settings.json`）
-//!   原文（旧 `settings.snapshot()`；M1 探针 R1-9 的同步注入方案待定，这里只做 command 侧读文件）；
+//!   原文（旧 `settings.snapshot()`；R4-1a 起首帧值由 `window.__FEIYE_BOOT__` 注入，本 command 保留）；
+//! - `host_settings_read/write/flush`：R4-1a 设置完整语义（旧 `settings.*`；读诊断 `{raw, problem}`、
+//!   写 = 旧 `applySettingsPayload` 归一后原子写并返回原文、flush 单向退出兜底）；
+//! - `host_journal_read/write/clear/flush`：R4-1a 崩溃恢复日志（旧 `journal.*`；`%APPDATA%\HEHYMD\journal.json`）；
 //! - `host_files_initial`：启动参数/`open-file` 文件（旧 `files.initialFile()`；R1-5 已接 argv：启动时
 //!   `extract_document_path` 解析并存槽，`read_initial_document` 消费一次；macOS `open-file` 仍未接）；
 //! - `host_files_set_dirty`：未保存标签计数（旧 `send('host:files:set-dirty', count)`，单向无返回；关窗确认 R1-2 前只记账）；
 //! - `host_outline_build`：R3-2 Rust 解析接线——`fye_md_core::parse_document` + `build_outline` →
 //!   `OutlineData`（旧 `packages/host/src/outline.ts` 的 `buildOutlineData` 同形；outline 引擎已 25/25 oracle 0 diff）。
+//!
+//! 首帧同步注入（R4-1a，M4 裁定 ①）：`run()` 在 `setup` 里用 `initialization_script` 于页面脚本前注入
+//! 只读 `window.__FEIYE_BOOT__ = { platform, settings, mica }`（[`boot_script`]）；`host_settings_snapshot`
+//! 保留为既有 command。
 //!
 //! 对话框（R1-2，task-13）：真「打开」/「另存为」由 `lib.rs::tauri_shell` 接 `tauri-plugin-dialog`
 //! （仅 Windows/macOS 编译；`app.dialog().file().blocking_pick_file/save_file`）。本模块保持跨平台纯逻辑：
@@ -23,14 +31,24 @@
 //!   html/htm，对齐旧 `file-bridge.ts` `saveHtmlDocument`）后调 [`write_export_html`] 原子写；
 //!   导出渲染仍在渲染层（TS `@md-studio/export`，ADR-0004 A），Rust 只做「问路径 + 写字节」。
 //!
-//! 其余 43 条 command 与 18 条 event 待 R1-9/R3-x/R4-x 按 `docs/architecture/ipc-contract.md` 接线。
+//! 其余 36 条 command 与 18 条 event 待 R1-9/R3-x/R4-x 按 `docs/architecture/ipc-contract.md` 接线。
 
 use fye_host::files::{self, SaveOutcome};
-use fye_host::settings::{JsonFileSettings, SettingsStore};
+use fye_host::journal::{JournalEntry as HostJournalEntry, JsonFileJournal};
+use fye_host::settings::{
+    DEFAULT_SHELL_STYLE, JsonFileSettings, LegacyMigration, SettingsProblem as HostSettingsProblem,
+    SettingsStore, USER_DATA_DIR_NAME, default_settings_for, migrate_legacy_user_data,
+    serialize_settings,
+};
 use fye_ipc::files::FilesSaveInput;
 use fye_ipc::outline::{OutlineData, OutlineEmptyState, OutlineEntry};
-use fye_ipc::types::{HostFileContent, HostFileRef, HostInfo, HostSaveOutcome};
+use fye_ipc::settings::SettingsReadResult;
+use fye_ipc::types::{
+    HostFileContent, HostFileRef, HostInfo, HostSaveOutcome, JournalEntry,
+    SettingsProblem as IpcSettingsProblem,
+};
 use fye_md_core::{OutlineNode, build_outline, parse_document};
+use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -43,13 +61,13 @@ pub const PRODUCT_DISPLAY_NAME: &str = "扉页";
 pub const OPEN_FILTER_EXTENSIONS: &[&str] = &["md", "markdown", "mdown", "mdx", "txt"];
 
 /// 平台名（旧 preload `process.platform` 原值：`win32` / `darwin`；其它为 `linux`）。
+/// R4-1a：`std::env::consts::OS` 映射（`windows`→`win32`、`macos`→`darwin`、其余→`linux`），
+/// 同时供 `host_describe.platform`、boot 注入与设置平台轴（mac 侧栏默认 240）使用。
 pub fn platform_name() -> &'static str {
-    if cfg!(target_os = "windows") {
-        "win32"
-    } else if cfg!(target_os = "macos") {
-        "darwin"
-    } else {
-        "linux"
+    match std::env::consts::OS {
+        "windows" => "win32",
+        "macos" => "darwin",
+        _ => "linux",
     }
 }
 
@@ -62,26 +80,59 @@ pub fn describe() -> HostInfo {
     }
 }
 
-/// 平台数据目录下的 `HEHYMD`（数据目录不改：Windows `%APPDATA%\HEHYMD`、
-/// macOS `~/Library/Application Support/HEHYMD`；Linux 非产品目标，返回 `None`）。
-pub fn app_data_dir() -> Option<PathBuf> {
+/// 平台数据根目录（Windows `%APPDATA%`、macOS `~/Library/Application Support`；Linux 非产品目标返回 `None`）。
+/// 旧 `user-data-migration.ts` 的 `appDataDir`（**不含**应用名段）。
+pub fn app_data_root() -> Option<PathBuf> {
     if cfg!(target_os = "windows") {
-        std::env::var_os("APPDATA").map(|base| PathBuf::from(base).join("HEHYMD"))
+        std::env::var_os("APPDATA").map(PathBuf::from)
     } else if cfg!(target_os = "macos") {
         std::env::var_os("HOME").map(|base| {
             PathBuf::from(base)
                 .join("Library")
                 .join("Application Support")
-                .join("HEHYMD")
         })
     } else {
         None
     }
 }
 
+/// 平台数据目录下的 `HEHYMD`（数据目录不改：Windows `%APPDATA%\HEHYMD`、
+/// macOS `~/Library/Application Support/HEHYMD`；Linux 非产品目标，返回 `None`）。
+pub fn app_data_dir() -> Option<PathBuf> {
+    app_data_root().map(|root| root.join(USER_DATA_DIR_NAME))
+}
+
 /// 设置文件路径（旧 `userData/settings.json`；`userData` 显式钉在 `HEHYMD`）。
 pub fn settings_path() -> Option<PathBuf> {
     app_data_dir().map(|dir| dir.join("settings.json"))
+}
+
+/// journal 文件路径（旧 `userData/journal.json`）。
+pub fn journal_path() -> Option<PathBuf> {
+    app_data_dir().map(|dir| dir.join(fye_host::journal::JOURNAL_FILE_NAME))
+}
+
+/// 真壳设置后端（平台轴穿进解析链：mac 新装侧栏默认 240、win 300/280）。
+pub fn settings_store() -> Option<JsonFileSettings> {
+    settings_path().map(|path| JsonFileSettings::new(path).with_platform(platform_name()))
+}
+
+/// 真壳 journal 后端。
+pub fn journal_store() -> Option<JsonFileJournal> {
+    journal_path().map(JsonFileJournal::new)
+}
+
+/// 启动时旧 `md-studio` 目录一次性只读复制迁移（旧 `migrateLegacyUserData`；默认参数即真实路径形状）。
+pub fn migrate_legacy_user_data_at(app_data_root: &Path) -> LegacyMigration {
+    migrate_legacy_user_data(app_data_root)
+}
+
+/// 启动迁移（真壳路径）：把 `%APPDATA%\md-studio` 下白名单两文件只读复制到 `%APPDATA%\HEHYMD`；
+/// 无数据根（非产品 Linux）时什么也不做。幂等：新目录已有则跳过，旧目录只读不删。
+pub fn migrate_legacy_user_data_if_needed() -> LegacyMigration {
+    app_data_root().map_or_else(LegacyMigration::default, |root| {
+        migrate_legacy_user_data(&root)
+    })
 }
 
 fn file_name_of(path: &Path) -> String {
@@ -160,9 +211,222 @@ pub fn settings_snapshot_at(path: &Path) -> Option<String> {
     JsonFileSettings::new(path).snapshot()
 }
 
-/// `host_settings_snapshot`：启动瞬间设置原文（旧同步快照；Tauri invoke 异步，M1 探针 R1-9 待验证同步注入方案）。
+/// `host_settings_snapshot`：启动瞬间设置原文（旧同步快照；Tauri invoke 异步，R4-1a 起首帧值
+/// 由 `window.__FEIYE_BOOT__.settings` 注入，本 command 保留为既有契约）。
 pub fn settings_snapshot() -> Option<String> {
     settings_path().and_then(|path| settings_snapshot_at(&path))
+}
+
+/// 旧 `SettingsProblem` → IPC 契约枚举（host crate 不依赖 `fye-ipc`，在 app 适配层映射）。
+pub fn ipc_settings_problem(problem: HostSettingsProblem) -> IpcSettingsProblem {
+    match problem {
+        HostSettingsProblem::Ok => IpcSettingsProblem::Ok,
+        HostSettingsProblem::Empty => IpcSettingsProblem::Empty,
+        HostSettingsProblem::Corrupt => IpcSettingsProblem::Corrupt,
+        HostSettingsProblem::UnsupportedVersion => IpcSettingsProblem::UnsupportedVersion,
+        HostSettingsProblem::Migrated => IpcSettingsProblem::Migrated,
+        HostSettingsProblem::Partial => IpcSettingsProblem::Partial,
+    }
+}
+
+fn host_error_message(error: fye_host::HostError) -> String {
+    match error {
+        fye_host::HostError::InvalidInput(message) => message,
+        other => other.to_string(),
+    }
+}
+
+/// `host_settings_read`（指定路径版；单测用）：旧 `host:settings:read` 语义——
+/// `raw` = 归一后序列化（恒 `Some`），`problem` = 读诊断（旧 main 读盘 + 平台轴归一）。
+pub fn settings_read_at(path: &Path, platform: &str) -> Result<SettingsReadResult, String> {
+    let store = JsonFileSettings::new(path).with_platform(platform);
+    let report = store.read_report().map_err(host_error_message)?;
+    Ok(SettingsReadResult {
+        raw: report.raw,
+        problem: ipc_settings_problem(report.problem),
+    })
+}
+
+/// `host_settings_read`：读设置诊断（无数据目录的非产品 Linux 回退默认值 + empty，不报错）。
+pub fn settings_read() -> Result<SettingsReadResult, String> {
+    if let Some(store) = settings_store() {
+        let report = store.read_report().map_err(host_error_message)?;
+        return Ok(SettingsReadResult {
+            raw: report.raw,
+            problem: ipc_settings_problem(report.problem),
+        });
+    }
+    let defaults = default_settings_for(DEFAULT_SHELL_STYLE, platform_name());
+    Ok(SettingsReadResult {
+        raw: Some(serialize_settings(&defaults)),
+        problem: IpcSettingsProblem::Empty,
+    })
+}
+
+/// `host_settings_write`（指定路径版；单测用）：旧 `applySettingsPayload` 语义——
+/// 损坏/版本不认识拒绝并保留磁盘原值，其余归一后原子写，返回归一后的原文。
+pub fn settings_write_at(path: &Path, raw: &str) -> Result<String, String> {
+    JsonFileSettings::new(path)
+        .write_raw(raw)
+        .map_err(host_error_message)
+}
+
+/// `host_settings_write`：写设置（返回归一后的原文；坏载荷报错，磁盘保留原值）。
+pub fn settings_write(raw: &str) -> Result<String, String> {
+    let store = settings_store().ok_or_else(|| "无法定位设置目录（HEHYMD）".to_string())?;
+    store.write_raw(raw).map_err(host_error_message)
+}
+
+/// `host_settings_flush`（指定路径版；单测用）：退出兜底写，坏载荷/写失败只吞掉（旧 send 无回执）。
+pub fn settings_flush_at(path: &Path, raw: &str) {
+    let _ = JsonFileSettings::new(path).write_raw(raw);
+}
+
+/// `host_settings_flush`：退出 flush 单向落盘；坏载荷/写失败保留现状，不抛给渲染层。
+pub fn settings_flush(raw: &str) {
+    if let Some(store) = settings_store() {
+        let _ = store.write_raw(raw);
+    }
+}
+
+/// IPC `JournalEntry` → host 领域条目。
+pub fn journal_entry_from_ipc(entry: &JournalEntry) -> HostJournalEntry {
+    HostJournalEntry {
+        id: entry.id.clone(),
+        name: entry.name.clone(),
+        path_hint: entry.path_hint.clone(),
+        text: entry.text.clone(),
+        saved_text: entry.saved_text.clone(),
+        updated_at: entry.updated_at,
+    }
+}
+
+/// host 领域条目 → IPC `JournalEntry`。
+pub fn journal_entry_to_ipc(entry: HostJournalEntry) -> JournalEntry {
+    JournalEntry {
+        id: entry.id,
+        name: entry.name,
+        path_hint: entry.path_hint,
+        text: entry.text,
+        saved_text: entry.saved_text,
+        updated_at: entry.updated_at,
+    }
+}
+
+/// `host_journal_read`（指定路径版；单测用）：读 journal（损坏/空 → 空数组）。
+pub fn journal_read_at(path: &Path) -> Vec<JournalEntry> {
+    JsonFileJournal::new(path)
+        .read()
+        .entries
+        .into_iter()
+        .map(journal_entry_to_ipc)
+        .collect()
+}
+
+/// `host_journal_read`：读崩溃恢复日志（旧 `journal.read()` → `JournalEntry[]`）。
+pub fn journal_read() -> Vec<JournalEntry> {
+    journal_store()
+        .map(|store| {
+            store
+                .read()
+                .entries
+                .into_iter()
+                .map(journal_entry_to_ipc)
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// `host_journal_write`（指定路径版；单测用）：旧 `writeJournalPayload` 归一后原子写。
+pub fn journal_write_at(path: &Path, entries: &[JournalEntry]) -> Result<(), String> {
+    let host_entries: Vec<HostJournalEntry> = entries.iter().map(journal_entry_from_ipc).collect();
+    JsonFileJournal::new(path)
+        .write_entries(&host_entries)
+        .map_err(|error| error.to_string())
+}
+
+/// `host_journal_write`：写 journal（坏载荷丢坏条、写失败只丢兜底，不抛给渲染层——旧语义）。
+pub fn journal_write(entries: &[JournalEntry]) {
+    if let Some(store) = journal_store() {
+        let host_entries: Vec<HostJournalEntry> =
+            entries.iter().map(journal_entry_from_ipc).collect();
+        let _ = store.write_entries(&host_entries);
+    }
+}
+
+/// `host_journal_clear`（指定路径版；单测用）：写空 journal（`{"version":1,"entries":[]}`）。
+pub fn journal_clear_at(path: &Path) -> Result<(), String> {
+    JsonFileJournal::new(path)
+        .clear()
+        .map_err(|error| error.to_string())
+}
+
+/// `host_journal_clear`：清空 journal（旧 `journal.clear()`；写失败只丢兜底）。
+pub fn journal_clear() {
+    if let Some(store) = journal_store() {
+        let _ = store.clear();
+    }
+}
+
+/// `host_journal_flush`（指定路径版；单测用）：退出兜底写，与 write 同一份归一/落盘。
+pub fn journal_flush_at(path: &Path, entries: &[JournalEntry]) -> Result<(), String> {
+    journal_write_at(path, entries)
+}
+
+/// `host_journal_flush`：退出 flush 单向落盘（旧 send 无回执；坏载荷/写失败不抛）。
+pub fn journal_flush(entries: &[JournalEntry]) {
+    journal_write(entries);
+}
+
+/// 首帧启动对象（M4 裁定 ①）：`window.__FEIYE_BOOT__` 的 JSON 形状。
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BootPayload {
+    /// `'win32' | 'darwin' | 'linux'`（`std::env::consts::OS` 映射）。
+    pub platform: String,
+    /// 启动瞬间 `settings_snapshot()` 原文（`null` = 没有配置文件）；前端 `parseSettings` 归一后消费。
+    pub settings: Option<String>,
+    /// Mica 握手值（旧 `MICA_ARGV_FLAG`）：true 才置 `data-mica='on'`。
+    pub mica: bool,
+}
+
+/// 构造首帧启动对象（纯逻辑；`settings` 原文按 JSON 转义，注入脚本由 [`boot_script`] 生成）。
+pub fn boot_payload(platform: &str, settings: Option<&str>, mica: bool) -> BootPayload {
+    BootPayload {
+        platform: platform.to_string(),
+        settings: settings.map(str::to_string),
+        mica,
+    }
+}
+
+/// Mica 握手值（旧 Electron：`win32` 且 Windows build ≥ 22621 才 true）。
+///
+/// R4-1a 先恒 `false`：旧 MICA 标记的等价物是 `win32 && build≥22621`，Rust `window_runtime`
+/// 当前对 Windows 无条件尝试 `Effect::Mica`（无 build 判定，可见性未真机验证）；在真机验证前
+/// 不冒充「Mica 实际生效」，故 boot 恒 false（前端不置 `data-mica='on'`）。真机确认后按实际回填
+/// （R4-1c/真机格）。
+pub fn boot_mica() -> bool {
+    false
+}
+
+/// 构造首帧注入脚本（Tauri `initialization_script`，在页面脚本前执行）：
+/// 只读 `window.__FEIYE_BOOT__ = { platform, settings, mica }`。
+///
+/// 用 `Object.defineProperty(..., { writable: false, configurable: false })` + `Object.freeze`
+/// 双重只读；值走 `serde_json::to_string` 转义（`settings` 原文里的引号/反斜杠/控制字符/中文安全）。
+pub fn boot_script(platform: &str, settings: Option<&str>, mica: bool) -> String {
+    let payload = boot_payload(platform, settings, mica);
+    let json = serde_json::to_string(&payload)
+        .unwrap_or_else(|_| r#"{"platform":"linux","settings":null,"mica":false}"#.to_string());
+    format!(
+        "Object.defineProperty(window, \"__FEIYE_BOOT__\", {{ value: Object.freeze({json}), writable: false, configurable: false, enumerable: true }});"
+    )
+}
+
+/// 真壳启动首帧注入脚本：先做旧 `md-studio` 目录迁移（幂等），再取启动瞬间 `settings_snapshot()` 原文。
+pub fn initial_boot_script() -> String {
+    let _ = migrate_legacy_user_data_if_needed();
+    let snapshot = settings_snapshot();
+    boot_script(platform_name(), snapshot.as_deref(), boot_mica())
 }
 
 /// 启动参数里的文档路径（对齐旧 `shared/argv.ts` 的 `extractDocumentPath`，R1-5）。
@@ -330,8 +594,9 @@ fn to_outline_entry(
     OutlineEntry { children, ..entry }
 }
 
-/// M1 探针已注册的 command 名（与 `lib.rs::tauri_shell` 的 `generate_handler!` 一一对应；
-/// Linux 单测核对它们在 `fye_ipc::COMMANDS` 里）。
+/// 已注册的 command 名（与 `lib.rs::tauri_shell` 的 `generate_handler!` 一一对应；
+/// Linux 单测核对它们在 `fye_ipc::COMMANDS` 里）。R4-1a：9→16（settings read/write/flush +
+/// journal read/write/clear/flush）。
 pub const REGISTERED_COMMANDS: &[&str] = &[
     fye_ipc::commands::DESCRIBE,
     fye_ipc::commands::files::OPEN,
@@ -342,6 +607,13 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     fye_ipc::commands::files::SET_DIRTY,
     fye_ipc::commands::outline::BUILD,
     fye_ipc::commands::settings::SNAPSHOT,
+    fye_ipc::commands::settings::READ,
+    fye_ipc::commands::settings::WRITE,
+    fye_ipc::commands::settings::FLUSH,
+    fye_ipc::commands::journal::READ,
+    fye_ipc::commands::journal::WRITE,
+    fye_ipc::commands::journal::CLEAR,
+    fye_ipc::commands::journal::FLUSH,
 ];
 
 #[cfg(test)]
@@ -389,7 +661,7 @@ mod tests {
 
     #[test]
     fn registered_commands_are_contract_names() {
-        assert_eq!(REGISTERED_COMMANDS.len(), 9);
+        assert_eq!(REGISTERED_COMMANDS.len(), 16);
         for name in REGISTERED_COMMANDS {
             assert!(fye_ipc::is_command(name), "未登记的 command：{name}");
         }
@@ -405,6 +677,13 @@ mod tests {
                 "host_files_set_dirty",
                 "host_outline_build",
                 "host_settings_snapshot",
+                "host_settings_read",
+                "host_settings_write",
+                "host_settings_flush",
+                "host_journal_read",
+                "host_journal_write",
+                "host_journal_clear",
+                "host_journal_flush",
             ]
         );
     }
@@ -896,5 +1175,321 @@ mod tests {
         assert!(take_initial_document(&slot).is_none(), "读失败也已消费");
         let empty: InitialDocumentSlot = Mutex::new(None);
         assert!(read_initial_document(&empty).is_none());
+    }
+
+    /// R4-1a：`host_settings_read` 旧 `host:settings:read` 语义（raw=归一后序列化 + problem 诊断）。
+    #[test]
+    fn settings_read_returns_normalized_raw_and_problem() {
+        let dir = TempDir::new("settings-read");
+        let path = dir.path().join("HEHYMD").join("settings.json");
+        // 没有文件：默认值 + empty
+        let read = settings_read_at(&path, "win32").unwrap();
+        assert_eq!(read.problem, IpcSettingsProblem::Empty);
+        let raw = read.raw.expect("read 恒回归一后原文");
+        assert!(raw.contains(r#""style":"outlook""#), "{raw}");
+        assert!(raw.contains(r#""width":300"#), "{raw}");
+        assert!(!path.exists(), "读不建文件");
+
+        // v1 文件：problem=migrated，raw 归一为 v3
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(
+            &path,
+            r#"{"version":1,"sidebar":{"width":412,"collapsed":true}}"#,
+        )
+        .unwrap();
+        let read = settings_read_at(&path, "win32").unwrap();
+        assert_eq!(read.problem, IpcSettingsProblem::Migrated);
+        let raw = read.raw.unwrap();
+        assert!(raw.contains(r#""version":3"#), "{raw}");
+        assert!(raw.contains(r#""width":412"#), "{raw}");
+        // 读不写盘（迁移由启动/migrate_if_needed 负责）
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            r#"{"version":1,"sidebar":{"width":412,"collapsed":true}}"#
+        );
+
+        // v3 坏字段 → partial，字段逐项兜底
+        fs::write(
+            &path,
+            r#"{"version":3,"sidebar":{"width":300},"theme":"solarized","autosave":{"enabled":true,"intervalMs":2000},"editor":{"fontSize":16}}"#,
+        )
+        .unwrap();
+        let read = settings_read_at(&path, "win32").unwrap();
+        assert_eq!(read.problem, IpcSettingsProblem::Partial);
+        assert!(read.raw.unwrap().contains(r#""theme":"system""#));
+
+        // 损坏 → corrupt + 默认值；原文件保留
+        fs::write(&path, "{bad").unwrap();
+        let read = settings_read_at(&path, "win32").unwrap();
+        assert_eq!(read.problem, IpcSettingsProblem::Corrupt);
+        assert!(read.raw.unwrap().contains(r#""style":"outlook""#));
+        assert_eq!(fs::read_to_string(&path).unwrap(), "{bad");
+    }
+
+    /// R4-1a：`host_settings_write` = 旧 `applySettingsPayload`；坏载荷拒绝且不动盘；flush 吞错。
+    #[test]
+    fn settings_write_normalizes_rejects_and_flush_swallows() {
+        let dir = TempDir::new("settings-write");
+        let path = dir.path().join("HEHYMD").join("settings.json");
+        // 合法载荷：归一（夹字号/补默认组/强制 v3）并原子写
+        let written = settings_write_at(
+            &path,
+            r#"{"version":3,"theme":"dark","editor":{"fontSize":999}}"#,
+        )
+        .unwrap();
+        assert!(written.contains(r#""version":3"#), "{written}");
+        assert!(written.contains(r#""theme":"dark""#), "{written}");
+        assert!(written.contains(r#""fontSize":24"#), "{written}");
+        assert_eq!(fs::read_to_string(&path).unwrap(), written);
+        let read = settings_read_at(&path, "win32").unwrap();
+        assert_eq!(read.problem, IpcSettingsProblem::Ok);
+        assert_eq!(read.raw.as_deref(), Some(written.as_str()));
+
+        // 坏载荷：拒绝、保留磁盘原值（错误消息对齐旧 `设置内容无法解析，已保留原设置`）
+        for bad in [
+            "not json",
+            "[1,2,3]",
+            r#"{"theme":"dark"}"#,
+            r#"{"version":99}"#,
+        ] {
+            let error = settings_write_at(&path, bad).unwrap_err();
+            assert!(error.contains("设置内容无法解析，已保留原设置"), "{error}");
+            assert_eq!(fs::read_to_string(&path).unwrap(), written);
+        }
+
+        // v1 载荷（migrated）也接受并归一写回 v3（旧 applySettingsPayload 接受 migrated/partial）
+        let migrated = settings_write_at(
+            &path,
+            r#"{"version":1,"sidebar":{"width":400,"collapsed":true}}"#,
+        )
+        .unwrap();
+        assert!(migrated.contains(r#""version":3"#), "{migrated}");
+        assert!(migrated.contains(r#""width":400"#), "{migrated}");
+
+        // flush：坏载荷吞掉、保留磁盘现状；好载荷照常落盘
+        let before = fs::read_to_string(&path).unwrap();
+        settings_flush_at(&path, "{bad");
+        assert_eq!(fs::read_to_string(&path).unwrap(), before);
+        settings_flush_at(
+            &path,
+            r#"{"version":3,"theme":"light","editor":{"fontSize":18}}"#,
+        );
+        let read = settings_read_at(&path, "win32").unwrap();
+        assert!(read.raw.unwrap().contains(r#""theme":"light""#));
+    }
+
+    /// R4-1a：平台轴穿进读/写链（mac 缺 width → 240；win → 300）。
+    #[test]
+    fn settings_platform_axis_through_commands() {
+        let dir = TempDir::new("settings-platform");
+        let path = dir.path().join("HEHYMD").join("settings.json");
+        let mac = settings_read_at(&path, "darwin").unwrap();
+        assert!(mac.raw.unwrap().contains(r#""width":240"#));
+        let win = settings_read_at(&path, "win32").unwrap();
+        assert!(win.raw.unwrap().contains(r#""width":300"#));
+        // 写路径走旧 `applySettingsPayload` 口径：先按缺省 win32 归一（缺 width → 300），再按 store
+        // 平台夹一次（300 已有限 → 逐值不变；旧 `store.update(incoming)` 同口径）。
+        let written = settings_write_at(
+            &path,
+            r#"{"version":3,"style":"settings","sidebar":{"collapsed":false},"theme":"system","autosave":{"enabled":true,"intervalMs":2000},"editor":{"fontSize":16}}"#,
+        )
+        .unwrap();
+        assert!(written.contains(r#""width":280"#), "{written}");
+        let darwin_store = JsonFileSettings::new(&path).with_platform("darwin");
+        let darwin_written = darwin_store
+            .write_raw(
+                r#"{"version":3,"style":"outlook","sidebar":{"collapsed":false},"theme":"system","autosave":{"enabled":true,"intervalMs":2000},"editor":{"fontSize":16}}"#,
+            )
+            .unwrap();
+        // 旧行为：incoming 的宽度在 parse 阶段已按 win 落成有限 300，update 的平台收口不改有限值。
+        assert!(
+            darwin_written.contains(r#""width":300"#),
+            "{darwin_written}"
+        );
+    }
+
+    /// R4-1a：journal 四条 command 的纯逻辑面（读写/归一/clear/损坏/flush）。
+    #[test]
+    fn journal_commands_roundtrip_normalize_and_clear() {
+        let dir = TempDir::new("journal-cmd");
+        let path = dir.path().join("HEHYMD").join("journal.json");
+        // 没有文件 → 空数组，不建文件
+        assert!(journal_read_at(&path).is_empty());
+        assert!(!path.exists());
+
+        let entries = vec![
+            JournalEntry {
+                id: "t1".into(),
+                name: "a.md".into(),
+                path_hint: Some("C:\\doc\\a.md".into()),
+                text: "草稿".into(),
+                saved_text: "已保存".into(),
+                updated_at: 1_700_000_000_000.0,
+            },
+            JournalEntry {
+                id: "t2".into(),
+                name: "".into(),
+                path_hint: None,
+                text: "未命名草稿".into(),
+                saved_text: "".into(),
+                updated_at: 0.0,
+            },
+        ];
+        journal_write_at(&path, &entries).unwrap();
+        let read = journal_read_at(&path);
+        assert_eq!(read.len(), 2);
+        assert_eq!(read[0], entries[0]);
+        // 空 name 归一为 未命名.md（旧 parseEntry 口径）
+        assert_eq!(read[1].name, "未命名.md");
+        assert_eq!(read[1].path_hint, None);
+        // IPC 形状：camelCase、pathHint 缺省不写
+        let json = serde_json::to_value(&read[1]).unwrap();
+        assert_eq!(
+            json,
+            serde_json::json!({
+                "id": "t2", "name": "未命名.md", "text": "未命名草稿",
+                "savedText": "", "updatedAt": 0.0
+            })
+        );
+        // 落盘原文键序与旧 TS 一致
+        assert!(
+            fs::read_to_string(&path)
+                .unwrap()
+                .starts_with(r#"{"version":1,"entries":[{"id":"t1","name":"a.md","pathHint":"C:\\doc\\a.md","text":"草稿","savedText":"已保存","updatedAt":1700000000000}"#)
+        );
+
+        // 坏条（空 id）丢弃，不牵连整份
+        journal_write_at(
+            &path,
+            &[
+                JournalEntry {
+                    id: "".into(),
+                    name: "x.md".into(),
+                    path_hint: None,
+                    text: "坏".into(),
+                    saved_text: "".into(),
+                    updated_at: 1.0,
+                },
+                entries[0].clone(),
+            ],
+        )
+        .unwrap();
+        let read = journal_read_at(&path);
+        assert_eq!(read.len(), 1);
+        assert_eq!(read[0].id, "t1");
+
+        // clear → 空 journal（文件保留为空状态）
+        journal_clear_at(&path).unwrap();
+        assert!(journal_read_at(&path).is_empty());
+        assert_eq!(
+            fs::read_to_string(&path).unwrap(),
+            r#"{"version":1,"entries":[]}"#
+        );
+
+        // 损坏文件 → 空数组（不挡启动）；flush 与 write 同语义
+        fs::write(&path, "not json").unwrap();
+        assert!(journal_read_at(&path).is_empty());
+        journal_flush_at(&path, &entries[..1]).unwrap();
+        assert_eq!(journal_read_at(&path).len(), 1);
+        assert_eq!(journal_read_at(&path)[0].id, "t1");
+    }
+
+    /// R4-1a：boot 载荷/注入脚本形状与 JSON 转义（`settings` 原文里的引号/反斜杠/换行/中文）。
+    #[test]
+    fn boot_payload_and_script_are_json_safe_and_read_only() {
+        assert_eq!(
+            serde_json::to_value(boot_payload("win32", Some(r#"{"theme":"dark"}"#), false))
+                .unwrap(),
+            serde_json::json!({
+                "platform": "win32",
+                "settings": "{\"theme\":\"dark\"}",
+                "mica": false
+            })
+        );
+        assert_eq!(
+            serde_json::to_value(boot_payload("darwin", None, false)).unwrap(),
+            serde_json::json!({"platform": "darwin", "settings": null, "mica": false})
+        );
+        assert!(
+            !boot_mica(),
+            "R4-1a：Mica 握手先恒 false（真机验证前不冒充生效）"
+        );
+
+        let settings_raw = "{\"theme\":\"dark\",\"recentFiles\":[\"C:\\\\a\\\\b.md\"],\"x\":\"引号\\\"与\\n换行中文\"}";
+        let script = boot_script("win32", Some(settings_raw), false);
+        assert!(
+            script.contains("Object.defineProperty(window, \"__FEIYE_BOOT__\""),
+            "{script}"
+        );
+        assert!(
+            script.contains("writable: false, configurable: false"),
+            "{script}"
+        );
+        assert!(script.contains("Object.freeze("), "{script}");
+        // 从脚本里抠出 JSON 并解析：必须与 payload 逐值相等（转义安全）
+        let start = script.find("Object.freeze(").unwrap() + "Object.freeze(".len();
+        let end = script.find("), writable: false").unwrap();
+        let embedded: serde_json::Value = serde_json::from_str(&script[start..end]).unwrap();
+        assert_eq!(embedded["platform"], "win32");
+        assert_eq!(embedded["settings"], settings_raw);
+        assert_eq!(embedded["mica"], serde_json::json!(false));
+        // settings=None → JSON null
+        let script = boot_script("linux", None, false);
+        assert!(
+            script.contains(r#"{"platform":"linux","settings":null,"mica":false}"#),
+            "{script}"
+        );
+        // 无数据目录（本 Pod Linux）：initial_boot_script 走 no-op 迁移 + null 快照
+        let script = initial_boot_script();
+        assert!(script.contains(r#""settings":null"#), "{script}");
+        assert!(
+            script.contains(&format!(r#""platform":"{}""#, platform_name())),
+            "{script}"
+        );
+    }
+
+    /// R4-1a：旧 `md-studio` 目录只读复制迁移（app 层入口；幂等、旧目录原样、白名单两文件）。
+    #[test]
+    fn legacy_user_data_migration_from_app_root() {
+        let dir = TempDir::new("legacy-app");
+        let root = dir.path();
+        let legacy = root.join("md-studio");
+        fs::create_dir_all(&legacy).unwrap();
+        fs::write(
+            legacy.join("settings.json"),
+            r#"{"version":3,"theme":"dark"}"#,
+        )
+        .unwrap();
+        fs::write(legacy.join("journal.json"), r#"{"version":1,"entries":[]}"#).unwrap();
+        fs::write(legacy.join("cache.bin"), "x").unwrap();
+
+        let first = migrate_legacy_user_data_at(root);
+        assert_eq!(
+            first.copied,
+            vec!["md-studio/settings.json", "md-studio/journal.json"]
+        );
+        assert!(first.skipped.is_empty());
+        assert_eq!(
+            fs::read_to_string(root.join("HEHYMD").join("settings.json")).unwrap(),
+            r#"{"version":3,"theme":"dark"}"#
+        );
+        assert!(!root.join("HEHYMD").join("cache.bin").exists());
+        assert!(legacy.join("cache.bin").exists(), "旧目录只读不删");
+
+        // 第二次：全 skipped，新值不被旧值重写
+        fs::write(root.join("HEHYMD").join("settings.json"), r#"{"new":1}"#).unwrap();
+        let second = migrate_legacy_user_data_at(root);
+        assert!(second.copied.is_empty());
+        assert_eq!(
+            second.skipped,
+            vec!["md-studio/settings.json", "md-studio/journal.json"]
+        );
+        assert_eq!(
+            fs::read_to_string(root.join("HEHYMD").join("settings.json")).unwrap(),
+            r#"{"new":1}"#
+        );
+        // 非产品 Linux：无 app data root → no-op（不报错）
+        let noop = migrate_legacy_user_data_if_needed();
+        assert!(noop.copied.is_empty());
     }
 }

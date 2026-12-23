@@ -22,7 +22,7 @@
 use tauri::Manager;
 
 /// 在 `setup` 里装配主窗口（标题/尺寸/最小尺寸/居中 + 平台 chrome 尝试）。
-pub fn setup_main_window(app: &tauri::App) -> tauri::Result<()> {
+pub fn setup_main_window(app: &tauri::App, boot_script: Option<&str>) -> tauri::Result<()> {
     let Some(config) = app.config().app.windows.iter().find(|w| w.label == "main") else {
         return Ok(());
     };
@@ -33,7 +33,7 @@ pub fn setup_main_window(app: &tauri::App) -> tauri::Result<()> {
         }
         return Ok(());
     }
-    create_main_window(app, config)?;
+    create_main_window(app, config, boot_script)?;
     Ok(())
 }
 
@@ -65,9 +65,14 @@ fn apply_runtime_adjustments(window: &tauri::WebviewWindow) -> tauri::Result<()>
 }
 
 /// `create: false` 路径：按配置建主窗并补创建期平台 chrome。
+///
+/// R4-1a：`boot_script` 经 `WebviewWindowBuilder::initialization_script` 挂到创建期（Tauri 2.11.6
+/// `WebviewWindowBuilder` 消费 self 返回 Self，脚本在页面脚本前执行）；`create:true` 回退路径无此入口，
+/// 当前配置固定 `create:false`（README §12）。
 fn create_main_window(
     app: &tauri::App,
     config: &tauri::utils::config::WindowConfig,
+    boot_script: Option<&str>,
 ) -> tauri::Result<tauri::WebviewWindow> {
     #[allow(unused_mut)]
     let mut builder = tauri::WebviewWindowBuilder::from_config(app.handle(), config)?
@@ -86,6 +91,10 @@ fn create_main_window(
                 let _ = window.show();
             }
         });
+    // R4-1a：首帧启动对象注入（页面脚本前执行；只读 `window.__FEIYE_BOOT__`）。
+    if let Some(script) = boot_script {
+        builder = builder.initialization_script(script);
+    }
     #[cfg(target_os = "windows")]
     {
         use tauri::window::{Color, Effect, EffectsBuilder};
