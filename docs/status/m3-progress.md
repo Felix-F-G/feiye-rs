@@ -57,3 +57,8 @@
 - QA 订正 `db92c4c`（m1-152 L2-7 等 effect、m1-83 等活动标签、m1-84 等 3 附件完成信号；断言未放宽）。
 - run 18（51220404274，head b3b3dc7）：**smoke 427 passed（7.0m）+ heavy 39 passed（3.4m）= 466 条全绿**；Windows/rust/frontend/tickets success；macOS 排队中。
 - R3-9 e2e 侧清零；剩视觉差异清单；R3-10 等 r2 4 格复验；R3-16 待格 1 信息。
+
+## M3 出口（2026-12-23）
+
+- M3 达成并关账；详见 `docs/status/m3-exit.md`。R3-1..R3-16 全部 done（R3-16/R3-8 按锋哥确认关闭）；R3-18（导出 HTML 版心，r3 已发）ready-for-human；R1-5/R1-7 为 M1 残留；R4 票 16 张待 M4。
+- run 20：469 条 e2e 全绿；r3 Release `v2.0.0-beta.1-r3`。
