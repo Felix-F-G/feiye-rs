@@ -22,8 +22,8 @@ mod support;
 
 use fye_md_core::{
     FindOptions, SearchTarget, build_footnotes, build_footnotes_from_text, build_link_references,
-    build_outline, build_toc, collect_link_definitions, collect_toc_blocks, heading_ids,
-    normalize_link_label, parse_document, search_targets, unescape_markdown_text,
+    build_outline, build_toc, collect_link_definitions, collect_search_targets, collect_toc_blocks,
+    heading_ids, normalize_link_label, parse_document, search_targets, unescape_markdown_text,
 };
 
 use support::{Deviation, cases, input_of, known_deviations, read_json, run_kind, snap_root};
@@ -325,5 +325,110 @@ fn search_matching_half() {
     );
     println!(
         "search: 25 例 × {queries_total} 查询 0 diff（hits={hits_total}，invalid={invalid_total}）"
+    );
+}
+
+/// R4-2a：targets 抽取（旧仓 `collectSearchTargets` 的 Rust 对应）对 34 例 `search` 快照的
+/// `expected.targets`（TS 生成）0 diff；`known-deviations` 保持 0。
+#[test]
+fn search_target_collection() {
+    let deviations: Vec<Deviation> = known_deviations();
+    let mut failures = Vec::new();
+    let mut cases_total = 0usize;
+    let mut targets_total = 0usize;
+    for (case, path) in &cases("search") {
+        let snap = read_json(path);
+        let expected = &snap["expected"];
+        let source = input_of(case)["input"]
+            .as_str()
+            .expect("inputs input text")
+            .to_string();
+        let parsed = parse_document(&source);
+        let actual = collect_search_targets(&source, &parsed);
+        let actual_value = serde_json::to_value(&actual).expect("serialize targets");
+        let mut diffs = Vec::new();
+        support::diff_values(&expected["targets"], &actual_value, "", 0, &mut diffs);
+        for diff in &diffs {
+            if !deviations
+                .iter()
+                .any(|deviation| support::is_known(deviation, "search", case, diff))
+            {
+                failures.push(format!("[{case}] {diff:?}"));
+            }
+        }
+        cases_total += 1;
+        targets_total += actual.len();
+    }
+    assert!(
+        failures.is_empty(),
+        "search targets 差异（{} 条；known-deviations={}）：\n{}",
+        failures.len(),
+        deviations.len(),
+        failures.join("\n")
+    );
+    assert_eq!(cases_total, 34, "search 快照应为 34 例");
+    println!(
+        "search targets: {cases_total} 例（targets={targets_total}）0 diff（known-deviations={} 条）",
+        deviations.len()
+    );
+}
+
+/// R4-2a 端到端：Rust `collect_search_targets` 产出的 targets → Rust `search_targets` 对
+/// `expected.queries`（34 × 7 = 238 条）0 diff——与 `search_matching_half`（TS targets 输入）并行，
+/// 两条都 0 diff ⇒ Rust targets ≡ TS targets 且 Rust matching ≡ TS matching。
+#[test]
+fn search_targets_end_to_end() {
+    let deviations: Vec<Deviation> = known_deviations();
+    let mut failures = Vec::new();
+    let mut queries_total = 0usize;
+    let mut hits_total = 0usize;
+    let mut invalid_total = 0usize;
+    for (case, path) in &cases("search") {
+        let snap = read_json(path);
+        let expected = &snap["expected"];
+        let source = input_of(case)["input"]
+            .as_str()
+            .expect("inputs input text")
+            .to_string();
+        let parsed = parse_document(&source);
+        let targets = collect_search_targets(&source, &parsed);
+        for query in expected["queries"].as_array().expect("queries") {
+            let q = query["query"].as_str().unwrap();
+            let options = &query["options"];
+            let opts = FindOptions {
+                case_sensitive: options["caseSensitive"].as_bool().unwrap_or(false),
+                word: options["word"].as_bool().unwrap_or(false),
+                regex: options["regex"].as_bool().unwrap_or(false),
+            };
+            let result = search_targets(&targets, q, &opts);
+            let actual = serde_json::to_value(&result).expect("serialize result");
+            let mut diffs = Vec::new();
+            support::diff_values(&query["result"], &actual, "", 0, &mut diffs);
+            for diff in &diffs {
+                if !deviations
+                    .iter()
+                    .any(|deviation| support::is_known(deviation, "search", case, diff))
+                {
+                    failures.push(format!("[{case} q={q:?}] {diff:?}"));
+                }
+            }
+            queries_total += 1;
+            hits_total += result.hits.len();
+            if result.invalid {
+                invalid_total += 1;
+            }
+        }
+    }
+    assert!(
+        failures.is_empty(),
+        "search 端到端差异（{} 条；known-deviations={}）：\n{}",
+        failures.len(),
+        deviations.len(),
+        failures.join("\n")
+    );
+    assert_eq!(queries_total, 238, "search 查询应为 34 × 7 = 238 条");
+    println!(
+        "search end-to-end: 34 例 × {queries_total} 查询 0 diff（hits={hits_total}，invalid={invalid_total}，known-deviations={} 条）",
+        deviations.len()
     );
 }

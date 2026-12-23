@@ -27,6 +27,8 @@ use regex::Regex;
 use serde::{Deserialize, Serialize};
 
 use crate::blocks::BlockInfo;
+use crate::parse::ParsedDocument;
+use crate::table_source::parse_table_source;
 use crate::text::{Offset, byte_to_utf16, slice_utf16, utf16_len};
 
 /// 搜索目标类型（旧仓 `SearchTargetKind`）。
@@ -237,6 +239,387 @@ fn cached_matcher(query: &str, opts: &FindOptions) -> Option<Matcher> {
         cache.push_back((key, matcher.clone()));
         matcher
     })
+}
+
+// ---------------------------------------------------------------------------
+// targets 抽取（R4-2a：旧仓 `collectSearchTargets` 的 Rust 对应；纯函数、无 fs/DOM）
+// ---------------------------------------------------------------------------
+
+/// 一个可搜索 piece：`text` 追加进 target 文本；`separator` 为 `\n` 分隔符（无源码映射、不可搜）。
+struct Piece {
+    text: String,
+    s_from: Offset,
+    s_to: Offset,
+    separator: bool,
+}
+
+/// 行内走子（旧仓 `inlineWalk`）：产 piece 序列；`lossy` 表示模型文本不完整。
+fn inline_walk(children: &[crate::ast::Node], lossy: &mut bool, text: &str, out: &mut Vec<Piece>) {
+    for child in children {
+        match child.kind() {
+            "text" => {
+                if let Some(value) = child.value() {
+                    if !value.is_empty() {
+                        if let Some(position) = child.position() {
+                            out.push(Piece {
+                                text: value.to_string(),
+                                s_from: position.start.offset,
+                                s_to: position.end.offset,
+                                separator: false,
+                            });
+                        }
+                    }
+                }
+            }
+            "emphasis" | "strong" | "delete" | "link" => {
+                inline_walk(child.children(), lossy, text, out);
+            }
+            "inlineCode" => {
+                // mdast position 含围栏反引号；segment 钉在值区＝首尾反引号 run 之间，value 在内容区
+                // 定位（内容被剥离首尾空格时仍精确），保证源码切片与渲染文本逐字一致。
+                let Some(position) = child.position() else {
+                    *lossy = true;
+                    continue;
+                };
+                let start = position.start.offset;
+                let end = position.end.offset;
+                let span = slice_utf16(text, start, end).unwrap_or("");
+                let open_len = span.bytes().take_while(|&b| b == b'`').count() as Offset;
+                let raw_from = start.saturating_add(open_len);
+                let raw_to = end.saturating_sub(open_len);
+                let value = child.value().unwrap_or("");
+                let content = slice_utf16(text, raw_from, raw_to);
+                let found = if raw_to > raw_from && !value.is_empty() {
+                    content.and_then(|content| content.find(value))
+                } else {
+                    None
+                };
+                match (found, content) {
+                    (Some(byte_at), Some(content)) => {
+                        let s_from = raw_from + utf16_len(&content[..byte_at]);
+                        out.push(Piece {
+                            text: value.to_string(),
+                            s_from,
+                            s_to: s_from + utf16_len(value),
+                            separator: false,
+                        });
+                    }
+                    _ => *lossy = true,
+                }
+            }
+            "break" => out.push(Piece {
+                text: "\n".to_string(),
+                s_from: 0,
+                s_to: 0,
+                separator: true,
+            }),
+            // KaTeX 渲染文本 / 原始标签 / 脚注序号：DOM 文本与模型文本不一致 → DOM 兜底。
+            "inlineMath" | "html" | "footnoteReference" => *lossy = true,
+            // image 等：alt 不进 DOM textContent，跳过即与 DOM 对齐；其余自定义/引用节点按旧实现跳过。
+            _ => {}
+        }
+    }
+}
+
+/// piece 序列 → 拼接文本 + 段映射（旧仓 `assemble`）。
+fn assemble(pieces: &[Piece], lossy: bool) -> (String, Vec<SearchSegment>, bool) {
+    let mut text = String::new();
+    let mut segments: Vec<SearchSegment> = Vec::new();
+    for piece in pieces {
+        let r_from = utf16_len(&text);
+        text.push_str(&piece.text);
+        let r_to = r_from + utf16_len(&piece.text);
+        if !piece.separator {
+            segments.push(SearchSegment {
+                r_from,
+                r_to,
+                s_from: piece.s_from,
+                s_to: piece.s_to,
+            });
+        }
+    }
+    (text, segments, lossy)
+}
+
+/// `parsed.blocks` 中 `from === offset` 的块（旧仓 `blockAt`）；offset 缺失 → `None`。
+fn block_at(parsed: &ParsedDocument, offset: Option<Offset>) -> Option<BlockInfo> {
+    let offset = offset?;
+    parsed
+        .blocks
+        .iter()
+        .find(|block| block.from == offset)
+        .cloned()
+}
+
+/// 表格 cell 是否只含纯文本（旧仓 `cellIsPlain`）。
+fn cell_is_plain(node: &crate::ast::Node) -> bool {
+    for row in node.children() {
+        for cell in row.children() {
+            for child in cell.children() {
+                if child.kind() != "text" {
+                    return false;
+                }
+            }
+        }
+    }
+    true
+}
+
+/// 表格 target（旧仓 `tableTarget`）：源码级表格切分；分隔行跳过；cell 间一律 `\n` 分隔符；
+/// cell 含非 `text` 行内节点 → `lossy=true`；无块/表解析失败 → 不产 target。
+fn table_target(
+    node: &crate::ast::Node,
+    parsed: &ParsedDocument,
+    text: &str,
+) -> Option<SearchTarget> {
+    let block = block_at(
+        parsed,
+        node.position().map(|position| position.start.offset),
+    )?;
+    let slice = slice_utf16(text, block.from, block.to)?;
+    let parsed_table = parse_table_source(slice)?;
+    let mut pieces: Vec<Piece> = Vec::new();
+    for (row_index, row) in parsed_table.rows.iter().enumerate() {
+        if row_index == parsed_table.delimiter_index {
+            continue;
+        }
+        for cell in &row.cells {
+            // cell 之间（含同行内）一律 `\n` 分隔：分隔符不可搜，行边界与 cell 边界同权。
+            if pieces.last().is_some_and(|last| !last.separator) {
+                pieces.push(Piece {
+                    text: "\n".to_string(),
+                    s_from: 0,
+                    s_to: 0,
+                    separator: true,
+                });
+            }
+            if cell.to > cell.from {
+                pieces.push(Piece {
+                    text: cell.text.clone(),
+                    s_from: block.from + cell.from,
+                    s_to: block.from + cell.to,
+                    separator: false,
+                });
+            }
+        }
+    }
+    let (target_text, segments, _) = assemble(&pieces, false);
+    Some(SearchTarget {
+        kind: SearchTargetKind::Table,
+        block: Some(block),
+        text: target_text,
+        segments,
+        lossy: !cell_is_plain(node),
+    })
+}
+
+/// 代码块行（旧仓 `codeTarget` 的行切分）：只认 `\n`，行尾 `\r` 剥；返回 `(行起点 UTF-16 相对偏移, 内容)`。
+fn split_code_lines(slice: &str) -> Vec<(Offset, String)> {
+    let mut lines: Vec<(Offset, String)> = Vec::new();
+    let mut at_byte = 0usize;
+    let mut at_u16: Offset = 0;
+    loop {
+        let nl = slice[at_byte..].find('\n').map(|i| at_byte + i);
+        let (content_end, is_end) = match nl {
+            Some(nl) => (nl, false),
+            None => (slice.len(), true),
+        };
+        let mut content = &slice[at_byte..content_end];
+        if content.ends_with('\r') {
+            content = &content[..content.len() - 1];
+        }
+        lines.push((at_u16, content.to_string()));
+        if is_end {
+            break;
+        }
+        let next_byte = content_end + 1;
+        at_u16 += utf16_len(&slice[at_byte..next_byte]);
+        at_byte = next_byte;
+    }
+    lines
+}
+
+/// 围栏开头：`^ {0,3}(```|~~~)`，返回围栏字符（`` ` `` 或 `~`）。
+fn fence_open_char(line: &str) -> Option<u8> {
+    let rest = line.trim_start_matches(' ');
+    if line.len() - rest.len() > 3 {
+        return None;
+    }
+    if rest.starts_with("```") {
+        Some(b'`')
+    } else if rest.starts_with("~~~") {
+        Some(b'~')
+    } else {
+        None
+    }
+}
+
+/// 闭合围栏行：`^ {0,3}` + 与开头同字符的 3 连（旧实现同款，不要求行尾）。
+fn is_fence_close(line: &str, fence: u8) -> bool {
+    let rest = line.trim_start_matches(' ');
+    if line.len() - rest.len() > 3 {
+        return false;
+    }
+    let needle = if fence == b'~' { "~~~" } else { "```" };
+    rest.starts_with(needle)
+}
+
+/// `lang` 是否 `^mermaid\b`（大小写不敏感；`\b` 按 ASCII 词字符）。
+fn is_mermaid_lang(lang: &str) -> bool {
+    let lower = lang.to_ascii_lowercase();
+    if !lower.starts_with("mermaid") {
+        return false;
+    }
+    match lower.as_bytes().get("mermaid".len()) {
+        None => true,
+        Some(&byte) => !(byte.is_ascii_alphanumeric() || byte == b'_'),
+    }
+}
+
+/// 代码块 target（旧仓 `codeTarget`）：mermaid → dom-only；缩进块（`fenced=false`）全部行原样
+/// （含前导缩进）；围栏块剥首行开围栏与末行闭合围栏；行间 `\n` 分隔；无块/开围栏缺失 → 不产 target。
+fn code_target(
+    node: &crate::ast::Node,
+    parsed: &ParsedDocument,
+    text: &str,
+) -> Option<SearchTarget> {
+    let block = block_at(
+        parsed,
+        node.position().map(|position| position.start.offset),
+    )?;
+    if is_mermaid_lang(node.get_str("lang").unwrap_or("")) {
+        return Some(SearchTarget {
+            kind: SearchTargetKind::DomOnly,
+            block: Some(block),
+            text: String::new(),
+            segments: Vec::new(),
+            lossy: false,
+        });
+    }
+    let slice = slice_utf16(text, block.from, block.to)?;
+    let lines = split_code_lines(slice);
+    let build = |content_lines: &[(Offset, String)]| -> (String, Vec<SearchSegment>) {
+        let mut pieces: Vec<Piece> = Vec::new();
+        for (index, (line_from, content)) in content_lines.iter().enumerate() {
+            if index > 0 {
+                pieces.push(Piece {
+                    text: "\n".to_string(),
+                    s_from: 0,
+                    s_to: 0,
+                    separator: true,
+                });
+            }
+            let s_from = block.from + line_from;
+            pieces.push(Piece {
+                text: content.clone(),
+                s_from,
+                s_to: s_from + utf16_len(content),
+                separator: false,
+            });
+        }
+        let (target_text, segments, _) = assemble(&pieces, false);
+        (target_text, segments)
+    };
+    // 缩进代码块（fenced=false）：无围栏可剥；target 文本 = 全部行原样、含前导缩进。
+    if block.attrs.fenced == Some(false) {
+        let (target_text, segments) = build(&lines);
+        return Some(SearchTarget {
+            kind: SearchTargetKind::Code,
+            block: Some(block),
+            text: target_text,
+            segments,
+            lossy: false,
+        });
+    }
+    // 围栏块：首行必为开围栏；末行是同款闭合围栏则去掉（`{0,3}` 空格 + 同字符 3 连）。
+    let (_, first) = lines.first()?;
+    let fence = fence_open_char(first)?;
+    let mut content_lines: Vec<(Offset, String)> = lines[1..].to_vec();
+    if let Some((_, last)) = content_lines.last() {
+        if is_fence_close(last, fence) {
+            content_lines.pop();
+        }
+    }
+    let (target_text, segments) = build(&content_lines);
+    Some(SearchTarget {
+        kind: SearchTargetKind::Code,
+        block: Some(block),
+        text: target_text,
+        segments,
+        lossy: false,
+    })
+}
+
+/// 行内 target（旧仓 `inlineTarget`）：段落/标题的 children → 文本 + 段映射；`segments` 为空时由调用方丢弃。
+fn inline_target(node: &crate::ast::Node, parsed: &ParsedDocument, text: &str) -> SearchTarget {
+    let mut lossy = false;
+    let mut pieces: Vec<Piece> = Vec::new();
+    inline_walk(node.children(), &mut lossy, text, &mut pieces);
+    let (target_text, segments, lossy) = assemble(&pieces, lossy);
+    SearchTarget {
+        kind: SearchTargetKind::Inline,
+        block: block_at(
+            parsed,
+            node.position().map(|position| position.start.offset),
+        ),
+        text: target_text,
+        segments,
+        lossy,
+    }
+}
+
+/// 文档 → 搜索目标序列（文档序；旧仓 `collectSearchTargets` 的 Rust 对应，R4-2a）。
+///
+/// 纯函数、无 DOM/fs/上限/取消；`parsed` 必传（等价旧默认参数：调用方传 `parse_document(text)`）。
+/// 口径（对齐旧 `search.ts`）：容器（blockquote/list/listItem）递归；paragraph/heading → inline target
+/// （`segments` 为空则丢弃）；table → 源码级 cell 文本（分隔行跳过、cell 间 `\n` 分隔、cell 含行内记号
+/// `lossy`）；code → 内容行（mermaid → dom-only；缩进块全行原样；围栏块剥首尾围栏）；math/html 块 →
+/// dom-only；其余跳过。`text`/`segments` 的渲染区间与源码区间都是 UTF-16 offset。
+pub fn collect_search_targets(text: &str, parsed: &ParsedDocument) -> Vec<SearchTarget> {
+    let mut targets: Vec<SearchTarget> = Vec::new();
+    fn walk(
+        nodes: &[crate::ast::Node],
+        text: &str,
+        parsed: &ParsedDocument,
+        targets: &mut Vec<SearchTarget>,
+    ) {
+        for node in nodes {
+            match node.kind() {
+                "blockquote" | "list" | "listItem" => {
+                    walk(node.children(), text, parsed, targets);
+                }
+                "paragraph" | "heading" => {
+                    let target = inline_target(node, parsed, text);
+                    if !target.segments.is_empty() {
+                        targets.push(target);
+                    }
+                }
+                "table" => {
+                    if let Some(target) = table_target(node, parsed, text) {
+                        targets.push(target);
+                    }
+                }
+                "code" => {
+                    if let Some(target) = code_target(node, parsed, text) {
+                        targets.push(target);
+                    }
+                }
+                "math" | "html" => targets.push(SearchTarget {
+                    kind: SearchTargetKind::DomOnly,
+                    block: block_at(
+                        parsed,
+                        node.position().map(|position| position.start.offset),
+                    ),
+                    text: String::new(),
+                    segments: Vec::new(),
+                    lossy: false,
+                }),
+                _ => {}
+            }
+        }
+    }
+    walk(parsed.ast.children.as_slice(), text, parsed, &mut targets);
+    targets
 }
 
 /// 在目标序列上执行匹配（旧仓 `searchTargets` 的 Rust 对应）。
