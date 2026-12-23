@@ -188,7 +188,7 @@ fn apply_zoom<R: Runtime>(app: &AppHandle<R>, level: f64) {
 
 /// 最近打开一条（旧 `openRecent`）：路径不存在 → `host://appmenu/recent-missing` `{ path }`；
 /// 存在 → 读盘并推 `host://files/open-requested`（`HostFileContent`）；读失败按失效处理。
-fn open_recent<R: Runtime>(app: &AppHandle<R>, path: &str) {
+pub(crate) fn open_recent<R: Runtime>(app: &AppHandle<R>, path: &str) {
     if !std::path::Path::new(path).is_file() {
         let _ = app.emit(events::appmenu::RECENT_MISSING, recent_missing(path));
         return;
@@ -206,6 +206,67 @@ fn open_recent<R: Runtime>(app: &AppHandle<R>, path: &str) {
 fn emit_app_menu<R: Runtime>(app: &AppHandle<R>, id: &str) {
     let request: HostAppMenuInvokeRequest = appmenu_request(id);
     let _ = app.emit(events::appmenu::REQUESTED, request);
+}
+
+/// 顶栏下拉命令（旧 `createMenuInvoker` 的 Tauri 对应；`host_appmenu_invoke` 调用）：
+/// - `recent.open` + path → 最近打开（存在则推 `host://files/open-requested`，失效则 `host://appmenu/recent-missing`）；
+/// - role 类：`file.quit` → 关主窗（走 `CloseRequested` → 关窗确认，不绕过）；`edit.undo/redo/cut/copy/paste/select-all`
+///   → WebView `document.execCommand`（**best-effort**：原生菜单的 Predefined 项才是权威路径；下拉点击的真机手感待验证）；
+/// - 其余按 `menu_action(id)` 路由（`host://…` 事件 / 缩放 / 全屏 / 重载 / devtools / 窗口动作）；未知 → `unknown-command`。
+pub fn invoke_app_menu<R: Runtime>(
+    app: &AppHandle<R>,
+    id: &str,
+    path: Option<&str>,
+) -> fye_ipc::types::HostAppMenuInvokeResult {
+    use fye_ipc::types::HostAppMenuInvokeResult;
+    if id.trim().is_empty() {
+        return HostAppMenuInvokeResult::failed("unknown-command");
+    }
+    if id == "recent.open" {
+        let Some(path) = path.map(str::trim).filter(|value| !value.is_empty()) else {
+            return HostAppMenuInvokeResult::failed("missing-path");
+        };
+        open_recent(app, path);
+        return HostAppMenuInvokeResult::ok();
+    }
+    match id {
+        "file.quit" => {
+            // 旧 `app.quit()`：单窗口应用关主窗（触发 CloseRequested → 关窗确认；不直接 exit 绕过）。
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.close();
+            }
+            HostAppMenuInvokeResult::ok()
+        }
+        "edit.undo" | "edit.redo" | "edit.cut" | "edit.copy" | "edit.paste" | "edit.select-all" => {
+            let command = match id {
+                "edit.undo" => "undo",
+                "edit.redo" => "redo",
+                "edit.cut" => "cut",
+                "edit.copy" => "copy",
+                "edit.paste" => "paste",
+                _ => "selectAll",
+            };
+            match app.get_webview_window("main") {
+                Some(window) => {
+                    let script = format!("document.execCommand('{command}')");
+                    if window.eval(script.as_str()).is_ok() {
+                        HostAppMenuInvokeResult::ok()
+                    } else {
+                        HostAppMenuInvokeResult::failed("no-window")
+                    }
+                }
+                None => HostAppMenuInvokeResult::failed("no-window"),
+            }
+        }
+        _ => {
+            if matches!(menu_action(id), MenuAction::None) {
+                HostAppMenuInvokeResult::failed("unknown-command")
+            } else {
+                handle_menu_event(app, id);
+                HostAppMenuInvokeResult::ok()
+            }
+        }
+    }
 }
 
 /// 菜单点击路由：`on_menu_event` 的唯一入口（纯路由，不自己改文档状态）。

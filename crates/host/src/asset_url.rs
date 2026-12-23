@@ -223,7 +223,7 @@ fn encode_url_path_segment(segment: &str) -> String {
 }
 
 /// 解码百分号序列为 UTF-8 字符串（JS `decodeURIComponent` 语义）；非法 `%` 序列/非法 UTF-8 → `None`。
-fn decode_uri_component(encoded: &str) -> Option<String> {
+pub(crate) fn decode_uri_component(encoded: &str) -> Option<String> {
     let bytes = encoded.as_bytes();
     let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
     let mut index = 0usize;

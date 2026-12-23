@@ -26,12 +26,17 @@
 pub mod asset_roots;
 pub mod asset_url;
 pub mod attachment;
+pub mod clipboard;
+pub mod close_confirm;
+pub mod diag;
 pub mod error;
 pub mod files;
 pub mod journal;
+pub mod open_target;
 pub mod remote_image;
 pub mod search;
 pub mod settings;
+pub mod startup;
 pub mod watch;
 pub mod workspace;
 pub mod workspace_limits;

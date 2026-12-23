@@ -1131,6 +1131,7 @@ name = "fye-host"
 version = "2.0.0-beta.1"
 dependencies = [
  "chrono",
+ "iana-time-zone",
  "regex",
  "serde",
  "serde_json",

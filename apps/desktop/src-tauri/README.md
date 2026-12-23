@@ -568,3 +568,60 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 - `before_write` 自写标记钩子已留（`WorkspaceOps.before_write`），app 当前传 `None`；R4-2 监听接 `markSelfWrite` 时接入。
 - 自然序对非 ASCII 名字按 Unicode 码点序而非 zh-Hans-CN 拼音序（树内容不变、仅展示顺序；ASCII 数字自然序 `file2.md` < `file10.md` 已对齐）。
 - 前端 workspace TS 桥 → Frontend；票尾 Notes 由 Lead 回填（`docs/tickets/**` 为 Lead 写区）。
+
+## 16. R4-1c Rust 第一批：关窗/菜单/外壳/诊断/启动/剪贴板/外链（M4，2026-12-23，Rust Host/Platform）
+
+> 写区：新 `crates/host/src/{close_confirm,diag,startup,open_target,clipboard}.rs`（+`lib.rs` mod）、`crates/host/src/asset_url.rs`（`decode_uri_component` 设 `pub(crate)`）、`crates/host/Cargo.toml`（+`iana-time-zone = "0.1"`，已在 lock）、`apps/desktop/src-tauri/src/{commands,lib,menu_runtime}.rs`、本 README、`crates/host/README.md`；**未动** `apps/desktop/src/**`（Frontend `ebaf943` 桥签名对齐）、`crates/ipc/**`（52/18 不变）、`crates/md-core/**`、`tests/**`、`docs/tickets/**`、根配置/CI。
+
+### 16.1 host 模块（旧 `close-confirm` / `diag.ts`+`diag-log` / `startup-timings` / `open-target`+`open-url` / `clipboard-ipc` / `native-theme` 的纯逻辑面）
+
+- **`close_confirm.rs`**：`CloseController`（单飞：在途时 `begin` 返回 `None`；`answer` 无在途/迟到 → `Ignored`，`cancel` → `Stay`，`discard`/`save-all` → `Close`；`expire(request_id, now)` 10s 超时按取消且旧定时器不误伤新一轮）；`should_confirm_close`/`decide_close_choice`（未知一律 cancel）/`sanitize_dirty_count`（坏值当 1）/`unsaved_dialog_copy`。
+- **`diag.rs`**：`sanitize_diag_entry`（字段白名单 level/event/message/stack/extra、长度上限 64/64/2000/4000/500/10 键、截断标记 `…(+N 字符截断)`、extra 只收标量）；`DiagLogger`（`<dir>/<base>.log` JSONL 追加 `{ts, ...entry}`、1MB×3 轮转 `base.1.log`…、写失败吞掉）；`iso_from_epoch_ms`。
+- **`startup.rs`**：`StartupTimings`（`startup-timings.log` 一行 JSON：version/mode(cold|warm)/totalMs/五段 segments（缺段 `null`）/firstDoc（kind/name/bytes，名字剥控制字符截 80）/timezone/tzOffsetMinutes；滚动 20；`document` mark 收笔写盘、幂等；`sanitize_doc_identity`/`trim_startup_lines`/`persist_startup_entry`/`read_startup_log_count`；整数值输出不带 `.0` 对齐旧 `JSON.stringify`）。
+- **`open_target.rs`**：`classify_open_target`（盘符/UNC 先于 scheme；`file:`→file-url；http/https/mailto→external；其余 scheme→reject；无 scheme→local-path）；`validate_external_url`（http/https/mailto 白名单）；`file_url_to_path`；`open_external`/`open_path`/`open_path_or_external`/`show_item_in_folder`/`open_logs_dir`（OS 命令：`cmd /C start`、`open`、`explorer /select`、`xdg-open`）。
+- **`clipboard.rs`**：`read_clipboard_text`（空/失败 `""`，不 reject）、`write_clipboard_text`（Windows PowerShell `Set-Clipboard` base64 传文本 / macOS `pbcopy` / 其它 Err）、`write_clipboard_html`（**只写 text/plain 兜底**，HTML flavor 未接）、`base64_encode`。
+
+### 16.2 命令（31→49，不新增契约外 command/event）
+
+| command | 入参（Tauri 按名） | 返回 | 语义 |
+|---|---|---|---|
+| `host_close_answer` | `{ choice }` | `()` | 关窗三选一回话；`discard`/`save-all` → 清脏计数+清 journal+`host://files/close-discarded`+`destroy()`；`cancel` 留窗；无在途忽略 |
+| `host_appmenu_invoke` | 平铺 `{ id, path? }` | `HostAppMenuInvokeResult` | `recent.open` 需 path（`missing-path`）；`file.quit` → 关主窗走关窗确认；`edit.undo/redo/cut/copy/paste/select-all` → `window.eval(document.execCommand)` best-effort；其余按 `menu_action` 路由；未知 `unknown-command` |
+| `host_window_is_fullscreen` | — | `bool` | 读主窗全屏状态（`Resized` 去重推 `host://window/fullscreen-changed` 既有链路不变） |
+| `host_shell_report_titlebar` | `{ color, symbolColor }` | `()` | 色值门（`#hex`/`rgb()`/`rgba()`，trim 后 1..=32）校验后暂存；**不应用**（Tauri 2.11 无 Windows WCO 等价 API）；diag 记 `titlebar-overlay` |
+| `host_menu_popup` | `{ items }` | `string \| null` | Tauri 2.11 无 `Menu.popup` 等价物 → 明确 `Err`（不冒充用户取消） |
+| `host_menu_copy_text` | `{ text }` | `()` | 写剪贴板纯文本 |
+| `host_menu_open_path` | `{ path }` | `()` | 外链白名单 / `file:` / 本地路径（存在性检查） |
+| `host_menu_show_item_in_folder` | `{ path }` | `()` | 文件管理器定位（空 no-op；失败静默） |
+| `host_menu_copy_image` | `{ path }` | `()` | 图片解码/剪贴板图片 API 未接 → 明确 `Err` |
+| `host_menu_write_clipboard_html` | `{ html, text }` | `()` | 只写 text/plain 兜底（HTML flavor 未接） |
+| `host_diag_report` | 平铺 `HostDiagEntry` | `()` | 白名单净化 → `logs/renderer.log`；非法记 `diag-report-invalid` 于 main.log |
+| `host_diag_report_main` | 平铺 `HostDiagEntry` | `()` | 净化 → `logs/main.log`；非法记 `key-probe-invalid` |
+| `host_diag_open_logs` | — | `bool` | 打开 `HEHYMD/logs`（旧 `shell.openPath` 空串=成功） |
+| `host_diag_logs_path` | — | `string` | `%APPDATA%\HEHYMD\logs`（mac `~/Library/Application Support/HEHYMD/logs`）；非产品平台 `""` |
+| `host_startup_mark` | `{ mark, doc? }` | `()` | 只认 `first-frame`/`interactive`/`document`（未知静默）；`document` 收笔写 `startup-timings.log` |
+| `host_app_version` | — | `string` | `CARGO_PKG_VERSION` |
+| `host_open_external` | `{ url }` | `()` | http/https/mailto 白名单后交系统默认程序 |
+| `host_clipboard_read_text` | — | `string` | 读剪贴板纯文本；空/失败 `""`（不 reject） |
+
+- **关窗确认（`lib.rs` `CloseRequested`）**：`dirty_count() == 0` 直接关；`> 0` → `api.prevent_close()` → `close_begin(unsaved)` 单飞登记 → 发既有 `host://close/prompt` `{unsaved}` → 起 10s 超时线程（到点 `expire` 按取消）；`host_close_answer` 放行 → `close_finalize()`（脏计数清零 + journal 清空）+ 发 `host://files/close-discarded` + `window.destroy()`（destroy 不再触发 CloseRequested）；`cancel` 留窗。`host_files_set_dirty` 已有计数。
+- **启动**：`run()` 开头 `startup_init()`（进程起点≈此刻；冷/热按日志是否已存在）+ `diag_main_event("app-start")` + `startup_mark_main(MainLog)`；`setup` 建窗后 `startup_mark_main(Window)` + 60s 兜底线程 `startup_finish()`。
+- `REGISTERED_COMMANDS` 31→49、`generate_handler!` 同步 49 条；**未新增 command/event**（`host://close/prompt`、`host://files/close-discarded`、`host://appmenu/requested`、`host://appmenu/recent-missing`、`host://window/fullscreen-changed` 均为既有事件）。`menu_runtime.rs` 新增 `invoke_app_menu`（`open_recent` 设 `pub(crate)`）。
+- 入参与 Frontend `ebaf943` `tauri-host-bridge.ts` 对齐：`close.answer { choice }`、`appmenu.invoke { ...request }`、`menu.* { items }/{ text }/{ path }/{ html, text }`、`diag.report* { ...entry }`、`startup.mark { mark, doc? }`、`shell.reportTitlebarColors { color, symbolColor }`、`openExternal { url }`。
+
+### 16.3 验证读数（Pod，-j 2；未跑 workspace 全量）
+
+- `cargo test -p fye-host -j 2`：**145 passed / 0 failed**（新增 `close_confirm` 5 + `diag` 3 + `startup` 4 + `open_target` 4 + `clipboard` 3 = 19）。
+- `cargo test -p feiye-app -j 2`：**66 passed / 0 failed**（新增 6：关窗状态机、标题栏色值门、诊断落盘、启动 mark 白名单 + Linux 安全空值、appmenu 校验、菜单/外链/剪贴板失败面）。
+- `cargo clippy -p fye-host -p feiye-app --all-targets -- -D warnings` EXIT 0；`cargo fmt --all -- --check` EXIT 0。
+- 依赖：`crates/host/Cargo.toml` 加 `iana-time-zone = "0.1"`（启动日志 timezone；已在 lock 无需联网；未改根配置）。
+
+### 16.4 未验证 / 票尾（不伪造）
+
+- **真机关窗确认**：`CloseRequested` 拦截 → `host://close/prompt` → 渲染层自绘弹窗 → `host_close_answer` → `destroy()`；10s 超时；`dirty=0` 直接关；`save-all` 语义（渲染层保存序列全部成功后才发）→ Windows/macOS 真机（Pod 只测纯状态机 + 命令路由）。
+- **`host_appmenu_invoke`**：`edit.*` role 的 `window.eval` + `document.execCommand` 为 best-effort（原生 Predefined 项才是权威路径，下拉点击真机手感待验证）；`file.quit` 走关主窗 → 关窗确认链路待真机；`recent.open` 存在/失效事件推给渲染层已有链路。
+- **`host_menu_popup`**：Tauri 2.11 无 `Menu.popup` 等价物（需自绘菜单/插件）→ 明确 `Err`；**`host_menu_copy_image`**：图片解码/剪贴板图片 API 未接 → 明确 `Err`；**`host_menu_write_clipboard_html`**：只写 text/plain（HTML flavor 未接，不声称双 flavor）。
+- **`host_shell_report_titlebar`**：只校验暂存、不应用（Tauri 2.11 无 Windows WCO 等价 API；`data-mica` 相关仍按 boot.mica=false 口径）。
+- **平台命令**：Windows PowerShell `Get-Clipboard`/`Set-Clipboard`（base64 传文本）、mac `pbpaste`/`pbcopy`、`cmd /C start`、`open`、`explorer /select`、`xdg-open` 未真机验证；`host_diag_*` 真机落盘（`%APPDATA%\HEHYMD\logs\main.log`/`renderer.log` 1MB×3 轮转）；`host_startup_mark` 真机启动日志（`startup-timings.log` 滚动 20 / 冷热 / 60s 兜底；本实现 `document` 时同步写而非旧异步，文件几 KB）。
+- 前端 `menuHost` 条件（`App.tsx` 仅 electron 挂载）由 Lead/Frontend 切；`host_files_export_pdf`/`host_remote_image_fetch`/`host_watch_sync` 仍不注册（R4-4/R4-2）。
+- 票尾 Notes 由 Lead 回填（`docs/tickets/**` 为 Lead 写区）。

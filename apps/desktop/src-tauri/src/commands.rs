@@ -2,7 +2,7 @@
 //!
 //! 已接 31 条（与 `crates/ipc` + `docs/architecture/ipc-contract.md` 同名同形；R3-2 加 `host_outline_build`，
 //! R4-1a 加 settings/journal 7 条，R4-1b 加 attachment 3 条 + assets 1 条，R4-2b 加 search 2 条，
-//! R4-1b2 加 workspace 9 条）：
+//! R4-1b2 加 workspace 9 条，R4-1c 加 close/appmenu/menu/diag/startup/app/open-external/window/clipboard 18 条）：
 //! - `host_describe`：`{ name: 扉页, version, platform }`（旧 `host:describe`）；
 //! - `host_files_read`：`fye_host::files::read_text` → `HostFileContent`（含 mtimeMs 基线）；
 //! - `host_files_save`：**已有路径**原地保存（`fye_host::files::save`：原子写 + mtime 冲突判定）→ `HostSaveOutcome`；
@@ -35,7 +35,7 @@
 //!   html/htm，对齐旧 `file-bridge.ts` `saveHtmlDocument`）后调 [`write_export_html`] 原子写；
 //!   导出渲染仍在渲染层（TS `@md-studio/export`，ADR-0004 A），Rust 只做「问路径 + 写字节」。
 //!
-//! 其余 21 条 command 与未接的 event 待 R1-9/R3-x/R4-x 按 `docs/architecture/ipc-contract.md` 接线。
+//! 其余 3 条 command（`host_files_export_pdf`、`host_remote_image_fetch`、`host_watch_sync`）待 R4-4/R4-2 接线；event 已接 close/appmenu/window/search/files 等。
 
 use fye_host::asset_roots::{AssetWhitelist, resolve_asset_request};
 use fye_host::attachment::{
@@ -43,8 +43,18 @@ use fye_host::attachment::{
     AttachmentOutcome, AttachmentWriteRequest, ClipboardImage as HostClipboardImage,
     import_attachment, write_attachment,
 };
+use fye_host::clipboard::{read_clipboard_text, write_clipboard_html, write_clipboard_text};
+use fye_host::close_confirm::{
+    self, CloseAnswerOutcome, CloseController, ClosePromptChoice, should_confirm_close,
+};
+use fye_host::diag::{
+    DIAG_LOG_KEEP, DIAG_LOG_MAX_BYTES, DiagLogger, now_epoch_ms, sanitize_diag_entry,
+};
 use fye_host::files::{self, SaveOutcome};
 use fye_host::journal::{JournalEntry as HostJournalEntry, JsonFileJournal};
+use fye_host::open_target::{
+    open_external, open_logs_dir, open_path_or_external, show_item_in_folder,
+};
 use fye_host::search::{
     ScanTextsOptions, SearchEvent as HostSearchEvent,
     SearchInvalidQueryReason as HostSearchInvalidQueryReason, SearchMatch as HostSearchMatch,
@@ -55,6 +65,7 @@ use fye_host::settings::{
     SettingsStore, USER_DATA_DIR_NAME, default_settings_for, migrate_legacy_user_data,
     serialize_settings,
 };
+use fye_host::startup::{StartupMark, StartupTimings};
 use fye_host::workspace::{
     WorkspaceCreateInput as HostCreateInput, WorkspaceMutationOutcome, WorkspaceOps,
 };
@@ -74,12 +85,13 @@ use fye_ipc::search::{
 };
 use fye_ipc::settings::SettingsReadResult;
 use fye_ipc::types::{
-    ClipboardImage, HostFileContent, HostFileRef, HostInfo, HostSaveOutcome, JournalEntry,
-    SettingsProblem as IpcSettingsProblem, WorkspaceMutationResult,
+    ClipboardImage, HostCloseAnswer, HostFileContent, HostFileRef, HostInfo, HostSaveOutcome,
+    JournalEntry, SettingsProblem as IpcSettingsProblem, WorkspaceMutationResult,
 };
 use fye_ipc::workspace::{WorkspaceCreateInput, WorkspaceEntry, WorkspaceEntryKind, WorkspaceScan};
 use fye_md_core::{OutlineNode, build_outline, parse_document};
 use serde::Serialize;
+use serde_json::Value;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -852,6 +864,362 @@ pub fn workspace_delete_hard(path: &str) -> WorkspaceMutationResult {
     })
 }
 
+// ---------------------------------------------------------------------------
+// R4-1c：关窗确认 / 标题栏上报 / 诊断 / 启动计时 / 打开外链 / 剪贴板 / 菜单
+// ---------------------------------------------------------------------------
+
+/// 关窗请求单飞控制器（旧 `createClosePrompt`；Tauri `CloseRequested` 与 `host_close_answer` 共用）。
+static CLOSE_CONTROLLER: Mutex<CloseController> = Mutex::new(CloseController::new());
+
+/// 关窗是否需要确认（旧 `shouldConfirmClose`：有未保存标签才问）。
+pub fn close_should_prompt(unsaved: u32) -> bool {
+    should_confirm_close(unsaved)
+}
+
+/// 开一次关窗请求（旧 `closePrompt.begin`）：已有在途 → `None`（单飞）；否则返回 `(request_id, unsaved)`，
+/// 调用方发 `host://close/prompt` 并安排超时（[`close_spawn_timeout`]）。
+pub fn close_begin(unsaved: u32) -> Option<(u64, u32)> {
+    let now = now_epoch_ms();
+    let mut controller = CLOSE_CONTROLLER
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    controller
+        .begin(unsaved, now)
+        .map(|request_id| (request_id, unsaved))
+}
+
+/// 超时兜底（旧 10s `setTimeout(finish('cancel'))`）：到点清掉匹配 `request_id` 的在途请求（窗口保留）。
+pub fn close_spawn_timeout(request_id: u64) {
+    let _ = std::thread::Builder::new()
+        .name("feiye-close-timeout".to_string())
+        .spawn(move || {
+            std::thread::sleep(std::time::Duration::from_millis(
+                close_confirm::CLOSE_PROMPT_TIMEOUT_MS as u64,
+            ));
+            let now = now_epoch_ms();
+            let mut controller = CLOSE_CONTROLLER
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            let _ = controller.expire(request_id, now);
+        });
+}
+
+/// `host_close_answer` 的回话路由（旧 `closePrompt.answer` + `decideCloseChoice`）：
+/// 无在途/未知 → `Ignored`；`cancel` → `Stay`；`discard`/`save-all` → `Close`（调用方清计数/清 journal/发
+/// `host://files/close-discarded` 后 destroy）。Tauri 枚举已净化，未知值在 app 层映射为 `Cancel`。
+pub fn close_answer(choice: HostCloseAnswer) -> CloseAnswerOutcome {
+    let prompt_choice = match choice {
+        HostCloseAnswer::Cancel => ClosePromptChoice::Cancel,
+        HostCloseAnswer::Discard => ClosePromptChoice::Discard,
+        HostCloseAnswer::SaveAll => ClosePromptChoice::SaveAll,
+    };
+    let mut controller = CLOSE_CONTROLLER
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    controller.answer(prompt_choice)
+}
+
+/// 清空关窗控制器（单测用；也供未来「应用退出」路径复位）。
+pub fn close_reset() {
+    let mut controller = CLOSE_CONTROLLER
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    *controller = CloseController::new();
+}
+
+/// 在途关窗请求的未保存数（诊断用）。
+pub fn close_pending_unsaved() -> Option<u32> {
+    CLOSE_CONTROLLER
+        .lock()
+        .map(|controller| controller.pending_unsaved())
+        .unwrap_or(None)
+}
+
+/// 关窗放行后的清理（旧 `confirmClose` 放行段）：脏计数清零 + journal 清空；`close-discarded` 事件由 app 层发。
+pub fn close_finalize() {
+    files_set_dirty(0);
+    journal_clear();
+}
+
+/// 标题栏色值门（旧 `parseTitlebarColors`）：`rgb()/rgba()`/`#hex`，trim 后 1..=32 字符；不合法返回 `None`。
+pub fn parse_titlebar_colors(color: &str, symbol_color: &str) -> Option<(String, String)> {
+    fn is_color_string(value: &str) -> bool {
+        let trimmed = value.trim();
+        if trimmed.is_empty() || trimmed.chars().count() > 32 {
+            return false;
+        }
+        if let Some(hex) = trimmed.strip_prefix('#') {
+            return (3..=8).contains(&hex.len()) && hex.chars().all(|ch| ch.is_ascii_hexdigit());
+        }
+        let inner = trimmed
+            .strip_prefix("rgba(")
+            .or_else(|| trimmed.strip_prefix("rgb("));
+        let Some(inner) = inner.and_then(|rest| rest.strip_suffix(')')) else {
+            return false;
+        };
+        !inner.is_empty()
+            && inner
+                .chars()
+                .all(|ch| ch.is_ascii_digit() || matches!(ch, ' ' | '.' | ',' | '%'))
+    }
+    if is_color_string(color) && is_color_string(symbol_color) {
+        Some((color.trim().to_string(), symbol_color.trim().to_string()))
+    } else {
+        None
+    }
+}
+
+/// 最近一次合法标题栏上报色（旧 main 的 overlay 槽；Tauri 2.11 无 Windows WCO 等价 API，只校验/暂存，不应用——票尾）。
+static TITLEBAR_COLORS: Mutex<Option<(String, String)>> = Mutex::new(None);
+
+/// `host_shell_report_titlebar`：校验并暂存颜色；不合法忽略（旧回落到当前档 tokens 再应用；本实现无槽可设，
+/// 不应用，只留合法值）。返回是否被色值门收下。
+pub fn report_titlebar_colors(color: &str, symbol_color: &str) -> bool {
+    match parse_titlebar_colors(color, symbol_color) {
+        Some(valid) => {
+            let mut guard = TITLEBAR_COLORS
+                .lock()
+                .unwrap_or_else(|poisoned| poisoned.into_inner());
+            *guard = Some(valid);
+            true
+        }
+        None => false,
+    }
+}
+
+/// 最近一次合法标题栏上报（诊断/测试用）。
+pub fn titlebar_colors() -> Option<(String, String)> {
+    TITLEBAR_COLORS.lock().ok().and_then(|guard| guard.clone())
+}
+
+/// 诊断日志目录：`%APPDATA%\HEHYMD\logs`（mac `~/Library/Application Support/HEHYMD/logs`）；非产品平台 `None`。
+pub fn diag_logs_dir() -> Option<PathBuf> {
+    app_data_dir().map(|dir| dir.join("logs"))
+}
+
+fn main_logger(logs_dir: &Path) -> DiagLogger {
+    DiagLogger::new(logs_dir, "main", DIAG_LOG_MAX_BYTES, DIAG_LOG_KEEP)
+}
+
+fn renderer_logger(logs_dir: &Path) -> DiagLogger {
+    DiagLogger::new(logs_dir, "renderer", DIAG_LOG_MAX_BYTES, DIAG_LOG_KEEP)
+}
+
+/// main.log 落一条内部诊断（`diagEntry` 的 Rust 侧：缺省字段不进 JSON）。
+pub fn diag_main_event_at(
+    logs_dir: &Path,
+    level: &str,
+    event: &str,
+    message: Option<&str>,
+    extra: Option<Value>,
+) {
+    let mut object = serde_json::Map::new();
+    object.insert("level".to_string(), Value::String(level.to_string()));
+    object.insert("event".to_string(), Value::String(event.to_string()));
+    if let Some(message) = message {
+        object.insert("message".to_string(), Value::String(message.to_string()));
+    }
+    if let Some(extra) = extra {
+        object.insert("extra".to_string(), extra);
+    }
+    main_logger(logs_dir).log(&Value::Object(object));
+}
+
+/// main.log 落一条内部诊断（真壳路径；无日志目录则 no-op）。
+pub fn diag_main_event(level: &str, event: &str, message: Option<&str>, extra: Option<Value>) {
+    if let Some(logs_dir) = diag_logs_dir() {
+        diag_main_event_at(&logs_dir, level, event, message, extra);
+    }
+}
+
+/// 平铺 `HostDiagEntry` 字段 → `Value`（Tauri 命令按名收 `{ level, event, message?, stack?, extra? }`；
+/// 净化仍由 `sanitize_diag_entry` 做）。
+pub fn diag_entry_value(
+    level: String,
+    event: String,
+    message: Option<String>,
+    stack: Option<String>,
+    extra: Option<serde_json::Map<String, Value>>,
+) -> Value {
+    let mut object = serde_json::Map::new();
+    object.insert("level".to_string(), Value::String(level));
+    object.insert("event".to_string(), Value::String(event));
+    if let Some(message) = message {
+        object.insert("message".to_string(), Value::String(message));
+    }
+    if let Some(stack) = stack {
+        object.insert("stack".to_string(), Value::String(stack));
+    }
+    if let Some(extra) = extra {
+        object.insert("extra".to_string(), Value::Object(extra));
+    }
+    Value::Object(object)
+}
+
+/// `host_diag_report`（指定目录版；单测用）：坏条目整条丢弃并在 main.log 记 `diag-report-invalid`；
+/// 合法条目写 renderer.log（旧 `host:diag:report` 口径）。
+pub fn diag_report_at(logs_dir: &Path, entry: &Value) -> bool {
+    match sanitize_diag_entry(entry) {
+        Some(clean) => {
+            renderer_logger(logs_dir).log(&clean);
+            true
+        }
+        None => {
+            diag_main_event_at(logs_dir, "warn", "diag-report-invalid", None, None);
+            false
+        }
+    }
+}
+
+/// `host_diag_report`：渲染层诊断上报（火后不管；写失败只丢）。
+pub fn diag_report(entry: &Value) -> bool {
+    diag_logs_dir().is_some_and(|logs_dir| diag_report_at(&logs_dir, entry))
+}
+
+/// `host_diag_report_main`（指定目录版）：坏条目记 `key-probe-invalid`；合法条目写 **main.log**（旧 #W527 口径）。
+pub fn diag_report_main_at(logs_dir: &Path, entry: &Value) -> bool {
+    match sanitize_diag_entry(entry) {
+        Some(clean) => {
+            main_logger(logs_dir).log(&clean);
+            true
+        }
+        None => {
+            diag_main_event_at(logs_dir, "warn", "key-probe-invalid", None, None);
+            false
+        }
+    }
+}
+
+/// `host_diag_report_main`：按键取证件等写 main.log（火后不管）。
+pub fn diag_report_main(entry: &Value) -> bool {
+    diag_logs_dir().is_some_and(|logs_dir| diag_report_main_at(&logs_dir, entry))
+}
+
+/// `host_diag_logs_path`：日志目录绝对路径（非产品平台返回 `""`）。
+pub fn diag_logs_path() -> String {
+    diag_logs_dir()
+        .map(|dir| dir.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
+/// `host_diag_open_logs`：在文件管理器中打开日志目录；返回是否成功（旧 `shell.openPath` 空串=成功）。
+pub fn diag_open_logs() -> bool {
+    diag_logs_dir().is_some_and(|logs_dir| open_logs_dir(&logs_dir))
+}
+
+/// 启动计时状态（旧 `createStartupTimings`；`run()` 启动时初始化，渲染层 mark 经 `host_startup_mark` 进入）。
+static STARTUP_TIMINGS: Mutex<Option<StartupTimings>> = Mutex::new(None);
+
+/// 启动计时初始化（`run()` 启动时调；无数据目录的非产品平台 no-op）。`process_started_at` 用当前时刻近似进程起点。
+pub fn startup_init() {
+    let Some(dir) = app_data_dir() else {
+        return;
+    };
+    let mut guard = STARTUP_TIMINGS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    *guard = Some(StartupTimings::new(dir, crate::VERSION, now_epoch_ms()));
+}
+
+/// main 侧打点（`mainLog` / `window`；已打过不覆盖）。
+pub fn startup_mark_main(mark: StartupMark) {
+    let now = now_epoch_ms();
+    let mut guard = STARTUP_TIMINGS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(timings) = guard.as_mut() {
+        timings.mark(mark, None, now);
+    }
+}
+
+/// `host_startup_mark`：渲染层上报（旧 `markFromRenderer` 白名单：只认 `first-frame`/`interactive`/`document`；
+/// 未知 mark 静默忽略）。`document` 带文档身份并收笔写 `startup-timings.log`。
+pub fn startup_mark_from_renderer(mark: &str, doc: Option<&Value>) -> bool {
+    let kind = match mark {
+        "first-frame" => StartupMark::FirstFrame,
+        "interactive" => StartupMark::Interactive,
+        "document" => StartupMark::Document,
+        _ => return false,
+    };
+    let now = now_epoch_ms();
+    let mut guard = STARTUP_TIMINGS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(timings) = guard.as_mut() {
+        timings.mark(kind, doc, now);
+    }
+    true
+}
+
+/// 启动计时兜底收笔（旧 60s `setTimeout(() => finish())`）：渲染层 60s 内没报 document 也把已有时刻落盘。
+pub fn startup_finish() {
+    let now = now_epoch_ms();
+    let mut guard = STARTUP_TIMINGS
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    if let Some(timings) = guard.as_mut() {
+        let _ = timings.finish(now);
+    }
+}
+
+/// `host_appmenu_invoke` 的纯校验部分（旧 `parseMenuInvokeRequest`）：id 去空白后非空；`recent.open` 需非空 path。
+pub fn validate_appmenu_request(id: &str, path: Option<&str>) -> Result<(), &'static str> {
+    if id.trim().is_empty() {
+        return Err("unknown-command");
+    }
+    if id == "recent.open" && path.map(str::trim).unwrap_or("").is_empty() {
+        return Err("missing-path");
+    }
+    Ok(())
+}
+
+/// `host_open_external`：外链白名单（http/https/mailto）后交系统默认程序（旧 `openExternal`）。
+pub fn open_external_url(url: &str) -> Result<(), String> {
+    open_external(url)
+}
+
+/// `host_clipboard_read_text`：读剪贴板纯文本；空/失败返回 `""`（旧 handler 口径；不 reject）。
+pub fn clipboard_read_text() -> String {
+    read_clipboard_text()
+}
+
+/// `host_menu_copy_text`：写剪贴板纯文本（旧 `clipboard.writeText`）。
+pub fn menu_copy_text(text: &str) -> Result<(), String> {
+    write_clipboard_text(text)
+}
+
+/// `host_menu_open_path`：打开链接/图片（旧 `openPathOrExternal`：外链白名单/`file:`/本地路径）。
+pub fn menu_open_path(path: &str) -> Result<(), String> {
+    open_path_or_external(path)
+}
+
+/// `host_menu_show_item_in_folder`：文件管理器定位（旧 `shell.showItemInFolder`；失败静默）。
+pub fn menu_show_item_in_folder(path: &str) {
+    show_item_in_folder(path);
+}
+
+/// `host_menu_copy_image`：复制本地图片到剪贴板——需图片解码 + 剪贴板图片 API，尚未接线；
+/// 明确 `Err`（不假装成功）。
+pub fn menu_copy_image(path: &str) -> Result<(), String> {
+    Err(format!(
+        "host_menu_copy_image：复制图片到剪贴板尚未接线（需图片解码/剪贴板图片 API；未复制 {path}）"
+    ))
+}
+
+/// `host_menu_write_clipboard_html`：当前只写 text/plain 兜底（HTML flavor 未接，票尾登记；不声称双 flavor）。
+pub fn menu_write_clipboard_html(html: &str, text: &str) -> Result<(), String> {
+    write_clipboard_html(html, text)
+}
+
+/// `host_menu_popup`：Tauri 2.11 无 Electron `Menu.popup` 等价物（需自绘菜单/插件）；明确 `Err`，
+/// 不返回 `null` 冒充「用户取消」。
+pub fn menu_popup(_items: &[fye_ipc::types::HostMenuSpec]) -> Result<Option<String>, String> {
+    Err(
+        "host_menu_popup：Tauri 右键菜单弹出尚未接线（需自绘菜单/插件；不冒充用户取消）"
+            .to_string(),
+    )
+}
+
 /// 首帧启动对象（M4 裁定 ①）：`window.__FEIYE_BOOT__` 的 JSON 形状。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BootPayload {
@@ -1103,6 +1471,24 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     fye_ipc::commands::workspace::RENAME,
     fye_ipc::commands::workspace::TRASH,
     fye_ipc::commands::workspace::DELETE_HARD,
+    fye_ipc::commands::close::ANSWER,
+    fye_ipc::commands::appmenu::INVOKE,
+    fye_ipc::commands::window::IS_FULLSCREEN,
+    fye_ipc::commands::shell::REPORT_TITLEBAR,
+    fye_ipc::commands::menu::POPUP,
+    fye_ipc::commands::menu::COPY_TEXT,
+    fye_ipc::commands::menu::OPEN_PATH,
+    fye_ipc::commands::menu::SHOW_ITEM_IN_FOLDER,
+    fye_ipc::commands::menu::COPY_IMAGE,
+    fye_ipc::commands::menu::WRITE_CLIPBOARD_HTML,
+    fye_ipc::commands::diag::REPORT,
+    fye_ipc::commands::diag::REPORT_MAIN,
+    fye_ipc::commands::diag::OPEN_LOGS,
+    fye_ipc::commands::diag::LOGS_PATH,
+    fye_ipc::commands::startup::MARK,
+    fye_ipc::commands::app::VERSION,
+    fye_ipc::commands::OPEN_EXTERNAL,
+    fye_ipc::commands::clipboard::READ_TEXT,
 ];
 
 #[cfg(test)]
@@ -1151,7 +1537,7 @@ mod tests {
 
     #[test]
     fn registered_commands_are_contract_names() {
-        assert_eq!(REGISTERED_COMMANDS.len(), 31);
+        assert_eq!(REGISTERED_COMMANDS.len(), 49);
         for name in REGISTERED_COMMANDS {
             assert!(fye_ipc::is_command(name), "未登记的 command：{name}");
         }
@@ -1189,6 +1575,24 @@ mod tests {
                 "host_workspace_rename",
                 "host_workspace_trash",
                 "host_workspace_delete_hard",
+                "host_close_answer",
+                "host_appmenu_invoke",
+                "host_window_is_fullscreen",
+                "host_shell_report_titlebar",
+                "host_menu_popup",
+                "host_menu_copy_text",
+                "host_menu_open_path",
+                "host_menu_show_item_in_folder",
+                "host_menu_copy_image",
+                "host_menu_write_clipboard_html",
+                "host_diag_report",
+                "host_diag_report_main",
+                "host_diag_open_logs",
+                "host_diag_logs_path",
+                "host_startup_mark",
+                "host_app_version",
+                "host_open_external",
+                "host_clipboard_read_text",
             ]
         );
     }
@@ -2738,5 +3142,242 @@ mod tests {
             workspace_create_file(&create_input("c.md", None)),
             WorkspaceMutationResult::OutsideRoot
         );
+    }
+    /// R4-1c：关窗状态机（单飞 / 未知回话忽略 / cancel 留窗 / discard·save-all 放行）。
+    #[test]
+    fn close_controller_flow_through_commands() {
+        close_reset();
+        assert!(!close_should_prompt(0));
+        assert!(close_should_prompt(2));
+        // 没有在途请求时的回话：静默丢弃
+        assert_eq!(
+            close_answer(HostCloseAnswer::Discard),
+            fye_host::close_confirm::CloseAnswerOutcome::Ignored
+        );
+        // 首次请求登记；弹窗期间再点关闭：单飞（None），不叠加第二个
+        let (request_id, unsaved) = close_begin(2).expect("首次应登记");
+        assert!(request_id > 0);
+        assert_eq!(unsaved, 2);
+        assert_eq!(close_pending_unsaved(), Some(2));
+        assert!(close_begin(5).is_none());
+        // cancel：留窗、清在途
+        assert_eq!(
+            close_answer(HostCloseAnswer::Cancel),
+            fye_host::close_confirm::CloseAnswerOutcome::Stay
+        );
+        assert_eq!(close_pending_unsaved(), None);
+        // 迟到回话：静默丢弃
+        assert_eq!(
+            close_answer(HostCloseAnswer::SaveAll),
+            fye_host::close_confirm::CloseAnswerOutcome::Ignored
+        );
+        // discard：放行
+        let _ = close_begin(1).expect("新请求应登记");
+        assert_eq!(
+            close_answer(HostCloseAnswer::Discard),
+            fye_host::close_confirm::CloseAnswerOutcome::Close
+        );
+        // save-all：放行
+        let _ = close_begin(1).expect("新请求应登记");
+        assert_eq!(
+            close_answer(HostCloseAnswer::SaveAll),
+            fye_host::close_confirm::CloseAnswerOutcome::Close
+        );
+        close_reset();
+        assert_eq!(close_pending_unsaved(), None);
+    }
+
+    /// R4-1c：标题栏色值门（`#hex`/`rgb()`/`rgba()`，trim 后 1..=32）+ 合法才暂存。
+    #[test]
+    fn titlebar_colors_validate_and_store() {
+        assert_eq!(
+            parse_titlebar_colors("#ffffff", "#000000"),
+            Some(("#ffffff".to_string(), "#000000".to_string()))
+        );
+        assert_eq!(
+            parse_titlebar_colors("  rgb(243, 243, 243) ", "rgba(1, 2, 3, 0.5)"),
+            Some((
+                "rgb(243, 243, 243)".to_string(),
+                "rgba(1, 2, 3, 0.5)".to_string()
+            ))
+        );
+        // 计算值 `color(srgb …)`（45 字符、非白名单）被拒；空串/超长/非法字符被拒
+        for (color, symbol) in [
+            ("color(srgb 0.1 0.2 0.3 / 0.5)", "#000000"),
+            ("", "#000000"),
+            ("#12", "#000000"),
+            ("#gggggg", "#000000"),
+            ("rgb()", "#000000"),
+            ("#ffffff", "url(x)"),
+            ("#ffffff", "#123456789"),
+        ] {
+            assert_eq!(
+                parse_titlebar_colors(color, symbol),
+                None,
+                "{color} / {symbol}"
+            );
+        }
+        // 合法上报暂存；非法上报不改写已有值（旧回落 tokens；本实现无槽可设，只保留合法值）
+        assert!(report_titlebar_colors("#112233", "#445566"));
+        assert_eq!(
+            titlebar_colors(),
+            Some(("#112233".to_string(), "#445566".to_string()))
+        );
+        assert!(!report_titlebar_colors("bad", "#000000"));
+        assert_eq!(
+            titlebar_colors(),
+            Some(("#112233".to_string(), "#445566".to_string()))
+        );
+    }
+
+    /// R4-1c：诊断落盘（合法→renderer.log / 非法→main.log 坏行 / report_main→main.log / 内部行）。
+    #[test]
+    fn diag_reporting_writes_expected_logs() {
+        let dir = TempDir::new("diag-cmd");
+        let logs = dir.path().join("logs");
+        // 合法条目 → renderer.log
+        assert!(diag_report_at(
+            &logs,
+            &serde_json::json!({"level": "error", "event": "unhandledrejection", "message": "boom", "secret": "x"})
+        ));
+        let renderer = std::fs::read_to_string(logs.join("renderer.log")).unwrap();
+        assert!(
+            renderer.contains("\"event\":\"unhandledrejection\""),
+            "{renderer}"
+        );
+        assert!(renderer.contains("\"level\":\"error\""), "{renderer}");
+        assert!(
+            !renderer.contains("secret"),
+            "白名单外字段不得进日志：{renderer}"
+        );
+        // 非法条目 → 丢弃并记 main.log 坏行
+        assert!(!diag_report_at(
+            &logs,
+            &serde_json::json!({"level": "debug", "event": "x"})
+        ));
+        let main_log = std::fs::read_to_string(logs.join("main.log")).unwrap();
+        assert!(
+            main_log.contains("\"event\":\"diag-report-invalid\""),
+            "{main_log}"
+        );
+        // report_main 合法 → main.log；非法 → key-probe-invalid
+        assert!(diag_report_main_at(
+            &logs,
+            &serde_json::json!({"level": "info", "event": "keyprobe", "extra": {"key": "Ctrl+0"}})
+        ));
+        assert!(!diag_report_main_at(
+            &logs,
+            &serde_json::json!({"level": "info"})
+        ));
+        let main_log = std::fs::read_to_string(logs.join("main.log")).unwrap();
+        assert!(main_log.contains("\"event\":\"keyprobe\""), "{main_log}");
+        assert!(
+            main_log.contains("\"event\":\"key-probe-invalid\""),
+            "{main_log}"
+        );
+        // 内部行（app-start 等）
+        diag_main_event_at(
+            &logs,
+            "info",
+            "app-start",
+            None,
+            Some(serde_json::json!({"version": "2.0.0-beta.1"})),
+        );
+        let main_log = std::fs::read_to_string(logs.join("main.log")).unwrap();
+        assert!(main_log.contains("\"event\":\"app-start\""), "{main_log}");
+    }
+
+    /// R4-1c：非产品 Linux 上日志目录/打开日志为安全空值（不碰真目录）；startup mark 白名单校验。
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn diag_and_startup_are_safe_noops_on_non_product_linux() {
+        assert_eq!(diag_logs_path(), "");
+        assert!(!diag_open_logs());
+        assert!(!diag_report(
+            &serde_json::json!({"level": "info", "event": "x"})
+        ));
+        assert!(!diag_report_main(
+            &serde_json::json!({"level": "info", "event": "x"})
+        ));
+        // startup mark：只认 first-frame / interactive / document；未知静默忽略
+        assert!(startup_mark_from_renderer("first-frame", None));
+        assert!(startup_mark_from_renderer("interactive", None));
+        assert!(startup_mark_from_renderer(
+            "document",
+            Some(&serde_json::json!({"kind": "file", "name": "a.md", "bytes": 3}))
+        ));
+        assert!(!startup_mark_from_renderer("main-log", None));
+        assert!(!startup_mark_from_renderer("", None));
+    }
+
+    /// R4-1c：appmenu 入参校验（旧 `parseMenuInvokeRequest` 的 id/path 口径）。
+    #[test]
+    fn appmenu_request_validation() {
+        assert_eq!(validate_appmenu_request("", None), Err("unknown-command"));
+        assert_eq!(
+            validate_appmenu_request("   ", None),
+            Err("unknown-command")
+        );
+        assert_eq!(
+            validate_appmenu_request("recent.open", None),
+            Err("missing-path")
+        );
+        assert_eq!(
+            validate_appmenu_request("recent.open", Some("  ")),
+            Err("missing-path")
+        );
+        assert_eq!(
+            validate_appmenu_request("recent.open", Some("C:\\a.md")),
+            Ok(())
+        );
+        assert_eq!(validate_appmenu_request("file.open", None), Ok(()));
+        assert_eq!(validate_appmenu_request("edit.undo", None), Ok(()));
+    }
+
+    /// R4-1c：菜单/外链/剪贴板的失败面（不碰真剪贴板/不真打开；不伪造成功）。
+    #[test]
+    fn menu_external_and_clipboard_failure_faces() {
+        // popup：Tauri 2.11 无 Menu.popup 等价物 → 明确 Err（不冒充用户取消）
+        let error = menu_popup(&[]).unwrap_err();
+        assert!(error.contains("尚未接线"), "{error}");
+        // copy_image：图片解码/剪贴板图片 API 未接 → 明确 Err
+        let error = menu_copy_image("C:\\a.png").unwrap_err();
+        assert!(error.contains("尚未接线"), "{error}");
+        // open_path：空地址 / 非白名单 scheme / 不存在的本地路径 → 错误（不触发 OS 打开）
+        assert_eq!(menu_open_path("").unwrap_err(), "地址为空，打不开");
+        assert!(
+            menu_open_path("javascript:alert(1)")
+                .unwrap_err()
+                .starts_with("不允许打开这个地址：")
+        );
+        let missing = "/definitely/not/here/feiye-r41c.md";
+        assert_eq!(
+            menu_open_path(missing).unwrap_err(),
+            format!("路径不存在：{missing}")
+        );
+        // open_external 白名单：javascript/file 拒绝
+        assert!(
+            open_external_url("javascript:alert(1)")
+                .unwrap_err()
+                .starts_with("不允许打开这个链接：")
+        );
+        assert!(
+            open_external_url("file:///C:/a.md")
+                .unwrap_err()
+                .starts_with("不允许打开这个链接：")
+        );
+        // show_item_in_folder 空路径 no-op（不 panic、不启动进程）
+        menu_show_item_in_folder("   ");
+        #[cfg(not(any(target_os = "windows", target_os = "macos")))]
+        {
+            // 非产品平台：写剪贴板/复制 HTML 明确 Err；读文本按「读不到」返回空串
+            assert!(menu_copy_text("x").unwrap_err().contains("剪贴板"));
+            assert!(
+                menu_write_clipboard_html("<b>x</b>", "x")
+                    .unwrap_err()
+                    .contains("剪贴板")
+            );
+            assert_eq!(clipboard_read_text(), "");
+        }
     }
 }
