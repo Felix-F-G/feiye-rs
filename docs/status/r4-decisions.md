@@ -24,3 +24,8 @@ R4-1a（设置/journal/首帧注入）→ R4-1b（附件/剪贴板图片/工作�
 ## P1 搜索语义裁定（2026-12-23，Lead）
 
 - **A-2 保旧**：Tauri 跨文件搜索保持旧 1.12.2 `scanTexts` **行级原文**语义（与 browser/e2e 腿一致，严格 parity；不改为 targets 渲染文本）；`collect_search_targets` Rust + oracle 仍落（纯能力/未来 in-doc find；R4-2 生产消费者=无，票尾记）；引擎补 `SEARCH_MAX_*`/取消/generation/进度/截窗。Architect 在 ADR-0003 / `r4-2-search-targets.md` 记 P1=A-2。
+
+## R4-3/R4-4 设计稿裁定（2026-12-23，Lead；Architect `5ff48be`）
+
+- **R4-3**：P1 **做自定义 NSIS 模板**（R4-4 前；先 CI/四数/test-docs/mac zip，再 NSIS 模板对齐旧安装器：默认目录 `%LOCALAPPDATA%\Programs\Feiye`/卸载器名/Uninstall 键 `HEHYMD`/开始菜单卸载/卸载删除数据勾选/旧名清理；模板 runner 编译失败则降级记录并另票，不阻塞四数）；P2 mac **dmg 主 + zip 备**；P3 包体报告不阻断；P4 `release/` 保留最近两版；P5 R4-3 出包实跑后关 R4-5。`package.json` `test:scripts` 与 CI docs-checks 改 `node --test scripts/*.test.mjs`（纳入 R4-5 三测试）；`verify-package` 仅 `--test-docs <zip>`；setup.exe 四数用 `computeArtifactFourNumbers` 薄 CLI；mac `--bundles app,dmg,zip` 待 runner 实测否则 `ditto`。
+- **R4-4**：P1 真机 3 批（A+B / F+G / C+D+E）；P2 1.12.2→2.0 实机升级必做；P3 mac 真机留正式版（R4-4 mac 格不判/延后，R1-5 挂）；P4 打印/PDF 等 R1-4（未落→不判/延后）；P5 文件关联 C1–C5 必做；P6 关票引用 R1-4/R1-5/R1-8 读数或「不判+理由」；R4-4 清单交 QA 按 `r4-4-migration.md` §2 落 `tests/manual/<新版本>-r4-acceptance.md`（待 R4-3 出新包）。
