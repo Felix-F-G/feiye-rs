@@ -98,7 +98,7 @@ M1 期间 `packages/host`、`packages/markdown-core`、`packages/export` 作为*
 |---|---|---|---|---|
 | [0001](0001-tauri-shell.md) | Tauri 2 壳与宿主边界（`fye-app`/`fye-ipc`/`fye-host`/`fye-platform`） | draft（M0 草案，随 R0-9 评审） | 0001/0006/0011/0025/0027 | `docs/architecture/crate-boundaries.md` |
 | [0002](0002-ipc-contract.md) | IPC 契约：command/event 命名、类型对齐、同步 IPC 待验方案 | draft（M0 草案，随 R0-9 评审） | 0006/0014/0018/0022/0025 | `docs/architecture/ipc-contract.md` |
-| [0003](0003-sync-helpers-boundary.md) | 编辑期同步 helper 的 TS 边界（A：整篇解析/导出/搜索/索引迁 Rust，helper 留 TS） | **Accepted**（2026-12-21；Lead 同意 A + R2-1 前置评审 `01477c7` 已合入；评审记录 `0003-review-rust-core.md` 留档） | 0001/0007/0010/0024 | `docs/architecture/crate-boundaries.md` §5.8；`crates/md-core/docs/oracle-diff.md` |
+| [0003](0003-sync-helpers-boundary.md) | 编辑期同步 helper 的 TS 边界（A：整篇解析/导出/搜索/索引迁 Rust，helper 留 TS） | **Accepted**（2026-12-21；Lead 同意 A + R2-1 前置评审 `01477c7` 已合入；评审记录 `0003-review-rust-core.md` 留档）；**M4 修订（2026-12-23，`b745f95`）**：D4/D6 `collectSearchTargets` 迁 Rust（R4-2 选 A；TS 仍留 find/browser 腿/oracle）；D13 2a 保留 browser/e2e 腿；R4-6=import 审计/边界/死代码候选（不改名不删整篇） | 0001/0007/0010/0024 | `docs/architecture/crate-boundaries.md` §5.8；`crates/md-core/docs/oracle-diff.md`；`docs/status/r4-6-import-audit.md`、`docs/status/r4-2-search-targets.md` |
 | [0004](0004-export-production-tier2.md) | export 生产路径与 Tier 2：R3-11 不切 export、不新增 command；A 为 M3/M4 默认；Tier 2/生产切换归 M4 另裁 | **Accepted**（2026-12-22；Lead 同意草案：A 默认，B/C/D 留 M4 评估；R4-6 重定见 ADR-0003 Decision 13） | 0003/0004/0011 | `crates/export/README.md` §5；`oracle-diff.md` §7.7；R3-11/R4-6；关联新 0003/0001/0002 |
 
 ## 5. 计数与待补
@@ -119,6 +119,7 @@ M1 期间 `packages/host`、`packages/markdown-core`、`packages/export` 作为*
 - ADR-0015 的作废/继承最终判定（Tauri 2 worker 载体实测后）。
 - `editor-core`/`widgets` 同步 helper 归属：**A 已定并 Accepted**（ADR-0003，2026-12-21；R2-1 前置评审已合入）；helper 目录归属 = 瘦 `packages/markdown-core`（R2 期间与 M2 后整包保留；**裁剪延后到 M3/M4 前端切 Rust core 之后另票**）；改名 `packages/md-edit-helpers` 另立小票。
 - **export 生产路径/Tier 2**：**ADR-0004 Accepted**（2026-12-22；A 为 M3/M4 默认，B/C/D 留 M4 评估；R3-11 不切 export、不新增 command）；**R4-6 重定**（ADR-0003 Decision 13）：browser/e2e 腿去留裁定 + 按裁定裁剪/改名，不预设裁剪量；browser 腿保留 + A 默认下整篇解析/导出不删（2026-12-22）。
+- **M4 修订（2026-12-23，`b745f95`）**：R4-6 2a 保留 browser/e2e 腿（D13 落定；R4-6 = import 审计/边界标注/死代码候选，不改名不删整篇；D1 `host/node` 保留+标注）；R4-2 选 A：`collectSearchTargets` 迁 Rust（D4/D6 修订；TS 仍留 find/browser 腿/oracle；**跨文件搜索语义 P1 待 Lead 拍板**，见 `docs/status/r4-2-search-targets.md` §5）。
 
 ## 6. 旧仓证据索引
 

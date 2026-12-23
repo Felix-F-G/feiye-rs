@@ -8,7 +8,7 @@
 
 1. **2a 保留 browser/e2e 腿**（Lead 裁定 ③）：**不删整篇解析/导出**，**不改名**（新仓 `packages/` 实际包名是 `@md-studio/editor-core|export|host|markdown-core|widgets|themes`，**不存在 `md-edit-helpers` 包**——那是 R2 提案/旧仓叫法的临时名，2a 下无改名对象）。
 2. **无「整篇删」空间**（逐函数 import 实况）：`markdown-core` 的 `parseDocument`（remark 版）被 `editor-core/find.ts` + `apps/desktop/src/editor/anchor-link.ts` + `services/copy-as-html.ts` + `packages/export/src/index.ts` + `packages/host/src/outline.ts` + oracle 生成器消费（**注意：editor-core 其余文件用的是 `editor-core/scan.ts` 的 lezer 版 `parseDocument`，不是 markdown-core 的**）；`markdown-core` 的运行时 helper 被 `editor-core` **18 个模块**（10 个运行时 import + 8 个仅类型）消费；`collectSearchTargets`/`compileMatcher`/`searchTargets` 被 `editor-core/find.ts` + `host/search-engine.ts`（browser 腿）消费；`parseTableSource` 被 `editor-core` 的 4 个模块消费（`context-menu`/`find`/`mode-switch-restore`/`table-edit`）；`performTableSurgery` 2 个；`buildOutline`/`headingIds` 被 export/anchor/outline 消费；`parseFrontMatter` 被 `scan.ts`/`frontmatter-warning` 消费；`packages/export` 在 ADR-0004 A 下仍是生产导出。**任何「把 markdown-core/export 裁成瘦 helper 子集」都会破 browser/e2e 腿或生产导出**（逐条证据见 §2）。
-3. **真正可列为「死代码候选」的只有 `packages/host/src/node.ts` 这条 Node-only 子入口及其导出的 Node-only 模块**（`app-data-file`/`journal-file`/`settings-file`/`text-file`/`workspace-scan`/`workspace-node`/`search-node`/`serialize-queue`/`asset-roots`/`watch` 等）——**M4 当前无任何生产代码 import `@md-studio/host/node`**（旧 Electron main/worker 已消失）；但**测试直接有单测**（`search-node.test.ts`/`text-file.test.ts`/`workspace-node.test.ts`/`workspace-scan.test.ts`/`watch.test.ts`/`serial-queue.test.ts`/`asset-roots.test.ts`/`app-data.test.ts` 等），**删前须先定测试去留**（见 §4 D1，需 Lead 决定）。
+3. **真正可列为「死代码候选」的只有 `packages/host/src/node.ts` 这条 Node-only 子入口及其导出的 Node-only 模块**（`app-data-file`/`journal-file`/`settings-file`/`text-file`/`workspace-scan`/`workspace-node`/`search-node`/`serialize-queue`/`asset-roots`/`watch` 等）——**M4 当前无任何生产代码 import `@md-studio/host/node`**（旧 Electron main/worker 已消失）；但**测试直接有单测**（`search-node.test.ts`/`text-file.test.ts`/`workspace-node.test.ts`/`workspace-scan.test.ts`/`watch.test.ts`/`serial-queue.test.ts`/`asset-roots.test.ts`/`app-data.test.ts` 等）。**Lead 裁定（2026-12-23）：D1 保留 + README/头注标注，不删/不移（删/移另票）**；见 §4/§5。
 4. **边界标注**：建议给 `packages/markdown-core`/`packages/export`/`packages/host` 的 README 与 3 处文件头加「M1 临时 TS 基线 / 测试-渲染支撑」定位句；具体文件与文案见 §5。全部为**文档/注释**级、不碰逻辑。
 5. **不判/延后**：删整篇解析/导出 AST（ADR-0003 D13：前置 = browser 腿退役 + Tier 2 切 Rust 导出 + `find.ts`/anchor 兜底切 Rust；现状 2a 下永久不判，记理由）。
 
@@ -111,6 +111,22 @@
 | D2 | `markdown-core` 定位文字与是否改 `md-ts-baseline` | 保留 `markdown-core` 名 + README 定位句；或改名另票 | **保留 + 定位句**（改名另票，非 R4-6） |
 | D3 | R4-6 验收里「死代码审计清单」是否把 D1 计入 | 计入候选（不改）或按建议 ① 标「不删」 | 计入候选 + 理由，R4-6 不删 |
 | D4 | R4-6 是否需要在 `docs/architecture/crate-boundaries.md`/ADR 记「2a 落定」 | 我已在 ADR-0003 追加 M4 修订节（本提交）；crate-boundaries 可不动 | 不改 crate-boundaries（§5.9 已写 2a 机制），ADR 记档即可 |
+
+**Lead 裁定（2026-12-23，已回填）**：**D1 保留 + README/头注标注**（不删/不移，零风险；删/移另票）；**D2 保留 `markdown-core` 名 + 定位句**（不改名）；**D3 计入 R4-6 候选（不删）**；**D4 不改 `crate-boundaries`，ADR 已记**。`docs/adr/README.md` 索引补「0003 M4 修订（`b745f95`）」已授权。
+
+## 4.1 已落文件（R4-6 边界标注，2026-12-23，Architect；只改文档/注释）
+
+| 文件 | 改动 | 备注 |
+|---|---|---|
+| `packages/markdown-core/README.md` | **新建**：M1 临时 TS 基线 / M4 定位（编辑期 helper、browser/e2e 腿、TS 导出、oracle 载体；不改名/不删整篇；M4 修订 `collectSearchTargets` 迁 Rust、TS 仍留） | 无逻辑改动 |
+| `packages/export/README.md` | **新建**：M1 临时 TS 基线 / M4 定位（ADR-0004 A 的 TS 生产导出；`export-html`/`copy-as-html`；不删不改名；Rust Tier 1 不接生产） | 无逻辑改动 |
+| `packages/host/README.md` | **新建**：M1 临时 TS 基线 / M4 定位（纯函数消费面；`outline.ts`/`search-engine.ts` browser/e2e 腿；**D1 Node-only 模块保留 + 仅测试用**；不改名/不删整篇） | 无逻辑改动 |
+| `packages/host/src/outline.ts` | 头注追加「M4 定位（R4-6）」段（browser/e2e 腿 + Tauri 走 `host_outline_build`；不删） | **仅注释**，不改逻辑 |
+| `packages/host/src/search-engine.ts` | 头注追加「M4 定位（R4-6）」段（browser/e2e 腿 `scanTexts`；Tauri 搜索归 R4-2；保留不删；P1 待拍板） | **仅注释**，不改逻辑 |
+| `docs/adr/README.md` | §4 索引 0003 行补「M4 修订（2026-12-23，`b745f95`）」；§5 补索引指引 | 文档 |
+| `docs/adr/0003-sync-helpers-boundary.md` | 「M4 修订（2026-12-23）」节（`b745f95`） | 已落 |
+
+> 验证：`pnpm typecheck`（见票尾/commit 读数）；R4-6 只改 README/头注，无逻辑改动，`pnpm check`/e2e 回归由 Lead 排（CI，R3-9 口径）。**不判/延后**：删整篇解析/导出 AST；改名 `md-edit-helpers`；删/移 D1。
 
 ## 5. R4-6 可执行的后续（2a 下；文档/README/注释级，写区属 Owner 决定）
 

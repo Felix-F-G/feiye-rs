@@ -15,6 +15,12 @@
  *
  * 输入文本必须是 CM6 里的那份（换行已归一成 LF）——`from` 是相对同一份文本的
  * UTF-16 offset，喂错版本的文本就会跳偏。
+ *
+ * **M4 定位（R4-6，2026-12-23，仅注释不改逻辑）**：本模块是 **browser/e2e 腿（`outline.worker.ts`）
+ * + `outline-async` 同步兜底的"TS `buildOutlineData` 支撑**；Tauri 真壳生产分支的 outline 已走
+ * Rust `host_outline_build`（R3-2 `0a244aa`，`apps/desktop/src-tauri/src/commands.rs` 的 `outline_data`
+ * 与旧 `buildOutlineData` 逐字段同形、oracle 34 例对拍）；browser/e2e 腿保留 TS（ADR-0003 D13 2a），
+ * 不删（R4-6；裁剪/删除另票）。
  */
 import { buildOutline, parseDocument, type OutlineNode } from '@md-studio/markdown-core'
 

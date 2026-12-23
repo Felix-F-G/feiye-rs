@@ -20,6 +20,12 @@
  * emit 契约（冻结）：终态事件（invalid-query / cancelled / done）之后不再
  * emit 任何事件；取消丢弃未 flush 的缓冲——已出的批次留在面板（Esc 两段式
  * 「取消留结果」），不留半截结果。
+ *
+ * **M4 定位（R4-6，2026-12-23，仅注释不改逻辑）**：本模块是 **browser/e2e 腿（`search-service.ts:1` 的
+ * `scanTexts`）**的搜索引擎，按行对原文匹配（`compileMatcher`）；Tauri 真壳的跨文件搜索由 **R4-2**
+ * 接入 Rust 后端（`host_search_start`/`host_search_cancel` + `host://search/batch`；`crates/host` +
+ * `crates/md-core`），**本文件保留不删**（R4-6 2a；R4-2 跨文件搜索语义 targets vs 行级原文待 Lead
+ * 拍板，见 `docs/status/r4-2-search-targets.md` §5 P1）。
  */
 import { compileMatcher } from '@md-studio/markdown-core'
 import type { SearchEvent, SearchFileInput, SearchMatch } from './contracts'
