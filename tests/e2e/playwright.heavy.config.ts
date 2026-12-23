@@ -44,6 +44,8 @@ export default defineConfig({
   testMatch: /(m1-99-extreme-convergence|m1-103-build-scope|m1-103-load-frame-readout|m1-143-delta-invariance|m1-143-reload-scroll-top|m1-143-tab-switch-large-doc|tabs|m1-95-typewriter-margin)\.spec\.ts$/,
   workers: 1,
   fullyParallel: false,
+  // 对齐旧仓 tests/playwright.config.ts：CI 下 1 次重试（仅掩盖时序 flake；真实回归两次都红）；本地 0。
+  retries: process.env.CI ? 1 : 0,
   timeout: 60_000,
   expect: { timeout: 15_000 },
   use: {
