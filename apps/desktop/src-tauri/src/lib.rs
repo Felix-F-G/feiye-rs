@@ -76,7 +76,7 @@ pub fn run_placeholder() {
 
 /// Tauri 2 真壳（仅 Windows/macOS 编译；Linux 占位分支不编 tauri）。
 ///
-/// M1 探针（R1-3/R1-7 + R1-2/R1-9 前端桥）：注册 7 条最小 command（见 [`commands`]）；R3-2 加 `host_outline_build`（8 条，Rust 解析接线）；R3-7 加 `host_files_save_html`（9 条，导出 HTML 原生另存为）；R4-1a 加 settings/journal 7 条（16 条）；R4-1b 加 attachment 3 条 + assets 1 条（20 条），其余 32 条 command 与 18 条
+/// M1 探针（R1-3/R1-7 + R1-2/R1-9 前端桥）：注册 7 条最小 command（见 [`commands`]）；R3-2 加 `host_outline_build`（8 条，Rust 解析接线）；R3-7 加 `host_files_save_html`（9 条，导出 HTML 原生另存为）；R4-1a 加 settings/journal 7 条（16 条）；R4-1b 加 attachment 3 条 + assets 1 条（20 条）；R4-2b 加 search 2 条（22 条），其余 30 条 command 与未接的
 /// event 待 R1-9 按 `docs/architecture/ipc-contract.md` 接线。R1-2 起 `host_files_open`/`host_files_save`
 /// 接 `tauri-plugin-dialog` 真打开/另存为（`dialog:default` capability）。命令名/参数名与 `fye_ipc` 契约一致：
 /// Tauri 2 默认把 Rust 形参 `snake_case` 映射为 JS `camelCase`（如 `expected_mtime_ms` → `expectedMtimeMs`）。
@@ -323,6 +323,44 @@ mod tauri_shell {
         crate::commands::assets_sync(&doc_paths);
     }
 
+    /// `host_search_start`（旧 `host:search:start`；R4-2b）：平铺入参 `{ generation, query,
+    /// caseSensitive?, word?, regex?, root }`（对齐旧 preload `invoke('host:search:start', input)`）。
+    /// 校验 `root` 非空后交后台搜索线程（`feiye-search`，不阻塞 UI）；事件经既有
+    /// `host://search/batch`（`SearchEvent`，带 generation）广播。返回 `()`。
+    #[tauri::command]
+    fn host_search_start(
+        app: tauri::AppHandle,
+        generation: u32,
+        query: String,
+        case_sensitive: Option<bool>,
+        word: Option<bool>,
+        regex: Option<bool>,
+        root: String,
+    ) {
+        let input = fye_ipc::search::SearchStartInput {
+            generation,
+            query,
+            case_sensitive,
+            word,
+            regex,
+            root,
+        };
+        let emit = move |event: fye_ipc::search::SearchEvent| {
+            let _ = app.emit(fye_ipc::events::search::BATCH, event);
+        };
+        crate::commands::search_start(input, emit);
+    }
+
+    /// `host_search_cancel`（旧 `host:search:cancel`；R4-2b 单向、幂等）：`{ generation }`。
+    /// 写共享取消集合，在跑轮次下个文件边界以 `cancelled{scanned}` 终态收口；未开跑的排队轮次跳过。
+    #[tauri::command]
+    fn host_search_cancel(app: tauri::AppHandle, generation: u32) {
+        let emit = move |event: fye_ipc::search::SearchEvent| {
+            let _ = app.emit(fye_ipc::events::search::BATCH, event);
+        };
+        crate::commands::search_cancel(generation, emit);
+    }
+
     /// Tauri 2 真壳入口：注册 dialog 插件 + 最小 command + 窗口外壳/原生菜单并运行事件循环。
     ///
     /// R1-5：启动时用 `std::env::args()` + `current_dir()` 解析文档路径（Windows 双击/命令行
@@ -422,6 +460,8 @@ mod tauri_shell {
                 host_attachment_import,
                 host_attachment_read_clipboard_image,
                 host_assets_sync,
+                host_search_start,
+                host_search_cancel,
             ])
             .run(tauri::generate_context!())
             .expect("error while running Feiye Tauri application");

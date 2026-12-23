@@ -486,3 +486,41 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 - `host_assets_sync` 的 TS 桥（`tauri-file-service.ts` 目前未发）→ R4-1b TS；`md-asset://` 协议注册/真机 `<img>`/导出 fetch → R4-2。
 - `chrono` 为新增直接依赖（已在 lock 中，经网络拉取成功）；若 CI 离线缓存缺 `chrono`/`iana-time-zone`/`num-traits` 需预热（本 Pod 实测联网可拉取）。
 - 票尾 Notes 由 Lead 回填（`docs/tickets/**` 为 Lead 写区）；`host_attachment_read_clipboard_image` 的「未接线错误面」与 `host_assets_sync` 的 TS 桥登记见本节。
+
+## 14. R4-2b 行级搜索后端 + `host_search_start/cancel` + `host://search/batch`（M4，2026-12-23，Rust Host/Platform）
+
+> 依据：P1 裁定 **A-2 保旧**（`docs/status/r4-2-search-targets.md` §5）——Tauri 跨文件搜索保持旧 1.12.2 行级原文（`scanTexts`），不消费 `collect_search_targets`、不读 `fye-md-core`、不加 `fye-md-core` 依赖；browser/e2e 腿仍走 TS `scanTexts`。写区：`crates/host/src/search.rs`、`apps/desktop/src-tauri/src/{commands,lib}.rs`、本 README、`crates/host/README.md`；**未动** `crates/md-core/**`、`apps/desktop/src/**`、`crates/ipc/**`（52 command / 18 event 不变）、`tests/**`、`docs/tickets/**`、根配置/CI。
+
+### 14.1 `crates/host/src/search.rs`（旧 `search-engine.ts` + `search-node.ts` + `compileMatcher` 语义）
+
+- **定数**：`SEARCH_MAX_HITS=1000`、`SEARCH_MAX_MATCH_FILES=200`、`SEARCH_PROGRESS_EVERY=500`、`SEARCH_BATCH_SIZE=50`、`SEARCH_BINARY_SNIFF_CHARS=8000`、`SEARCH_MAX_FILE_CHARS=10_000_000`、`SEARCH_MAX_PREVIEW_CHARS=500`、`SEARCH_PREVIEW_CONTEXT=100`、`MAX_SEARCH_DEPTH=12`、`IGNORED_DIRECTORIES`（旧 15 项）。
+- **引擎入口**：`scan_texts(files, query, &ScanTextsOptions, emit)`（旧 `scanTexts`；同步、`emit: impl FnMut(SearchEvent)`）；`scan_workspace(root, query, &options, emit)` = `collect_search_files` + `scan_texts`；`SearchFileInput { path, size, read }`（`read` 惰性闭包，失败 = 跳过该文件）；`ScanTextsOptions`（缺省 = 上述定数；`generation`、`should_continue` 可注入）；`SearchEvent`（`Batch`/`Progress`/`InvalidQuery`/`Cancelled`/`Done`，与 `fye_ipc::search::SearchEvent` 同形，app 层映射）；`SearchInvalidQueryReason`。旧 `SearchQuery`/`SearchMatch`/`SearchError`/`search_text`/`search_file` 保留兼容（同一套匹配/CRLF/截窗口径；`compile` 改为换行优先于空，对齐旧 `scanTexts`）。
+- **语义**：查询校验顺序 newline→empty→非法正则（`done{0,0,false}` 不读文件）；按行（行号 1 基、`from/to` 行内 UTF-16 绝对偏移、preview 截窗 500/上下文 100、行尾 `\r` 剥、跨行不匹配）；`word` ASCII `[A-Za-z0-9_]` 边界；`caseSensitive` 缺省不敏感；`regex` 透传；跳过（size 已知 > 10M 短路不读；无 size 读后按 UTF-16 长度兜底；前 8000 UTF-16 码元含 NUL 跳过；read 失败跳过；跳过也计 `scanned`）；上限（hits 1000 / matchFiles 200 → `truncated` 即停；批次 50 且文件边界 flush；进度每 500 文件）；取消（每文件前问 `should_continue` → `cancelled{scanned}` 终态、不 flush 半批、不发 done）；排序（文件表序 + 行升序）；终态后无事件；`generation` 回显。
+- **读盘层**：`collect_search_files(root)`（旧 `collectNodeSearchFiles`）——`IGNORED_DIRECTORIES`（小写）+ `is_markdown_file`（只 `.md`/`.markdown`）+ 符号链接跳过 + 深度 12 + 不排序；读不了的目录/stat 失败跳过（stat 失败不带 size）；`read` 闭包用 `to_long_path` 读（UTF-8，失败 = 引擎跳过）；`path` 为相对路径（POSIX 斜杠）、`size` 为字节数。跳过判定单源在引擎（读盘层不做 NUL/超尺寸决策）。
+- **已知差异（不假装等价；Rust `regex` 非 JS RegExp）**：① lookahead/lookbehind/反向引用在 Rust 是非法正则 → `done{0,0,0,false}`（旧会匹配）；反向：Rust 接受而 JS 拒绝的语法会匹配、旧判非法 → 0 命中；② `\d`/`\w`/`\s` 与 `(?i)` 的 Unicode 语义与 JS 不完全一致；③ 零宽匹配推进按字符边界（JS 按 UTF-16 码元）；④ preview 截窗在星外字符代理对边界回退到字符边界（JS 切孤立代理项），仅展示串、`from`/`to` 不变。详见 `search.rs` 头注。
+
+### 14.2 命令 / 事件（20→22，不新增 command/event）
+
+| command | 入参（Tauri 按名） | 返回 | 语义 |
+|---|---|---|---|
+| `host_search_start` | 平铺 `{ generation, query, caseSensitive?, word?, regex?, root }` | `()` | 旧 `host:search:start`（preload `invoke(cmd, input)` 平铺）；`root` 为空 → 静默丢弃（不产事件、不 reject）；入队后台线程立即返回 |
+| `host_search_cancel` | `{ generation }` | `()` | 旧 `host:search:cancel`（单向、幂等）；写共享取消集合，文件边界生效 |
+
+- **事件**：`host://search/batch` **既有**（`crates/ipc/src/events.rs` `events::search::BATCH`，payload `SearchEvent`，带 generation）；**未新增 event**。每批/进度/终态都经 `app.emit(host://search/batch, event)` 广播（单窗口；旧 worker→main 全窗口广播）。
+- **后台线程**：`commands::SearchRuntime`（旧 `search-worker.ts` 的 Rust 对应）——`feiye-search` 线程（`std::thread`，懒起 `OnceLock<Mutex<Option<SearchRuntime>>>`，首次 start/cancel 建）；**串行**（新 `start` 先把在跑 generation 标记取消再入队，两轮事件不交错）；取消/顶替经共享 `HashSet<u32>` 在**文件边界**生效（命令线程直接写集合，不等待 worker）；排队未开跑即被取消的轮次跳过、不产事件（旧 worker 同口径）；终态后清理 generation。`collect_search_files` 也在搜索线程上跑（不阻塞 UI）。
+- **TS 侧约定（R4-2b TS/Frontend 后续）**：`invoke('host_search_start', { generation, query, caseSensitive?, word?, regex?, root })`（平铺，对齐旧 preload `invoke(cmd, input)`）、`invoke('host_search_cancel', { generation })`（旧 `send` 是裸 number，Tauri 须包对象）、订阅 `listen('host://search/batch', handler)`。当前 `tauri-host-bridge.ts` 的 `search` 组仍 undefined（`createTauriSearchService` 由 Frontend 后续）；若 TS 约定不同只改桥或本表。
+- `REGISTERED_COMMANDS` 20→22、`generate_handler!` 同步 22 条；`crates/ipc` 未改（52/18 不变）。
+
+### 14.3 验证读数（Pod，-j 2；按 Lead 口径未跑 workspace 全量）
+
+- `cargo test -p fye-host -j 2`：**88 passed / 0 failed**（`search` 27 条：旧 `search-engine.test.ts` 语义逐条搬运 + 读盘层/组合入口/零宽/字面量/星外字符）。
+- `cargo test -p fye-app -j 2`：**56 passed / 0 failed**（新增 6 条：事件映射、运行时 batch/done/generation、取消文件边界、新轮顶替、空 root 静默、全局入口/取消幂等）。
+- `cargo clippy -p fye-host -p feiye-app --all-targets -- -D warnings` EXIT 0；`cargo fmt --all -- --check` EXIT 0。
+
+### 14.4 未验证 / 票尾（不伪造）
+
+- 真壳 `host_search_start`/`host_search_cancel` 的 invoke 握手与 `host://search/batch` 事件经 `app.emit` 到渲染层的真实时序、后台线程不阻塞 UI、大工作区取消延迟 → Windows/macOS runner + 真机；本 Pod 仅以 `SearchRuntime` + 通道回调验证线程/串行/取消/顶替语义。
+- 前端 `createTauriSearchService`（`search` 桥/事件订阅）→ R4-2b TS/Frontend；`global-search.spec.ts` e2e 走 browser 腿（TS `scanTexts` 不变）。
+- Rust `regex` 与 JS RegExp 差异（§14.1）为已知差异，**不声称等价**；若真机/QA 需要逐条等价，另立票评估换引擎/预校验/转译。
+- 读盘遍历不排序（`readdir` 序）与旧一致；Windows 长路径读走 `to_long_path`；符号链接在 Unix 有单测，Windows junction/符号链接行为待真机。
+- 票尾 Notes 由 Lead 回填（`docs/tickets/**` 为 Lead 写区）；`crates/host/README.md` 已同步映射表与 §4.2 读数。

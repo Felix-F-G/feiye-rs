@@ -1,7 +1,7 @@
 //! M1 最小 command 实现（R1-3/R1-7 真壳探针；逻辑跨平台可单测，真壳注册在 `lib.rs::tauri_shell`）。
 //!
-//! 已接 20 条（与 `crates/ipc` + `docs/architecture/ipc-contract.md` 同名同形；R3-2 加 `host_outline_build`，
-//! R4-1a 加 settings/journal 7 条，R4-1b 加 attachment 3 条 + assets 1 条）：
+//! 已接 22 条（与 `crates/ipc` + `docs/architecture/ipc-contract.md` 同名同形；R3-2 加 `host_outline_build`，
+//! R4-1a 加 settings/journal 7 条，R4-1b 加 attachment 3 条 + assets 1 条，R4-2b 加 search 2 条）：
 //! - `host_describe`：`{ name: 扉页, version, platform }`（旧 `host:describe`）；
 //! - `host_files_read`：`fye_host::files::read_text` → `HostFileContent`（含 mtimeMs 基线）；
 //! - `host_files_save`：**已有路径**原地保存（`fye_host::files::save`：原子写 + mtime 冲突判定）→ `HostSaveOutcome`；
@@ -34,7 +34,7 @@
 //!   html/htm，对齐旧 `file-bridge.ts` `saveHtmlDocument`）后调 [`write_export_html`] 原子写；
 //!   导出渲染仍在渲染层（TS `@md-studio/export`，ADR-0004 A），Rust 只做「问路径 + 写字节」。
 //!
-//! 其余 32 条 command 与 18 条 event 待 R1-9/R3-x/R4-x 按 `docs/architecture/ipc-contract.md` 接线。
+//! 其余 30 条 command 与未接的 event 待 R1-9/R3-x/R4-x 按 `docs/architecture/ipc-contract.md` 接线。
 
 use fye_host::asset_roots::{AssetWhitelist, resolve_asset_request};
 use fye_host::attachment::{
@@ -44,6 +44,11 @@ use fye_host::attachment::{
 };
 use fye_host::files::{self, SaveOutcome};
 use fye_host::journal::{JournalEntry as HostJournalEntry, JsonFileJournal};
+use fye_host::search::{
+    ScanTextsOptions, SearchEvent as HostSearchEvent,
+    SearchInvalidQueryReason as HostSearchInvalidQueryReason, SearchMatch as HostSearchMatch,
+    collect_search_files, scan_texts,
+};
 use fye_host::settings::{
     DEFAULT_SHELL_STYLE, JsonFileSettings, LegacyMigration, SettingsProblem as HostSettingsProblem,
     SettingsStore, USER_DATA_DIR_NAME, default_settings_for, migrate_legacy_user_data,
@@ -55,6 +60,10 @@ use fye_ipc::attachment::{
 };
 use fye_ipc::files::FilesSaveInput;
 use fye_ipc::outline::{OutlineData, OutlineEmptyState, OutlineEntry};
+use fye_ipc::search::{
+    SearchEvent as IpcSearchEvent, SearchInvalidQueryReason as IpcSearchInvalidQueryReason,
+    SearchMatch as IpcSearchMatch, SearchStartInput,
+};
 use fye_ipc::settings::SettingsReadResult;
 use fye_ipc::types::{
     ClipboardImage, HostFileContent, HostFileRef, HostInfo, HostSaveOutcome, JournalEntry,
@@ -62,9 +71,11 @@ use fye_ipc::types::{
 };
 use fye_md_core::{OutlineNode, build_outline, parse_document};
 use serde::Serialize;
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
+use std::sync::{Arc, Mutex, OnceLock};
 
 /// 产品显示名（旧 `PRODUCT_DISPLAY_NAME`；`host_describe.name`）。
 pub const PRODUCT_DISPLAY_NAME: &str = "扉页";
@@ -491,6 +502,207 @@ pub fn resolve_asset_request_now(url: &str) -> Option<String> {
     resolve_asset_request(url, &whitelist)
 }
 
+/// host 搜索事件 → IPC `SearchEvent`（同形；app 适配层映射，`generation` 原样回显）。
+pub fn ipc_search_match(matched: HostSearchMatch) -> IpcSearchMatch {
+    IpcSearchMatch {
+        path: matched.path,
+        line: matched.line,
+        from: matched.from,
+        to: matched.to,
+        preview: matched.preview,
+        preview_from: matched.preview_from,
+        preview_to: matched.preview_to,
+    }
+}
+
+/// 非法查询原因（host → IPC）。
+pub fn ipc_search_invalid_reason(
+    reason: HostSearchInvalidQueryReason,
+) -> IpcSearchInvalidQueryReason {
+    match reason {
+        HostSearchInvalidQueryReason::Empty => IpcSearchInvalidQueryReason::Empty,
+        HostSearchInvalidQueryReason::Newline => IpcSearchInvalidQueryReason::Newline,
+    }
+}
+
+/// host 搜索事件 → IPC `SearchEvent`。
+pub fn ipc_search_event(event: HostSearchEvent) -> IpcSearchEvent {
+    match event {
+        HostSearchEvent::Batch {
+            matches,
+            generation,
+        } => IpcSearchEvent::Batch {
+            matches: matches.into_iter().map(ipc_search_match).collect(),
+            generation,
+        },
+        HostSearchEvent::Progress {
+            scanned,
+            total,
+            generation,
+        } => IpcSearchEvent::Progress {
+            scanned,
+            total,
+            generation,
+        },
+        HostSearchEvent::InvalidQuery { reason, generation } => IpcSearchEvent::InvalidQuery {
+            reason: ipc_search_invalid_reason(reason),
+            generation,
+        },
+        HostSearchEvent::Cancelled {
+            scanned,
+            generation,
+        } => IpcSearchEvent::Cancelled {
+            scanned,
+            generation,
+        },
+        HostSearchEvent::Done {
+            match_count,
+            file_count,
+            truncated,
+            generation,
+        } => IpcSearchEvent::Done {
+            match_count,
+            file_count,
+            truncated,
+            generation,
+        },
+    }
+}
+
+/// 搜索 worker 的内部命令（`Start` 走队列；`cancel`/顶替走共享 `cancelled` 集合，不排进队列）。
+enum SearchCommand {
+    Start(SearchStartInput),
+}
+
+/// 搜索 worker 运行时（旧 `search-worker.ts` 的 Rust 对应）：**单线程串行**跑轮次（新轮先取消在跑
+/// 轮次再排队，避免两轮事件交错）；取消/顶替经共享 `cancelled` 集合在**文件边界**生效（命令线程
+/// 直接写集合，不等待 worker 收消息）；事件经 `emit` 在搜索线程上同步发出。
+pub struct SearchRuntime {
+    tx: Sender<SearchCommand>,
+    cancelled: Arc<Mutex<HashSet<u32>>>,
+    running: Arc<Mutex<Option<u32>>>,
+}
+
+impl SearchRuntime {
+    /// 启动后台搜索线程（懒起由调用方控制；线程随进程退出）。`emit` 在搜索线程上调用。
+    pub fn spawn(emit: impl Fn(IpcSearchEvent) + Send + 'static) -> Self {
+        let (tx, rx) = mpsc::channel::<SearchCommand>();
+        let cancelled = Arc::new(Mutex::new(HashSet::new()));
+        let running = Arc::new(Mutex::new(None));
+        let worker_cancelled = Arc::clone(&cancelled);
+        let worker_running = Arc::clone(&running);
+        let _ = std::thread::Builder::new()
+            .name("feiye-search".to_string())
+            .spawn(move || search_worker_loop(rx, worker_cancelled, worker_running, emit));
+        Self {
+            tx,
+            cancelled,
+            running,
+        }
+    }
+
+    /// 发起一轮扫描（旧 worker `scan` 消息）：在跑轮次先标记取消（新轮顶替），再入队（串行）。
+    pub fn start(&self, input: SearchStartInput) {
+        if let Ok(running) = self.running.lock() {
+            if let Some(generation) = *running {
+                if let Ok(mut cancelled) = self.cancelled.lock() {
+                    cancelled.insert(generation);
+                }
+            }
+        }
+        let _ = self.tx.send(SearchCommand::Start(input));
+    }
+
+    /// 取消一轮（旧 worker `cancel` 消息）：写共享集合，在跑轮次下个文件边界生效；未开跑的排队轮次
+    /// 开跑前跳过（不产事件）；未知 generation 幂等。
+    pub fn cancel(&self, generation: u32) {
+        if let Ok(mut cancelled) = self.cancelled.lock() {
+            cancelled.insert(generation);
+        }
+    }
+}
+
+fn search_worker_loop(
+    rx: Receiver<SearchCommand>,
+    cancelled: Arc<Mutex<HashSet<u32>>>,
+    running: Arc<Mutex<Option<u32>>>,
+    emit: impl Fn(IpcSearchEvent),
+) {
+    while let Ok(SearchCommand::Start(input)) = rx.recv() {
+        let generation = input.generation;
+        // 开跑前已被取消（cancel 先到 / 新轮顶替）：跳过、不产任何事件（旧 worker 同口径）。
+        let already_cancelled = cancelled
+            .lock()
+            .map(|mut set| set.remove(&generation))
+            .unwrap_or(false);
+        if already_cancelled {
+            continue;
+        }
+        if let Ok(mut slot) = running.lock() {
+            *slot = Some(generation);
+        }
+        let cancel_flag = Arc::clone(&cancelled);
+        let options = ScanTextsOptions {
+            case_sensitive: input.case_sensitive.unwrap_or(false),
+            word: input.word.unwrap_or(false),
+            regex: input.regex.unwrap_or(false),
+            generation: Some(generation),
+            should_continue: Some(Box::new(move || {
+                cancel_flag
+                    .lock()
+                    .map(|set| !set.contains(&generation))
+                    .unwrap_or(true)
+            })),
+            ..Default::default()
+        };
+        let files = collect_search_files(&input.root);
+        scan_texts(&files, &input.query, &options, |event| {
+            emit(ipc_search_event(event))
+        });
+        if let Ok(mut slot) = running.lock() {
+            if *slot == Some(generation) {
+                *slot = None;
+            }
+        }
+        if let Ok(mut set) = cancelled.lock() {
+            set.remove(&generation);
+        }
+    }
+}
+
+/// 真壳搜索运行时（懒起：首次 start/cancel 时建；单窗口应用一份，事件 `app.emit(host://search/batch)`）。
+static SEARCH_RUNTIME: OnceLock<Mutex<Option<SearchRuntime>>> = OnceLock::new();
+
+fn with_search_runtime<R>(
+    emit: impl Fn(IpcSearchEvent) + Send + 'static,
+    action: impl FnOnce(&SearchRuntime) -> R,
+) -> Option<R> {
+    let mut slot = SEARCH_RUNTIME
+        .get_or_init(|| Mutex::new(None))
+        .lock()
+        .ok()?;
+    if slot.is_none() {
+        *slot = Some(SearchRuntime::spawn(emit));
+    }
+    slot.as_ref().map(action)
+}
+
+/// `host_search_start`：发起一轮扫描（旧 `host:search:start`）。
+///
+/// 校验对齐旧 `parseSearchStart`：`root` 为空 → 静默丢弃（不产事件、不 reject）；其余类型由 Tauri
+/// 反序列化保证。启动/复用后台搜索线程后立即返回（不阻塞 UI）；事件走 `host://search/batch`。
+pub fn search_start(input: SearchStartInput, emit: impl Fn(IpcSearchEvent) + Send + 'static) {
+    if input.root.is_empty() {
+        return;
+    }
+    let _ = with_search_runtime(emit, |runtime| runtime.start(input));
+}
+
+/// `host_search_cancel`：取消一轮（旧 `host:search:cancel`，单向、幂等）。
+pub fn search_cancel(generation: u32, emit: impl Fn(IpcSearchEvent) + Send + 'static) {
+    let _ = with_search_runtime(emit, |runtime| runtime.cancel(generation));
+}
+
 /// 首帧启动对象（M4 裁定 ①）：`window.__FEIYE_BOOT__` 的 JSON 形状。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BootPayload {
@@ -731,6 +943,8 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     fye_ipc::commands::attachment::IMPORT,
     fye_ipc::commands::attachment::READ_CLIPBOARD_IMAGE,
     fye_ipc::commands::assets::SYNC,
+    fye_ipc::commands::search::START,
+    fye_ipc::commands::search::CANCEL,
 ];
 
 #[cfg(test)]
@@ -738,6 +952,7 @@ mod tests {
     use super::*;
     use std::fs;
     use std::sync::atomic::{AtomicU64, Ordering};
+    use std::time::Duration;
 
     static NEXT_TEMP: AtomicU64 = AtomicU64::new(0);
 
@@ -778,7 +993,7 @@ mod tests {
 
     #[test]
     fn registered_commands_are_contract_names() {
-        assert_eq!(REGISTERED_COMMANDS.len(), 20);
+        assert_eq!(REGISTERED_COMMANDS.len(), 22);
         for name in REGISTERED_COMMANDS {
             assert!(fye_ipc::is_command(name), "未登记的 command：{name}");
         }
@@ -805,6 +1020,8 @@ mod tests {
                 "host_attachment_import",
                 "host_attachment_read_clipboard_image",
                 "host_assets_sync",
+                "host_search_start",
+                "host_search_cancel",
             ]
         );
     }
@@ -1766,5 +1983,340 @@ mod tests {
         // 未保存标签/UNC 不产生根
         assets_sync(&["".into(), "\\\\server\\share\\a.md".into()]);
         assert!(asset_whitelist_roots().is_empty());
+    }
+    /// R4-2b：host 搜索事件 → IPC `SearchEvent` 逐变体映射（与旧 `SearchEvent` 形状一致）。
+    #[test]
+    fn ipc_search_event_maps_all_variants() {
+        assert_eq!(
+            serde_json::to_value(ipc_search_event(HostSearchEvent::Batch {
+                matches: vec![HostSearchMatch {
+                    path: "a.md".into(),
+                    line: 3,
+                    from: 2,
+                    to: 5,
+                    preview: "foo bar".into(),
+                    preview_from: 2,
+                    preview_to: 5,
+                }],
+                generation: Some(7),
+            }))
+            .unwrap(),
+            serde_json::json!({
+                "type": "batch",
+                "matches": [{
+                    "path": "a.md", "line": 3, "from": 2, "to": 5,
+                    "preview": "foo bar", "previewFrom": 2, "previewTo": 5
+                }],
+                "generation": 7
+            })
+        );
+        assert_eq!(
+            serde_json::to_value(ipc_search_event(HostSearchEvent::Progress {
+                scanned: 1,
+                total: 2,
+                generation: Some(3),
+            }))
+            .unwrap(),
+            serde_json::json!({"type": "progress", "scanned": 1, "total": 2, "generation": 3})
+        );
+        assert_eq!(
+            serde_json::to_value(ipc_search_event(HostSearchEvent::InvalidQuery {
+                reason: HostSearchInvalidQueryReason::Newline,
+                generation: Some(1),
+            }))
+            .unwrap(),
+            serde_json::json!({"type": "invalid-query", "reason": "newline", "generation": 1})
+        );
+        assert_eq!(
+            serde_json::to_value(ipc_search_event(HostSearchEvent::InvalidQuery {
+                reason: HostSearchInvalidQueryReason::Empty,
+                generation: None,
+            }))
+            .unwrap(),
+            serde_json::json!({"type": "invalid-query", "reason": "empty"})
+        );
+        assert_eq!(
+            serde_json::to_value(ipc_search_event(HostSearchEvent::Cancelled {
+                scanned: 4,
+                generation: None,
+            }))
+            .unwrap(),
+            serde_json::json!({"type": "cancelled", "scanned": 4})
+        );
+        assert_eq!(
+            serde_json::to_value(ipc_search_event(HostSearchEvent::Done {
+                match_count: 2,
+                file_count: 1,
+                truncated: false,
+                generation: Some(3),
+            }))
+            .unwrap(),
+            serde_json::json!({"type": "done", "matchCount": 2, "fileCount": 1, "truncated": false, "generation": 3})
+        );
+    }
+
+    fn search_input(generation: u32, root: &str) -> SearchStartInput {
+        SearchStartInput {
+            generation,
+            query: "needle".into(),
+            case_sensitive: None,
+            word: None,
+            regex: None,
+            root: root.to_string(),
+        }
+    }
+
+    fn collect_until_terminal(rx: &Receiver<IpcSearchEvent>) -> Vec<IpcSearchEvent> {
+        let mut events = Vec::new();
+        loop {
+            let event = rx
+                .recv_timeout(Duration::from_secs(10))
+                .expect("搜索事件超时");
+            let terminal = matches!(
+                event,
+                IpcSearchEvent::Done { .. }
+                    | IpcSearchEvent::Cancelled { .. }
+                    | IpcSearchEvent::InvalidQuery { .. }
+            );
+            events.push(event);
+            if terminal {
+                break;
+            }
+        }
+        events
+    }
+
+    fn batch_matches(events: &[IpcSearchEvent]) -> Vec<IpcSearchMatch> {
+        events
+            .iter()
+            .flat_map(|event| match event {
+                IpcSearchEvent::Batch { matches, .. } => matches.clone(),
+                _ => Vec::new(),
+            })
+            .collect()
+    }
+
+    /// R4-2b：后台搜索线程（串行）跑一轮：batch + done、generation 回显、相对路径。
+    #[test]
+    fn search_runtime_emits_batches_done_and_generation() {
+        let dir = TempDir::new("search-runtime");
+        let root = dir.path();
+        std::fs::write(root.join("a.md"), "first\nneedle here\n").unwrap();
+        std::fs::write(root.join("b.md"), "needle again\n").unwrap();
+        let (tx, rx) = mpsc::channel::<IpcSearchEvent>();
+        let runtime = SearchRuntime::spawn(move |event| {
+            let _ = tx.send(event);
+        });
+        runtime.start(search_input(7, &root.to_string_lossy()));
+        let events = collect_until_terminal(&rx);
+        let matches = batch_matches(&events);
+        assert_eq!(matches.len(), 2);
+        let mut paths: Vec<&str> = matches.iter().map(|m| m.path.as_str()).collect();
+        paths.sort_unstable();
+        assert_eq!(paths, vec!["a.md", "b.md"]);
+        assert!(events.iter().all(|event| match event {
+            IpcSearchEvent::Batch { generation, .. } | IpcSearchEvent::Done { generation, .. } => {
+                *generation == Some(7)
+            }
+            _ => true,
+        }));
+        match events.last().unwrap() {
+            IpcSearchEvent::Done {
+                match_count,
+                file_count,
+                truncated,
+                generation,
+            } => assert_eq!(
+                (*match_count, *file_count, *truncated, *generation),
+                (2, 2, false, Some(7))
+            ),
+            other => panic!("期望 done，得到 {other:?}"),
+        }
+    }
+
+    /// R4-2b：取消在文件边界生效 → `cancelled{scanned}` 终态（不 flush 半批、不发 done）。
+    #[test]
+    fn search_runtime_cancel_mid_run_stops_before_done() {
+        let dir = TempDir::new("search-cancel");
+        let root = dir.path();
+        for index in 1..=3 {
+            std::fs::write(root.join(format!("f{index}.md")), "hit").unwrap();
+        }
+        let (event_tx, event_rx) = mpsc::channel::<IpcSearchEvent>();
+        let (paused_tx, paused_rx) = mpsc::channel::<()>();
+        let (resume_tx, resume_rx) = mpsc::channel::<()>();
+        let first = Arc::new(Mutex::new(true));
+        let first_flag = Arc::clone(&first);
+        let resume = Arc::new(Mutex::new(resume_rx));
+        let runtime = SearchRuntime::spawn(move |event| {
+            let should_pause = {
+                let mut flag = first_flag.lock().unwrap();
+                let value = *flag;
+                *flag = false;
+                value
+            };
+            if should_pause {
+                let _ = paused_tx.send(());
+                let _ = resume.lock().unwrap().recv();
+            }
+            let _ = event_tx.send(event);
+        });
+        let mut input = search_input(3, &root.to_string_lossy());
+        input.query = "hit".into();
+        runtime.start(input);
+        paused_rx
+            .recv_timeout(Duration::from_secs(10))
+            .expect("未收到首个 batch（暂停点）");
+        runtime.cancel(3);
+        let _ = resume_tx.send(());
+        let events = collect_until_terminal(&event_rx);
+        assert_eq!(events.len(), 2, "{events:?}");
+        assert!(matches!(
+            events[0],
+            IpcSearchEvent::Batch {
+                generation: Some(3),
+                ..
+            }
+        ));
+        match &events[1] {
+            IpcSearchEvent::Cancelled {
+                scanned,
+                generation,
+            } => assert_eq!((*scanned, *generation), (1, Some(3))),
+            other => panic!("期望 cancelled，得到 {other:?}"),
+        }
+    }
+
+    /// R4-2b：新轮顶替在跑轮次（旧 worker：`if runningGeneration !== undefined → cancelled.add`）：
+    /// 旧轮在文件边界 `cancelled`，新轮随后完整 `done`，两轮事件不交错。
+    #[test]
+    fn search_runtime_new_start_supersedes_running_generation() {
+        let dir = TempDir::new("search-supersede");
+        let root = dir.path();
+        for index in 1..=3 {
+            std::fs::write(root.join(format!("f{index}.md")), "hit").unwrap();
+        }
+        let (event_tx, event_rx) = mpsc::channel::<IpcSearchEvent>();
+        let (paused_tx, paused_rx) = mpsc::channel::<()>();
+        let (resume_tx, resume_rx) = mpsc::channel::<()>();
+        let first = Arc::new(Mutex::new(true));
+        let first_flag = Arc::clone(&first);
+        let resume = Arc::new(Mutex::new(resume_rx));
+        let runtime = SearchRuntime::spawn(move |event| {
+            let should_pause = {
+                let mut flag = first_flag.lock().unwrap();
+                let value = *flag;
+                *flag = false;
+                value
+            };
+            if should_pause {
+                let _ = paused_tx.send(());
+                let _ = resume.lock().unwrap().recv();
+            }
+            let _ = event_tx.send(event);
+        });
+        let mut first_input = search_input(3, &root.to_string_lossy());
+        first_input.query = "hit".into();
+        runtime.start(first_input);
+        paused_rx
+            .recv_timeout(Duration::from_secs(10))
+            .expect("未收到首个 batch（暂停点）");
+        // 旧轮在跑（暂停在 emit 里）：新轮进来先标记取消旧轮，再排队
+        let mut second_input = search_input(4, &root.to_string_lossy());
+        second_input.query = "hit".into();
+        runtime.start(second_input);
+        let _ = resume_tx.send(());
+        // 旧轮以 cancelled 收口（终态），新轮随后完整跑完：收事件到新轮 done 为止。
+        let mut events = Vec::new();
+        loop {
+            let event = event_rx
+                .recv_timeout(Duration::from_secs(10))
+                .expect("搜索事件超时");
+            let done = matches!(
+                event,
+                IpcSearchEvent::Done {
+                    generation: Some(4),
+                    ..
+                }
+            );
+            events.push(event);
+            if done {
+                break;
+            }
+        }
+        assert!(matches!(
+            events[0],
+            IpcSearchEvent::Batch {
+                generation: Some(3),
+                ..
+            }
+        ));
+        assert!(matches!(
+            events[1],
+            IpcSearchEvent::Cancelled {
+                scanned: 1,
+                generation: Some(3)
+            }
+        ));
+        assert!(events[2..].iter().all(|event| match event {
+            IpcSearchEvent::Batch { generation, .. } | IpcSearchEvent::Done { generation, .. } => {
+                *generation == Some(4)
+            }
+            _ => true,
+        }));
+        match events.last().unwrap() {
+            IpcSearchEvent::Done {
+                match_count,
+                file_count,
+                truncated,
+                generation,
+            } => assert_eq!(
+                (*match_count, *file_count, *truncated, *generation),
+                (3, 3, false, Some(4))
+            ),
+            other => panic!("期望 done，得到 {other:?}"),
+        }
+    }
+
+    /// R4-2b：`host_search_start` 空 root 静默丢弃（旧 `parseSearchStart`：不产事件、不 reject）。
+    #[test]
+    fn search_start_rejects_empty_root_silently() {
+        let (tx, rx) = mpsc::channel::<IpcSearchEvent>();
+        search_start(search_input(1, ""), move |event| {
+            let _ = tx.send(event);
+        });
+        assert!(
+            rx.recv_timeout(Duration::from_millis(200)).is_err(),
+            "空 root 不应产生任何事件"
+        );
+    }
+
+    /// R4-2b：真壳全局入口 `search_start`（懒起运行时）→ 事件经回调流出；`search_cancel` 幂等。
+    #[test]
+    fn search_start_global_emits_events_and_cancel_is_idempotent() {
+        let dir = TempDir::new("search-global");
+        let root = dir.path();
+        std::fs::write(root.join("a.md"), "one needle\n").unwrap();
+        let (tx, rx) = mpsc::channel::<IpcSearchEvent>();
+        search_start(search_input(101, &root.to_string_lossy()), move |event| {
+            let _ = tx.send(event);
+        });
+        let events = collect_until_terminal(&rx);
+        let matches = batch_matches(&events);
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].path, "a.md");
+        assert!(matches!(
+            events.last().unwrap(),
+            IpcSearchEvent::Done {
+                match_count: 1,
+                file_count: 1,
+                truncated: false,
+                generation: Some(101)
+            }
+        ));
+        // 终态后取消：幂等 no-op，不产事件
+        search_cancel(101, |_event| {});
+        search_cancel(999, |_event| {});
+        assert!(rx.recv_timeout(Duration::from_millis(150)).is_err());
     }
 }
