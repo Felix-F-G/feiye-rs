@@ -1045,13 +1045,38 @@ pub fn fetch_remote_image(
     http: &dyn RemoteImageHttp,
     policy: &RemoteImagePolicy,
 ) -> RemoteImageResult {
-    if let Err(result) = check_remote_image_request(input) {
-        return result;
+    fetch_remote_image_with_judge(input, http, policy, &judge_remote_image_url)
+}
+
+/// 可注入守卫的代取编排（旧 `RemoteImageFetcherDeps.judge`）：生产用 `judge_remote_image_url`；
+/// 单测对本地 mock 服务器用「放行」替身（loopback 在真实守卫下必拒，无法用真客户端测 200/302/404/超时）。
+/// 其余语义与 [`fetch_remote_image`] 完全一致：空输入 `bad-request`；每跳先判守卫再判跳数；整链超时预算
+/// （`Instant` 计已耗时，每次请求只给剩余预算）；失败一律 `ok:false` 不 reject。
+pub fn fetch_remote_image_with_judge(
+    input: &str,
+    http: &dyn RemoteImageHttp,
+    policy: &RemoteImagePolicy,
+    judge: &dyn Fn(&str) -> RemoteImageJudgement,
+) -> RemoteImageResult {
+    if input.trim().is_empty() {
+        return RemoteImageResult::bad_request();
     }
+    let first = judge(input);
+    if !first.allow {
+        return RemoteImageResult::denied(
+            first.reason.unwrap_or(RemoteImageRejectReason::InvalidUrl),
+        );
+    }
+    let started = std::time::Instant::now();
     let mut current = input.to_string();
     let mut redirects = 0u32;
     loop {
-        let response = match http.get(&current, policy.timeout_ms) {
+        let elapsed_ms = started.elapsed().as_millis() as u64;
+        if elapsed_ms >= policy.timeout_ms {
+            return RemoteImageResult::timeout();
+        }
+        let remaining_ms = policy.timeout_ms.saturating_sub(elapsed_ms).max(1);
+        let response = match http.get(&current, remaining_ms) {
             Ok(response) => response,
             Err(RemoteImageHttpError::Timeout) => return RemoteImageResult::timeout(),
             Err(RemoteImageHttpError::Network(message)) => {
@@ -1065,10 +1090,16 @@ pub fn fetch_remote_image(
                 .filter(|value| !value.trim().is_empty())
             {
                 // 先判目标 URL 守卫，再判跳数上限（旧 redirect 事件口径）。
-                if let Err(result) = judge_remote_image_redirect(location, redirects, policy) {
-                    return result;
+                let hop = judge(location);
+                if !hop.allow {
+                    return RemoteImageResult::denied(
+                        hop.reason.unwrap_or(RemoteImageRejectReason::InvalidUrl),
+                    );
                 }
                 redirects += 1;
+                if redirects > policy.max_redirects {
+                    return RemoteImageResult::too_many_redirects();
+                }
                 current = location.to_string();
                 continue;
             }
@@ -1082,6 +1113,71 @@ pub fn fetch_remote_image(
             return result;
         }
         return RemoteImageResult::success(status, mime, response.body);
+    }
+}
+
+/// 真实 HTTP 客户端（reqwest blocking + rustls）：**禁自动重定向**（逐跳由编排层判守卫）、
+/// **无 cookies/默认 header**（凭据隔离；不启用 `cookies` feature、不 `setHeader`）、`no_proxy`（不走系统代理）、
+/// 单次请求超时 = 编排层给的剩余预算；响应体最多读 `REMOTE_IMAGE_MAX_BYTES + 1` 字节（超限由编排层判 `too-large`）。
+pub struct ReqwestRemoteImageHttp {
+    client: reqwest::blocking::Client,
+}
+
+impl ReqwestRemoteImageHttp {
+    /// 构造客户端（无 cookie store、无自动重定向、无系统代理）。
+    pub fn new() -> Result<Self, String> {
+        let client = reqwest::blocking::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .no_proxy()
+            .build()
+            .map_err(|error| format!("构造 HTTP 客户端失败：{error}"))?;
+        Ok(Self { client })
+    }
+}
+
+impl RemoteImageHttp for ReqwestRemoteImageHttp {
+    fn get(
+        &self,
+        url: &str,
+        timeout_ms: u64,
+    ) -> Result<RemoteImageHttpResponse, RemoteImageHttpError> {
+        use std::io::Read;
+        let request = self
+            .client
+            .get(url)
+            .timeout(std::time::Duration::from_millis(timeout_ms.max(1)));
+        let response = request.send().map_err(|error| {
+            if error.is_timeout() {
+                RemoteImageHttpError::Timeout
+            } else {
+                RemoteImageHttpError::Network(error.to_string())
+            }
+        })?;
+        let status = response.status().as_u16();
+        let header = |name: reqwest::header::HeaderName| {
+            response
+                .headers()
+                .get(name)
+                .and_then(|value| value.to_str().ok())
+                .map(str::to_string)
+        };
+        let location = header(reqwest::header::LOCATION);
+        let content_type = header(reqwest::header::CONTENT_TYPE);
+        let mut body = Vec::new();
+        let mut limited = response.take((REMOTE_IMAGE_MAX_BYTES as u64) + 1);
+        limited.read_to_end(&mut body).map_err(|error| {
+            if error.kind() == std::io::ErrorKind::TimedOut {
+                RemoteImageHttpError::Timeout
+            } else {
+                RemoteImageHttpError::Network(error.to_string())
+            }
+        })?;
+        Ok(RemoteImageHttpResponse {
+            status,
+            location,
+            content_type,
+            body,
+        })
     }
 }
 
@@ -1308,5 +1404,163 @@ mod fetch_tests {
             fetch_remote_image("https://x.example.com/a.png", &http, &policy),
             RemoteImageResult::network_error("连接被重置")
         );
+    }
+}
+
+#[cfg(test)]
+mod real_http_tests {
+    use super::*;
+
+    /// 本地 mock HTTP 服务器（纯 std `TcpListener`，不引 dev 依赖、不连外网）。
+    struct MockServer {
+        base: String,
+    }
+
+    impl MockServer {
+        fn start() -> Self {
+            let listener = std::net::TcpListener::bind("127.0.0.1:0").expect("bind mock server");
+            let addr = listener.local_addr().expect("mock server addr");
+            let base = format!("http://{addr}");
+            let base_for_thread = base.clone();
+            std::thread::spawn(move || {
+                for stream in listener.incoming().flatten() {
+                    let base = base_for_thread.clone();
+                    std::thread::spawn(move || handle_connection(stream, &base));
+                }
+            });
+            Self { base }
+        }
+    }
+
+    fn handle_connection(mut stream: std::net::TcpStream, base: &str) {
+        use std::io::{Read, Write};
+        let mut buffer = [0u8; 4096];
+        let read = stream.read(&mut buffer).unwrap_or(0);
+        let request = String::from_utf8_lossy(&buffer[..read]);
+        let path = request.split_whitespace().nth(1).unwrap_or("/");
+        let (status, content_type, location, body): (u16, &str, Option<String>, Vec<u8>) =
+            match path {
+                "/ok.png" => (200, "image/png", None, vec![1, 2, 3]),
+                "/redirect" => (
+                    302,
+                    "text/plain",
+                    Some(format!("{base}/ok.png")),
+                    Vec::new(),
+                ),
+                "/html" => (200, "text/html", None, b"<html>".to_vec()),
+                "/slow" => {
+                    std::thread::sleep(std::time::Duration::from_millis(800));
+                    (200, "image/png", None, vec![7])
+                }
+                _ => (404, "text/plain", None, Vec::new()),
+            };
+        let mut head = format!(
+            "HTTP/1.1 {status} MOCK\r\nContent-Type: {content_type}\r\nContent-Length: {}\r\nConnection: close\r\n",
+            body.len()
+        );
+        if let Some(location) = location {
+            head.push_str(&format!("Location: {location}\r\n"));
+        }
+        head.push_str("\r\n");
+        let _ = stream.write_all(head.as_bytes());
+        let _ = stream.write_all(&body);
+        let _ = stream.flush();
+    }
+
+    #[test]
+    fn reqwest_client_follows_manual_redirects_and_respects_guards() {
+        let server = MockServer::start();
+        let http = ReqwestRemoteImageHttp::new().expect("构造 reqwest 客户端");
+        let policy = RemoteImagePolicy::default();
+        let allow_all = |_url: &str| RemoteImageJudgement::allow();
+
+        // 200：MIME + 字节
+        let result = fetch_remote_image_with_judge(
+            &format!("{}/ok.png", server.base),
+            &http,
+            &policy,
+            &allow_all,
+        );
+        assert_eq!(
+            result,
+            RemoteImageResult::success(200, "image/png", vec![1, 2, 3])
+        );
+
+        // 302 → 编排层逐跳跟随（客户端本身不自动跟）
+        let result = fetch_remote_image_with_judge(
+            &format!("{}/redirect", server.base),
+            &http,
+            &policy,
+            &allow_all,
+        );
+        assert_eq!(
+            result,
+            RemoteImageResult::success(200, "image/png", vec![1, 2, 3])
+        );
+        // 直接测客户端：3xx 原样返回 status + location（不自动跟随）
+        let response = http
+            .get(&format!("{}/redirect", server.base), 5_000)
+            .expect("redirect response");
+        assert_eq!(response.status, 302);
+        assert!(
+            response
+                .location
+                .as_deref()
+                .is_some_and(|location| location.ends_with("/ok.png")),
+            "{:?}",
+            response.location
+        );
+        assert_eq!(response.content_type.as_deref(), Some("text/plain"));
+
+        // 404 → http-status（保留状态码）
+        let result = fetch_remote_image_with_judge(
+            &format!("{}/missing", server.base),
+            &http,
+            &policy,
+            &allow_all,
+        );
+        assert_eq!(result, RemoteImageResult::http_status(404));
+
+        // MIME 非 image/* → mime
+        let result = fetch_remote_image_with_judge(
+            &format!("{}/html", server.base),
+            &http,
+            &policy,
+            &allow_all,
+        );
+        assert_eq!(result, RemoteImageResult::mime_rejected(200));
+
+        // 体积上限（小策略 2 字节 vs 3 字节 body）→ too-large
+        let small = RemoteImagePolicy {
+            max_bytes: 2,
+            ..Default::default()
+        };
+        let result = fetch_remote_image_with_judge(
+            &format!("{}/ok.png", server.base),
+            &http,
+            &small,
+            &allow_all,
+        );
+        assert_eq!(result, RemoteImageResult::too_large(200));
+
+        // 真实守卫：loopback 在发请求前被拒（不触网）
+        let result = fetch_remote_image(&format!("{}/ok.png", server.base), &http, &policy);
+        assert_eq!(
+            result,
+            RemoteImageResult::denied(RemoteImageRejectReason::Loopback)
+        );
+
+        // 超时：150ms 预算 vs /slow 800ms → timeout
+        let short = RemoteImagePolicy {
+            timeout_ms: 150,
+            ..Default::default()
+        };
+        let result = fetch_remote_image_with_judge(
+            &format!("{}/slow", server.base),
+            &http,
+            &short,
+            &allow_all,
+        );
+        assert_eq!(result, RemoteImageResult::timeout());
     }
 }

@@ -56,7 +56,8 @@ use fye_host::open_target::{
     open_external, open_logs_dir, open_path_or_external, show_item_in_folder,
 };
 use fye_host::remote_image::{
-    RemoteImageResult as HostRemoteImageResult, check_remote_image_request,
+    RemoteImagePolicy, RemoteImageResult as HostRemoteImageResult, ReqwestRemoteImageHttp,
+    fetch_remote_image,
 };
 use fye_host::search::{
     ScanTextsOptions, SearchEvent as HostSearchEvent,
@@ -1255,19 +1256,21 @@ pub fn ipc_remote_image_result(result: HostRemoteImageResult) -> RemoteImageResu
 
 /// `host_remote_image_fetch`：远程图代取（旧 `remoteImage.fetch` / ADR-0014）。
 ///
-/// 本批**真实 HTTP 客户端未接线**（`reqwest` 在 lock 但源码/特性不在本 Pod 缓存，按 Lead「不硬加」口径）：
-/// 先给入参/首跳守卫的拒绝面（空 → `bad-request`；loopback/私网/link-local/端口/scheme/invalid-url 等）；
-/// 放行的 URL 返回 `ok:false, reason:"network: HTTP 客户端尚未接线…"`（**不 reject、不伪造成功**）。
-/// 编排（逐跳守卫/重定向≤5/超时/20MiB/MIME/2xx）已落 `fye_host::remote_image::fetch_remote_image` + mock 单测；
-/// 真实 `RemoteImageHttp` 接线待后续/真机（票尾）。
+/// 真实 HTTP 客户端 = `fye_host::remote_image::ReqwestRemoteImageHttp`（reqwest blocking + rustls，禁自动重定向、
+/// 无 cookies/默认 header、无系统代理；R4-2 收尾接入）。编排（入参/首跳守卫、逐跳守卫/重定向≤5/整链 30s 超时/
+/// 20MiB/MIME/2xx）在 `fye_host::remote_image::fetch_remote_image`；失败一律 `ok:false` 不 reject。
+/// 真机网络/DNS/CORS/二进制往返 → R4-4（Pod 用本地 std mock 服务器单测 200/302/404/MIME/超限/超时/loopback 拒绝）。
 pub fn remote_image_fetch(url: &str) -> RemoteImageResult {
-    if let Err(result) = check_remote_image_request(url) {
-        return ipc_remote_image_result(result);
-    }
-    ipc_remote_image_result(HostRemoteImageResult::failure(
-        0,
-        "network: HTTP 客户端尚未接线（reqwest 未引入；R4-2 后续/真机）",
-    ))
+    // 真实 HTTP（reqwest blocking + rustls；无 cookies/自动重定向/系统代理）；编排/守卫/逐跳/超时/体积
+    // 全部复用 `fye_host::remote_image::fetch_remote_image`；失败一律 `ok:false` 不 reject。
+    let policy = RemoteImagePolicy::default();
+    let http = match ReqwestRemoteImageHttp::new() {
+        Ok(http) => http,
+        Err(message) => {
+            return ipc_remote_image_result(HostRemoteImageResult::network_error(&message));
+        }
+    };
+    ipc_remote_image_result(fetch_remote_image(url, &http, &policy))
 }
 
 /// host 监听事件 → IPC `HostWatchEvent`（`kind` kebab：change/rename/unknown）。
@@ -3571,18 +3574,12 @@ mod tests {
             assert_eq!(result.reason.as_deref(), Some(reason), "{url}");
             assert!(result.mime.is_none() && result.bytes.is_none(), "{url}");
         }
-        // 放行的 URL：真实 HTTP 客户端未接线 → ok:false + network 原因（不 reject、不伪造成功）
-        let result = remote_image_fetch("https://cdn.example.com/a.png");
+        // 真实 HTTP 已接（reqwest）：测试只走「守卫拒绝」路径（不触网）；真实 200/302/404/超时/超限
+        // 由 `crates/host/src/remote_image.rs` 的本地 mock 服务器单测覆盖。
+        let result = remote_image_fetch("http://[::1]/a.png");
         assert!(!result.ok);
         assert_eq!(result.status, 0);
-        assert!(
-            result
-                .reason
-                .as_deref()
-                .is_some_and(|reason| reason.starts_with("network: HTTP 客户端尚未接线")),
-            "{:?}",
-            result.reason
-        );
+        assert_eq!(result.reason.as_deref(), Some("loopback"));
         assert!(result.mime.is_none() && result.bytes.is_none());
     }
 

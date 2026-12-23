@@ -13,6 +13,8 @@ path = "src/lib.rs"
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 iana-time-zone = "0.1"
+# R4-2：远程图代取真实 HTTP（rustls + 阻塞客户端；无 cookies/自动重定向/默认 header）。
+reqwest = { version = "0.13", default-features = false, features = ["rustls", "blocking"] }
 regex = "1"
 # R4-2a：remote_image 结果/判定类型 serde 派生（workspace 已有依赖；非新第三方 crate）。
 serde.workspace = true

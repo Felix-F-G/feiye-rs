@@ -639,7 +639,7 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 ### 17.2 `host_remote_image_fetch`（旧 `main/remote-image.ts` + `remote-image-guard.ts`）
 
 - `crates/host/src/remote_image.rs` 增：`RemoteImageHttp`（可注入：`get(url, timeout_ms) -> Result<RemoteImageHttpResponse{status, location?, content_type?, body}, RemoteImageHttpError{Timeout|Network}>`）、`fetch_remote_image(input, &http, &policy)`——首跳 `check_remote_image_request`（空 → `bad-request`；守卫拒绝面）→ 逐跳：3xx+location 先 `judge_remote_image_redirect`（目标守卫 + 跳数≤5，超限 `too-many-redirects`）→ 响应 `judge_remote_image_response`（非 2xx `http-status`；MIME 非 `image/*` `mime`）→ `judge_remote_image_body`（>20MiB `too-large`）→ `success`；`Timeout` → `timeout`、`Network` → `network: <msg>`；失败一律 `ok:false`（无 mime/bytes），不 reject。凭据隔离是接线层职责（`RemoteImageHttp` 实现不得带 cookies/自定义 header）。
-- app：`host_remote_image_fetch { url }` → `RemoteImageResult`（IPC 同形映射）。**真实 HTTP 客户端未接**：`reqwest 0.13.5` 在 `Cargo.lock` 但源码不在本 Pod 缓存、lock 解析未带 TLS/feature（需新拉 rustls 等）——按 Lead「不硬加」口径，先给守卫拒绝面；放行的 URL 返回 `ok:false, reason:"network: HTTP 客户端尚未接线（reqwest 未引入；R4-2 后续/真机）"`（不伪造成功）。编排/逐跳/重定向/超时/体积/MIME 已用 mock HTTP 单测覆盖。
+- app：`host_remote_image_fetch { url }` → `RemoteImageResult`（IPC 同形映射）。**真实 HTTP 已接（R4-2 收尾，Lead 裁定）**：`ReqwestRemoteImageHttp`（`reqwest = { version = "0.13", default-features = false, features = ["rustls", "blocking"] }`；`redirect::Policy::none()` 禁自动重定向、无 cookies/默认 header、`no_proxy`、单次请求超时=剩余预算、响应体封顶 20MiB+1）；`fetch_remote_image_with_judge` 可注入守卫（本地 mock 服务器用放行替身，生产用真实 `judge_remote_image_url`）；整链超时由 `Instant` 计已耗时并逐跳递减预算。
 - 注册 1 条（49→50）。
 
 ### 17.3 `host_watch_sync` + watch 事件（旧 `watch-bridge.ts`/`watch-session.ts`/`packages/host/watch.ts`）
@@ -651,13 +651,13 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 
 ### 17.4 验证读数（Pod，-j 2；未跑 workspace 全量）
 
-- `cargo test -p fye-host -j 2`：**155 passed / 0 failed**（新增 `watch` 会话 5 + `remote_image` 代取编排 5）。
+- `cargo test -p fye-host -j 2`：**156 passed / 0 failed**（R4-2 余项新增 `watch` 会话 5 + `remote_image` 代取编排 5；收尾 +1 真实 HTTP mock 服务器）。
 - `cargo test -p feiye-app -j 2`：**73 passed / 0 failed**（新增 `asset_protocol` 5 + remote fetch 1 + watch 运行时 1）。
 - `cargo clippy -p fye-host -p feiye-app --all-targets -- -D warnings` EXIT 0；`cargo fmt --all -- --check` EXIT 0。无依赖/Cargo 改动。
 
 ### 17.5 未验证 / 票尾（不伪造）
 
 - `md-asset://` 真机加载（WebView2/WKWebView 自定义 scheme、`<img src>` 与导出 `fetch`、Windows `http://md-asset.localhost` 与 CSP 的配合、`useHttpsScheme`）→ R4-4 真机；本 Pod 只单测 handler 纯逻辑（白名单/越界/404/MIME/两种 URL 形态）。
-- 远程图**真实 HTTP 客户端**（reqwest 未引入：lock 无 TLS 特性、源码不在缓存；如需联网加依赖请 Lead 拍板/预热缓存）→ 后续；真实网络/重定向/DNS/超时/20MiB/CORS → 真机；`RemoteImageResult.bytes` 二进制往返 → 真机。
+- 远程图真实 HTTP：本 Pod 用本地 std mock 服务器单测 200/302/404/MIME/超限/超时/loopback 拒绝（`reqwest` 真联网拉取一次：新增 reqwest 传递依赖树写入 `Cargo.lock`；`rustls` + `blocking` feature）；真实网络/DNS/CORS/系统代理/证书/20MiB 大响应 → R4-4 真机；`RemoteImageResult.bytes` 二进制往返 → 真机。
 - 监听：`notify` 事件驱动后端未接（轮询后端 100ms 已接）；真机外部改文件/OneDrive 占位/自写忽略时序/降级提示 → R4-4 真机；Windows `fs.watch` 不可靠为旧仓已知。
 - 票尾 Notes 由 Lead 回填（`docs/tickets/**` 为 Lead 写区）；`crates/host/README.md` 已同步 watch/remote_image 行与 §4.5 读数。
