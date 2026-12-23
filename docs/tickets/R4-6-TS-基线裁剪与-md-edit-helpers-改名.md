@@ -12,11 +12,11 @@
 
 ## 验收标准
 
-- [ ] browser/e2e 腿去留裁定落档（含输入/理由）；**不预设裁剪量**；开工前重评 import 实况
-- [ ] 按裁定的裁剪/改名清单 + 逐函数 import 实况审计；**不删仍被消费的整篇解析/导出**（删前逐函数证明无消费）；`packages/export` 按 ADR-0004/Tier 2 结果处置（A 下保留）
-- [ ] 改名（若裁）：import/alias/tsconfig/vitest/dependency-cruiser 同步；2a 保留腿时 `md-edit-helpers` 名不副实，建议保留 `markdown-core` 或改 `md-ts-baseline`
-- [ ] `pnpm check` 绿（typecheck + 单 worker vitest + build）；e2e 全量按 R3-9 口径
-- [ ] 旧 TS 基线删除/裁剪清单与证据落档；**不判/延后**：删整篇解析/导出 AST 部分（前置：browser 腿退役 + Tier 2 切 Rust 导出 + `find.ts`/anchor 兜底切 Rust；不满足则记不判+理由）
+- [x] browser/e2e 腿去留裁定落档：**2a 保留**（R3-9 469 条 e2e 在 browser 腿；Tauri 集成腿未建；ADR-0004 A + ADR-0003 D2 调用点仍消费 TS）；见 `docs/status/r4-6-import-audit.md`
+- [x] 逐函数 import 实况审计（`b745f95`）：`parseDocument`/`collectSearchTargets`/`compileMatcher`/`parseTableSource` 消费面；**不删整篇解析/导出**（A 下保留）；死代码候选 D1–D3 只列不改
+- [x] 改名：**不改名**（新仓无 `md-edit-helpers`；保留 `markdown-core` 名 + README 定位；D2 裁定）
+- [~] `pnpm check` 绿：`pnpm typecheck` EXIT 0（只改 README/注释）；**全量 vitest/e2e 未跑**（无逻辑改动；run 21 CI 复跑，不伪造）
+- [x] 旧 TS 基线删除/裁剪清单与证据落档（`r4-6-import-audit.md`）；**不判/延后**：删整篇解析/导出 AST（2a + ADR-0004 A 下永久不判，记理由）；删/移 D1 另票；不改名
 
 ## Notes
 
