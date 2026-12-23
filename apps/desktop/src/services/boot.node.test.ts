@@ -6,7 +6,7 @@
  */
 import { describe, expect, it } from 'vitest'
 import { applyFirstFrame, readBoot } from './boot'
-import { createTauriHostBridge } from './tauri-host-bridge'
+import { createTauriHostBridge, type TauriHostBridgeDeps } from './tauri-host-bridge'
 
 describe('R4-1a readBoot（node 环境无 window）', () => {
   it('无 window：readBoot() 不抛、返回 undefined；applyFirstFrame 安全 no-op', () => {
@@ -18,7 +18,9 @@ describe('R4-1a readBoot（node 环境无 window）', () => {
   })
 
   it('node 环境经 createTauriHostBridge：readBoot() 无参安全，platform undefined / snapshot null / mica false', () => {
-    const bridge = createTauriHostBridge({ invoke: async () => null })
+    const bridge = createTauriHostBridge({
+      invoke: (async () => null) as unknown as TauriHostBridgeDeps['invoke'],
+    })
     expect(bridge.platform).toBeUndefined()
     expect(bridge.settings?.snapshot()).toBeNull()
     expect(bridge.shell?.mica).toBe(false)
