@@ -9,6 +9,7 @@
 
 use serde::Serialize;
 
+pub mod asset_protocol;
 pub mod commands;
 pub mod menu;
 pub mod window;
@@ -639,6 +640,34 @@ mod tauri_shell {
         crate::commands::clipboard_read_text()
     }
 
+    /// `host_remote_image_fetch`（旧 `host:remote-image:fetch`；R4-2 / ADR-0014）：`{ url }` → `RemoteImageResult`。
+    /// 失败一律 `ok:false` 不 reject；入参/首跳守卫已接，**真实 HTTP 客户端未接线**（放行 URL 返回
+    /// `network: HTTP 客户端尚未接线…`，不伪造成功；编排 + mock 单测在 `fye_host::remote_image`）。
+    #[tauri::command]
+    fn host_remote_image_fetch(url: String) -> fye_ipc::types::RemoteImageResult {
+        crate::commands::remote_image_fetch(&url)
+    }
+
+    /// `host_watch_sync`（旧 `host:watch:sync`；R4-2 单向）：`{ targets: { root, files } }`（对齐
+    /// `tauri-file-service.ts` `watchDocs`）→ 整体替换监听面（根一层 + 已打开文件所在目录，非递归）。
+    /// 轮询后端（`PollingWatcher`）后台线程每 100ms 对比 + 自写忽略 500ms + 去抖 250ms + 降级；
+    /// 事件 `host://watch/external-change` `{path, kind}` / `host://watch/degraded`（中文原因）。
+    #[tauri::command]
+    fn host_watch_sync(app: tauri::AppHandle, targets: fye_ipc::types::HostWatchTargets) {
+        let emit = move |message: crate::commands::WatchMessage| match message {
+            crate::commands::WatchMessage::Event(event) => {
+                let _ = app.emit(
+                    fye_ipc::events::watch::EXTERNAL_CHANGE,
+                    crate::commands::ipc_watch_event(event),
+                );
+            }
+            crate::commands::WatchMessage::Degraded(reason) => {
+                let _ = app.emit(fye_ipc::events::watch::DEGRADED, reason);
+            }
+        };
+        crate::commands::watch_sync(targets, emit);
+    }
+
     /// Tauri 2 真壳入口：注册 dialog 插件 + 最小 command + 窗口外壳/原生菜单并运行事件循环。
     ///
     /// R1-5：启动时用 `std::env::args()` + `current_dir()` 解析文档路径（Windows 双击/命令行
@@ -698,6 +727,19 @@ mod tauri_shell {
             .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {
                 handle_second_instance(app, &argv, &cwd);
             }))
+            // R4-2：`md-asset://` 自定义协议（旧 `main/asset-protocol.ts`）。白名单 = `host_assets_sync`
+            // 整体替换的当前白名单；越界/未白名单/读不到一律 404；Content-Type 按扩展名。
+            // Tauri 2.11.6 `Builder::register_uri_scheme_protocol`（Windows WebView2 走
+            // `http://md-asset.localhost/…`、macOS WKWebView 走 `md-asset:///…`；handler 两种形态都归一）。
+            .register_uri_scheme_protocol("md-asset", |_ctx, request| {
+                let response =
+                    crate::asset_protocol::handle_asset_request(&request.uri().to_string());
+                tauri::http::Response::builder()
+                    .status(response.status)
+                    .header("Content-Type", response.content_type)
+                    .body(response.body)
+                    .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
+            })
             .plugin(tauri_plugin_dialog::init())
             .manage(InitialDocument(Mutex::new(initial)))
             .manage(crate::menu_runtime::FullscreenState::default())
@@ -810,6 +852,8 @@ mod tauri_shell {
                 host_app_version,
                 host_open_external,
                 host_clipboard_read_text,
+                host_remote_image_fetch,
+                host_watch_sync,
             ])
             .run(tauri::generate_context!())
             .expect("error while running Feiye Tauri application");

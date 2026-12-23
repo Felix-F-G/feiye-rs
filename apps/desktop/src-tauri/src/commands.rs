@@ -35,7 +35,7 @@
 //!   html/htm，对齐旧 `file-bridge.ts` `saveHtmlDocument`）后调 [`write_export_html`] 原子写；
 //!   导出渲染仍在渲染层（TS `@md-studio/export`，ADR-0004 A），Rust 只做「问路径 + 写字节」。
 //!
-//! 其余 3 条 command（`host_files_export_pdf`、`host_remote_image_fetch`、`host_watch_sync`）待 R4-4/R4-2 接线；event 已接 close/appmenu/window/search/files 等。
+//! 其余 1 条 command（`host_files_export_pdf`）待 R4-4 接线；event 已接 close/appmenu/window/search/files/watch 等。
 
 use fye_host::asset_roots::{AssetWhitelist, resolve_asset_request};
 use fye_host::attachment::{
@@ -55,6 +55,9 @@ use fye_host::journal::{JournalEntry as HostJournalEntry, JsonFileJournal};
 use fye_host::open_target::{
     open_external, open_logs_dir, open_path_or_external, show_item_in_folder,
 };
+use fye_host::remote_image::{
+    RemoteImageResult as HostRemoteImageResult, check_remote_image_request,
+};
 use fye_host::search::{
     ScanTextsOptions, SearchEvent as HostSearchEvent,
     SearchInvalidQueryReason as HostSearchInvalidQueryReason, SearchMatch as HostSearchMatch,
@@ -66,6 +69,7 @@ use fye_host::settings::{
     serialize_settings,
 };
 use fye_host::startup::{StartupMark, StartupTimings};
+use fye_host::watch::{WatchEvent, WatchEventKind, WatchSession, WatchTargets};
 use fye_host::workspace::{
     WorkspaceCreateInput as HostCreateInput, WorkspaceMutationOutcome, WorkspaceOps,
 };
@@ -86,7 +90,8 @@ use fye_ipc::search::{
 use fye_ipc::settings::SettingsReadResult;
 use fye_ipc::types::{
     ClipboardImage, HostCloseAnswer, HostFileContent, HostFileRef, HostInfo, HostSaveOutcome,
-    JournalEntry, SettingsProblem as IpcSettingsProblem, WorkspaceMutationResult,
+    HostWatchEvent, HostWatchEventKind, HostWatchTargets, JournalEntry, RemoteImageResult,
+    SettingsProblem as IpcSettingsProblem, WorkspaceMutationResult,
 };
 use fye_ipc::workspace::{WorkspaceCreateInput, WorkspaceEntry, WorkspaceEntryKind, WorkspaceScan};
 use fye_md_core::{OutlineNode, build_outline, parse_document};
@@ -215,13 +220,17 @@ pub fn files_save(input: &FilesSaveInput) -> Result<HostSaveOutcome, String> {
     match files::save(target_path, &input.text, input.expected_mtime_ms)
         .map_err(|error| error.to_string())?
     {
-        SaveOutcome::Saved { mtime_ms } => Ok(HostSaveOutcome::Saved {
-            file: HostFileRef {
-                name: file_name_of(target_path),
-                path: target.to_string(),
-                mtime_ms: Some(mtime_ms),
-            },
-        }),
+        SaveOutcome::Saved { mtime_ms } => {
+            // R4-2：唯一写入口写盘成功后登记自写忽略（旧 `markSelfWrite`；500ms 窗口内同路径事件不算外部变更）。
+            mark_self_write(target);
+            Ok(HostSaveOutcome::Saved {
+                file: HostFileRef {
+                    name: file_name_of(target_path),
+                    path: target.to_string(),
+                    mtime_ms: Some(mtime_ms),
+                },
+            })
+        }
         SaveOutcome::Conflict { disk_mtime_ms } => Ok(HostSaveOutcome::Conflict { disk_mtime_ms }),
     }
 }
@@ -232,6 +241,7 @@ pub fn files_save(input: &FilesSaveInput) -> Result<HostSaveOutcome, String> {
 /// 注释：导出产物永不参与冲突比对），也不走 `files::save` 的 mtime 基线（永远另存为，绝不原地覆盖打开的 .md）。
 pub fn write_export_html(path: &Path, html: &str) -> Result<HostFileRef, String> {
     files::write_atomic(path, html).map_err(|error| error.to_string())?;
+    mark_self_write(&path.to_string_lossy());
     Ok(HostFileRef {
         name: file_name_of(path),
         path: path.to_string_lossy().into_owned(),
@@ -507,6 +517,14 @@ pub fn assets_sync(doc_paths: &[String]) {
     if let Ok(mut whitelist) = ASSET_WHITELIST.lock() {
         whitelist.sync(&refs);
     }
+}
+
+/// 当前白名单快照（协议处理器/测试用）。
+pub fn asset_whitelist_snapshot() -> AssetWhitelist {
+    ASSET_WHITELIST
+        .lock()
+        .map(|whitelist| whitelist.clone())
+        .unwrap_or_default()
 }
 
 /// 当前白名单目录（诊断/测试用）。
@@ -1220,6 +1238,151 @@ pub fn menu_popup(_items: &[fye_ipc::types::HostMenuSpec]) -> Result<Option<Stri
     )
 }
 
+// ---------------------------------------------------------------------------
+// R4-2：远程图代取（host_remote_image_fetch）+ 工作区监听（host_watch_sync + watch 事件）
+// ---------------------------------------------------------------------------
+
+/// host 远程图结果 → IPC `RemoteImageResult`（同形）。
+pub fn ipc_remote_image_result(result: HostRemoteImageResult) -> RemoteImageResult {
+    RemoteImageResult {
+        ok: result.ok,
+        status: result.status,
+        mime: result.mime,
+        bytes: result.bytes,
+        reason: result.reason,
+    }
+}
+
+/// `host_remote_image_fetch`：远程图代取（旧 `remoteImage.fetch` / ADR-0014）。
+///
+/// 本批**真实 HTTP 客户端未接线**（`reqwest` 在 lock 但源码/特性不在本 Pod 缓存，按 Lead「不硬加」口径）：
+/// 先给入参/首跳守卫的拒绝面（空 → `bad-request`；loopback/私网/link-local/端口/scheme/invalid-url 等）；
+/// 放行的 URL 返回 `ok:false, reason:"network: HTTP 客户端尚未接线…"`（**不 reject、不伪造成功**）。
+/// 编排（逐跳守卫/重定向≤5/超时/20MiB/MIME/2xx）已落 `fye_host::remote_image::fetch_remote_image` + mock 单测；
+/// 真实 `RemoteImageHttp` 接线待后续/真机（票尾）。
+pub fn remote_image_fetch(url: &str) -> RemoteImageResult {
+    if let Err(result) = check_remote_image_request(url) {
+        return ipc_remote_image_result(result);
+    }
+    ipc_remote_image_result(HostRemoteImageResult::failure(
+        0,
+        "network: HTTP 客户端尚未接线（reqwest 未引入；R4-2 后续/真机）",
+    ))
+}
+
+/// host 监听事件 → IPC `HostWatchEvent`（`kind` kebab：change/rename/unknown）。
+pub fn ipc_watch_event(event: WatchEvent) -> HostWatchEvent {
+    HostWatchEvent {
+        path: event.path,
+        kind: match event.kind {
+            WatchEventKind::Change => HostWatchEventKind::Change,
+            WatchEventKind::Rename => HostWatchEventKind::Rename,
+            WatchEventKind::Unknown => HostWatchEventKind::Unknown,
+        },
+    }
+}
+
+/// 监听线程发给 app 层的消息（事件 / 降级原因）。
+pub enum WatchMessage {
+    Event(WatchEvent),
+    Degraded(String),
+}
+
+enum WatchCommand {
+    Sync(WatchTargets),
+    MarkSelfWrite(String),
+}
+
+/// 工作区监听运行时（旧 `watch-session.ts` + `watch-bridge.ts` 的 Rust 对应）：后台线程每 100ms 轮询
+/// `WatchSession`（`PollingWatcher` 快照对比 + 自写忽略 500ms + 去抖 250ms + 降级）；`notify` 后端未接
+/// （不在 lock，不硬加）——轮询后端记「后续」。
+pub struct WatchRuntime {
+    tx: Sender<WatchCommand>,
+}
+
+impl WatchRuntime {
+    /// 启动后台监听线程（懒起由调用方控制；线程随进程退出）。`emit` 在监听线程上同步调用。
+    pub fn spawn(emit: impl Fn(WatchMessage) + Send + 'static) -> Self {
+        let (tx, rx) = mpsc::channel::<WatchCommand>();
+        let _ = std::thread::Builder::new()
+            .name("feiye-watch".to_string())
+            .spawn(move || watch_loop(rx, emit));
+        Self { tx }
+    }
+
+    /// 整体替换监听面（旧 `sync`；面没变时只更新已打开文件基线）。
+    pub fn sync(&self, targets: WatchTargets) {
+        let _ = self.tx.send(WatchCommand::Sync(targets));
+    }
+
+    /// 登记自写（旧 `markSelfWrite`）：保存成功后调；线程在下一轮 poll 前先处理（`recv_timeout` 立刻返回）。
+    pub fn mark_self_write(&self, path: &str) {
+        let _ = self.tx.send(WatchCommand::MarkSelfWrite(path.to_string()));
+    }
+}
+
+fn watch_loop(rx: Receiver<WatchCommand>, emit: impl Fn(WatchMessage)) {
+    let mut session = WatchSession::new();
+    loop {
+        match rx.recv_timeout(std::time::Duration::from_millis(100)) {
+            Ok(WatchCommand::Sync(targets)) => {
+                if let Some(reason) = session.sync(targets) {
+                    emit(WatchMessage::Degraded(reason));
+                }
+            }
+            Ok(WatchCommand::MarkSelfWrite(path)) => {
+                session.mark_self_write(&path, now_epoch_ms() as u64);
+            }
+            Err(mpsc::RecvTimeoutError::Timeout) => {}
+            Err(mpsc::RecvTimeoutError::Disconnected) => break,
+        }
+        let (events, degraded) = session.poll(now_epoch_ms() as u64);
+        for event in events {
+            emit(WatchMessage::Event(event));
+        }
+        if let Some(reason) = degraded {
+            emit(WatchMessage::Degraded(reason));
+        }
+    }
+}
+
+/// 真壳监听运行时（懒起：首次 `host_watch_sync` 时建；单窗口一份）。
+static WATCH_RUNTIME: OnceLock<Mutex<Option<WatchRuntime>>> = OnceLock::new();
+
+fn with_watch_runtime<R>(
+    emit: impl Fn(WatchMessage) + Send + 'static,
+    action: impl FnOnce(&WatchRuntime) -> R,
+) -> Option<R> {
+    let mut slot = WATCH_RUNTIME.get_or_init(|| Mutex::new(None)).lock().ok()?;
+    if slot.is_none() {
+        *slot = Some(WatchRuntime::spawn(emit));
+    }
+    slot.as_ref().map(action)
+}
+
+/// `host_watch_sync`（旧 `host:watch:sync`，单向）：整体替换监听面（根一层 + 已打开文件所在目录，非递归）。
+/// 入参 `{ targets: { root, files } }`（对齐 `tauri-file-service.ts` 的 `watchDocs` 调用 `{ targets }`）；
+/// 校验失败静默丢弃（旧 `parseWatchTargets`）。
+pub fn watch_sync(targets: HostWatchTargets, emit: impl Fn(WatchMessage) + Send + 'static) {
+    let host_targets = WatchTargets {
+        root: targets.root,
+        files: targets.files,
+    };
+    let _ = with_watch_runtime(emit, |runtime| runtime.sync(host_targets));
+}
+
+/// 保存成功后的自写登记（旧 `markSelfWrite`；`files_save` / `write_export_html` 写盘成功后调）。
+/// 运行时未起（尚未 sync）时 no-op。
+pub fn mark_self_write(path: &str) {
+    if let Some(slot) = WATCH_RUNTIME.get() {
+        if let Ok(guard) = slot.lock() {
+            if let Some(runtime) = guard.as_ref() {
+                runtime.mark_self_write(path);
+            }
+        }
+    }
+}
+
 /// 首帧启动对象（M4 裁定 ①）：`window.__FEIYE_BOOT__` 的 JSON 形状。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BootPayload {
@@ -1489,6 +1652,8 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     fye_ipc::commands::app::VERSION,
     fye_ipc::commands::OPEN_EXTERNAL,
     fye_ipc::commands::clipboard::READ_TEXT,
+    fye_ipc::commands::remote_image::FETCH,
+    fye_ipc::commands::watch::SYNC,
 ];
 
 #[cfg(test)]
@@ -1537,7 +1702,7 @@ mod tests {
 
     #[test]
     fn registered_commands_are_contract_names() {
-        assert_eq!(REGISTERED_COMMANDS.len(), 49);
+        assert_eq!(REGISTERED_COMMANDS.len(), 51);
         for name in REGISTERED_COMMANDS {
             assert!(fye_ipc::is_command(name), "未登记的 command：{name}");
         }
@@ -1593,6 +1758,8 @@ mod tests {
                 "host_app_version",
                 "host_open_external",
                 "host_clipboard_read_text",
+                "host_remote_image_fetch",
+                "host_watch_sync",
             ]
         );
     }
@@ -3379,5 +3546,124 @@ mod tests {
             );
             assert_eq!(clipboard_read_text(), "");
         }
+    }
+    /// R4-2：`host_remote_image_fetch` 守卫拒绝面 + HTTP 未接线明确失败（不伪造成功）。
+    #[test]
+    fn remote_image_fetch_guard_and_unavailable_http() {
+        // 空 → bad-request
+        let result = remote_image_fetch("   ");
+        assert!(!result.ok);
+        assert_eq!(result.status, 0);
+        assert_eq!(result.reason.as_deref(), Some("bad-request"));
+        // 守卫拒绝面（status 0、无 mime/bytes）
+        for (url, reason) in [
+            ("http://127.0.0.1/a.png", "loopback"),
+            ("http://localhost/a.png", "loopback"),
+            ("http://10.0.0.1/a.png", "private-range"),
+            ("http://169.254.169.254/latest", "link-local"),
+            ("http://example.com:8080/a.png", "port"),
+            ("ftp://example.com/a.png", "scheme"),
+            ("file:///C:/a.png", "scheme"),
+        ] {
+            let result = remote_image_fetch(url);
+            assert!(!result.ok, "{url}");
+            assert_eq!(result.status, 0, "{url}");
+            assert_eq!(result.reason.as_deref(), Some(reason), "{url}");
+            assert!(result.mime.is_none() && result.bytes.is_none(), "{url}");
+        }
+        // 放行的 URL：真实 HTTP 客户端未接线 → ok:false + network 原因（不 reject、不伪造成功）
+        let result = remote_image_fetch("https://cdn.example.com/a.png");
+        assert!(!result.ok);
+        assert_eq!(result.status, 0);
+        assert!(
+            result
+                .reason
+                .as_deref()
+                .is_some_and(|reason| reason.starts_with("network: HTTP 客户端尚未接线")),
+            "{:?}",
+            result.reason
+        );
+        assert!(result.mime.is_none() && result.bytes.is_none());
+    }
+
+    /// R4-2：监听运行时（轮询 + 去抖 + 自写忽略 + 降级）；真实 100ms 轮询/250ms 去抖/500ms 自写窗口。
+    #[test]
+    fn watch_runtime_polls_events_self_write_and_degraded() {
+        let dir = TempDir::new("watch-runtime");
+        let root = dir.path().to_string_lossy().into_owned();
+        let a = dir.path().join("a.md");
+        std::fs::write(&a, "one").unwrap();
+        let a_string = a.to_string_lossy().into_owned();
+        let (tx, rx) = mpsc::channel::<WatchMessage>();
+        let runtime = WatchRuntime::spawn(move |message| {
+            let _ = tx.send(message);
+        });
+        runtime.sync(WatchTargets {
+            root: Some(root.clone()),
+            files: vec![a_string.clone()],
+        });
+        // 等监听线程处理 sync 并拍完基线
+        std::thread::sleep(Duration::from_millis(300));
+
+        // 外部改文件 → 轮询 + 去抖后报 Change
+        std::fs::write(&a, "two-longer").unwrap();
+        let event = loop {
+            match rx.recv_timeout(Duration::from_secs(5)) {
+                Ok(WatchMessage::Event(event)) => break event,
+                Ok(WatchMessage::Degraded(_)) => continue,
+                Err(_) => panic!("未收到 watch 外部变更事件"),
+            }
+        };
+        assert_eq!(event.path, a_string);
+        assert_eq!(event.kind, WatchEventKind::Change);
+
+        // 自写忽略：mark 后 500ms 窗口内的写盘不报外部变更
+        runtime.mark_self_write(&a_string);
+        std::thread::sleep(Duration::from_millis(80));
+        std::fs::write(&a, "three-longer").unwrap();
+        assert!(
+            rx.recv_timeout(Duration::from_millis(700)).is_err(),
+            "自写窗口内不应报外部变更"
+        );
+
+        // 窗口外再写 → 照报（且报的是 Change）
+        std::thread::sleep(Duration::from_millis(600));
+        std::fs::write(&a, "four-longer").unwrap();
+        let event = loop {
+            match rx.recv_timeout(Duration::from_secs(5)) {
+                Ok(WatchMessage::Event(event)) => break event,
+                Ok(WatchMessage::Degraded(_)) => continue,
+                Err(_) => panic!("自写窗口外未收到 watch 事件"),
+            }
+        };
+        assert_eq!(event.path, a_string);
+        assert_eq!(event.kind, WatchEventKind::Change);
+
+        // 换到不存在的根 → 降级事件（中文原因）；不抛
+        runtime.sync(WatchTargets {
+            root: Some(
+                dir.path()
+                    .join("missing-root")
+                    .to_string_lossy()
+                    .into_owned(),
+            ),
+            files: vec![],
+        });
+        let mut degraded = None;
+        for _ in 0..10 {
+            match rx.recv_timeout(Duration::from_millis(500)) {
+                Ok(WatchMessage::Degraded(reason)) => {
+                    degraded = Some(reason);
+                    break;
+                }
+                Ok(WatchMessage::Event(_)) => continue,
+                Err(_) => break,
+            }
+        }
+        let reason = degraded.expect("应收到 watch 降级事件");
+        assert!(reason.contains("监听降级"), "{reason}");
+
+        // 收尾：清空监听面
+        runtime.sync(WatchTargets::default());
     }
 }
