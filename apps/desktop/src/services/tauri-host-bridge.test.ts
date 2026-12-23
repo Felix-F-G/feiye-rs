@@ -210,7 +210,7 @@ describe('Tauri 最小桥：只实现 files + describe', () => {
     expect(bridge.startup).toBeTruthy()
     expect(bridge.appInfo).toBeTruthy()
     expect(bridge.clipboard).toBeTruthy()
-    expect(bridge.workspace).toBeUndefined()
+    expect(bridge.workspace).toBeTruthy()
     expect(bridge.remoteImage).toBeUndefined()
     expect(bridge.watch).toBeUndefined()
     // 无 boot（R4-1a）：platform 不设、snapshot null、mica false —— 走原 fallback
@@ -276,7 +276,7 @@ describe('readHostBridge：腿选择与 hasNativeFiles 语义', () => {
     expect(hasNativeFiles()).toBe(false)
   })
 
-  it('Tauri 在场 → 返回最小桥（files + describe + outline）；hasNativeFiles() 仍为 false（只认 Electron 桥）', async () => {
+  it('Tauri 在场 → 桥含 files/describe/outline/settings/journal/shell/close…；R4-1b2 起 hasNativeFiles()=true（Tauri close 桥在场 → 关窗走自绘框，beforeunload 兜底撤）', async () => {
     const outline = { tabId: 't1', roots: [], flat: [], empty: 'ready' }
     const fake = vi.fn(async (command: string, _args?: unknown) => {
       if (command === 'host_files_read') return FILE
@@ -294,7 +294,9 @@ describe('readHostBridge：腿选择与 hasNativeFiles 语义', () => {
     expect(bridge?.journal).toBeTruthy()
     expect(bridge?.shell).toBeTruthy()
     expect(bridge?.platform).toBeUndefined()
-    expect(hasNativeFiles()).toBe(false)
+    expect(bridge?.close).toBeTruthy()
+    // R4-1b2：Tauri close 桥在场（Rust 802a995 已落 host://close/prompt + host_close_answer）→ 原生关窗确认在场
+    expect(hasNativeFiles()).toBe(true)
     expect(hasTauriHost()).toBe(true)
 
     // 走真 `@tauri-apps/api/core.invoke` → window.__TAURI_INTERNALS__.invoke 的默认链路。
@@ -559,6 +561,65 @@ describe('R4-1c：close / appMenu / contextMenu / diag / startup / appInfo / cli
       { command: 'host_startup_mark', args: { mark: 'document', doc: { kind: 'file', name: 'a.md', bytes: 12 } } },
       { command: 'host_app_version', args: undefined },
       { command: 'host_clipboard_read_text', args: undefined },
+    ])
+  })
+})
+
+describe('R4-1b2：workspace 桥（9 命令，Rust f4f4ec3 平铺入参）', () => {
+  it('choose/scan/readText/setRoot 命令名与入参（{defaultDir} / {root} / {path} / {root} 单向）', async () => {
+    const scan = { root: 'C:\\w', entries: [], truncated: false }
+    const file = { name: 'a.md', path: 'C:\\w\\a.md', text: '#', mtimeMs: 1 }
+    const { invoke, calls } = fakeInvoke((command) => {
+      if (command === 'host_workspace_choose') return 'C:\\w'
+      if (command === 'host_workspace_scan') return scan
+      if (command === 'host_workspace_read') return file
+      return null
+    })
+    const bridge = createTauriHostBridge({ invoke })
+    await expect(bridge.workspace?.choose('C:\\old')).resolves.toBe('C:\\w')
+    await expect(bridge.workspace?.choose()).resolves.toBe('C:\\w')
+    await expect(bridge.workspace?.scan('C:\\w')).resolves.toEqual(scan)
+    await expect(bridge.workspace?.readText('C:\\w\\a.md')).resolves.toEqual(file)
+    expect(() => bridge.workspace?.setRoot('C:\\w')).not.toThrow()
+    expect(() => bridge.workspace?.setRoot(null)).not.toThrow()
+    expect(calls).toEqual([
+      { command: 'host_workspace_choose', args: { defaultDir: 'C:\\old' } },
+      { command: 'host_workspace_choose', args: { defaultDir: null } },
+      { command: 'host_workspace_scan', args: { root: 'C:\\w' } },
+      { command: 'host_workspace_read', args: { path: 'C:\\w\\a.md' } },
+      { command: 'host_workspace_set_root', args: { root: 'C:\\w' } },
+      { command: 'host_workspace_set_root', args: { root: null } },
+    ])
+  })
+
+  it('五条写通道：createFile/createFolder {dir,name,unique?} 平铺；rename {path,name}；trash/deleteHard {path}；七态原样返回', async () => {
+    const results: Record<string, unknown> = {
+      host_workspace_create_file: { kind: 'ok', path: 'C:\\w\\新.md' },
+      host_workspace_create_folder: { kind: 'ok', path: 'C:\\w\\新夹' },
+      host_workspace_rename: { kind: 'conflict' },
+      host_workspace_trash: { kind: 'trash-failed', reason: '回收站不可用' },
+      host_workspace_delete_hard: { kind: 'outside-root' },
+    }
+    const { invoke, calls } = fakeInvoke((command) => results[command] ?? null)
+    const bridge = createTauriHostBridge({ invoke })
+    await expect(
+      bridge.workspace?.createFile({ dir: 'C:\\w', name: '新.md', unique: true }),
+    ).resolves.toEqual({ kind: 'ok', path: 'C:\\w\\新.md' })
+    await expect(
+      bridge.workspace?.createFolder({ dir: 'C:\\w', name: '新夹' }),
+    ).resolves.toEqual({ kind: 'ok', path: 'C:\\w\\新夹' })
+    await expect(bridge.workspace?.rename('C:\\w\\a.md', 'b.md')).resolves.toEqual({ kind: 'conflict' })
+    await expect(bridge.workspace?.trash('C:\\w\\a.md')).resolves.toEqual({
+      kind: 'trash-failed',
+      reason: '回收站不可用',
+    })
+    await expect(bridge.workspace?.deleteHard('C:\\w\\a.md')).resolves.toEqual({ kind: 'outside-root' })
+    expect(calls).toEqual([
+      { command: 'host_workspace_create_file', args: { dir: 'C:\\w', name: '新.md', unique: true } },
+      { command: 'host_workspace_create_folder', args: { dir: 'C:\\w', name: '新夹' } },
+      { command: 'host_workspace_rename', args: { path: 'C:\\w\\a.md', name: 'b.md' } },
+      { command: 'host_workspace_trash', args: { path: 'C:\\w\\a.md' } },
+      { command: 'host_workspace_delete_hard', args: { path: 'C:\\w\\a.md' } },
     ])
   })
 })

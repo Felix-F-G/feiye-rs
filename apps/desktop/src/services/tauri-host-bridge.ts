@@ -41,6 +41,9 @@ import type {
   OutlineData,
   SearchEvent,
   SettingsProblem,
+  WorkspaceCreateInput,
+  WorkspaceMutationResult,
+  WorkspaceScan,
 } from '@md-studio/host'
 import type { HostDiagEntry } from '../shared/diag'
 import type {
@@ -72,6 +75,7 @@ import type {
   HostSettingsBridge,
   HostShellBridge,
   HostStartupBridge,
+  HostWorkspaceBridge,
 } from '../shared/api'
 import { readBoot } from './boot'
 import { TAURI_FILE_COMMANDS, toTauriSaveArgs } from './tauri-file-service'
@@ -116,6 +120,16 @@ export const TAURI_HOST_COMMANDS = {
   startupMark: 'host_startup_mark',
   appVersion: 'host_app_version',
   clipboardReadText: 'host_clipboard_read_text',
+  /** R4-1b2：工作区 9 命令（命令名按 crates/ipc；入参按 f4f4ec3 平铺）。 */
+  workspaceChoose: 'host_workspace_choose',
+  workspaceScan: 'host_workspace_scan',
+  workspaceRead: 'host_workspace_read',
+  workspaceSetRoot: 'host_workspace_set_root',
+  workspaceCreateFile: 'host_workspace_create_file',
+  workspaceCreateFolder: 'host_workspace_create_folder',
+  workspaceRename: 'host_workspace_rename',
+  workspaceTrash: 'host_workspace_trash',
+  workspaceDeleteHard: 'host_workspace_delete_hard',
 } as const
 
 /** 桥里订阅的 event 名（与 `crates/ipc/src/events.rs` 一致；void 事件 payload 待实测）。 */
@@ -434,6 +448,31 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
     },
   }
 
+  // R4-1b2：工作区桥（9 命令，Rust f4f4ec3 入参平铺；root 是 Tauri 搜索/文件树/CRUD 的前置）。
+  // choose 成功时 Rust 内部同时登记写通道根；setRoot 单向（null 清根）；写操作不吃渲染层传的根。
+  const workspace: HostWorkspaceBridge = {
+    choose: (defaultDir?: string): Promise<string | null> =>
+      call<string | null>(TAURI_HOST_COMMANDS.workspaceChoose, { defaultDir: defaultDir ?? null }),
+    scan: (root: string): Promise<WorkspaceScan> =>
+      call<WorkspaceScan>(TAURI_HOST_COMMANDS.workspaceScan, { root }),
+    readText: (path: string): Promise<HostFileContent> =>
+      call<HostFileContent>(TAURI_HOST_COMMANDS.workspaceRead, { path }),
+    setRoot: (root: string | null): void => {
+      // 单向：失败静默（与旧 send 同语义）
+      void call<void>(TAURI_HOST_COMMANDS.workspaceSetRoot, { root }).catch(() => undefined)
+    },
+    createFile: (input: WorkspaceCreateInput): Promise<WorkspaceMutationResult> =>
+      call<WorkspaceMutationResult>(TAURI_HOST_COMMANDS.workspaceCreateFile, { ...input }),
+    createFolder: (input: WorkspaceCreateInput): Promise<WorkspaceMutationResult> =>
+      call<WorkspaceMutationResult>(TAURI_HOST_COMMANDS.workspaceCreateFolder, { ...input }),
+    rename: (path: string, name: string): Promise<WorkspaceMutationResult> =>
+      call<WorkspaceMutationResult>(TAURI_HOST_COMMANDS.workspaceRename, { path, name }),
+    trash: (path: string): Promise<WorkspaceMutationResult> =>
+      call<WorkspaceMutationResult>(TAURI_HOST_COMMANDS.workspaceTrash, { path }),
+    deleteHard: (path: string): Promise<WorkspaceMutationResult> =>
+      call<WorkspaceMutationResult>(TAURI_HOST_COMMANDS.workspaceDeleteHard, { path }),
+  }
+
   const shell: HostShellBridge = {
     mica: boot?.mica === true,
     // 单向：标题栏色上报；R4-1c 前命令未注册 → 静默失败（不抛给 UI）
@@ -463,6 +502,7 @@ export function createTauriHostBridge(deps: TauriHostBridgeDeps = {}): HostApi {
     startup,
     appInfo,
     clipboard,
+    workspace,
   }
 }
 

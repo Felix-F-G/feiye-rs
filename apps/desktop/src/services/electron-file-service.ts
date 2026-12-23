@@ -37,16 +37,19 @@ export function readHostBridge(): HostApi | undefined {
 }
 
 /**
- * 是否具备 Electron main 进程文件桥（W0-5 的 `window.host.files`）。
+ * 是否具备「原生文件/关窗」桥（W0-5 的 `window.host.files` 或 Tauri 的 close 桥）。
  *
- * **只认 Electron 的 preload 桥**（R1-9 口径）：Tauri 文件能力由 `hasTauriHost()` +
- * `createTauriFileService()` 判定，不走这里。若把 Tauri 桥也算进来，`App.tsx` 的
- * `installCloseGuard({ native: hasNativeFiles() })` 会误以为「主进程关窗确认在场」而撤掉
- * beforeunload 兜底——Tauri 的 close 握手尚未接，会丢未保存内容。
+ * R4-1b2（Rust R4-1c 已落 `802a995`：`host://close/prompt` + `host_close_answer`）：
+ * Tauri 下 `readHostBridge()?.close` 在场即视为原生桥在场——`App.tsx` 的
+ * `installCloseGuard({ native: hasNativeFiles() })` 据此撤掉 beforeunload 兜底，
+ * 由 Rust `CloseRequested` 状态机 → `host://close/prompt` → 自绘框 → `host_close_answer`
+ * 单一路径确认（不双确认）。Electron 仍只认 `window.host.files`；浏览器腿 false。
  */
 export function hasNativeFiles(): boolean {
   if (typeof window === 'undefined') return false
-  return Boolean((window as WindowWithBridge).host?.files)
+  if ((window as WindowWithBridge).host?.files) return true
+  if (!hasTauriHost()) return false
+  return readHostBridge()?.close !== undefined
 }
 
 /**

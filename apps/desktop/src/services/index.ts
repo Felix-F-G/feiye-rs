@@ -211,7 +211,10 @@ function createTauriServices(
           }
         : {}),
     }),
-    workspace: createBrowserWorkspaceService(),
+    // R4-1b2：Tauri 腿工作区从浏览器实现切到 host workspace（9 命令；root 可用 → 搜索 root 非空）
+    workspace: bridge.workspace
+      ? (createElectronWorkspaceService(bridge) ?? createBrowserWorkspaceService())
+      : createBrowserWorkspaceService(),
     // R4-1b：Tauri 腿白名单同步走宿主 host_assets_sync（空/缺省路径过滤同 Electron 适配器；md-asset 协议归 R4-2）
     assets: createElectronAssetRoots(bridge),
     // R4-2b：Tauri 搜索服务（global-search 入口出现；browser 腿仍 createBrowserSearchService）

@@ -89,9 +89,9 @@ describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', ()
     expect(services.runtime).toBe('tauri')
     expect(services.rendererHost.runtime).toBe('tauri')
     expect(hasTauriHost()).toBe(true)
-    // hasNativeFiles 只认 Electron 的 window.host.files：Tauri 下为 false
-    // → App 的 beforeunload 兜底不会被撤掉（Tauri close 握手尚未接）。
-    expect(hasNativeFiles()).toBe(false)
+    // R4-1b2：Tauri close 桥在场（Rust R4-1c 已落 host://close/prompt + host_close_answer）
+    // → hasNativeFiles()=true：App 走自绘关窗框 + host_close_answer，beforeunload 兜底撤掉（不双确认）。
+    expect(hasNativeFiles()).toBe(true)
 
     const opened = await services.fileService.openFile('C:\\docs')
     expect(opened).toEqual({
@@ -311,8 +311,51 @@ describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', ()
     expect(services.closeConfirm.available).toBe(true)
     // 导出 HTML 走宿主原生另存为（R3-7；非 null，但不再是浏览器下载降级）
     expect(services.exportHtml).not.toBeNull()
-    // 工作区走浏览器实现（无文件夹选择器 → available=false；不伪装能开文件夹）
-    expect(services.workspace.available).toBe(false)
+    // R4-1b2：Tauri 腿工作区从浏览器实现切到 host workspace（available=true；choose 走 Rust 目录框）
+    expect(services.workspace.available).toBe(true)
+  })
+
+  it('R4-1b2：Tauri 腿 workspace 走 host 9 命令（choose/scan/readFile/setRoot/五写通道）而非浏览器实现', async () => {
+    setTauri(true)
+    const scan = { root: 'C:\\w', entries: [{ name: 'a.md', path: 'C:\\w\\a.md', kind: 'file' }], truncated: false }
+    const file = { name: 'a.md', path: 'C:\\w\\a.md', text: '# 甲\n', mtimeMs: 7 }
+    const { invoke, calls } = fakeInvoke((command) => {
+      if (command === 'host_workspace_choose') return 'C:\\w'
+      if (command === 'host_workspace_scan') return scan
+      if (command === 'host_workspace_read') return file
+      if (command === 'host_workspace_create_file') return { kind: 'ok', path: 'C:\\w\\新.md' }
+      if (command === 'host_workspace_rename') return { kind: 'not-found' }
+      return null
+    })
+    const services = createServices(() => {}, { tauri: { invoke } })
+    expect(services.workspace.available).toBe(true)
+    await expect(services.workspace.choose('C:\\old')).resolves.toBe('C:\\w')
+    await expect(services.workspace.scan('C:\\w')).resolves.toEqual(scan)
+    await expect(services.workspace.readFile('C:\\w\\a.md')).resolves.toEqual({
+      name: 'a.md',
+      pathHint: 'C:\\w\\a.md',
+      text: '# 甲\n',
+      mtimeMs: 7,
+    })
+    services.workspace.setRoot('C:\\w')
+    await expect(
+      services.workspace.createFile({ dir: 'C:\\w', name: '新.md', unique: true }),
+    ).resolves.toEqual({ kind: 'ok', path: 'C:\\w\\新.md' })
+    await expect(services.workspace.rename('C:\\w\\a.md', 'b.md')).resolves.toEqual({ kind: 'not-found' })
+    expect(calls.map((c) => c.command)).toEqual([
+      'host_workspace_choose',
+      'host_workspace_scan',
+      'host_workspace_read',
+      'host_workspace_set_root',
+      'host_workspace_create_file',
+      'host_workspace_rename',
+    ])
+    expect(calls[0]?.args).toEqual({ defaultDir: 'C:\\old' })
+    expect(calls[1]?.args).toEqual({ root: 'C:\\w' })
+    expect(calls[2]?.args).toEqual({ path: 'C:\\w\\a.md' })
+    expect(calls[3]?.args).toEqual({ root: 'C:\\w' })
+    expect(calls[4]?.args).toEqual({ dir: 'C:\\w', name: '新.md', unique: true })
+    expect(calls[5]?.args).toEqual({ path: 'C:\\w\\a.md', name: 'b.md' })
   })
 })
 
