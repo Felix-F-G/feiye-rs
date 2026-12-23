@@ -124,6 +124,10 @@ test.describe('M1-84：拖入非图片文件（浏览器模式）', () => {
    * 无链接渲染形态——非活动行也是纯源码文本行，零 a 元素、零 link 类）——渲染与
    * 点击归 B3a 线（票面「点击链路」项已记账），此处只钉语法面，不装已渲染。
    *
+   * **（2026-12-23 QA 注：M1-114 已在旧仓 `ef962a8` 修掉、票 done；本段是立票时口径，留作沿革。
+   * run 17 红因经查是装置只等第一条链接、另两条异步插入还在飞 → 已改等完成信号「已插入 3 个
+   * 附件」再读正文；断言一字未改，回滚若复发照旧红。见用例内注。）**
+   *
    * **已知红（M1-114；Chief 2026-11-20 13:40 北京／05:40 UTC 令：随包放行、红必须有票号）**：
    * 本用例会随机红——三件连插时 `MarkdownEditor.tsx:503` 同标签分支可能拿**滞后一拍**的
    * `props.value` 整篇覆盖编辑器，把「React 提交↔passive effect 落盘」窗口内刚插入的那条
@@ -143,6 +147,12 @@ test.describe('M1-84：拖入非图片文件（浏览器模式）', () => {
       { name: 'notes.txt', type: 'text/plain', text: 'b' },
     ])
 
+    // 装置同步（run 17 红因）：附件插入是异步链（每个文件 `await saveAttachment → insertText`），
+    // 只轮询「第一条 pdf 链接」会在另外两条还在飞时读到中间态（`[pdf]# 附件`，notes 两条未进
+    // doc）。改等完成信号「已插入 3 个附件」（`dropAttachmentFiles` 三条全跑完才落状态栏）再读。
+    // 断言一字未改（三条链接、重名 `-2`、状态栏文案原样保留）；若 M1-114 的「滞后一拍整篇
+    // 覆盖」复发，poll 与文档断言照旧红（不靠等待掩盖）。
+    await expect(page.locator('.app__meta')).toContainText('已插入 3 个附件')
     await expect
       .poll(async () => getMarkdown(page))
       .toContain('[季度 报告.pdf](assets/季度%20报告.pdf)')

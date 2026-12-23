@@ -270,9 +270,21 @@ test.describe('M1-152: 关窗确认弹窗（L2 浏览器腿）', () => {
   }) => {
     await openCloseConfirm(page, { unsaved: 1 })
 
+    // 装置同步（run 17 60s 超时红因）：桥 `open()` 只是 setState；弹窗的「默认焦点」与
+    // 「Esc 取消」监听都在 passive effect 里。不先等它们落定就按 Esc，按键会落空 → 弹窗不关 →
+    // 遮罩盖住 `open-settings` → click 等到 60s 超时。等主按钮获焦（与 keydown 监听同一批
+    // effect，同 L2-2 口径）再取样式/按 Esc；Esc 后等弹窗消失再点设置。断言一字未改。
+    const dialog = page.getByTestId('close-confirm')
+    await expect(dialog, '弹窗必须先挂载').toBeVisible()
+    await expect(
+      page.getByTestId('close-confirm-save-all'),
+      'effect 落定（默认焦点在主按钮）',
+    ).toBeFocused()
+
     const dialogStyle = await computedStyleOf(page, '[data-testid="close-confirm"]')
     // Esc 收起后开设置面板对照（同一批 token 的既有消费者）
     await page.keyboard.press('Escape')
+    await expect(dialog, 'Esc 收起后弹窗消失（否则遮罩会盖住设置按钮）').toHaveCount(0)
     await page.getByTestId('open-settings').click()
     const settingsStyle = await computedStyleOf(page, '[data-testid="settings-panel"]')
 

@@ -206,7 +206,17 @@ test.describe('M1-83：拖拽图片文件插入（浏览器模式）', () => {
     expect((await getTabs(page)).filter((tab) => tab.name === 'other.md')).toHaveLength(1)
 
     // 内层没接管：drag.md 逐字不变、没有附件语法（外层打开可能切走活动标签，先切回再查）
+    // 装置同步（run 17 红因）：`activateTab` 只 dispatch，编辑器换 state 在 React 提交后的
+    // effect 里；立刻 `getMarkdown()` 读到的还是仍处活动态的 other.md（空文本）。先等
+    // 「drag.md 成为活动标签」＋「正文等于 before」再读；断言一字未改（若真被改成别的，
+    // poll 会超时红，不靠等待掩盖）。
     await activateTab(page, 'drag.md')
+    await expect
+      .poll(async () => (await getTabs(page)).find((tab) => tab.name === 'drag.md')?.active ?? false)
+      .toBe(true)
+    await expect
+      .poll(() => getMarkdown(page), { message: '切回 drag.md 后正文应逐字不变' })
+      .toBe(before)
     const markdown = await getMarkdown(page)
     expect(markdown).toBe(before)
     expect(markdown).not.toContain('![](')
