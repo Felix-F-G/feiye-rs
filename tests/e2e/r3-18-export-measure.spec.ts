@@ -297,10 +297,14 @@ test.describe('R3-18 导出 HTML 屏幕态版心', () => {
     // 导出内容没被版心规则吞掉：表格/代码结构 + 文字都在
     expect(html, '表格仍按 md-table 结构导出').toContain('md-table__grid')
     expect(html, '表格滚动容器仍在').toContain('md-table--scroll')
-    expect(html, '代码块仍按 md-code 结构导出').toContain('<pre class="md-code">')
+    // 代码块导出形态两种：带语言（ts）走 Shiki 高亮 → `<pre class="shiki …">`；无语言/无高亮走
+    // `<pre class="md-code">`（packages/export/src/print.ts:34 注释：导出 DOM 的代码块是
+    // pre.md-code / pre.shiki；`.md-code-block` 是死类名）。二者其一即合规（run 19 红因＝只认 md-code）。
+    expect(html, '代码块仍按 pre.md-code 或 pre.shiki 导出').toMatch(/<pre class="(?:md-code|shiki)(?:[" ])/)
     expect(html, '表格文字在').toContain('甲')
-    expect(html, '代码文字在').toContain('const answer = 42')
     expect(html, '标题文字在').toContain('R3-18 版心样例')
+    // 高亮后 `const`/`answer`/`42` 拆在 span 里，原文不连续；逐字文字在渲染后断（见下 codeText）
+    expect(html, '代码文字片段在（高亮后拆 span）').toContain('answer')
 
     // 渲染后：内容都在版心里，宽内容不把页面撑出横向滚动
     await page.setContent(html, { waitUntil: 'load' })
@@ -308,10 +312,11 @@ test.describe('R3-18 导出 HTML 屏幕态版心', () => {
       const main = document.querySelector<HTMLElement>('main.md-document')
       if (main === null) throw new Error('导出的 main.md-document 不在 DOM 里')
       const table = main.querySelector<HTMLElement>('table.md-table__grid')
-      const code = main.querySelector<HTMLElement>('pre.md-code')
+      const code = main.querySelector<HTMLElement>('pre.md-code, pre.shiki')
       return {
         hasTable: table !== null,
         hasCode: code !== null,
+        codeText: code?.textContent ?? '',
         docScrollWidth: document.documentElement.scrollWidth,
         viewport: window.innerWidth,
         mainScrollWidth: main.scrollWidth,
@@ -319,7 +324,8 @@ test.describe('R3-18 导出 HTML 屏幕态版心', () => {
       }
     })
     expect(rendered.hasTable, '渲染后表格在').toBe(true)
-    expect(rendered.hasCode, '渲染后代码块在').toBe(true)
+    expect(rendered.hasCode, '渲染后代码块在（pre.md-code 或 pre.shiki）').toBe(true)
+    expect(rendered.codeText, '渲染后代码文字逐字在（const answer = 42）').toContain('const answer = 42')
     expect(
       rendered.docScrollWidth,
       `版心内宽内容不撑破页面（docScrollWidth ≤ 视口；实测 ${rendered.docScrollWidth} vs ${rendered.viewport}）`,
