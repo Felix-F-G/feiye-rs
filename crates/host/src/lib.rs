@@ -6,13 +6,20 @@
 //!   旧 `md-studio` 目录一次性只读复制迁移、平台轴；`SettingsStore` trait + `JsonFileSettings`）；
 //! - [`journal`]：崩溃恢复日志 `journal.json`（`JournalEntry`/`JournalState` 纯模型 + 原子文件后端；
 //!   损坏/空当空 journal，单条坏只丢那条）；
+//! - [`attachment`]：附件落盘规则与写盘（旧 `attachment-policy.ts` + `main/attachments.ts`：目录 `assets/`、
+//!   `image-YYYYMMDD-HHmmss-n.<ext>` 存在性递增、原名附件 `-2` 递增、URL 转义、三态结果；剪贴板读图待平台腿）；
+//! - [`asset_url`]：`md-asset://` URL 编解码/相对地址解析（旧 `asset-url.ts` + `windows-path.ts` 消费面子集）；
+//! - [`asset_roots`]：`md-asset://` 目录白名单（旧 `asset-roots.ts`；协议注册/读文件归 R4-2）；
 //! - [`search`]：按行跨文件搜索的最小引擎（字面量/正则、大小写、整词、UTF-16 偏移对齐）；
 //! - [`watch`]：监听面快照轮询（`Watcher` trait + `PollingWatcher`；`notify` 后端 M4 再接）。
 //!
-//! 旧仓 `packages/host` 其余模块（附件策略、资源协议白名单、远程图守卫、最近文件、
-//! EOL/编码、Windows 长路径、工作区扫描/变更、串行队列等）映射见 `crates/host/README.md`。
-//! 本 crate 不依赖 `fye-ipc`：领域类型在 app 适配层映射为 IPC 契约类型，保持 crate 边界单向。
+//! 旧仓 `packages/host` 其余模块（远程图守卫、EOL/编码、工作区扫描/变更、串行队列等）映射见
+//! `crates/host/README.md`。本 crate 不依赖 `fye-ipc`：领域类型在 app 适配层映射为 IPC 契约类型，
+//! 保持 crate 边界单向。
 
+pub mod asset_roots;
+pub mod asset_url;
+pub mod attachment;
 pub mod error;
 pub mod files;
 pub mod journal;

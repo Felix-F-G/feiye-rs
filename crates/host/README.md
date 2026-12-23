@@ -12,15 +12,15 @@
 |---|---|---|---|
 | `text-file.ts`、`app-data-file.ts` | 读文本（编码/BOM）、原子写（临时文件 + rename） | `src/files.rs`（`FileStore` trait + `LocalFiles`） | **已落最小实现**：UTF-8 读 + mtime、同目录临时文件 + `sync_all` + rename、mtime 冲突判定；编码/BOM/只读重试留 M4 |
 | `eol.ts` | CRLF/LF 主导换行捕获与还原 | `src/files.rs` 注释 + 测试（CRLF 透传不归一） | 未迁（M4 对齐 `eol.ts` 规则：纯 LF/纯 CRLF 保持、混合未改原样、混合已改统一主导） |
-| `windows-path.ts` | Windows 长路径/路径规范化 | 未建 | M4 |
-| `settings.ts`、`settings-file.ts` | 设置 schema v3、校验/迁移/夹范围、`problem` 诊断、损坏保留 | `src/settings.rs`（`SettingsStore` trait + `JsonFileSettings`） | **已落最小实现**：`SETTINGS_VERSION=3`、读取诊断 `Ok/Empty/Corrupt/UnsupportedVersion/Migrated`、损坏原样保留、整份写回强制 `version:3` 原子落盘、非法输入不落盘；逐字段归一/夹范围/v2→v3/`partial` 留 M4 |
-| `journal.ts`、`journal-file.ts` | 崩溃恢复日志读写/清理 | 未建（IPC 类型 `JournalEntry` 在 `fye-ipc`） | M4 |
+| `windows-path.ts` | Windows 长路径/路径规范化 | `src/asset_url.rs`（消费面子集：`dir_name`/`is_windows_absolute_path`/`join_windows`/`to_file_key`/`base_name`/`to_long_path`） | **部分已落（R4-1b）**：附件策略 + asset URL/白名单 + R4-2 读文件所需子集；`windows-path.ts` 其余导出与完整写侧长路径留后续 |
+| `settings.ts`、`settings-file.ts` | 设置 schema v3、校验/迁移/夹范围、`problem` 诊断、损坏保留 | `src/settings.rs`（`SettingsStore` trait + `JsonFileSettings`） | **R4-1a 已落完整语义**：v1/v2→v3（v2 仅字号 15→16）、逐字段归一/夹范围、`partial`、损坏保留、`migrated` 启动落盘、平台轴、旧 `md-studio` 目录只读复制迁移、`read_report`/`write_raw`/`migrate_if_needed`；`SettingsStore` 既有 API 兼容 |
+| `journal.ts`、`journal-file.ts` | 崩溃恢复日志读写/清理 | `src/journal.rs`（`JournalEntry`/`JournalState` + `JsonFileJournal`） | **R4-1a 已落**：不抛解析/坏条丢/缺省兜底/旧键序/`upsert`/`remove`/`pending_recoveries`/原子写/clear |
 | `recent-files.ts`、`tabs.ts` | 最近文件、标签工具 | 未建 | M4 |
 | `search-engine.ts`、`search-node.ts` | 跨文件搜索（按行、命中/文件/字符上限、进度批次、取消、截窗）+ Node 读盘 | `src/search.rs`（`SearchQuery`/`SearchMatch`/`SearchError`/`search_text`/`search_file`） | **已落最小实现**：字面量/正则、大小写、整词（`A-Za-z0-9_` 边界）、空/换行查询拒绝、非法正则、UTF-16 码元偏移、按行不跨行、CRLF 行切分、读盘报 `NotFound`/`Unsupported`；上限/批次/进度/取消/500 字截窗留 M4 |
 | `watch.ts` | 监听面（根一层 + 文件目录）、归一/去抖/自写忽略 | `src/watch.rs`（`Watcher` trait + `PollingWatcher`） | **已落最小实现**：`sync` 快照、`poll` 对比出 `Change`/`Rename`、基线推进、替换不补报；去抖/自写忽略/降级事件/`notify` 后端留 M4 |
 | `serial-queue.ts` | 串行队列 | 未建 | M4 |
-| `attachment-policy.ts` | 附件命名/目录/序号规则单源 | 未建（IPC 类型在 `fye-ipc::attachment`） | M4（R4-1） |
-| `asset-roots.ts`、`asset-url.ts` | `md-asset://` 白名单/URL 解析 | 未建 | M4（R4-2） |
+| `attachment-policy.ts` | 附件命名/目录/序号规则单源 | `src/attachment.rs`（规则纯函数 + `main/attachments.ts` 写盘：`write_attachment`/`import_attachment`，`AttachmentFs` 注入） | **R4-1b 已落**：目录 `assets/`、`image-YYYYMMDD-HHmmss-n.<ext>`（本地时间，`chrono`）存在性递增、原名附件 `-2` 递增、URL 段/链接转义、三态结果、原子落盘；剪贴板读图待平台腿 |
+| `asset-roots.ts`、`asset-url.ts` | `md-asset://` 白名单/URL 解析 | `src/asset_roots.rs` + `src/asset_url.rs` | **R4-1b 已落**：白名单整体替换/大小写分隔符不敏感/前缀边界、`asset_base_url`/`asset_url_to_path`/`resolve_local_asset_url`/`asset_root_key`；协议注册/读文件归 R4-2 |
 | `remote-image-guard.ts` | 远程图 URL 拒绝面 | 未建（IPC 类型 `RemoteImageResult`） | M4（R4-2） |
 | `workspace-scan.ts`、`workspace-mutation.ts`、`workspace-node.ts`、`workspace-limits.ts` | 目录树扫描（只元数据）、写通道七态、根限定 | 未建（IPC 类型在 `fye-ipc::workspace`） | M4（R4-1） |
 | `outline.ts` | 大纲数据形状（`OutlineData`） | IPC 类型在 `fye-ipc::outline`；引擎 M2 落 `fye-md-core` | M2（R2-3） |
@@ -34,9 +34,9 @@
 | 监听桥（`watch-bridge.ts`） | `fye-host::watch` + `notify`（M4） | M4 |
 | 搜索桥/worker（`search-bridge.ts`、`search-worker*`） | `fye-host::search` + `feiye-app` 线程 + `generation` | M4 |
 | 大纲 worker（`outline-ipc.ts`、`outline-worker*`） | `fye-md-core` 引擎 + `feiye-app` 线程 | M2 |
-| 资源协议（`asset-protocol.ts`） | `feiye-app` 注册 `md-asset://` scheme + `fye-host` 白名单 | M4 |
+| 资源协议（`asset-protocol.ts`） | `feiye-app` 注册 `md-asset://` scheme + `fye-host` 白名单 | 白名单/URL 纯函数 + `host_assets_sync` 已落（R4-1b）；协议注册/读文件 R4-2 |
 | 远程图（`remote-image.ts`） | `feiye-app` 代取（http 客户端选型 M4 定）+ `fye-host` 守卫 | M4 |
-| 附件（`attachments.ts`） | `feiye-app` 落盘 + `fye-host` 命名策略 | M4 |
+| 附件（`attachments.ts`） | `feiye-app` 命令 + `fye-host::attachment` 规则与写盘 | R4-1b 已落（`host_attachment_save`/`import`；`read_clipboard_image` 错误面待平台腿） |
 | 菜单/窗口/单实例/打印/文件关联（`menu-*`、`window-chrome.ts`、`print.ts`、`open-file.ts`、`close-confirm.ts`） | `feiye-app` 平台门控（M1 探针 R1-3/R1-4/R1-5） | M1 |
 | 日志/诊断（`shared/diag.ts`、main.log） | `fye-host`（M4）+ `feiye-app` | M4 |
 
@@ -46,7 +46,11 @@
 |---|---|---|
 | 编码/BOM/换行 | 当前 `files::read_text` 只认 UTF-8，非 UTF-8 返回 `Unsupported`；不归一换行 | M4 对齐旧 `text-file.ts` / `eol.ts` 并补夹具差分 |
 | mtime 语义 | `f64` 毫秒（`SystemTime` → UNIX_EPOCH）；文件不存在时保存不判冲突 | M4 对照旧 `file-bridge.ts` 精确边界（含 stat 失败给 0 的安全方向） |
-| 设置字段归一 | 写回只强制 `version:3` 并保留未知字段；不夹侧栏宽度/字号/自动保存间隔，不做 v2→v3 字号迁移，不检测 `partial` | M4 对齐旧 `settings.ts` |
+| 设置字段归一 | **R4-1a 已对齐**（见 §1 `settings` 行）；`write_raw` 的 parse 用缺省 win32 + 本后端平台夹一次宽度（旧 `applySettingsPayload` → `store.update` 口径） | 已对齐 |
+| 剪贴板读图 | `host_attachment_read_clipboard_image` 平台 API（Win32 剪贴板 DIB→PNG / macOS NSPasteboard+NSImage→PNG）未接；当前返回明确错误面，不返回 `null` 冒充「没有图片」 | R4-1b 后续/真机 |
+| `md-asset://` 协议 | 白名单/URL 纯函数与 `host_assets_sync` 已落；协议注册/读文件/`to_long_path` 接线归 R4-2（本 Pod 无 WebView） | R4-2 |
+| 附件真盘写 | 单测用 `AttachmentFs` 内存假盘（规则只认 Windows 绝对路径，Linux Pod 不能拿真路径跑）；真实 `assets/` 落盘/长路径/权限/磁盘满待 Windows/macOS 真机 | 真机 |
+| 附件时间戳本地时区 | 引入 `chrono`（`clock`+`std`，仅 `crates/host/Cargo.toml` 一行 + `Cargo.lock` fye-host 一行；根 `Cargo.toml` 未改）按本地时间命名，与旧 `new Date()` 本地口径一致 | 已对齐（真机时区复核） |
 | 搜索 | 无命中上限/文件上限/进度/批次/取消/500 字截窗；`regex` crate 无 lookbehind（旧 JS 正则有）；`word` 边界为 ASCII（与旧 `WORD_CHAR` 一致）；`from/to` 为 UTF-16 码元（与 JS 索引一致） | M4 对齐旧 `search-engine.ts` 定数并与 TS oracle 差分 |
 | 监听 | 轮询快照（非事件驱动）；无去抖、无自写忽略、无 `degraded`；`Unknown` 未用 | M4 换 `notify`，补自写忽略/去抖/降级 |
 | `fye-host → fye-md-core/export` 依赖边 | 未加（M0 保持零内部依赖）；加前需 Architect review（crate-boundaries §3） | M4 前 |
@@ -62,9 +66,16 @@ sparse 镜像 + `--offline` 跑（见 `crates/ipc/README.md` §6），`Cargo.loc
 | `cargo fmt --all -- --check` | 0 | 无 diff |
 | `cargo clippy --workspace --all-targets -- -D warnings` | 0 | 无 warning |
 | `cargo test --workspace` | 0 | 155 passed / 0 failed |
-| `cargo test -p fye-host` | 0 | 23 passed / 0 failed |
+| `cargo test -p fye-host` | 0 | 23 passed / 0 failed（R0-4 当时） |
 
 测试（`cargo test -p fye-host`）：`files` 7 条（往返/原子无残留临时文件/缺失 `NotFound`/冲突不写/基线一致写/无基线跳过/非 UTF-8 `Unsupported`）、
 `settings` 5 条（缺失 Empty/写回建目录并强制版本/损坏保留/Migrated·UnsupportedVersion·Ok/非法写不落盘）、
 `search` 8 条（大小写/敏感+整词/正则与非法正则/空与换行拒绝/UTF-16 偏移/CRLF/读盘/整词重叠候选）、
 `watch` 2 条（Change·Rename·基线推进/换监听面不补报）。测试临时目录只写系统 temp 并用毕即删。
+
+### 4.1 R4-1a / R4-1b 读数（2026-12-23，Pod，-j 2）
+
+- **R4-1a**：`cargo test -p fye-host -j 2` 45 passed（settings 19 + journal 8 + 既有 18）；`cargo test -p feiye-app -j 2` 45 passed；workspace 全绿；fmt/clippy 绿。
+- **R4-1b 第一批**（附件 + asset 白名单/URL + 4 命令）：`cargo test -p fye-host -j 2` **69 passed**（新增 `asset_url` 5 + `asset_roots` 8 + `attachment` 11）；`cargo test -p feiye-app -j 2` **50 passed**（新增 attachment/assets 命令面 5 条）；`cargo clippy -p fye-host -p feiye-app --all-targets -- -D warnings` EXIT 0；`cargo fmt --all -- --check` EXIT 0。
+- 新增文件：`src/attachment.rs`、`src/asset_roots.rs`、`src/asset_url.rs`；`crates/host/Cargo.toml` 加 `chrono`（本地时间命名；`Cargo.lock` 仅 fye-host 依赖行 +1）。
+- 未验证（不伪造）：真壳 `Vec<u8>`/`Array.from(bytes)` 二进制往返、真实 `assets/` 落盘与原子 rename、拖入路径（`pathForFile`/`onDragDropEvent`）、平台剪贴板读图、`md-asset://` 协议真加载 → Windows/macOS runner + 真机。

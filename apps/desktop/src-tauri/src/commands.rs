@@ -1,7 +1,7 @@
 //! M1 最小 command 实现（R1-3/R1-7 真壳探针；逻辑跨平台可单测，真壳注册在 `lib.rs::tauri_shell`）。
 //!
-//! 已接 16 条（与 `crates/ipc` + `docs/architecture/ipc-contract.md` 同名同形；R3-2 加 `host_outline_build`，
-//! R4-1a 加 settings/journal 7 条）：
+//! 已接 20 条（与 `crates/ipc` + `docs/architecture/ipc-contract.md` 同名同形；R3-2 加 `host_outline_build`，
+//! R4-1a 加 settings/journal 7 条，R4-1b 加 attachment 3 条 + assets 1 条）：
 //! - `host_describe`：`{ name: 扉页, version, platform }`（旧 `host:describe`）；
 //! - `host_files_read`：`fye_host::files::read_text` → `HostFileContent`（含 mtimeMs 基线）；
 //! - `host_files_save`：**已有路径**原地保存（`fye_host::files::save`：原子写 + mtime 冲突判定）→ `HostSaveOutcome`；
@@ -11,6 +11,9 @@
 //! - `host_settings_read/write/flush`：R4-1a 设置完整语义（旧 `settings.*`；读诊断 `{raw, problem}`、
 //!   写 = 旧 `applySettingsPayload` 归一后原子写并返回原文、flush 单向退出兜底）；
 //! - `host_journal_read/write/clear/flush`：R4-1a 崩溃恢复日志（旧 `journal.*`；`%APPDATA%\HEHYMD\journal.json`）；
+//! - `host_attachment_save/import`：R4-1b 附件落盘/拖入复制（旧 `attachment.*`；规则单源 `fye_host::attachment`，
+//!   三态 `written`/`unsaved`/`failed`，失败不 reject）；`host_attachment_read_clipboard_image`：平台剪贴板读图
+//!   尚未接线 → 明确错误面（不冒充 null）；`host_assets_sync`：R4-1b 整体替换 `md-asset://` 白名单（R4-2 协议读）；
 //! - `host_files_initial`：启动参数/`open-file` 文件（旧 `files.initialFile()`；R1-5 已接 argv：启动时
 //!   `extract_document_path` 解析并存槽，`read_initial_document` 消费一次；macOS `open-file` 仍未接）；
 //! - `host_files_set_dirty`：未保存标签计数（旧 `send('host:files:set-dirty', count)`，单向无返回；关窗确认 R1-2 前只记账）；
@@ -31,8 +34,14 @@
 //!   html/htm，对齐旧 `file-bridge.ts` `saveHtmlDocument`）后调 [`write_export_html`] 原子写；
 //!   导出渲染仍在渲染层（TS `@md-studio/export`，ADR-0004 A），Rust 只做「问路径 + 写字节」。
 //!
-//! 其余 36 条 command 与 18 条 event 待 R1-9/R3-x/R4-x 按 `docs/architecture/ipc-contract.md` 接线。
+//! 其余 32 条 command 与 18 条 event 待 R1-9/R3-x/R4-x 按 `docs/architecture/ipc-contract.md` 接线。
 
+use fye_host::asset_roots::{AssetWhitelist, resolve_asset_request};
+use fye_host::attachment::{
+    AttachmentExtension as HostAttachmentExtension, AttachmentImportRequest, AttachmentKind,
+    AttachmentOutcome, AttachmentWriteRequest, ClipboardImage as HostClipboardImage,
+    import_attachment, write_attachment,
+};
 use fye_host::files::{self, SaveOutcome};
 use fye_host::journal::{JournalEntry as HostJournalEntry, JsonFileJournal};
 use fye_host::settings::{
@@ -40,11 +49,15 @@ use fye_host::settings::{
     SettingsStore, USER_DATA_DIR_NAME, default_settings_for, migrate_legacy_user_data,
     serialize_settings,
 };
+use fye_ipc::attachment::{
+    AttachmentExtension as IpcAttachmentExtension, AttachmentImportInput,
+    AttachmentImportKind as IpcAttachmentImportKind, AttachmentWriteInput, AttachmentWriteResult,
+};
 use fye_ipc::files::FilesSaveInput;
 use fye_ipc::outline::{OutlineData, OutlineEmptyState, OutlineEntry};
 use fye_ipc::settings::SettingsReadResult;
 use fye_ipc::types::{
-    HostFileContent, HostFileRef, HostInfo, HostSaveOutcome, JournalEntry,
+    ClipboardImage, HostFileContent, HostFileRef, HostInfo, HostSaveOutcome, JournalEntry,
     SettingsProblem as IpcSettingsProblem,
 };
 use fye_md_core::{OutlineNode, build_outline, parse_document};
@@ -378,6 +391,106 @@ pub fn journal_flush(entries: &[JournalEntry]) {
     journal_write(entries);
 }
 
+/// 附件扩展名（IPC → host）。
+pub fn host_attachment_extension(extension: IpcAttachmentExtension) -> HostAttachmentExtension {
+    match extension {
+        IpcAttachmentExtension::Png => HostAttachmentExtension::Png,
+        IpcAttachmentExtension::Jpg => HostAttachmentExtension::Jpg,
+        IpcAttachmentExtension::Webp => HostAttachmentExtension::Webp,
+        IpcAttachmentExtension::Gif => HostAttachmentExtension::Gif,
+    }
+}
+
+/// 拖入文件分流类别（IPC → host）。
+pub fn host_attachment_kind(kind: IpcAttachmentImportKind) -> AttachmentKind {
+    match kind {
+        IpcAttachmentImportKind::Image => AttachmentKind::Image,
+        IpcAttachmentImportKind::Attachment => AttachmentKind::Attachment,
+    }
+}
+
+/// host 三态结果 → IPC `AttachmentWriteResult`（`written`/`unsaved`/`failed` 判别联合）。
+pub fn attachment_write_result(outcome: AttachmentOutcome) -> AttachmentWriteResult {
+    match outcome {
+        AttachmentOutcome::Written {
+            path,
+            src,
+            byte_length,
+        } => AttachmentWriteResult::Written {
+            path,
+            src,
+            byte_length,
+        },
+        AttachmentOutcome::Unsaved => AttachmentWriteResult::Unsaved,
+        AttachmentOutcome::Failed { reason } => AttachmentWriteResult::Failed { reason },
+    }
+}
+
+/// `host_attachment_save`：字节腿落盘（旧 `writeAttachment`；规则单源在 `fye_host::attachment`）。
+///
+/// 失败一律 `failed` + 中文 reason（不 reject）；未保存文档 → `unsaved`、一字节不写。
+/// 入参 `bytes` 走 Tauri 2 的 `Vec<u8>`（前端 `Array.from(bytes)` 数字数组；真壳往返待验证）。
+pub fn attachment_save(input: AttachmentWriteInput) -> AttachmentWriteResult {
+    let request = AttachmentWriteRequest {
+        doc_path: input.doc_path,
+        bytes: input.bytes,
+        mime: input.mime,
+        extension: input.extension.map(host_attachment_extension),
+        file_name: input.file_name,
+        now_ms: input.now_ms,
+    };
+    attachment_write_result(write_attachment(&request))
+}
+
+/// `host_attachment_import`：拖入盘上文件复制成附件（旧 `importAttachmentFromPath`）。
+pub fn attachment_import(input: AttachmentImportInput) -> AttachmentWriteResult {
+    let request = AttachmentImportRequest {
+        doc_path: input.doc_path,
+        source_path: input.source_path,
+        kind: input.kind.map(host_attachment_kind),
+        now_ms: input.now_ms,
+    };
+    attachment_write_result(import_attachment(&request))
+}
+
+/// `host_attachment_read_clipboard_image`：读系统剪贴板位图（旧 `clipboardImageOf`）。
+///
+/// R4-1b 第一批：平台剪贴板 API（Win32 剪贴板 DIB→PNG / macOS NSPasteboard+NSImage→PNG）尚未接线，
+/// 返回明确错误面（前端 `App.tsx` 已对 rejection 静默降级为「没有图片」）；不返回 `Ok(None)` 冒充
+/// 「剪贴板里没有图片」。平台腿接线后按实际返回 `Some({bytes, mime})` / `None`。
+pub fn attachment_read_clipboard_image() -> Result<Option<ClipboardImage>, String> {
+    fye_host::attachment::read_clipboard_image()
+        .map(|image| image.map(|HostClipboardImage { bytes, mime }| ClipboardImage { bytes, mime }))
+}
+
+/// `md-asset://` 目录白名单常驻（`host_assets_sync` 整体替换；R4-2 协议处理器读取）。
+static ASSET_WHITELIST: Mutex<AssetWhitelist> = Mutex::new(AssetWhitelist::new());
+
+/// `host_assets_sync`：渲染层把「当前打开的全部文档路径」整体推过来，重建白名单（旧 `assets.sync`，单向）。
+///
+/// 空列表 = 没有任何可服务目录（只剩未保存标签），一切 `md-asset://` 请求 404。R4-2 的协议注册/读文件
+/// 不在本批；本函数只更新白名单，[`resolve_asset_request_now`] 供 R4-2/单测使用。
+pub fn assets_sync(doc_paths: &[String]) {
+    let refs: Vec<&str> = doc_paths.iter().map(String::as_str).collect();
+    if let Ok(mut whitelist) = ASSET_WHITELIST.lock() {
+        whitelist.sync(&refs);
+    }
+}
+
+/// 当前白名单目录（诊断/测试用）。
+pub fn asset_whitelist_roots() -> Vec<String> {
+    ASSET_WHITELIST
+        .lock()
+        .map(|whitelist| whitelist.roots())
+        .unwrap_or_default()
+}
+
+/// 按当前白名单解析 `md-asset://` 请求（R4-2 协议处理器/单测用）；越界/非法 → `None`（404）。
+pub fn resolve_asset_request_now(url: &str) -> Option<String> {
+    let whitelist = ASSET_WHITELIST.lock().ok()?;
+    resolve_asset_request(url, &whitelist)
+}
+
 /// 首帧启动对象（M4 裁定 ①）：`window.__FEIYE_BOOT__` 的 JSON 形状。
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct BootPayload {
@@ -614,6 +727,10 @@ pub const REGISTERED_COMMANDS: &[&str] = &[
     fye_ipc::commands::journal::WRITE,
     fye_ipc::commands::journal::CLEAR,
     fye_ipc::commands::journal::FLUSH,
+    fye_ipc::commands::attachment::SAVE,
+    fye_ipc::commands::attachment::IMPORT,
+    fye_ipc::commands::attachment::READ_CLIPBOARD_IMAGE,
+    fye_ipc::commands::assets::SYNC,
 ];
 
 #[cfg(test)]
@@ -661,7 +778,7 @@ mod tests {
 
     #[test]
     fn registered_commands_are_contract_names() {
-        assert_eq!(REGISTERED_COMMANDS.len(), 16);
+        assert_eq!(REGISTERED_COMMANDS.len(), 20);
         for name in REGISTERED_COMMANDS {
             assert!(fye_ipc::is_command(name), "未登记的 command：{name}");
         }
@@ -684,6 +801,10 @@ mod tests {
                 "host_journal_write",
                 "host_journal_clear",
                 "host_journal_flush",
+                "host_attachment_save",
+                "host_attachment_import",
+                "host_attachment_read_clipboard_image",
+                "host_assets_sync",
             ]
         );
     }
@@ -1491,5 +1612,159 @@ mod tests {
         // 非产品 Linux：无 app data root → no-op（不报错）
         let noop = migrate_legacy_user_data_if_needed();
         assert!(noop.copied.is_empty());
+    }
+
+    /// R4-1b：附件三态 → IPC 判别联合形状（written/unsaved/failed 逐字段）。
+    #[test]
+    fn attachment_outcomes_map_to_ipc_shape() {
+        assert_eq!(
+            serde_json::to_value(attachment_write_result(AttachmentOutcome::Written {
+                path: "D:\\docs\\assets\\image-1.png".into(),
+                src: "assets/image-1.png".into(),
+                byte_length: 10,
+            }))
+            .unwrap(),
+            serde_json::json!({
+                "kind": "written",
+                "path": "D:\\docs\\assets\\image-1.png",
+                "src": "assets/image-1.png",
+                "byteLength": 10
+            })
+        );
+        assert_eq!(
+            serde_json::to_value(attachment_write_result(AttachmentOutcome::Unsaved)).unwrap(),
+            serde_json::json!({"kind": "unsaved"})
+        );
+        assert_eq!(
+            serde_json::to_value(attachment_write_result(AttachmentOutcome::Failed {
+                reason: "磁盘满".into(),
+            }))
+            .unwrap(),
+            serde_json::json!({"kind": "failed", "reason": "磁盘满"})
+        );
+    }
+
+    /// R4-1b：`host_attachment_save` 的失败面（空字节 / 未保存文档；不碰真盘）与映射。
+    #[test]
+    fn attachment_save_failure_faces_without_touching_disk() {
+        let base = AttachmentWriteInput {
+            doc_path: Some("D:\\docs\\a.md".into()),
+            bytes: vec![1, 2, 3],
+            mime: Some("image/png".into()),
+            extension: None,
+            file_name: None,
+            now_ms: Some(1_700_000_000_000.0),
+        };
+        // 空字节 → failed（不写盘、不 reject）
+        let mut empty = base.clone();
+        empty.bytes = Vec::new();
+        assert_eq!(
+            attachment_save(empty),
+            AttachmentWriteResult::Failed {
+                reason: "图片是空的，没有可写入的内容".into(),
+            }
+        );
+        // 未保存文档（null / 非绝对路径）→ unsaved，一字节不写（真实写盘面在 fye-host 假盘单测覆盖）
+        for doc_path in [None, Some("docs/a.md".to_string())] {
+            let mut input = base.clone();
+            input.doc_path = doc_path;
+            assert_eq!(attachment_save(input), AttachmentWriteResult::Unsaved);
+        }
+        // 显式扩展名映射（jpg）
+        let mut jpg = base.clone();
+        jpg.extension = Some(IpcAttachmentExtension::Jpg);
+        jpg.doc_path = None;
+        assert_eq!(attachment_save(jpg), AttachmentWriteResult::Unsaved);
+    }
+
+    /// R4-1b：`host_attachment_import` 的失败面（空/相对源路径、未保存文档、扩展名认不出）。
+    #[test]
+    fn attachment_import_failure_faces() {
+        let base = AttachmentImportInput {
+            doc_path: Some("D:\\docs\\a.md".into()),
+            source_path: "D:\\src\\截图.png".into(),
+            kind: None,
+            now_ms: Some(1_700_000_000_000.0),
+        };
+        // 空源路径 → failed
+        let mut empty = base.clone();
+        empty.source_path = "   ".into();
+        assert_eq!(
+            attachment_import(empty),
+            AttachmentWriteResult::Failed {
+                reason: "没有拿到拖入文件的路径，没能复制".into(),
+            }
+        );
+        // 非绝对路径 → failed
+        let mut relative = base.clone();
+        relative.source_path = "relative/a.png".into();
+        assert!(
+            matches!(attachment_import(relative), AttachmentWriteResult::Failed { reason } if reason == "拖入的文件路径不是绝对路径：relative/a.png")
+        );
+        // 图片源扩展名认不出 → failed（不套兜底 png）
+        let mut exe = base.clone();
+        exe.source_path = "D:\\src\\a.exe".into();
+        assert!(
+            matches!(attachment_import(exe), AttachmentWriteResult::Failed { reason } if reason == "不支持的图片格式：a.exe（只支持 png / jpg / jpeg / webp / gif）")
+        );
+        // 未保存文档 → unsaved（规划阶段挡住，不碰源文件）
+        let mut unsaved = base.clone();
+        unsaved.doc_path = None;
+        assert_eq!(attachment_import(unsaved), AttachmentWriteResult::Unsaved);
+        // 附件腿未保存文档 → unsaved
+        let mut unsaved_attachment = base.clone();
+        unsaved_attachment.doc_path = None;
+        unsaved_attachment.kind = Some(IpcAttachmentImportKind::Attachment);
+        unsaved_attachment.source_path = "D:\\src\\说明.txt".into();
+        assert_eq!(
+            attachment_import(unsaved_attachment),
+            AttachmentWriteResult::Unsaved
+        );
+    }
+
+    /// R4-1b：`host_attachment_read_clipboard_image` 明确错误面（平台剪贴板未接线，不冒充 null）。
+    #[test]
+    fn attachment_read_clipboard_image_is_explicit_error() {
+        let error = attachment_read_clipboard_image().unwrap_err();
+        assert!(error.contains("尚未接线"), "{error}");
+        assert!(
+            error.contains("host_attachment_read_clipboard_image"),
+            "{error}"
+        );
+    }
+
+    /// R4-1b：`host_assets_sync` 整体替换白名单 + `resolve_asset_request_now` 前缀/越界判定。
+    #[test]
+    fn assets_sync_rebuilds_global_whitelist_and_resolves_requests() {
+        assets_sync(&[
+            "C:\\docs\\a.md".into(),
+            "C:\\docs\\b.md".into(),
+            "D:\\work\\c.md".into(),
+        ]);
+        assert_eq!(asset_whitelist_roots(), vec!["c:\\docs", "d:\\work"]);
+        assert_eq!(
+            resolve_asset_request_now("md-asset:///c:/docs/img/a%20b.png").as_deref(),
+            Some("C:\\docs\\img\\a b.png")
+        );
+        assert_eq!(
+            resolve_asset_request_now("md-asset:///c:/docs2/a.png"),
+            None
+        );
+        assert_eq!(
+            resolve_asset_request_now("md-asset:///c:/docs/%2e%2e/x.png"),
+            None
+        );
+        assert_eq!(resolve_asset_request_now("file:///c:/docs/a.png"), None);
+        // 整体替换：关掉的标签不再放行
+        assets_sync(&["C:\\docs\\a.md".into()]);
+        assert_eq!(asset_whitelist_roots(), vec!["c:\\docs"]);
+        assert_eq!(resolve_asset_request_now("md-asset:///d:/work/a.png"), None);
+        // 空列表 = 一切 404
+        assets_sync(&[]);
+        assert!(asset_whitelist_roots().is_empty());
+        assert_eq!(resolve_asset_request_now("md-asset:///c:/docs/a.png"), None);
+        // 未保存标签/UNC 不产生根
+        assets_sync(&["".into(), "\\\\server\\share\\a.md".into()]);
+        assert!(asset_whitelist_roots().is_empty());
     }
 }

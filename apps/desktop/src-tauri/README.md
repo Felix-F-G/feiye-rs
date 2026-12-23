@@ -442,3 +442,47 @@ pnpm dlx @tauri-apps/cli@2.11.5 build --bundles app,dmg
 - workspace 全量 `cargo test --workspace -j 2`、`cargo fmt --all -- --check`、`cargo clippy --workspace --all-targets -- -D warnings` 读数见提交后回填/Lead 记录（本 Pod 无 tauri 目标编译；`window_runtime.rs`/`lib.rs` 的 Win/mac 分支仅静态核对 Tauri 2.11.6 源码 API）。
 - 未验证（不伪造）：真壳首帧（`initialization_script` 是否在页面脚本前执行、`data-theme`/`data-style`/`data-platform` 不闪）→ Windows/macOS runner + 真机；`%APPDATA%\HEHYMD` 真盘读写与旧 `md-studio` 真目录迁移 → 真机；Windows `Effect::Mica` 与 `build>=22621` 判定 → 真机；`host_settings_read/write/flush`、`host_journal_*` 的真壳 invoke 握手与退出 flush → runner/真机；mac `~/Library/Application Support/HEHYMD` → 真机。
 - 未落/待办：`crates/host/README.md` 映射表（R4-1a 行）与 `crates/ipc/README.md` 注册表未改（不在本票 Rust 写区）；票面 Notes/遗留由 Lead 回填（`docs/tickets/**` 为 Lead 写区）。
+
+## 13. R4-1b 第一批：附件 + asset 白名单/URL Rust + 4 命令（M4，2026-12-23，Rust Host/Platform）
+
+> 依据：Lead R4-1b 第一批派工（附件 + assets 白名单/asset-url，为 R4-2 `md-asset://` 铺路）。写区：新 `crates/host/src/{attachment,asset_roots,asset_url}.rs`（+`lib.rs` mod）、`apps/desktop/src-tauri/src/{commands,lib}.rs`、本 README、`crates/host/README.md`；另 `crates/host/Cargo.toml` 加 `chrono`（+`Cargo.lock` 仅 fye-host 依赖行 +1；根 `Cargo.toml` 未改）。**未动** `crates/ipc/**`（52/18 不变）、`apps/desktop/src/**`（TS 桥归 R4-1b TS）、`tests/**`、`docs/tickets/**`、根配置/CI。**`md-asset://` 协议注册/读文件不在本批（R4-2）**。
+
+### 13.1 `crates/host/src/attachment.rs`（旧 `attachment-policy.ts` + `main/attachments.ts`）
+
+- **纯规则**：`attachment_directory_of`（文档同目录 `assets/`；未保存/非 Windows 绝对路径 → `None`，不落游离文件）、`attachment_extension_from_mime`（png/jpeg|jpg/webp/gif，判不出一律 png）、`attachment_extension_from_file_name`（拖拽腿严格：认不出 `None`，不套兜底）、`is_attachment_file_name`、`attachment_timestamp`/`attachment_base_name`/`attachment_file_name`（`image-YYYYMMDD-HHmmss-n.<ext>`，**本地时间**，非法时间/序号 `None`）、`escape_attachment_path_segment`（`% # ? ( ) [ ] < > " ' ` | \ ^ { }`、空白、控制字符百分号编码；中文原样）、`attachment_link_syntax`（`[原名](assets/转义)`；方括号转义；`src` 可传实际落盘名）、`plan_attachment`（存在性递增绝不覆盖、试满 `DEFAULT_MAX_ATTEMPTS=1000` 放弃、显式 `extension` 优先于 MIME）、`plan_named_attachment`（保留原名、重名 `-2` 起递增、无扩展名 `LICENSE-2`、空/`..`/含分隔符 → `None`）。
+- **写盘**（旧 main/attachments.ts 的 Rust 对应，host 侧唯一写盘点）：`write_attachment`（字节腿：`file_name` 非空走原名附件腿，否则图片腿）、`import_attachment`（拖入复制：图片腿扩展名从源文件名取、认不出 `Failed`；附件腿保留原名；源文件不移动）、`AttachmentOutcome` 三态 `Written{path,src,byteLength}`/`Unsaved`/`Failed{reason}`（文案逐条对齐旧 `failed` 原因：空字节、未保存、目录建不出来、写/复制失败、源读不到、空源、扩展名不支持等）；附件腿「临时名 → 改名」原子落盘、失败清理临时文件，图片腿直接写（同旧）。**fs 经 `AttachmentFs` 抽象**（生产 `RealAttachmentFs`；单测注入内存假盘——规则只认 Windows 绝对路径，Linux Pod 不能拿真路径跑；旧仓同样依赖注入单测）。
+- **剪贴板读图**：`read_clipboard_image()` 明确返回 `Err`（平台 Win32 DIB→PNG / macOS NSPasteboard+NSImage→PNG 未接；不返回 `Ok(None)` 冒充「剪贴板里没有图片」；前端 `App.tsx` 已对 rejection 静默降级）。
+
+### 13.2 `crates/host/src/asset_url.rs` + `asset_roots.rs`（旧 `asset-url.ts` + `asset-roots.ts` + `windows-path.ts` 消费面子集）
+
+- `asset_url`：`ASSET_SCHEME="md-asset"`；`asset_base_url`（盘符小写/反斜杠转 `/`/逐段 `encodeURIComponent`/目录尾 `/`/盘根不吞分隔符；UNC、设备路径、相对路径 → `None`）；`asset_url_to_path`（严格反解：`%2e%2e`/`%2F`/`%5C`/空段/非法 `%` → `None`；query/fragment 忽略；盘符大写）；`resolve_local_asset_url`（`http(s):`/`data:`/`blob:` 透传；`file:`/其它 scheme → `None`；相对地址按 `new URL(relative, base)` 口径解析：逐段 URL 路径编码、`.`/`..` 归一、越出文档目录 → `None`；未保存文档 → `None`）；`asset_root_key`（文档目录比较键）。
+- `windows-path.ts` 子集（`pub`）：`dir_name`/`base_name`/`is_windows_absolute_path`/`is_long_path`/`join_windows`/`to_file_key`/`to_long_path`（≥260 UTF-16 码元加 `\\?\`、UNC 转 `\\?\UNC\`）；其余导出留后续。
+- `asset_roots`：`AssetWhitelist::{new(const),sync,roots,allows}`（整体替换；按文档目录去重；大小写/分隔符不敏感；子目录放行、同前缀兄弟目录不放行；盘根文档只开该盘；未保存/UNC 不产生根；空列表全 404）；`resolve_asset_request`（`asset_url_to_path` + 白名单 → 绝对路径，否则 `None`=404）。
+
+### 13.3 注册 4 条 command（16→20，不新增 52 之外 command）
+
+| command | 入参（Tauri 按名） | 返回 | 语义 |
+|---|---|---|---|
+| `host_attachment_save` | `{ input: AttachmentWriteInput }`（`bytes: number[]`，前端 `Array.from(bytes)`） | `AttachmentWriteResult` | 字节/附件落盘三态；失败走 `failed` 不 reject |
+| `host_attachment_import` | `{ input: AttachmentImportInput }` | `AttachmentWriteResult` | 拖入盘上文件复制成附件（源留在原地） |
+| `host_attachment_read_clipboard_image` | — | `ClipboardImage \| null`（当前 reject 明确错误面） | 平台剪贴板读图未接线；不冒充 `null` |
+| `host_assets_sync` | `{ docPaths: string[] }`（平铺，对齐契约 #19 `docPaths: string[]`） | `()` | 单向整体替换 `md-asset://` 白名单（`Mutex<AssetWhitelist>` 常驻；R4-2 协议读） |
+
+- `REGISTERED_COMMANDS` 16→20、`generate_handler!` 同步 20 条；`host_attachment_save/import` 入参 `{ input }` 与 Frontend `tauri-file-service.ts` 已写调用一致；`host_attachment_read_clipboard_image` / `host_assets_sync` 的 TS 桥由 R4-1b TS 接（当前 `tauri-host-bridge.ts` 的 attachment/assets 组仍 undefined）。`host_shell_report_titlebar` 仍未注册（R4-1c）。
+- app 层 `commands::{attachment_save, attachment_import, attachment_read_clipboard_image, assets_sync, asset_whitelist_roots, resolve_asset_request_now}`；host 三态/扩展名/kind 映射到 `fye_ipc` 类型（`attachment_write_result` 单测逐字段核 `kind`/`byteLength` 等）。
+
+### 13.4 验证读数（Pod，-j 2）
+
+- `cargo test -p fye-host -j 2`：**69 passed / 0 failed**（`asset_url` 5 + `asset_roots` 8 + `attachment` 11 + 既有 45）。
+- `cargo test -p feiye-app -j 2`：**50 passed / 0 failed**（新增 `attachment_outcomes_map_to_ipc_shape`、`attachment_save_failure_faces_without_touching_disk`、`attachment_import_failure_faces`、`attachment_read_clipboard_image_is_explicit_error`、`assets_sync_rebuilds_global_whitelist_and_resolves_requests`）。
+- `cargo clippy -p fye-host -p feiye-app --all-targets -- -D warnings` EXIT 0；`cargo fmt --all -- --check` EXIT 0。**未跑 workspace 全量**（Lead 口径：Rust Core 2 在跑 md-core；本批只跑 fye-host/feiye-app）。
+- 依赖：`crates/host/Cargo.toml` 加 `chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }`（本地时间文件名；`Cargo.lock` 仅 fye-host 依赖行 +1；根 `Cargo.toml` 未改）。
+
+### 13.5 未验证 / 票尾（不伪造）
+
+- 真壳 `Vec<u8>` / `Array.from(bytes)` 二进制往返（Tauri 2 序列化形态）→ runner/真机；`host_attachment_save/import` 真壳 invoke 握手。
+- 真实 `assets/` 落盘、原子 rename、权限/磁盘满/只读目录、长路径（`to_long_path` 未接进附件写盘；旧 main 同样直接 `writeFile(absolutePath)`）→ 真机；单测只在 `AttachmentFs` 假盘上验规则/字节往返。
+- 拖入路径（`pathForFile`/`onDragDropEvent`）→ R4-1b TS/真机；`host_attachment_read_clipboard_image` 平台腿（Win32/macOS）→ R4-1b 后续/真机。
+- `host_assets_sync` 的 TS 桥（`tauri-file-service.ts` 目前未发）→ R4-1b TS；`md-asset://` 协议注册/真机 `<img>`/导出 fetch → R4-2。
+- `chrono` 为新增直接依赖（已在 lock 中，经网络拉取成功）；若 CI 离线缓存缺 `chrono`/`iana-time-zone`/`num-traits` 需预热（本 Pod 实测联网可拉取）。
+- 票尾 Notes 由 Lead 回填（`docs/tickets/**` 为 Lead 写区）；`host_attachment_read_clipboard_image` 的「未接线错误面」与 `host_assets_sync` 的 TS 桥登记见本节。

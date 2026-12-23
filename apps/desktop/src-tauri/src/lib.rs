@@ -76,7 +76,7 @@ pub fn run_placeholder() {
 
 /// Tauri 2 真壳（仅 Windows/macOS 编译；Linux 占位分支不编 tauri）。
 ///
-/// M1 探针（R1-3/R1-7 + R1-2/R1-9 前端桥）：注册 7 条最小 command（见 [`commands`]）；R3-2 加 `host_outline_build`（8 条，Rust 解析接线）；R3-7 加 `host_files_save_html`（9 条，导出 HTML 原生另存为），其余 43 条 command 与 18 条
+/// M1 探针（R1-3/R1-7 + R1-2/R1-9 前端桥）：注册 7 条最小 command（见 [`commands`]）；R3-2 加 `host_outline_build`（8 条，Rust 解析接线）；R3-7 加 `host_files_save_html`（9 条，导出 HTML 原生另存为）；R4-1a 加 settings/journal 7 条（16 条）；R4-1b 加 attachment 3 条 + assets 1 条（20 条），其余 32 条 command 与 18 条
 /// event 待 R1-9 按 `docs/architecture/ipc-contract.md` 接线。R1-2 起 `host_files_open`/`host_files_save`
 /// 接 `tauri-plugin-dialog` 真打开/另存为（`dialog:default` capability）。命令名/参数名与 `fye_ipc` 契约一致：
 /// Tauri 2 默认把 Rust 形参 `snake_case` 映射为 JS `camelCase`（如 `expected_mtime_ms` → `expectedMtimeMs`）。
@@ -289,6 +289,40 @@ mod tauri_shell {
         crate::commands::journal_flush(&entries);
     }
 
+    /// `host_attachment_save`（旧 `host:attachment:save`；R4-1b）：`{ input: AttachmentWriteInput }`
+    /// → `AttachmentWriteResult` 三态；失败走 `failed` 不 reject。`bytes` 为 `Vec<u8>`（前端
+    /// `Array.from(bytes)` 数字数组；Tauri 2 二进制往返待真机验证）。
+    #[tauri::command]
+    fn host_attachment_save(
+        input: fye_ipc::attachment::AttachmentWriteInput,
+    ) -> fye_ipc::attachment::AttachmentWriteResult {
+        crate::commands::attachment_save(input)
+    }
+
+    /// `host_attachment_import`（旧 `host:attachment:import`；R4-1b）：`{ input: AttachmentImportInput }`
+    /// → `AttachmentWriteResult`；拖入盘上文件复制成附件（源文件留在原地）。
+    #[tauri::command]
+    fn host_attachment_import(
+        input: fye_ipc::attachment::AttachmentImportInput,
+    ) -> fye_ipc::attachment::AttachmentWriteResult {
+        crate::commands::attachment_import(input)
+    }
+
+    /// `host_attachment_read_clipboard_image`（旧 `host:attachment:read-clipboard-image`；R4-1b）：
+    /// 平台剪贴板读图尚未接线 → 明确错误面（不返回 `null` 冒充「剪贴板里没有图片」）。
+    #[tauri::command]
+    fn host_attachment_read_clipboard_image()
+    -> Result<Option<fye_ipc::types::ClipboardImage>, String> {
+        crate::commands::attachment_read_clipboard_image()
+    }
+
+    /// `host_assets_sync`（旧 `host:assets:sync`；R4-1b 单向）：`{ docPaths: string[] }` 整体替换
+    /// `md-asset://` 白名单；R4-2 协议处理器读同一份白名单。
+    #[tauri::command]
+    fn host_assets_sync(doc_paths: Vec<String>) {
+        crate::commands::assets_sync(&doc_paths);
+    }
+
     /// Tauri 2 真壳入口：注册 dialog 插件 + 最小 command + 窗口外壳/原生菜单并运行事件循环。
     ///
     /// R1-5：启动时用 `std::env::args()` + `current_dir()` 解析文档路径（Windows 双击/命令行
@@ -384,6 +418,10 @@ mod tauri_shell {
                 host_journal_write,
                 host_journal_clear,
                 host_journal_flush,
+                host_attachment_save,
+                host_attachment_import,
+                host_attachment_read_clipboard_image,
+                host_assets_sync,
             ])
             .run(tauri::generate_context!())
             .expect("error while running Feiye Tauri application");

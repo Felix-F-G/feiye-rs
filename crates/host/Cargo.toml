@@ -11,6 +11,7 @@ name = "fye_host"
 path = "src/lib.rs"
 
 [dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 regex = "1"
 serde_json.workspace = true
 thiserror.workspace = true
