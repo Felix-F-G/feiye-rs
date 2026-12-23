@@ -870,3 +870,75 @@ describe('macOS 字体栈（m1-298）', () => {
     )
   })
 })
+
+/**
+ * R3-18（锋哥 2026-12-23 拍板 B）：导出 HTML 屏幕态版心 = 编辑器同款 `--editor-measure`
+ * （默认 40em）居中 + padding；只作用导出页 `.md-document`，不碰 `.md-html` 沙箱/编辑期。
+ * 旧 1.12.2 导出屏幕态全宽（`base.css` 与旧仓逐字节相同）——B 新口径。
+ * 打印/PDF 仍由 print.css 的 `@media print { .md-document { max-width:none } }` 压回全宽。
+ */
+describe('R3-18 导出屏幕态版心（@media screen .md-document）', () => {
+  const base = readFileSync(join(THEMES_DIR, 'base.css'), 'utf8')
+  const print = readFileSync(join(THEMES_DIR, 'print.css'), 'utf8')
+  // 取含 `.md-document` 版心的那个 @media screen 块（base.css 另有一个 `.md-export` 铺底块；
+  // 注释已剥，避免误命中说明文字）
+  const screenBlock = (() => {
+    const stripped = base.replace(/\/\*[\s\S]*?\*\//g, '')
+    const blocks: string[] = []
+    let searchFrom = 0
+    for (;;) {
+      const start = stripped.indexOf('@media screen {', searchFrom)
+      if (start < 0) break
+      let depth = 0
+      let end = -1
+      for (let i = stripped.indexOf('{', start); i < stripped.length; i += 1) {
+        if (stripped[i] === '{') depth += 1
+        else if (stripped[i] === '}') {
+          depth -= 1
+          if (depth === 0) {
+            end = i
+            break
+          }
+        }
+      }
+      if (end < 0) break
+      blocks.push(stripped.slice(start, end + 1))
+      searchFrom = end + 1
+    }
+    return blocks.find((block) => /\.md-document\s*\{/.test(block)) ?? ''
+  })()
+
+  it('base.css 有屏幕态 .md-document 版心规则：max-width 取 --editor-measure、居中、padding', () => {
+    expect(screenBlock, 'base.css 缺 @media screen 段').not.toBe('')
+    expect(screenBlock).toMatch(/\.md-document\s*\{[^}]*max-width:\s*var\(--editor-measure\s*,\s*40em\)/)
+    expect(screenBlock).toMatch(/\.md-document\s*\{[^}]*margin-inline:\s*auto/)
+    expect(screenBlock).toMatch(/\.md-document\s*\{[^}]*padding-block:\s*2em/)
+    expect(screenBlock).toMatch(/\.md-document\s*\{[^}]*padding-inline:\s*1\.5em/)
+  })
+
+  it('只限域导出页：不出现 .md-html / .cm-* / 裸 body 的版心规则（编辑期与 HTML 沙箱不受影响）', () => {
+    const block = screenBlock.replace(/\/\*[\s\S]*?\*\//g, '')
+    // 剥掉 @media screen 外壳，只看内部规则：版心声明所在规则块的选择器必须是 .md-document
+    // （可带 .md-export 前缀，但不含 .md-html/.cm-/裸 body）
+    const inner = block.replace(/^@media\s+screen\s*\{/, '').replace(/\}\s*$/, '')
+    const rules = [...inner.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({
+      selector: (m[1] ?? '').trim(),
+      body: m[2] ?? '',
+    }))
+    const measureRules = rules.filter((rule) => /max-width|margin-inline|padding-(block|inline)/.test(rule.body))
+    expect(measureRules.length).toBeGreaterThan(0)
+    for (const rule of measureRules) {
+      expect(rule.selector).toContain('.md-document')
+      expect(rule.selector).not.toContain('.md-html')
+      expect(rule.selector).not.toMatch(/\.cm-/)
+      expect(rule.selector).not.toMatch(/(^|,\s*)body(\s|,|$)/)
+    }
+  })
+
+  it('打印不变：print.css 的 @media print .md-document 仍 max-width:none 且排进打印段', () => {
+    const strippedPrint = print.replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(strippedPrint).toMatch(/@media print\s*\{[\s\S]*\.md-document\s*\{[^}]*max-width:\s*none/)
+    // 屏幕规则在 print.css 之前拼进产物（base → widgets → print）时最后命中的是 print 的 max-width:none
+    expect(strippedPrint.indexOf('@media print')).toBeGreaterThanOrEqual(0)
+  })
+})

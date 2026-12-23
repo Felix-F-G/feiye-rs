@@ -263,3 +263,22 @@ mark,
     background: var(--md-bg, transparent);
   }
 }
+
+/* —— 导出页屏幕态版心（R3-18，锋哥 2026-12-23 选 B）—— */
+
+/* 屏幕态给导出页加版心，与编辑器同款 `--editor-measure`（默认 40em）对齐；只作用导出页
+ * 文档根 `.md-document`，不碰 `.md-html` 沙箱与编辑期（`.cm-*`）。
+ * 旧 1.12.2 导出屏幕态全宽（base.css/compose-html 与旧仓逐字节相同）→ B 新口径。
+ * 打印/PDF 不变：本块只在 `@media screen` 生效；print.css 的 `@media print
+ * { .md-document { max-width: none; ... } }` + `@page` 照旧，且导出结构表按
+ * base → widgets → print 拼入（`apps/desktop/src/services/export-html.ts`），print 规则在后。
+ * 宽表 `.md-table--scroll`、代码块 `.md-code-block`/`pre` 自带 `overflow-x: auto`：
+ * 块级 auto 宽不会撑破版心，内容在自身容器内横滚。 */
+@media screen {
+  .md-document {
+    max-width: var(--editor-measure, 40em);
+    margin-inline: auto;
+    padding-block: 2em;
+    padding-inline: 1.5em;
+  }
+}

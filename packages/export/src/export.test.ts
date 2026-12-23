@@ -4,6 +4,7 @@
  * 不碰 DOM、不读文件、不发网络：math/diagram/code/assetLoader 全部注入 fake，
  * 只有一条 KaTeX、一条 Shiki 走真实适配器，用来钉「依赖真的能用」。
  */
+import { readFileSync } from 'node:fs'
 import { buildOutline, headingIds, parseDocument } from '@md-studio/markdown-core'
 import { tokensFor } from '@md-studio/themes'
 import type { DiagramRenderer, MathRenderer, Sanitizer } from '@md-studio/widgets/render'
@@ -126,6 +127,31 @@ describe('exportHtml：文档骨架与零脚本', () => {
     expect(html).not.toMatch(/<script\b/i)
     expect(html).not.toMatch(/\son[a-z]+\s*=/i)
     expect(html).not.toMatch(/javascript:/i)
+  })
+
+  it('R3-18：屏幕态版心规则随 structural 样式表进 <style>（@media screen .md-document 版心），打印片段仍带 max-width:none', async () => {
+    // 真实渲染层装配：base.css + widgets.css + print.css 按序拼成 structural（apps/desktop/src/services/export-html.ts）。
+    // vitest 下 `?raw` 走 CSS 处理链得空串（见 assets.test.ts / katex-css.test.ts），这里用 node:fs 读原文同一份源。
+    const themesDir = new URL('../../../themes/', import.meta.url)
+    const structural = ['base.css', 'widgets.css', 'print.css']
+      .map((file) => readFileSync(new URL(file, themesDir), 'utf8'))
+      .join('\n\n')
+    const ast = parseDocument('# 标题\n\n正文\n').ast
+    const doc = await renderDocument(ast, baseOptions({ styleSheets: { structural } }))
+    const html = composeHtml(doc, 'light')
+
+    // 屏幕态版心规则进了导出 <style>：取 --editor-measure、居中、padding
+    expect(html).toContain('@media screen')
+    expect(html).toMatch(/\.md-document\s*\{[^}]*max-width:\s*var\(--editor-measure\s*,\s*40em\)/)
+    expect(html).toMatch(/\.md-document\s*\{[^}]*margin-inline:\s*auto/)
+    // 打印段仍在、max-width:none 未被覆盖（print.css 结构规则在 base 之后拼入）
+    expect(html).toMatch(/@media print\s*\{[\s\S]*\.md-document\s*\{[^}]*max-width:\s*none/)
+    // 用带 `{` 的实际规则位置比（注释里提到的 `@media print` 不算）；屏幕版心在 print 段之前
+    expect(html.indexOf('@media screen {')).toBeLessThan(html.indexOf('@media print {'))
+    // 打印变体：仍挂 md-export--print、仍内联 PRINT_CSS（作用域钉不回归）
+    const printHtml = composeHtml(doc, 'light', { print: true })
+    expect(printHtml).toContain('<body class="md-export md-export--print">')
+    expect(printHtml).toContain('print-color-adjust: exact')
   })
 
   it('没有 h1 时标题取文件名；print 走打印版式类名', async () => {
