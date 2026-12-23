@@ -11,6 +11,8 @@
 //! - [`asset_url`]：`md-asset://` URL 编解码/相对地址解析（旧 `asset-url.ts` + `windows-path.ts` 消费面子集）；
 //! - [`asset_roots`]：`md-asset://` 目录白名单（旧 `asset-roots.ts`；协议注册/读文件归 R4-2）；
 //! - [`search`]：按行跨文件搜索的最小引擎（字面量/正则、大小写、整词、UTF-16 偏移对齐）；
+//! - [`remote_image`]：远程图代取拒绝面与逐跳/响应/体积判定（旧 `remote-image-guard.ts` + `main/remote-image.ts`
+//!   的纯逻辑；无 IO/无网络，真实 fetch 接线待后续）；
 //! - [`watch`]：监听面快照轮询（`Watcher` trait + `PollingWatcher`；`notify` 后端 M4 再接）。
 //!
 //! 旧仓 `packages/host` 其余模块（远程图守卫、EOL/编码、工作区扫描/变更、串行队列等）映射见
@@ -23,11 +25,15 @@ pub mod attachment;
 pub mod error;
 pub mod files;
 pub mod journal;
+pub mod remote_image;
 pub mod search;
 pub mod settings;
 pub mod watch;
 
 pub use error::{HostError, HostResult};
+pub use remote_image::{
+    RemoteImageJudgement, RemoteImagePolicy, RemoteImageRejectReason, RemoteImageResult,
+};
 pub use search::SearchError;
 
 /// 当前版本（与 workspace 一致）。

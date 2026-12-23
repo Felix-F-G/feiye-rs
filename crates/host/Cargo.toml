@@ -13,5 +13,7 @@ path = "src/lib.rs"
 [dependencies]
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 regex = "1"
+# R4-2a：remote_image 结果/判定类型 serde 派生（workspace 已有依赖；非新第三方 crate）。
+serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true

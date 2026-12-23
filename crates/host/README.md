@@ -21,7 +21,7 @@
 | `serial-queue.ts` | 串行队列 | 未建 | M4 |
 | `attachment-policy.ts` | 附件命名/目录/序号规则单源 | `src/attachment.rs`（规则纯函数 + `main/attachments.ts` 写盘：`write_attachment`/`import_attachment`，`AttachmentFs` 注入） | **R4-1b 已落**：目录 `assets/`、`image-YYYYMMDD-HHmmss-n.<ext>`（本地时间，`chrono`）存在性递增、原名附件 `-2` 递增、URL 段/链接转义、三态结果、原子落盘；剪贴板读图待平台腿 |
 | `asset-roots.ts`、`asset-url.ts` | `md-asset://` 白名单/URL 解析 | `src/asset_roots.rs` + `src/asset_url.rs` | **R4-1b 已落**：白名单整体替换/大小写分隔符不敏感/前缀边界、`asset_base_url`/`asset_url_to_path`/`resolve_local_asset_url`/`asset_root_key`；协议注册/读文件归 R4-2 |
-| `remote-image-guard.ts` | 远程图 URL 拒绝面 | 未建（IPC 类型 `RemoteImageResult`） | M4（R4-2） |
+| `remote-image-guard.ts` | 远程图 URL 拒绝面 | `src/remote_image.rs`（`judge_remote_image_url`/`RemoteImageJudgement`/`RemoteImageRejectReason`；纯 URL 归一 + 拒绝面） | **R4-2a 已落**：协议/loopback/link-local（含 169.254.169.254）/private-range/端口；WHATWG IPv4 数字形态（0x/八进制/短形态）与 IPv6 压缩/IPv4-mapped 归一；逐跳调用；不引 URL/HTTP 依赖（自实现最小归一） |
 | `workspace-scan.ts`、`workspace-mutation.ts`、`workspace-node.ts`、`workspace-limits.ts` | 目录树扫描（只元数据）、写通道七态、根限定 | 未建（IPC 类型在 `fye-ipc::workspace`） | M4（R4-1） |
 | `outline.ts` | 大纲数据形状（`OutlineData`） | IPC 类型在 `fye-ipc::outline`；引擎 M2 落 `fye-md-core` | M2（R2-3） |
 | `contracts.ts`、`errors.ts`、`index.ts`、`node.ts` | 契约类型、错误、入口 | 契约镜像在 `fye-ipc`；错误在 `src/error.rs` | 部分（`HostError` M0 最小面） |
@@ -35,7 +35,7 @@
 | 搜索桥/worker（`search-bridge.ts`、`search-worker*`） | `fye-host::search` + `feiye-app` 线程 + `generation` | M4 |
 | 大纲 worker（`outline-ipc.ts`、`outline-worker*`） | `fye-md-core` 引擎 + `feiye-app` 线程 | M2 |
 | 资源协议（`asset-protocol.ts`） | `feiye-app` 注册 `md-asset://` scheme + `fye-host` 白名单 | 白名单/URL 纯函数 + `host_assets_sync` 已落（R4-1b）；协议注册/读文件 R4-2 |
-| 远程图（`remote-image.ts`） | `feiye-app` 代取（http 客户端选型 M4 定）+ `fye-host` 守卫 | M4 |
+| 远程图（`remote-image.ts`） | `fye-host::remote_image` 纯判定（入口/重定向跳/MIME/体积/结果）+ `feiye-app` 真实代取（http 客户端选型/接线待 R4-2b/后续；`host_remote_image_fetch` 命令未接） | **R4-2a 纯模块已落**：`check_remote_image_request`/`judge_remote_image_redirect`/`judge_remote_image_response`/`judge_remote_image_body`/`RemoteImagePolicy`/`RemoteImageResult`（`ok/status/mime/bytes/reason`，失败 `ok:false` 不 reject）；`RemoteImageResult` 与 `fye-ipc` 同形（宿主领域类型，app 适配层映射）；真实 `net.request`/逐跳 manual redirect/凭据隔离（`useSessionCookies:false`、隔离 session、零 `setHeader`）与超时计时属接线层，未接 |
 | 附件（`attachments.ts`） | `feiye-app` 命令 + `fye-host::attachment` 规则与写盘 | R4-1b 已落（`host_attachment_save`/`import`；`read_clipboard_image` 错误面待平台腿） |
 | 菜单/窗口/单实例/打印/文件关联（`menu-*`、`window-chrome.ts`、`print.ts`、`open-file.ts`、`close-confirm.ts`） | `feiye-app` 平台门控（M1 探针 R1-3/R1-4/R1-5） | M1 |
 | 日志/诊断（`shared/diag.ts`、main.log） | `fye-host`（M4）+ `feiye-app` | M4 |
@@ -86,3 +86,10 @@ sparse 镜像 + `--offline` 跑（见 `crates/ipc/README.md` §6），`Cargo.loc
 - 新增常量/入口：`SEARCH_MAX_HITS=1000`、`SEARCH_MAX_MATCH_FILES=200`、`SEARCH_PROGRESS_EVERY=500`、`SEARCH_BATCH_SIZE=50`、`SEARCH_BINARY_SNIFF_CHARS=8000`、`SEARCH_MAX_FILE_CHARS=10_000_000`、`SEARCH_MAX_PREVIEW_CHARS=500`、`SEARCH_PREVIEW_CONTEXT=100`、`MAX_SEARCH_DEPTH=12`、`IGNORED_DIRECTORIES`；`scan_texts`/`scan_workspace`/`collect_search_files`/`SearchFileInput`/`ScanTextsOptions`/`SearchEvent`。
 - 已知差异（不假装等价）：Rust `regex` 无 lookahead/lookbehind/反向引用（JS 合法 → 本引擎 `done{0,0,false}`）；Rust 接受而 JS 拒绝的语法会匹配；`\d`/`\w`/`\s` 与 `(?i)` 的 Unicode 语义与 JS 不完全一致；零宽推进按字符边界（JS 按 UTF-16 码元）；preview 截窗在星外字符代理对边界回退字符边界（仅展示串，from/to 不变）。详见 `src/search.rs` 头注。
 - 未验证（不伪造）：真壳 `host_search_start/cancel` invoke 握手与 `host://search/batch` 事件到渲染层的真实时序（后台线程不阻塞 UI、大批量/取消延迟）→ Windows/macOS runner + 真机；前端 `createTauriSearchService` 由 Frontend 后续接（当前 `tauri-host-bridge.ts` 的 `search` 组仍 undefined）；大工作区真性能读数待真机；browser/e2e 腿仍走 TS `scanTexts`。
+
+### 4.3 R4-2a 读数（2026-12-23，Pod，-j 2）
+
+- **R4-2a（远程图 guard/逐跳纯模块）**：`cargo test -p fye-host -j 2` **102 passed**（新增 `remote_image` 14 条：放行面 11 例 + scheme 8 例 + 解析失败 8 例 + loopback 13 例 + link-local 5 例 + private 8 例 + 端口 4 例 + judgement JSON 形状 + 入口校验 + 重定向跳（守卫先于跳数/上限可注入）+ 响应头（状态/MIME/参数归一/缺失/伪装）+ 体积（严格大于上限、无 bytes/mime 泄漏）+ 结果形状（成功/拒绝/网络/超时/非 2xx）+ 策略常量默认值）；`cargo clippy -p fye-host --all-targets -D warnings` EXIT 0；`cargo fmt --all -- --check` EXIT 0。
+- 新增文件：`src/remote_image.rs`；`crates/host/Cargo.toml` 加 `serde.workspace = true`（workspace 已有依赖，非新第三方 crate；`Cargo.lock` 仅 fye-host 依赖行 +1）。**未加 HTTP/URL 依赖**：`url`/`reqwest`/`hyper` 虽在 `Cargo.lock`（传递依赖）但未给 `fye-host` 加直接依赖；URL 归一自实现（WHATWG IPv4 数字形态/IPv6 压缩/IPv4-mapped/小写/尾点/默认端口）。
+- 旧测试搬运：`remote-image-guard.test.ts` 全部拒绝/放行例逐条搬为 Rust 单测；`main/remote-image.test.ts` 的 handler 层职责（入参/首跳/重定向逐跳/跳数/MIME/非 2xx/体积/网络/结果形状）搬为纯函数单测；真实 `net.request` 事件面/凭据头 spy/隔离 session 透传属接线层，未搬。
+- 未验证（不伪造）：真实网络 `net.request`/`host_remote_image_fetch` 命令与 `remoteImage` 桥（R4-2b/后续；`crates/host` 不碰 `apps/desktop/src-tauri/**`）；超时计时（纯模块只透传 `timeout_ms`）；`useSessionCookies:false`/隔离 session/零 `setHeader` 凭据隔离（接线层）；DNS 重绑定不在守卫防御面（旧口径）；自实现 URL 归一与 WHATWG 边缘语义（如 IDNA/百分号编码/反斜杠归一）未逐字节对照（34 例守卫旧测试 + 额外怪异 IPv4 例已过；如需严格 WHATWG 可换 `url` crate，需 Lead 批准）；Linux Pod 无真机 WebView/网络。
