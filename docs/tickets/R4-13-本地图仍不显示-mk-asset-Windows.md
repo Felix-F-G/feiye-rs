@@ -1,0 +1,27 @@
+# R4-13 本地图仍不显示（R2-1/R2-2；md-asset Windows）
+
+**Status:** in-progress
+**Blocked by:** —（r3 真机复验；若仍红需锋哥 DevTools 信息）
+**写区:** apps/desktop/src-tauri/src/asset_protocol.rs、apps/desktop/src/**、tests/manual/fixtures-r4/**
+**Owner:** Lead + Rust Host/Frontend
+**里程碑:** M4
+
+## 目标
+
+r2 仍：`本地图.md` 红方块看不到（编辑期）；导出 HTML 点击「本地图」报「未找到文件」（导出未内联）。样例 `demo.png` 被锋哥看到「黑色块」——**实际文件损坏**（79 B；IDAT CRC 错、zlib 截断；旧 base64 生成坏 PNG）。
+
+## 疑点/已修
+
+1. **样例 PNG 坏**：已重生成 32×32 红底白边合法 PNG（111 B，IDAT 可解、CRC 正确）；`本地图.md` 文案更新；`r4-samples.zip` 重建（r3）。
+2. **Tauri `convertFileSrc` 整段 encodeURIComponent**：`C:\a\b.png` → `C%3A%5Ca%5Cb.png`；WebView2 自定义协议可能以编码路径送进 handler；旧 `normalize_request_url` 只处理原生态 `c:/...` → `asset_url_to_path` 拒（`%3A` 非 `:`）→ 404。**Lead 修 `asset_protocol.rs`**：localhost 形态若含 `%3A`/`%5C` 先整段解码 + `\`→`/` 再交 `asset_url_to_path`（原生态仍保留编码逐段解）；新增单测（编码 Windows 路径/中文文件名/原生态）；**待 run 31 真壳编译 + r3 真机**。
+3. 导出「点击本地图报未找到文件」：若页面 `fetch('http://md-asset.localhost/...')` 也因同一 404 → loader 返回 null → 导出保留相对 `src`（`assets/demo.png`）→ Edge 点击相对路径报未找到；R4-13 修后应内联。若仍失败，查导出 `createIpcProxyFetch` 对 localhost 形态走页面 fetch（CSP connect-src 已放行）与 Tauri fetch 自定义 scheme 支持。
+4. 若 r3 仍不显示：请锋哥右键 → 检查 → Network 看 `md-asset` 请求 URL/状态 + Console 报错（或 `renderer.log`）；据此定位白名单（`host_assets_sync` 是否收到绝对 docPath）/协议。
+
+## 验收
+
+- [ ] 真机 `本地图.md` 编辑期显示红底白边方块；导出 HTML 内联 data URI；越界 404；未保存占位；切文档白名单
+- [ ] run 31 编译；r3 真机；样例 zip 更新（demo 合法）
+
+## Notes
+
+- 2026-12-24 r2 回填 R2-1/R2-2（`m4-beta2-r2-issues.md`）；`normalize_request_url` 编码路径修 + demo.png 重生成；待 run 31/r3。

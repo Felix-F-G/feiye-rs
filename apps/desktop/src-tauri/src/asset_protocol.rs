@@ -51,11 +51,50 @@ pub fn normalize_request_url(url: &str) -> String {
                 return "md-asset:///".to_string();
             }
             if let Some(path) = original_rest.strip_prefix('/') {
+                // R4-13：Tauri 的 convertFileSrc 把整条路径 encodeURIComponent（`C:\a\b.png` →
+                // `C%3A%5Ca%5Cb.png`）——WebView2/自定义协议可能以编码形态送进来；整段解一次并
+                // 把 `\` 归一成 `/`，再交 `asset_url_to_path`（它仍会逐段解码、拒 `..`/分隔符伪造）。
+                // 原生态 `c:/...%20...` 不含 `%3A`/`%5C`，走原分支保留编码（既有单测口径不变）。
+                let lower_path = path.to_ascii_lowercase();
+                if lower_path.contains("%3a") || lower_path.contains("%5c") {
+                    if let Some(decoded) = asset_protocol_decode(path) {
+                        let forward = decoded.replace('\\', "/");
+                        let trimmed = forward.trim_start_matches('/');
+                        return format!("md-asset:///{trimmed}");
+                    }
+                }
                 return format!("md-asset:///{path}");
             }
         }
     }
     url.to_string()
+}
+
+/// 整段百分号解码（UTF-8；非法 → None）。只用于 R4-13 的 Tauri 编码路径形态。
+fn asset_protocol_decode(encoded: &str) -> Option<String> {
+    let bytes = encoded.as_bytes();
+    let mut out: Vec<u8> = Vec::with_capacity(bytes.len());
+    let mut index = 0usize;
+    while index < bytes.len() {
+        if bytes[index] == b'%' {
+            let high = *bytes.get(index + 1)?;
+            let low = *bytes.get(index + 2)?;
+            let hex = |byte: u8| -> Option<u8> {
+                match byte {
+                    b'0'..=b'9' => Some(byte - b'0'),
+                    b'a'..=b'f' => Some(byte - b'a' + 10),
+                    b'A'..=b'F' => Some(byte - b'A' + 10),
+                    _ => None,
+                }
+            };
+            out.push(hex(high)? * 16 + hex(low)?);
+            index += 3;
+        } else {
+            out.push(bytes[index]);
+            index += 1;
+        }
+    }
+    String::from_utf8(out).ok()
 }
 
 fn not_found() -> AssetResponse {
@@ -121,6 +160,24 @@ mod tests {
         ] {
             assert_eq!(mime_of(path), expected, "{path}");
         }
+    }
+
+    #[test]
+    fn normalize_request_url_decodes_tauri_encoded_windows_path() {
+        // Tauri convertFileSrc 形态：整条路径 encodeURIComponent（冒号/反斜杠都编码）。
+        assert_eq!(
+            normalize_request_url("http://md-asset.localhost/C%3A%5CUsers%5Cx%5Cassets%5Ca%20b.png"),
+            "md-asset:///C:/Users/x/assets/a b.png"
+        );
+        assert_eq!(
+            normalize_request_url("http://md-asset.localhost/C%3A%5CUsers%5Cx%5C%E6%9C%AC%E5%9C%B0%E5%9B%BE.md"),
+            "md-asset:///C:/Users/x/本地图.md"
+        );
+        // 原生态（未整段编码）保持编码交给 asset_url_to_path 逐段解码
+        assert_eq!(
+            normalize_request_url("http://md-asset.localhost/c:/docs/img/a%20b.png"),
+            "md-asset:///c:/docs/img/a%20b.png"
+        );
     }
 
     #[test]

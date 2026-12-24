@@ -134,14 +134,27 @@ export function tableEditFieldWithSlot(): Extension[] {
  * 在会触发重建的 dispatch 前后抓/还 `scrollLeft`（同一块表；只读/写 DOM 属性，
  * 不改 doc/装饰契约）。
  */
-function captureTableScroll(view: EditorView): number {
-  const el = view.contentDOM.querySelector('.md-table--scroll')
-  return el instanceof HTMLElement ? el.scrollLeft : 0
+interface TableScrollSnapshot {
+  readonly left: number
+  readonly top: number
 }
-function restoreTableScroll(view: EditorView, left: number): void {
-  if (left <= 0) return
+function captureTableScroll(view: EditorView): TableScrollSnapshot {
   const el = view.contentDOM.querySelector('.md-table--scroll')
-  if (el instanceof HTMLElement) el.scrollLeft = left
+  return {
+    left: el instanceof HTMLElement ? el.scrollLeft : 0,
+    // R4-12：Ctrl+S/自动保存的 flush 写回 → tile 重建会改高度图；纵向滚动位置也一起抓/还，
+    // 否则格内保存时整页往下跳（锋哥 r2 真机：横向不跳了，Ctrl+S 纵向往下跳）。
+    top: view.scrollDOM.scrollTop,
+  }
+}
+function restoreTableScroll(view: EditorView, scroll: TableScrollSnapshot): void {
+  if (scroll.left > 0) {
+    const el = view.contentDOM.querySelector('.md-table--scroll')
+    if (el instanceof HTMLElement) el.scrollLeft = scroll.left
+  }
+  if (scroll.top > 0 && view.scrollDOM.scrollTop !== scroll.top) {
+    view.scrollDOM.scrollTop = scroll.top
+  }
 }
 
 /** 进入格内编辑态（不动 selection——装饰层按编辑态渲染，不露源码）。 */
