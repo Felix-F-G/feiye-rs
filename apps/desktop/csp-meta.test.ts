@@ -24,8 +24,8 @@ describe('M1-18: renderer CSP meta（ADR-0011 裁决落面）', () => {
     expect(directive('default-src')).toEqual(["'self'"])
   })
 
-  it('connect-src 收到 self（prod 消除 ws:，ADR-0011 §2-1）', () => {
-    expect(directive('connect-src')).toEqual(["'self'"])
+  it('connect-src 收到 self + 本地图协议（R4-8：md-asset:// 与 Windows http://md-asset.localhost 的导出 fetch；prod 消除 ws:，ADR-0011 §2-1）', () => {
+    expect(directive('connect-src')).toEqual(["'self'", 'md-asset:', 'http://md-asset.localhost'])
   })
 
   it('script-src 保留 self + wasm-unsafe-eval（Shiki oniguruma，ADR-0011 §2-2）', () => {
@@ -45,9 +45,11 @@ describe('M1-18: renderer CSP meta（ADR-0011 裁决落面）', () => {
   // CSP token 实际是 data:（无引号）。修的是期望值本身，不是放宽断言。
   it('img-src 四源并存保留（外链图＝用户内容，体验优先，ADR-0011 §2-4）', () => {
     const img = directive('img-src')
-    for (const token of ["'self'", 'data:', 'https:', 'md-asset:']) {
+    // R4-8：Windows WebView2 自定义 scheme 实际走 http://md-asset.localhost/…；放行该源（不放宽 *）。
+    for (const token of ["'self'", 'data:', 'https:', 'md-asset:', 'http://md-asset.localhost']) {
       expect(img).toContain(token)
     }
+    expect(img).not.toContain('*')
   })
 
   it('font-src 保持 self + data:', () => {
