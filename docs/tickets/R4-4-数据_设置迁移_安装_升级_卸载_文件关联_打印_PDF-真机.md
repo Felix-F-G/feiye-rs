@@ -23,3 +23,4 @@
 - 2026-12-24 清单 `tests/manual/2.0.0-beta.2-acceptance.md`（`874762b`）已落：3 批 A+B / F+G / C+D+H；1.12.2→beta.2 覆盖必做；mac 留正式版；打印/PDF 不判/延后；已知缺口（popup/copy_image Err、notify 轮询、PDF、NSIS 模板待落、md-asset Windows CSP）照实；待 beta.2 出包后填产物/SHA/run 再发锋哥。
 - 2026-12-24 beta.2 Release `v2.0.0-beta.2` 已发（id 495467567；exe 8,438,359 B sha `d15bb3f2…22f4`；test-docs 7,146 B sha `584fa10f…ff10`；DIST-IDENTITY；清单 `2.0.0-beta.2-acceptance.md` 已回填产物/SHA/run）；**待锋哥 Windows 真机 3 批（A+B / F+G / C+D+H）**；1.12.2 升级格需先装旧 1.12.2 包；NSIS 模板未落（A3/A5/A6/A7 差距照实）；mac 留正式版；打印/PDF 不判。
 - 2026-12-24 锋哥 beta.2 回填（`docs/status/m4-beta2-issues.md`）：**对 45 格**；**不对 4 格**（F5③ 拖文件无反应→R4-7；F6 本地相对图打不开→R4-8；G3 搜索高亮不一致/无法跳转→R4-9；追加 表格编辑跳动→R4-10）；留空/现象：A5（有勾选框但 HEHYMD 目录仍在→R4-3/后续）、F10（原生菜单项）、F11（无）、F12（见截图）、G1/G2（不会操作，需示例文档）、D1（不判）；R4-4 仍 in-progress 待修后复验。
+- 2026-12-24 F12 截图 `BTL.png` 补到：外壳为「原生标题栏（无三钮）+ 标签条 + 工具栏」三行，缺旧四栏的标题行；建 **R4-11** 待裁定（A 接受三行 / B 自绘四栏含三钮 / C 折中）；见 `m4-beta2-issues.md`。
