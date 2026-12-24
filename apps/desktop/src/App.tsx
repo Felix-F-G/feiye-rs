@@ -171,6 +171,7 @@ import { createMenuHost } from '@renderer/services/menu-host'
 import { installCloseGuard } from '@renderer/services/close-guard'
 import { installExitFlush } from '@renderer/services/exit-flush'
 import { describeHostError, hasNativeFiles, readHostBridge } from '@renderer/services/electron-file-service'
+import { classifyDropPaths, installTauriDragDrop } from '@renderer/services/tauri-drag-drop'
 import { createSettingsRuntime, resolveTheme } from '@renderer/settings/settings-runtime'
 import { AppVersionRow } from '@renderer/settings/AppVersionRow'
 import { SelfCheckPanel } from '@renderer/self-check/SelfCheckPanel'
@@ -4048,6 +4049,129 @@ export function App(): React.JSX.Element {
     },
     [insertText, services],
   )
+
+  // ---- R4-7：Tauri 拖放（getCurrentWebview().onDragDropEvent）路径分支 ----
+  // Tauri WebView 默认 dragDropEnabled=true 时 HTML5 drop/DataTransfer.files 可能不触发；
+  // 宿主给的是盘上绝对路径（无 File 对象）→ 图片/附件走 host_attachment_import（按路径复制），
+  // md 文档走 workspace.readFile 打开；与旧外层 drop 的图片/文档两桶 + 编辑器内附件腿同一套落盘/插入通道。
+  const dropImagePaths = useCallback(
+    async (paths: readonly string[]): Promise<string> => {
+      const docKey = storeRef.current.tabs.activeId
+      const docPath = docKey ? (tabOf(storeRef.current.tabs, docKey)?.pathHint ?? null) : null
+      if (!docPath) return UNSAVED_DROP_IMAGE
+      const fileService = services.fileService
+      const importAttachment = fileService.importAttachment
+      if (!importAttachment) return '当前运行时不支持把图片文件复制到本地'
+      let written = 0
+      let failed = 0
+      let firstFailure = ''
+      let lastSrc = ''
+      for (const sourcePath of paths) {
+        try {
+          const result = await importAttachment({ docPath, sourcePath })
+          if (result.kind === 'unsaved') return UNSAVED_DROP_IMAGE
+          if (result.kind === 'failed') {
+            failed += 1
+            if (firstFailure === '') firstFailure = result.reason
+            continue
+          }
+          if (!insertAttachmentText(result.src)) {
+            failed += 1
+            if (firstFailure === '') firstFailure = '编辑器未就绪，没能插入'
+            continue
+          }
+          written += 1
+          lastSrc = result.src
+        } catch (error) {
+          failed += 1
+          if (firstFailure === '') firstFailure = describeError(error)
+        }
+      }
+      if (failed === 0) return written === 1 ? `已插入图片 ${lastSrc}` : `已插入 ${written} 张图片`
+      if (written === 0) return `图片没能保存：${firstFailure}`
+      return `已插入 ${written} 张图片，${failed} 张没能保存：${firstFailure}`
+    },
+    [insertAttachmentText, services],
+  )
+
+  const dropAttachmentPaths = useCallback(
+    async (paths: readonly string[]): Promise<string> => {
+      const docKey = storeRef.current.tabs.activeId
+      const docPath = docKey ? (tabOf(storeRef.current.tabs, docKey)?.pathHint ?? null) : null
+      if (!docPath) return UNSAVED_DROP_ATTACHMENT
+      const fileService = services.fileService
+      const importAttachment = fileService.importAttachment
+      if (!importAttachment) return '当前运行时不支持把文件复制到本地'
+      let written = 0
+      let failed = 0
+      let firstFailure = ''
+      let lastLink = ''
+      for (const sourcePath of paths) {
+        try {
+          const name = sourcePath.split(/[\\/]/).pop() ?? sourcePath
+          const result = await importAttachment({ docPath, sourcePath, kind: 'attachment' })
+          if (result.kind === 'unsaved') return UNSAVED_DROP_ATTACHMENT
+          if (result.kind === 'failed') {
+            failed += 1
+            if (firstFailure === '') firstFailure = result.reason
+            continue
+          }
+          // 链接文字用拖入时原名，目标用实际落盘相对路径（重名时是 notes-2.txt）
+          if (!insertText(attachmentLinkSyntax(name, result.src))) {
+            failed += 1
+            if (firstFailure === '') firstFailure = '编辑器未就绪，没能插入'
+            continue
+          }
+          written += 1
+          lastLink = result.src
+        } catch (error) {
+          failed += 1
+          if (firstFailure === '') firstFailure = describeError(error)
+        }
+      }
+      if (failed === 0) return written === 1 ? `已插入附件 ${lastLink}` : `已插入 ${written} 个附件`
+      if (written === 0) return `文件没能保存：${firstFailure}`
+      return `已插入 ${written} 个附件，${failed} 个没能保存：${firstFailure}`
+    },
+    [insertText, services],
+  )
+
+  /** R4-7：Tauri 窗口级 drop（paths）→ 图片/附件/文档三桶分流，状态栏合并一句。 */
+  const handleTauriDropPaths = useCallback(
+    async (paths: readonly string[]): Promise<void> => {
+      const { images, attachments, documents } = classifyDropPaths(
+        paths,
+        isAttachmentFileName,
+        (name) => DOCUMENT_DROP_OPEN.test(name),
+      )
+      const summaries: string[] = []
+      try {
+        if (images.length > 0) summaries.push(await dropImagePaths(images))
+        if (attachments.length > 0) summaries.push(await dropAttachmentPaths(attachments))
+        const [documentPath] = documents
+        if (documentPath) {
+          const opened = await services.workspace.readFile(documentPath)
+          openWithReread({ ...opened, pathHint: opened.pathHint ?? documentPath })
+          summaries.push(`已拖入 ${opened.name}`)
+        }
+      } catch (error) {
+        summaries.push(`读取失败：${describeError(error)}`)
+      }
+      if (summaries.length > 0) setStatus(summaries.join('；'))
+    },
+    [dropAttachmentPaths, dropImagePaths, openWithReread, services],
+  )
+  const handleTauriDropPathsRef = useRef(handleTauriDropPaths)
+  useEffect(() => {
+    handleTauriDropPathsRef.current = handleTauriDropPaths
+  }, [handleTauriDropPaths])
+  useEffect(() => {
+    // 仅 Tauri 运行时挂（浏览器/e2e 腿保持 HTML5 drop；Tauri 默认 dragDropEnabled=true 时 HTML5 drop 不触发，避免双处理）
+    if (typeof window === 'undefined' || !('__TAURI_INTERNALS__' in window)) return
+    return installTauriDragDrop((paths) => {
+      void handleTauriDropPathsRef.current(paths)
+    })
+  }, [])
 
   const handleDrop = useCallback(
     async (event: React.DragEvent<HTMLElement>): Promise<void> => {
