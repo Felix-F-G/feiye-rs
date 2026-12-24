@@ -1,0 +1,28 @@
+# R4-8 `md-asset://` 本地相对图无法打开（F6）
+
+**Status:** in-progress
+**Blocked by:** —
+**写区:** apps/desktop/src/**、apps/desktop/index.html（CSP）、apps/desktop/src-tauri/**（协议/白名单）
+**Owner:** Frontend/Editor-UI + Rust Host
+**里程碑:** M4
+
+## 目标
+
+修 beta.2 真机 F6：本地相对图「图片无法打开」（编辑期与导出？）。G1/G2 待示例文档；F6 是本地相对图核心。
+
+## 疑点（按 `r4-decisions.md` R4-2 裁定）
+
+1. Windows WebView2 自定义 scheme 实际请求 `http://md-asset.localhost/...`（`asset_protocol.rs` handler 已归一兼容），但 `apps/desktop/index.html` CSP `img-src 'self' data: https: md-asset:` **未放行 `http://md-asset.localhost`** → 图片被 CSP 拦（最可能）；放行 `http://md-asset.localhost`（与 `md-asset:` 并列；`connect-src` 若导出 fetch 用 `md-asset://` 走页面 fetch 也需 `md-asset:`/`http://md-asset.localhost`；导出 `createIpcProxyFetch` 对 `/^md-asset:/i` 直接 `fetch(url)` → 也走页面 fetch/CSP）。
+2. 白名单同步时机：`host_assets_sync` 在打开/切标签时由 `createElectronAssetRoots(bridge)` 发；确认 Tauri 下 `docPath` 绝对路径/白名单含文档目录；`asset_url` 解析；`md-asset:///` vs `http://md-asset.localhost` 请求路径编码。
+3. 导出 HTML 内联：`createHostAssetLoader` 对 `md-asset:` 走 `fetch(url)`（页面 fetch）→ CSP 同样；若 `fetch` 对 `md-asset://` 在 WebView2 被拦，需走 Tauri 的 `convertFileSrc` 或 Rust 读字节命令（不可新增命令；可让 `fetch` 走 `host_attachment?` 不行；或 `md-asset` 协议 `supportFetchAPI` 已注册？Tauri `register_uri_scheme_protocol` 默认支持 fetch？需真机/文档确认）。
+4. 修后需真机复验编辑期显示 + 导出内联 + G1 示例文档。
+
+## 验收
+
+- [ ] Windows 真机本地相对图编辑期显示（`md-asset://` 或 `http://md-asset.localhost` 均可，CSP 放行）；越界路径 404；未保存文档占位；切文档白名单替换
+- [ ] 导出 HTML 本地图内联（同协议/fetch 路径）
+- [ ] `index.html` CSP 最小放行（不加 `*`）；单测（CSP 字符串/协议解析）；真机复验；G1 示例文档给锋哥
+
+## Notes
+
+- 立票：2026-12-24 锋哥 beta.2 回填 F6「图片无法打开」；G1/G2 待示例文档（`m4-beta2-issues.md` §三）；R4-2 裁定已预判 CSP（`http://md-asset.localhost`）。与 R4-9/R4-7 同批修。
