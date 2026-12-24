@@ -166,11 +166,15 @@ mod tests {
     fn normalize_request_url_decodes_tauri_encoded_windows_path() {
         // Tauri convertFileSrc 形态：整条路径 encodeURIComponent（冒号/反斜杠都编码）。
         assert_eq!(
-            normalize_request_url("http://md-asset.localhost/C%3A%5CUsers%5Cx%5Cassets%5Ca%20b.png"),
+            normalize_request_url(
+                "http://md-asset.localhost/C%3A%5CUsers%5Cx%5Cassets%5Ca%20b.png"
+            ),
             "md-asset:///C:/Users/x/assets/a b.png"
         );
         assert_eq!(
-            normalize_request_url("http://md-asset.localhost/C%3A%5CUsers%5Cx%5C%E6%9C%AC%E5%9C%B0%E5%9B%BE.md"),
+            normalize_request_url(
+                "http://md-asset.localhost/C%3A%5CUsers%5Cx%5C%E6%9C%AC%E5%9C%B0%E5%9B%BE.md"
+            ),
             "md-asset:///C:/Users/x/本地图.md"
         );
         // 原生态（未整段编码）保持编码交给 asset_url_to_path 逐段解码

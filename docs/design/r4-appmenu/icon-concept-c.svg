@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="扉页图标概念 C：字标扉与书签">
+  <defs>
+    <linearGradient id="bgC" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3566b8"/><stop offset="1" stop-color="#152b55"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bgC)"/>
+  <rect x="46" y="38" width="164" height="180" rx="18" fill="#f7f9ff"/>
+  <path d="M176 38h16a18 18 0 0 1 18 18v144a18 18 0 0 1-18 18h-16Z" fill="#dfe7f6"/>
+  <path d="M190 48h12v68l-6-5-6 5Z" fill="#d64545"/>
+  <text x="118" y="170" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="96" font-weight="700" fill="#1f3d7a">扉</text>
+</svg>

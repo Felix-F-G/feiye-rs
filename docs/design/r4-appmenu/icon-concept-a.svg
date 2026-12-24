@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="扉页图标概念 A：书页与书签">
+  <defs>
+    <linearGradient id="bgA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#2a4f95"/><stop offset="1" stop-color="#162f5e"/>
+    </linearGradient>
+    <linearGradient id="pageA" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#e9edf6"/>
+    </linearGradient>
+  </defs>
+  <rect width="256" height="256" rx="56" fill="url(#bgA)"/>
+  <rect x="64" y="44" width="120" height="168" rx="10" fill="url(#pageA)"/>
+  <path d="M152 44h22a10 10 0 0 1 10 10v168h-32Z" fill="#d8e0f0"/>
+  <path d="M168 52h28v74l-14-10-14 10Z" fill="#d64545"/>
+  <path d="M84 96h56M84 120h40M84 144h52" stroke="#1f3d7a" stroke-width="9" stroke-linecap="round" opacity="0.82"/>
+</svg>

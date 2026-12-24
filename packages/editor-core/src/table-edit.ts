@@ -147,12 +147,18 @@ function captureTableScroll(view: EditorView): TableScrollSnapshot {
     top: view.scrollDOM.scrollTop,
   }
 }
-function restoreTableScroll(view: EditorView, scroll: TableScrollSnapshot): void {
+function restoreTableScroll(
+  view: EditorView,
+  scroll: TableScrollSnapshot,
+  withTop = false,
+): void {
   if (scroll.left > 0) {
     const el = view.contentDOM.querySelector('.md-table--scroll')
     if (el instanceof HTMLElement) el.scrollLeft = scroll.left
   }
-  if (scroll.top > 0 && view.scrollDOM.scrollTop !== scroll.top) {
+  // 只在 flush（Ctrl+S/自动保存/切模式）还纵向位置：m1-266 长表点格要求点格本身不位移
+  // scrollTop（R4-12 首版对所有 dispatch 都还 top，run 31 的 m1-259 ⑦ 两次红 → 收窄到 flush）。
+  if (withTop && scroll.top > 0 && view.scrollDOM.scrollTop !== scroll.top) {
     view.scrollDOM.scrollTop = scroll.top
   }
 }
@@ -558,7 +564,7 @@ export function flushActiveTableCellEdit(view: EditorView): boolean {
     changes: { from, to, insert: change.insert },
     effects: setTableEdit.of({ from: edit.from, to: edit.to + delta, row: edit.row, col: edit.col }),
   })
-  restoreTableScroll(view, scroll)
+  restoreTableScroll(view, scroll, true)
   // tile 按新 doc 重建 → 新编辑面须显式聚焦（与 Tab 跳格同法）
   focusTableCellEditor(view)
   return true
