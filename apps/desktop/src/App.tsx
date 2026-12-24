@@ -626,7 +626,7 @@ export function App(): React.JSX.Element {
   const refreshReturnFocusRef = useRef<HTMLButtonElement | null>(null)
   /** 全局搜索面板开关（M1-5）：挂侧栏第三区块，关面板即移除 DOM（冻结契约）。 */
   const [searchOpen, setSearchOpen] = useState(false)
-  // R4-16（P4）：Ctrl+K 命令面板开关（全局 Ctrl+K / mac Cmd+K；面板受 open 控制）
+  // R4-16（P4）：Ctrl+Shift+P 命令面板开关（全局 Ctrl+Shift+P / mac Cmd+Shift+P；面板受 open 控制）
   const [paletteOpen, setPaletteOpen] = useState(false)
   /**
    * Ctrl+P 快速打开面板开关（M1-233）。面板关掉即移除 DOM（照搜索面板/关窗弹窗先例），
@@ -2829,15 +2829,15 @@ export function App(): React.JSX.Element {
     editorRef.current?.focus()
   }, [])
 
-  /** R4-16（P4）：关闭命令面板并还焦点编辑器（普通命令/最近打开/Esc/Tab/scrim/Ctrl+K 关闭同一条）。 */
+  /** R4-16（P4）：关闭命令面板并还焦点编辑器（普通命令/最近打开/Esc/Tab/scrim/Ctrl+Shift+P 关闭同一条）。 */
   const closePalette = useCallback((): void => {
     setPaletteOpen(false)
     restoreEditorFocus()
   }, [restoreEditorFocus])
 
   /**
-   * R4-16（P4）：全局 Ctrl+K（mac Cmd+K）开关命令面板——window 捕获阶段，编辑器/工具栏/标签条/
-   * 输入框内都生效；面板输入框内再按一次关闭。不抢其它键位（当前无 Ctrl+K/Mod-k 占用）；
+   * R4-16（P4）：全局 Ctrl+Shift+P（mac Cmd+Shift+P）开关命令面板——window 捕获阶段，编辑器/工具栏/标签条/
+   * 输入框内都生效；面板输入框内再按一次关闭。R3-7：原 Ctrl+K 与 format.link（链接）冲突 → 改 Ctrl+Shift+P；
    * 无 shift/alt 修饰；preventDefault 阻止浏览器默认行为。
    */
   const paletteOpenRef = useRef(paletteOpen)
@@ -5656,7 +5656,7 @@ export function App(): React.JSX.Element {
         onCancel={() => settleOverwrite(false)}
         onContinue={() => settleOverwrite(true)}
       />
-      {/* R4-16（P4）：Ctrl+K 命令面板（全端挂载；命令与 AppMenuBar 同源 createAppMenuModel；
+      {/* R4-16（P4）：Ctrl+Shift+P 命令面板（全端挂载；命令与 AppMenuBar 同源 createAppMenuModel；
           执行统一走 handleAppMenuInvoke；关闭还焦点编辑器）。 */}
       <CommandPalette
         open={paletteOpen}

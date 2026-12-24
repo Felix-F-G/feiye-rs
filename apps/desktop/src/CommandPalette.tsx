@@ -1,5 +1,5 @@
 /**
- * R4-16（P4）：Ctrl+K 命令面板。
+ * R4-16（P4）：Ctrl+Shift+P 命令面板（原 Ctrl+K 与 format.link 链接快捷键冲突，R3-7 改键）。
  *
  * 数据与顶栏应用菜单同源：直接消费 `shared/app-menu.ts` 的 `createAppMenuModel(state)`
  * （不复制第二张命令表/快捷键表）。分组/顺序/文案/快捷键/勾选态/最近打开/禁用项全部来自
@@ -9,7 +9,7 @@
  * 分派表）；普通命令/最近打开执行后 `onClose()`（App 关闭并 `restoreEditorFocus`），勾选态
  * （`menuitemcheckbox`）执行后保持面板打开（App 状态回流 → `aria-checked` 更新）。
  * 快捷键提示用 `displayAccelerator`（本平台修饰键名，与 AppMenuBar 同一实现）。
- * 开关与全局监听在 App 层（Ctrl+K / mac Cmd+K，capture）；本组件只受 `open` 控制。
+ * 开关与全局监听在 App 层（Ctrl+Shift+P / mac Cmd+Shift+P，capture）；本组件只受 `open` 控制。
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { KeyboardEvent as ReactKeyboardEvent } from 'react'
@@ -181,7 +181,7 @@ export function edgeEnabledIndex(
 }
 
 /**
- * 纯函数：这次 keydown 是不是「打开/关闭命令面板」的快捷键（Windows/Linux Ctrl+K；mac Cmd+K；
+ * 纯函数：这次 keydown 是不是「打开/关闭命令面板」的快捷键（Windows/Linux Ctrl+Shift+P；mac Cmd+Shift+P；
  * 无 shift/alt；忽略其它键）。App 的全局捕获监听与单测共用这一条判据。
  */
 export function isPaletteShortcut(
@@ -194,15 +194,15 @@ export function isPaletteShortcut(
   },
   platform: Parameters<typeof displayAccelerator>[1] = currentKeymapPlatform(),
 ): boolean {
-  if (event.key.toLowerCase() !== 'k' || event.shiftKey || event.altKey) return false
+  if (event.key.toLowerCase() !== 'p' || !event.shiftKey || event.altKey) return false
   return platform === 'mac' ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey
 }
 
-/** 本平台快捷键提示（Windows/Linux `Ctrl+K`；mac `Cmd+K`）。 */
+/** 本平台快捷键提示（Windows/Linux `Ctrl+Shift+P`；mac `Cmd+Shift+P`）。 */
 export function paletteShortcutLabel(
   platform: Parameters<typeof displayAccelerator>[1] = currentKeymapPlatform(),
 ): string {
-  return platform === 'mac' ? 'Cmd+K' : 'Ctrl+K'
+  return platform === 'mac' ? 'Cmd+Shift+P' : 'Ctrl+Shift+P'
 }
 
 export interface CommandPaletteProps {
@@ -244,7 +244,7 @@ export function CommandPalette({
     inputRef.current?.focus()
   }, [open])
 
-  // 打开态：Esc / Tab 关闭（窗口捕获，焦点不在输入框时也生效）；Ctrl+K 由 App 层全局处理
+  // 打开态：Esc / Tab 关闭（窗口捕获，焦点不在输入框时也生效）；Ctrl+Shift+P 由 App 层全局处理
   useEffect(() => {
     if (!open) return
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -429,7 +429,7 @@ export function CommandPalette({
           <span>
             <kbd>Esc</kbd> 关闭
           </span>
-          <span className="palette__foot-hint">Ctrl+K 命令面板</span>
+          <span className="palette__foot-hint">Ctrl+Shift+P 命令面板</span>
         </div>
       </div>
     </div>

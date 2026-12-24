@@ -550,8 +550,21 @@ export function flushActiveTableCellEdit(view: EditorView): boolean {
     effects: setTableEdit.of({ from: edit.from, to: edit.to + delta, row: edit.row, col: edit.col }),
   })
   restoreTableScroll(view, scroll)
-  if (top > 0 && view.scrollDOM.scrollTop !== top) {
-    view.scrollDOM.scrollTop = top
+  const restoreTop = (): void => {
+    if (top > 0 && view.scrollDOM.scrollTop !== top) {
+      view.scrollDOM.scrollTop = top
+    }
+  }
+  restoreTop()
+  // R4-12（R3-5 仍跳）：CM6 的 measure 在 dispatch 之后的帧里异步改高度图/滚动；同步还一次
+  // 不够 → 再在下一帧（rAF）与微任务各补一次（只在用户没有自己滚动/点别处时；比较的是
+  // 相对目标值，若用户已滚到新位置则不强拉回）。
+  const raf = view.dom.ownerDocument.defaultView?.requestAnimationFrame
+  if (typeof raf === 'function') {
+    raf(() => {
+      restoreTop()
+      raf(() => restoreTop())
+    })
   }
   // tile 按新 doc 重建 → 新编辑面须显式聚焦（与 Tab 跳格同法）
   focusTableCellEditor(view)

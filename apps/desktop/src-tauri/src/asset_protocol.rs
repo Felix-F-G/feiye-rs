@@ -55,12 +55,21 @@ pub fn normalize_request_url(url: &str) -> String {
                 // `C%3A%5Ca%5Cb.png`）——WebView2/自定义协议可能以编码形态送进来；整段解一次并
                 // 把 `\` 归一成 `/`，再交 `asset_url_to_path`（它仍会逐段解码、拒 `..`/分隔符伪造）。
                 // 原生态 `c:/...%20...` 不含 `%3A`/`%5C`，走原分支保留编码（既有单测口径不变）。
-                let lower_path = path.to_ascii_lowercase();
-                if lower_path.contains("%3a") || lower_path.contains("%5c") {
-                    if let Some(decoded) = asset_protocol_decode(path) {
-                        let forward = decoded.replace('\\', "/");
-                        let trimmed = forward.trim_start_matches('/');
-                        return format!("md-asset:///{trimmed}");
+                // R4-14（真机 404）：整段解码后**统一再按 `md-asset` 的段编码口径重编码**——
+                // Chrome/WebView2 会归一 URL：`%E6%9C%AC` 等非 ASCII 百分号可能被解成原始 UTF-8
+                // 字节送进 handler（锋哥 beta.2-r3 真机 `本地图` → 404：解码后路径里中文/空格是
+                // 原始字节，`asset_url_to_path` 的 `decode_uri_component` 遇非 `%` 原样收但合法；
+                // 但若原 URL 含 `%20`/`%E6..` 被解成空格/中文，再经 `asset_protocol_decode` 时
+                // `%` 已不在 → 段内出现 `\` 或非法；统一重编码最稳）。
+                // `asset_url` 的编码口径：盘符小写 + 段逐段 `encode_uri_component`（与 `asset_base_url` 同）。
+                if let Some(decoded) = asset_protocol_decode(path) {
+                    let forward = decoded.replace('\\', "/");
+                    let trimmed = forward.trim_start_matches('/');
+                    let mut parts = trimmed.split('/');
+                    let drive = parts.next().unwrap_or("").to_ascii_lowercase();
+                    if drive.len() >= 2 && drive.as_bytes()[1] == b':' {
+                        let encoded: Vec<String> = parts.map(encode_segment).collect();
+                        return format!("md-asset:///{drive}/{}", encoded.join("/"));
                     }
                 }
                 return format!("md-asset:///{path}");
@@ -95,6 +104,24 @@ fn asset_protocol_decode(encoded: &str) -> Option<String> {
         }
     }
     String::from_utf8(out).ok()
+}
+
+/// 与 `fye_host::asset_url::asset_base_url` 同一口径的段编码（字母数字+`-_.!~*'()` 保留，其余百分号 UTF-8）。
+fn encode_segment(segment: &str) -> String {
+    let mut out = String::with_capacity(segment.len());
+    for ch in segment.chars() {
+        let keep = ch.is_ascii_alphanumeric()
+            || matches!(ch, '-' | '_' | '.' | '!' | '~' | '*' | '\'' | '(' | ')');
+        if keep {
+            out.push(ch);
+        } else {
+            let mut buffer = [0u8; 4];
+            for byte in ch.encode_utf8(&mut buffer).as_bytes() {
+                out.push_str(&format!("%{byte:02X}"));
+            }
+        }
+    }
+    out
 }
 
 fn not_found() -> AssetResponse {
@@ -165,17 +192,24 @@ mod tests {
     #[test]
     fn normalize_request_url_decodes_tauri_encoded_windows_path() {
         // Tauri convertFileSrc 形态：整条路径 encodeURIComponent（冒号/反斜杠都编码）。
+        // R4-14：解码后统一按段编码口径重编码（盘符小写 + 段 encode_uri_component），
+        // 与 `asset_base_url` 输出一致——WebView2 可能把 `%E6..` 解成原始 UTF-8 送进来。
         assert_eq!(
             normalize_request_url(
                 "http://md-asset.localhost/C%3A%5CUsers%5Cx%5Cassets%5Ca%20b.png"
             ),
-            "md-asset:///C:/Users/x/assets/a b.png"
+            "md-asset:///c:/Users/x/assets/a%20b.png"
         );
         assert_eq!(
             normalize_request_url(
                 "http://md-asset.localhost/C%3A%5CUsers%5Cx%5C%E6%9C%AC%E5%9C%B0%E5%9B%BE.md"
             ),
-            "md-asset:///C:/Users/x/本地图.md"
+            "md-asset:///c:/Users/x/%E6%9C%AC%E5%9C%B0%E5%9B%BE.md"
+        );
+        // 原始 UTF-8（WebView2 已解码）也要能重编码回来
+        assert_eq!(
+            normalize_request_url("http://md-asset.localhost/C%3A%5CUsers%5Cx%5C%E6%9C%AC%E5%9C%B0%E5%9B%BE%5Cassets%5Cdemo.png"),
+            "md-asset:///c:/Users/x/%E6%9C%AC%E5%9C%B0%E5%9B%BE/assets/demo.png"
         );
         // 原生态（未整段编码）保持编码交给 asset_url_to_path 逐段解码
         assert_eq!(

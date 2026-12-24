@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 /**
- * R4-16（P4）：Ctrl+K 命令面板单测（jsdom，createRoot + act，照 AppMenuBar.test.tsx 惯例）。
+ * R4-16（P4）：Ctrl+Shift+P 命令面板单测（jsdom，createRoot + act，照 AppMenuBar.test.tsx 惯例）。
  * 覆盖：纯函数（快捷键判据/扁平化/过滤/分组/走位跳过 disabled）；组件（打开显示/过滤 label·分组·最近·快捷键·
  * 空结果/↑↓/Home/End/Enter/点击/勾选保持并更新 aria-checked/普通命令与最近打开关闭/recent.open 带 path/
  * Esc·Tab·scrim 关闭/disabled 不可执行）。
@@ -112,25 +112,27 @@ const activeId = (container: HTMLElement): string | null =>
   container.querySelector<HTMLElement>('.palette__item--active')?.dataset.id ?? null
 
 describe('R4-16（P4）：纯函数', () => {
-  it('isPaletteShortcut：win Ctrl+K / mac Cmd+K；无 shift/alt；其它键/跨平台修饰键不认', () => {
+  it('isPaletteShortcut：win Ctrl+Shift+P / mac Cmd+Shift+P；无 alt；其它键/跨平台修饰键不认', () => {
     const ev = (over: Partial<{ key: string; ctrlKey: boolean; metaKey: boolean; shiftKey: boolean; altKey: boolean }> = {}) => ({
-      key: 'k',
+      key: 'p',
       ctrlKey: false,
       metaKey: false,
       shiftKey: false,
       altKey: false,
       ...over,
     })
-    expect(isPaletteShortcut(ev({ ctrlKey: true }), 'win')).toBe(true)
-    expect(isPaletteShortcut(ev({ key: 'K', ctrlKey: true }), 'win')).toBe(true)
-    expect(isPaletteShortcut(ev({ metaKey: true }), 'win')).toBe(false)
-    expect(isPaletteShortcut(ev({ metaKey: true }), 'mac')).toBe(true)
-    expect(isPaletteShortcut(ev({ ctrlKey: true }), 'mac')).toBe(false)
-    expect(isPaletteShortcut(ev({ ctrlKey: true, shiftKey: true }), 'win')).toBe(false)
-    expect(isPaletteShortcut(ev({ ctrlKey: true, altKey: true }), 'win')).toBe(false)
-    expect(isPaletteShortcut(ev({ key: 'j', ctrlKey: true }), 'win')).toBe(false)
-    expect(paletteShortcutLabel('win')).toBe('Ctrl+K')
-    expect(paletteShortcutLabel('mac')).toBe('Cmd+K')
+    expect(isPaletteShortcut(ev({ ctrlKey: true, shiftKey: true }), 'win')).toBe(true)
+    expect(isPaletteShortcut(ev({ key: 'P', ctrlKey: true, shiftKey: true }), 'win')).toBe(true)
+    expect(isPaletteShortcut(ev({ metaKey: true, shiftKey: true }), 'win')).toBe(false)
+    expect(isPaletteShortcut(ev({ metaKey: true, shiftKey: true }), 'mac')).toBe(true)
+    expect(isPaletteShortcut(ev({ ctrlKey: true, shiftKey: true }), 'mac')).toBe(false)
+    // R3-7：Ctrl+K（无 Shift）是 format.link 链接，不再归命令面板；Ctrl+P（无 Shift）也不认
+    expect(isPaletteShortcut(ev({ key: 'k', ctrlKey: true }), 'win')).toBe(false)
+    expect(isPaletteShortcut(ev({ ctrlKey: true }), 'win')).toBe(false)
+    expect(isPaletteShortcut(ev({ ctrlKey: true, shiftKey: true, altKey: true }), 'win')).toBe(false)
+    expect(isPaletteShortcut(ev({ key: 'j', ctrlKey: true, shiftKey: true }), 'win')).toBe(false)
+    expect(paletteShortcutLabel('win')).toBe('Ctrl+Shift+P')
+    expect(paletteShortcutLabel('mac')).toBe('Cmd+Shift+P')
   })
 
   it('flattenPaletteEntries：最近打开（+清空）排最前，再文件/编辑/视图/帮助；勾选态/快捷键保留', () => {
