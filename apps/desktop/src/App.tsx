@@ -136,6 +136,7 @@ import { FormatMenu } from '@renderer/FormatMenu'
 import { QuickOpenPanel } from '@renderer/quick-open/QuickOpenPanel'
 import { flattenWorkspaceFiles } from '@renderer/quick-open/filter'
 import { AppMenuBar, type AppMenuInvokeRequest } from '@renderer/AppMenuBar'
+import { CommandPalette, isPaletteShortcut } from '@renderer/CommandPalette'
 import { AboutDialog } from '@renderer/AboutDialog'
 import { computeOverflowCollapse } from '@renderer/services/overflow-menu'
 import { openFindReplace } from '@renderer/services/find-entry'
@@ -625,6 +626,8 @@ export function App(): React.JSX.Element {
   const refreshReturnFocusRef = useRef<HTMLButtonElement | null>(null)
   /** 全局搜索面板开关（M1-5）：挂侧栏第三区块，关面板即移除 DOM（冻结契约）。 */
   const [searchOpen, setSearchOpen] = useState(false)
+  // R4-16（P4）：Ctrl+K 命令面板开关（全局 Ctrl+K / mac Cmd+K；面板受 open 控制）
+  const [paletteOpen, setPaletteOpen] = useState(false)
   /**
    * Ctrl+P 快速打开面板开关（M1-233）。面板关掉即移除 DOM（照搜索面板/关窗弹窗先例），
    * 打开动作仍走既有 `openWorkspaceFile` 链路——面板不自己读盘。
@@ -2825,6 +2828,34 @@ export function App(): React.JSX.Element {
   const restoreEditorFocus = useCallback((): void => {
     editorRef.current?.focus()
   }, [])
+
+  /** R4-16（P4）：关闭命令面板并还焦点编辑器（普通命令/最近打开/Esc/Tab/scrim/Ctrl+K 关闭同一条）。 */
+  const closePalette = useCallback((): void => {
+    setPaletteOpen(false)
+    restoreEditorFocus()
+  }, [restoreEditorFocus])
+
+  /**
+   * R4-16（P4）：全局 Ctrl+K（mac Cmd+K）开关命令面板——window 捕获阶段，编辑器/工具栏/标签条/
+   * 输入框内都生效；面板输入框内再按一次关闭。不抢其它键位（当前无 Ctrl+K/Mod-k 占用）；
+   * 无 shift/alt 修饰；preventDefault 阻止浏览器默认行为。
+   */
+  const paletteOpenRef = useRef(paletteOpen)
+  paletteOpenRef.current = paletteOpen
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent): void => {
+      if (!isPaletteShortcut(event, currentKeymapPlatform())) return
+      event.preventDefault()
+      if (paletteOpenRef.current) {
+        setPaletteOpen(false)
+        restoreEditorFocus()
+      } else {
+        setPaletteOpen(true)
+      }
+    }
+    window.addEventListener('keydown', onKeyDown, true)
+    return () => window.removeEventListener('keydown', onKeyDown, true)
+  }, [restoreEditorFocus])
 
   /**
    * M1-233：面板里选中一条＝走文件树同一条打开链路（`openRecentFile` → `readFile` →
@@ -5624,6 +5655,21 @@ export function App(): React.JSX.Element {
         name={overwriteAsk?.name ?? null}
         onCancel={() => settleOverwrite(false)}
         onContinue={() => settleOverwrite(true)}
+      />
+      {/* R4-16（P4）：Ctrl+K 命令面板（全端挂载；命令与 AppMenuBar 同源 createAppMenuModel；
+          执行统一走 handleAppMenuInvoke；关闭还焦点编辑器）。 */}
+      <CommandPalette
+        open={paletteOpen}
+        state={{
+          focusMode: settings.editor.focusMode,
+          typewriterMode: settings.editor.typewriterMode,
+          sourceMode,
+          fullscreen,
+          recentFiles: settings.recentFiles,
+          keymapPlatform: currentKeymapPlatform(),
+        }}
+        onInvoke={handleAppMenuInvoke}
+        onClose={closePalette}
       />
     </div>
   )
