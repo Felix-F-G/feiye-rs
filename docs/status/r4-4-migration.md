@@ -163,6 +163,16 @@
 | P5 | 文件关联真机逐项是否必做 | C1–C5 必做 / 抽样 | **C1–C5 必做**（R3-8 未逐项真机验；升级兼容硬约束） |
 | P6 | R4-4 与 R1-4/R1-5/R1-8 关票关系 | R4-4 关票引用探针读数 / 探针各自关 | **R4-4 关票须引 R1-4/R1-5/R1-8 读数或「不判+理由」**；探针票各自关 |
 
+## 6.1 回填：清单已落（2026-12-24，Architect）
+
+- **清单落档**：`tests/manual/2.0.0-beta.2-acceptance.md`（新文件，R4 新包 `2.0.0-beta.2`；未改 `tests/manual/` 既有清单）。3 批分组：**第 1 批 A+B**（A1–A10、B1–B7）、**第 2 批 F+G**（F1–F12、G1–G6）、**第 3 批 C+D+H**（C1–C6、D1、H1–H3）。
+- **口径对齐 Lead 裁定**（`r4-decisions.md`）：3 批 A+B / F+G / C+D+E；1.12.2 升级必做（A1/B 组需先装旧 1.12.2 包）；mac 留正式版（E 组不列格，记不判/延后）；打印/PDF 等 R1-4（D1 不判/延后）；文件关联 C1–C5 必做（C1–C6 在列）；R4-4 关票引用 R1-4/R1-5/R1-8 读数或「不判+理由」。
+- **与 R3 清单区分**：R3 的 `2.0.0-beta.1`/`r2`/`r3` 已验项不重复列格，只留 H 组回归抽样（H1–H3）+ G6 导出 HTML 抽样。
+- **头部信息**：版本 `2.0.0-beta.2`；产物名/SHA-256/run 号**待出包回填**（`待出`；不代填）；安装方式：直接覆盖 beta.1/r3 即可，1.12.2→2.0 格需先装旧包；只验 Windows，mac 留正式版。
+- **已知缺口/不判（清单 §二）**：打印/PDF（R1-4 未落、`host_files_export_pdf` 未注册 → D1 不判）；mac 留正式版；`notify` 未接（轮询后端 100ms + 250ms 去抖 + 500ms 自写忽略）；`host_menu_popup` 明确 Err（右键菜单暂走原生 WebView/无自绘，F10–F11）；`host_menu_copy_image` 明确 Err（F11）；`host_attachment_read_clipboard_image` 平台腿 Err（F5 纯位图粘贴预期无反应）；`edit.*` execCommand best-effort（F9）；标题栏色值不应用（无 WCO，F12）；`md-asset://` Windows 源若真机需 CSP 放行（记录现象，G1）；PDF/DOCX 不判；自定义 NSIS 模板待落（A3/A5/A6/A7 差距照实写）。
+- **清单依据的现状（2026-12-24）**：R4-1a/1b/1b2/1c（settings/journal/boot、附件/asset、workspace 9 命令、关窗/菜单/外壳/诊断/启动/剪贴板）、R4-2（`md-asset://`、远程图 reqwest、行级搜索 P1=A-2、监听轮询）、R4-3（test-docs/四数/CI/mac ditto zip）已落并 run 26 全绿；R4-3 自定义 NSIS 模板待落；R1-4 未落；R1-5 mac open-file 挂（留正式版）；R1-3/R1-6 探针 pending（本轮不设必验格）。
+- **未改**：产品码/根配置/CI/`docs/tickets` Status/发布物/`tests/manual/` 既有清单（新文件 `2.0.0-beta.2-acceptance.md` 仅新增；`docs/status/r4-4-migration.md` 本回填）。
+
 ## 7. 证据索引
 
 - 旧迁移：`HEHY/src/apps/desktop/src/main/user-data-migration.ts`（`USER_DATA_DIR_NAME='HEHYMD'`、`LEGACY_APP_NAMES=['md-studio']`、`MIGRATED_FILES`、只读复制/保留新值/warn）；`HEHY/src/packages/host/src/settings.ts`（`SETTINGS_VERSION=3`、v2→v3 fontSize 15→16、`SettingsProblem`）；`HEHY/src/scripts/win-install/HEHYMD-setup.nsi`（per-user/默认目录/Uninstall 键/卸载保留数据/旧名清理）。
