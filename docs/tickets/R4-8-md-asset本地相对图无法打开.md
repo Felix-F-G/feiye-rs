@@ -26,3 +26,4 @@
 ## Notes
 
 - 立票：2026-12-24 锋哥 beta.2 回填 F6「图片无法打开」；G1/G2 待示例文档（`m4-beta2-issues.md` §三）；R4-2 裁定已预判 CSP（`http://md-asset.localhost`）。与 R4-9/R4-7 同批修。
+- 2026-12-24 Frontend `49606a6`：`index.html` CSP `img-src` 加 `http://md-asset.localhost`、`connect-src` 加 `md-asset:`/`http://md-asset.localhost`（不加 `*`）；`services/tauri-asset-url.ts` Windows 归一 `md-asset:///c:/...`→`http://md-asset.localhost/c:/...`（mac 保持）；`rendererHost.toAssetUrl` + 导出 `createHostAssetLoader` 同路径；`createIpcProxyFetch` 对 md-asset/localhost 直取；定向 6 文件 75 passed；typecheck/build 绿；**待 run 29 真壳编译 + 真机 F6/导出内联复验**；Rust Host 2 协议核对失败（无 WIP）——若 run 29 真机仍红再查 Rust 侧。
