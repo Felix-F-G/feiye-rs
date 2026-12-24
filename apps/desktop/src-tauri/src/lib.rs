@@ -320,8 +320,11 @@ mod tauri_shell {
     /// `host_assets_sync`（旧 `host:assets:sync`；R4-1b 单向）：`{ docPaths: string[] }` 整体替换
     /// `md-asset://` 白名单；R4-2 协议处理器读同一份白名单。
     #[tauri::command]
-    fn host_assets_sync(doc_paths: Vec<String>) {
-        crate::commands::assets_sync(&doc_paths);
+    fn host_assets_sync(doc_paths: Option<Vec<String>>, docPaths: Option<Vec<String>>) {
+        // R4-14 保险：Tauri 2 默认把 `doc_paths` 映成 `docPaths`；若前端/版本传 snake_case
+        // 也能收（两个可选参数，谁有值用谁）。都缺 = 空列表（清空白名单，同旧 sync([])）。
+        let paths = doc_paths.or(docPaths).unwrap_or_default();
+        crate::commands::assets_sync(&paths);
     }
 
     /// `host_search_start`（旧 `host:search:start`；R4-2b）：平铺入参 `{ generation, query,

@@ -1114,6 +1114,14 @@ pub fn diag_report_main(entry: &Value) -> bool {
     diag_logs_dir().is_some_and(|logs_dir| diag_report_main_at(&logs_dir, entry))
 }
 
+/// 内部诊断行（R4-14 md-asset 404 等）：不经白名单净化，直接写 main.log（仅宿主自己造的对象）。
+pub fn diag_report_main_raw(entry: &Value) -> bool {
+    diag_logs_dir().is_some_and(|logs_dir| {
+        main_logger(&logs_dir).log(entry);
+        true
+    })
+}
+
 /// `host_diag_logs_path`：日志目录绝对路径（非产品平台返回 `""`）。
 pub fn diag_logs_path() -> String {
     diag_logs_dir()

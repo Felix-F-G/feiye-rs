@@ -30,3 +30,4 @@
 - 2026-12-24 run 33 全绿 + **`v2.0.0-beta.2-r3` 已发**（id 495826426；exe 8,446,026 B sha `5b36b80d…208c`；`2.0.0-beta.2-r3-retest.md` R3-1..R3-9；r4-samples 合法红色 demo）；待锋哥 r3 复验 F6 本地图/拖图/远程图导出/Ctrl+S 纵向/P3′ 工具栏 ⋯/Ctrl+K/图标 B。
 - 2026-12-24 锋哥 r3 复验（`docs/status/m4-beta2-r3-issues.md`）：**对 2**（R3-6 P3′ 应用菜单、R3-9 回归）；**不对 6**（R3-1/R3-2 本地图仍无变化、R3-3 拖图仍无变化、R3-5 Ctrl+S 纵向仍跳、R3-7 Ctrl+K 与 format.link 冲突、R3-8 图标 B 边缘变直角）；R3-4 留空；R4-13/R4-12/R4-15/R4-16 仍未关；待修 + 新 r4。
 - 2026-12-24 r3 第二轮 DevTools：F6 仍 `Failed to load resource: 404`（Network 无 md-asset）；锋哥同意 Ctrl+Shift+P；问 R3-4 导出现象；本轮 Lead 修：① `normalize_request_url` 统一解码+段重编码（覆盖原始 UTF-8/编码/原生态）；② 图标 B 重生成抗锯齿圆角透明 PNG/ICO/ICNS；③ 命令面板换 Ctrl+Shift+P（单测/文案）；④ Ctrl+S 纵向 rAF 补还 scrollTop；待 run 34 + r4。
+- 2026-12-24 第二轮：R3-4 远程图导出正常（通过）；F6 Console 404 URL 为 `md-asset.localhost/c:/Users/guofengbj/.../assets/demo.png`（原始 UTF-8 形态）→ Lead 修 normalize 统一重编码 + `host_assets_sync` 参数兼容 + 404 日志；待 run 34/r4。

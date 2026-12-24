@@ -51,17 +51,12 @@ pub fn normalize_request_url(url: &str) -> String {
                 return "md-asset:///".to_string();
             }
             if let Some(path) = original_rest.strip_prefix('/') {
-                // R4-13：Tauri 的 convertFileSrc 把整条路径 encodeURIComponent（`C:\a\b.png` →
-                // `C%3A%5Ca%5Cb.png`）——WebView2/自定义协议可能以编码形态送进来；整段解一次并
-                // 把 `\` 归一成 `/`，再交 `asset_url_to_path`（它仍会逐段解码、拒 `..`/分隔符伪造）。
-                // 原生态 `c:/...%20...` 不含 `%3A`/`%5C`，走原分支保留编码（既有单测口径不变）。
-                // R4-14（真机 404）：整段解码后**统一再按 `md-asset` 的段编码口径重编码**——
-                // Chrome/WebView2 会归一 URL：`%E6%9C%AC` 等非 ASCII 百分号可能被解成原始 UTF-8
-                // 字节送进 handler（锋哥 beta.2-r3 真机 `本地图` → 404：解码后路径里中文/空格是
-                // 原始字节，`asset_url_to_path` 的 `decode_uri_component` 遇非 `%` 原样收但合法；
-                // 但若原 URL 含 `%20`/`%E6..` 被解成空格/中文，再经 `asset_protocol_decode` 时
-                // `%` 已不在 → 段内出现 `\` 或非法；统一重编码最稳）。
-                // `asset_url` 的编码口径：盘符小写 + 段逐段 `encode_uri_component`（与 `asset_base_url` 同）。
+                // R4-13/R4-14：真机 WebView2 送进来的 `http://md-asset.localhost/c:/Users/...`
+                // （盘符小写、正斜杠、中文/空格已是原始 UTF-8，无 %3A/%5C）。**统一**：整段解码
+                // （无 `%` 时原样）→ `\`→`/` → 按 `md-asset` 段编码口径重编码（盘符小写 +
+                // 段 encode_uri_component，与 `asset_base_url` 同）→ 交 `asset_url_to_path`
+                // （它逐段解码、拒 `..`/分隔符伪造）。不再按 `%3a/%5c` 分支（那条在真机上
+                // 原始 UTF-8 形态走不到 → r3 仍 404）。
                 if let Some(decoded) = asset_protocol_decode(path) {
                     let forward = decoded.replace('\\', "/");
                     let trimmed = forward.trim_start_matches('/');
@@ -153,11 +148,33 @@ pub fn handle_asset_request_with(
 }
 
 /// 真壳协议处理：当前白名单（`host_assets_sync` 整体替换）+ 真盘读字节（`to_long_path`）。
+///
+/// R4-14：404 时把「归一 URL / 反解路径 / 白名单根 / 原因」写进 main.log（`host_diag_logs_path` 同目录），
+/// 真机再 404 能一眼看出是白名单没同步还是读盘失败；不改变 200/404 语义。
 pub fn handle_asset_request(url: &str) -> AssetResponse {
     let whitelist = crate::commands::asset_whitelist_snapshot();
-    handle_asset_request_with(url, &whitelist, &|path| {
+    let normalized = normalize_request_url(url);
+    let resolved = resolve_asset_request(&normalized, &whitelist);
+    let response = handle_asset_request_with(url, &whitelist, &|path| {
         std::fs::read(to_long_path(path)).ok()
-    })
+    });
+    if response.status != 200 {
+        let roots = whitelist.roots().join(";");
+        let reason = if resolved.is_none() {
+            "not-whitelisted-or-bad-url"
+        } else {
+            "read-failed"
+        };
+        let mut entry = serde_json::Map::new();
+        entry.insert("level".to_string(), serde_json::Value::String("warn".to_string()));
+        entry.insert("event".to_string(), serde_json::Value::String("md-asset-404".to_string()));
+        entry.insert("message".to_string(), serde_json::Value::String(format!(
+            "url={url} normalized={normalized} path={} roots={roots} reason={reason}",
+            resolved.clone().unwrap_or_default()
+        )));
+        let _ = crate::commands::diag_report_main_raw(&serde_json::Value::Object(entry));
+    }
+    response
 }
 
 #[cfg(test)]
@@ -206,9 +223,9 @@ mod tests {
             ),
             "md-asset:///c:/Users/x/%E6%9C%AC%E5%9C%B0%E5%9B%BE.md"
         );
-        // 原始 UTF-8（WebView2 已解码）也要能重编码回来
+        // 真机 WebView2 形态（beta.2-r3 Console）：盘符小写、正斜杠、中文原始 UTF-8。
         assert_eq!(
-            normalize_request_url("http://md-asset.localhost/C%3A%5CUsers%5Cx%5C%E6%9C%AC%E5%9C%B0%E5%9B%BE%5Cassets%5Cdemo.png"),
+            normalize_request_url("http://md-asset.localhost/c:/Users/x/本地图/assets/demo.png"),
             "md-asset:///c:/Users/x/%E6%9C%AC%E5%9C%B0%E5%9B%BE/assets/demo.png"
         );
         // 原生态（未整段编码）保持编码交给 asset_url_to_path 逐段解码
