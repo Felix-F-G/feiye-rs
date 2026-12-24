@@ -127,15 +127,36 @@ export function tableEditFieldWithSlot(): Extension[] {
   return [field, tableEditFieldSlot.of(field)]
 }
 
+/**
+ * R4-10：表格横向滚动位置保护。`MarkdownWidget.eq` 把 `tableEdit.row/col` 计入判等——
+ * 进/退编辑态、换格、写回（Enter/Tab/flush）都会重建 table tile；新 DOM 的
+ * `.md-table--scroll` 的 `scrollLeft` 从 0 开始 → 宽表在右列编辑时整表跳回最左列。
+ * 在会触发重建的 dispatch 前后抓/还 `scrollLeft`（同一块表；只读/写 DOM 属性，
+ * 不改 doc/装饰契约）。
+ */
+function captureTableScroll(view: EditorView): number {
+  const el = view.contentDOM.querySelector('.md-table--scroll')
+  return el instanceof HTMLElement ? el.scrollLeft : 0
+}
+function restoreTableScroll(view: EditorView, left: number): void {
+  if (left <= 0) return
+  const el = view.contentDOM.querySelector('.md-table--scroll')
+  if (el instanceof HTMLElement) el.scrollLeft = left
+}
+
 /** 进入格内编辑态（不动 selection——装饰层按编辑态渲染，不露源码）。 */
 export function enterTableCellEdit(view: EditorView, target: TableCellEditRef): void {
+  const scroll = captureTableScroll(view)
   view.dispatch({ effects: setTableEdit.of(target) })
+  restoreTableScroll(view, scroll)
 }
 
 /** 退出格内编辑态（不带写回——只用于「放弃编辑」语义，收尾写回走独立路径）。 */
 export function clearTableCellEdit(view: EditorView): void {
   if (view.state.field(resolveTableEditField(view.state), false) == null) return
+  const scroll = captureTableScroll(view)
   view.dispatch({ effects: setTableEdit.of(null) })
+  restoreTableScroll(view, scroll)
 }
 
 /**
@@ -251,10 +272,12 @@ function commitTableEditCore(
       col = parsed!.columns - 1
     }
     if (row >= 0 && row <= lastRow) {
+      const scroll = captureTableScroll(view)
       view.dispatch({
         changes: { from, to, insert: change.insert },
         effects: setTableEdit.of({ from: edit.from, to: edit.to + delta, row, col }),
       })
+      restoreTableScroll(view, scroll)
       // 编辑面焦点跟到新格（doc 变 → tile 重建 → 新编辑面须显式聚焦）。
       focusTableCellEditor(view)
       return delta
@@ -262,6 +285,7 @@ function commitTableEditCore(
     return false // 出界吞键：不写回、不退态（停在当前格编辑态）
   }
   const blockEnd = edit.to + delta
+  const scroll = captureTableScroll(view)
   view.dispatch({
     changes: { from, to, insert: change.insert },
     ...(moveCursor
@@ -269,6 +293,7 @@ function commitTableEditCore(
       : {}),
     effects: setTableEdit.of(null),
   })
+  restoreTableScroll(view, scroll)
   return delta
 }
 
@@ -515,10 +540,12 @@ export function flushActiveTableCellEdit(view: EditorView): boolean {
   // 值未变（含「刚 flush 过」）：不派发、不退态（不重复写）
   if (view.state.doc.sliceString(from, to) === change.insert) return false
   const delta = change.insert.length - (to - from)
+  const scroll = captureTableScroll(view)
   view.dispatch({
     changes: { from, to, insert: change.insert },
     effects: setTableEdit.of({ from: edit.from, to: edit.to + delta, row: edit.row, col: edit.col }),
   })
+  restoreTableScroll(view, scroll)
   // tile 按新 doc 重建 → 新编辑面须显式聚焦（与 Tab 跳格同法）
   focusTableCellEditor(view)
   return true
