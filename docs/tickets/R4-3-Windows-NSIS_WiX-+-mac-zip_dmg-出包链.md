@@ -26,3 +26,4 @@ Windows NSIS/WiX + mac zip/dmg 出包链
 - run 25 后待 run 26 复验 identity 选号修复 + macOS ditto zip；`host_menu_popup`/`copy_image` 保持 Err 记票尾。
 - 2026-12-23 run 26（e0a38d5）：**identity 选号修复验证通过**：`IDENTITY_SETUP=扉页_2.0.0-beta.1_x64-setup.exe version=2.0.0-beta.1`；四数 `PACKAGE_BYTES=7133511` sha `106f10a0…789c` entries=1 HEAD `e0a38d5`；test-docs `TESTDOCS_GATE=OK`（2 条目 2288B sha `789fa34b…95e5`）；Windows 真壳编译出包 success（49 命令）；macOS 进行中；browser smoke 进行中。
 - run 26 全绿：browser smoke 430 + heavy 39；Windows/macOS success；identity/test-docs 绿（见上）；**R4-3 待自定义 NSIS 模板 + R4-4 真机**。
+- 2026-12-24 版本升 `2.0.0-beta.2` + release notes `38fe1e8`（Cargo/tauri.conf/package.json/Cargo.lock/断言/release notes；release-notes 15 passed；fye-host 156/feiye-app 73；typecheck/build 绿）；R4-4 清单 `tests/manual/2.0.0-beta.2-acceptance.md` `874762b`（3 批 A+B/F+G/C+D+H；已知缺口/不判照实）；待 run 28 验 beta.2 版本进包/test-docs/四数/identity。
