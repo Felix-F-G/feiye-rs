@@ -134,33 +134,14 @@ export function tableEditFieldWithSlot(): Extension[] {
  * 在会触发重建的 dispatch 前后抓/还 `scrollLeft`（同一块表；只读/写 DOM 属性，
  * 不改 doc/装饰契约）。
  */
-interface TableScrollSnapshot {
-  readonly left: number
-  readonly top: number
-}
-function captureTableScroll(view: EditorView): TableScrollSnapshot {
+function captureTableScroll(view: EditorView): number {
   const el = view.contentDOM.querySelector('.md-table--scroll')
-  return {
-    left: el instanceof HTMLElement ? el.scrollLeft : 0,
-    // R4-12：Ctrl+S/自动保存的 flush 写回 → tile 重建会改高度图；纵向滚动位置也一起抓/还，
-    // 否则格内保存时整页往下跳（锋哥 r2 真机：横向不跳了，Ctrl+S 纵向往下跳）。
-    top: view.scrollDOM.scrollTop,
-  }
+  return el instanceof HTMLElement ? el.scrollLeft : 0
 }
-function restoreTableScroll(
-  view: EditorView,
-  scroll: TableScrollSnapshot,
-  withTop = false,
-): void {
-  if (scroll.left > 0) {
-    const el = view.contentDOM.querySelector('.md-table--scroll')
-    if (el instanceof HTMLElement) el.scrollLeft = scroll.left
-  }
-  // 只在 flush（Ctrl+S/自动保存/切模式）还纵向位置：m1-266 长表点格要求点格本身不位移
-  // scrollTop（R4-12 首版对所有 dispatch 都还 top，run 31 的 m1-259 ⑦ 两次红 → 收窄到 flush）。
-  if (withTop && scroll.top > 0 && view.scrollDOM.scrollTop !== scroll.top) {
-    view.scrollDOM.scrollTop = scroll.top
-  }
+function restoreTableScroll(view: EditorView, left: number): void {
+  if (left <= 0) return
+  const el = view.contentDOM.querySelector('.md-table--scroll')
+  if (el instanceof HTMLElement) el.scrollLeft = left
 }
 
 /** 进入格内编辑态（不动 selection——装饰层按编辑态渲染，不露源码）。 */
@@ -560,11 +541,18 @@ export function flushActiveTableCellEdit(view: EditorView): boolean {
   if (view.state.doc.sliceString(from, to) === change.insert) return false
   const delta = change.insert.length - (to - from)
   const scroll = captureTableScroll(view)
+  // R4-12：只给 flush 抓/还纵向 scrollTop（Ctrl+S/自动保存/切模式写回后 tile 重建会改高度图，
+  // 不还就整页往下跳）；enter/clear/commit 不碰 scrollTop——m1-266 长表逐格点要求点格本身
+  // 零位移（run 31/32 把 top 读/还放进通用快照时 m1-259 ⑦ 第 5 行 -33 两次红）。
+  const top = view.scrollDOM.scrollTop
   view.dispatch({
     changes: { from, to, insert: change.insert },
     effects: setTableEdit.of({ from: edit.from, to: edit.to + delta, row: edit.row, col: edit.col }),
   })
-  restoreTableScroll(view, scroll, true)
+  restoreTableScroll(view, scroll)
+  if (top > 0 && view.scrollDOM.scrollTop !== top) {
+    view.scrollDOM.scrollTop = top
+  }
   // tile 按新 doc 重建 → 新编辑面须显式聚焦（与 Tab 跳格同法）
   focusTableCellEditor(view)
   return true
