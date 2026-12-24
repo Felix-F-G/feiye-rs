@@ -166,12 +166,21 @@ pub fn handle_asset_request(url: &str) -> AssetResponse {
             "read-failed"
         };
         let mut entry = serde_json::Map::new();
-        entry.insert("level".to_string(), serde_json::Value::String("warn".to_string()));
-        entry.insert("event".to_string(), serde_json::Value::String("md-asset-404".to_string()));
-        entry.insert("message".to_string(), serde_json::Value::String(format!(
-            "url={url} normalized={normalized} path={} roots={roots} reason={reason}",
-            resolved.clone().unwrap_or_default()
-        )));
+        entry.insert(
+            "level".to_string(),
+            serde_json::Value::String("warn".to_string()),
+        );
+        entry.insert(
+            "event".to_string(),
+            serde_json::Value::String("md-asset-404".to_string()),
+        );
+        entry.insert(
+            "message".to_string(),
+            serde_json::Value::String(format!(
+                "url={url} normalized={normalized} path={} roots={roots} reason={reason}",
+                resolved.clone().unwrap_or_default()
+            )),
+        );
         let _ = crate::commands::diag_report_main_raw(&serde_json::Value::Object(entry));
     }
     response
