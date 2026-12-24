@@ -4826,6 +4826,24 @@ export function App(): React.JSX.Element {
               </button>
             </div>
           </div>
+          {/* R4-16（P3′ 定稿）：Tauri 腿应用菜单入口放工具栏最右「⋯」三个点（固定最右、不参与折叠）；
+              浏览器/Electron 腿仍保留 .app__bar 里旧 logo 入口（不重复）；mac 走系统菜单栏（整排不渲染）。 */}
+          {!macShell && hasTauriHost() ? (
+            <AppMenuBar
+              variant="kebab"
+              state={{
+                focusMode: settings.editor.focusMode,
+                typewriterMode: settings.editor.typewriterMode,
+                sourceMode,
+                fullscreen,
+                recentFiles: settings.recentFiles,
+                keymapPlatform: currentKeymapPlatform(),
+              }}
+              iconSrc={barIconUrl}
+              onInvoke={handleAppMenuInvoke}
+              onClosed={restoreEditorFocus}
+            />
+          ) : null}
         </div>
       )}
 
@@ -4889,24 +4907,8 @@ export function App(): React.JSX.Element {
       ) : null}
 
       <div className="tabs" role="tablist" aria-label="打开的文档">
-        {/* R4-11 选 A（2026-12-24）：Windows 原生标题栏三行形态下，旧「标题行」里的应用菜单
-            入口（logo 触发钮，`.appmenu`）挪进标签条最左端——原生标题栏占顶后 .app__bar 被
-            顶掉/不可用，菜单入口必须留在可见处；mac 走系统菜单栏不渲染（同 macShell 门控）。 */}
-        {!macShell && hasTauriHost() ? (
-          <AppMenuBar
-            state={{
-              focusMode: settings.editor.focusMode,
-              typewriterMode: settings.editor.typewriterMode,
-              sourceMode,
-              fullscreen,
-              recentFiles: settings.recentFiles,
-              keymapPlatform: currentKeymapPlatform(),
-            }}
-            iconSrc={barIconUrl}
-            onInvoke={handleAppMenuInvoke}
-            onClosed={restoreEditorFocus}
-          />
-        ) : null}
+        {/* R4-16（P3′ 定稿）：应用菜单入口从标签条挪到工具栏最右「⋯」kebab（见下方 .app__commandbar）；
+            标签条只放 tabs；mac 走系统菜单栏不渲染（同 macShell 门控）。 */}
         {store.tabs.tabs.map((tab) => {
           const active = tab.id === activeId
           return (

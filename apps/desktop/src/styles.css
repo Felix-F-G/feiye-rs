@@ -133,6 +133,27 @@ body {
   user-select: none;
 }
 
+/* R4-16（P3′）：工具栏最右 kebab 触发钮（三个点 SVG，16px）；与命令栏 44px 高对齐、不参与折叠。 */
+.appmenu__trigger--kebab {
+  width: 28px;
+  height: 28px;
+  color: inherit;
+}
+
+.appmenu__trigger--kebab svg {
+  display: block;
+}
+
+.app__commandbar > .appmenu {
+  margin-left: var(--shell-space-1);
+}
+
+/* R4-16（P3′）：kebab 面板右对齐（贴工具栏右缘，不越出视口右界）。 */
+.appmenu--right .appmenu__panel {
+  left: auto;
+  right: 0;
+}
+
 /* M1-187①：满列（四组＋最近打开 10 条）约 1030–1090px 高，矮窗口下会被 `.app`
    的 overflow: hidden 裁掉且滚不到——约束落在面板自己身上，`.app` 一个字节不动
    （M1-51 ⑥兜底：整窗不给滚动条）。顶边留 36px 口径见 spec v2 §3.3：面板顶距视口

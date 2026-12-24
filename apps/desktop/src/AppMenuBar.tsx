@@ -42,6 +42,11 @@ export interface AppMenuInvokeRequest {
 
 export interface AppMenuBarProps {
   readonly state: AppMenuState
+  /**
+   * R4-16（P3′）：`logo`＝旧标题栏图标触发（默认，浏览器/Electron 腿）；`kebab`＝工具栏最右
+   * 三个点触发钮（Tauri 腿；面板右对齐）。键盘/Alt/最近/勾选/快捷键逻辑两种形态共用。
+   */
+  readonly variant?: 'logo' | 'kebab'
   /** 顶栏图标（M1-14 惯用 32px 源图按 16px 显示；字节替换归 M1-155）。 */
   readonly iconSrc: string
   /** 执行一条菜单命令；渲染层自有动作在 App 层本地分派，role 类交主进程。 */
@@ -80,6 +85,7 @@ export function AppMenuBar({
   onInvoke,
   onClosed,
   appName = PRODUCT_DISPLAY_NAME,
+  variant = 'logo',
 }: AppMenuBarProps) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -316,15 +322,15 @@ export function AppMenuBar({
   }
 
   return (
-    <div className="appmenu">
+    <div className={variant === 'kebab' ? 'appmenu appmenu--right' : 'appmenu'}>
       <button
         ref={triggerRef}
         type="button"
-        className="appmenu__trigger"
+        className={variant === 'kebab' ? 'appmenu__trigger appmenu__trigger--kebab' : 'appmenu__trigger'}
         data-testid="appmenu-trigger"
         aria-haspopup="menu"
         aria-expanded={open}
-        aria-label={`${appName} 应用菜单`}
+        aria-label={variant === 'kebab' ? '应用菜单（Alt）' : `${appName} 应用菜单`}
         title="应用菜单（Alt）"
         onClick={() => {
           if (open) close(true)
@@ -337,7 +343,23 @@ export function AppMenuBar({
           }
         }}
       >
-        <img src={iconSrc} alt="" width={16} height={16} draggable={false} />
+        {variant === 'kebab' ? (
+          // R4-16（P3′）：三个点 SVG（16px，当前色随主题）；与 logo 触发共用同一面板/键盘逻辑
+          <svg
+            width={16}
+            height={16}
+            viewBox="0 0 16 16"
+            aria-hidden="true"
+            focusable="false"
+            data-testid="appmenu-kebab-icon"
+          >
+            <circle cx={3} cy={8} r={1.5} fill="currentColor" />
+            <circle cx={8} cy={8} r={1.5} fill="currentColor" />
+            <circle cx={13} cy={8} r={1.5} fill="currentColor" />
+          </svg>
+        ) : (
+          <img src={iconSrc} alt="" width={16} height={16} draggable={false} />
+        )}
       </button>
       {open ? (
         <div

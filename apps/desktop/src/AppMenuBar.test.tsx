@@ -473,3 +473,60 @@ describe('AppMenuBar 勾选态与最近打开（硬性限制②）', () => {
     expect(bar.invokes).toEqual([{ id: 'recent.open', path: 'C:\\docs\\b.md' }])
   })
 })
+
+describe('R4-16（P3′）：kebab 变体（工具栏最右「⋯」）', () => {
+  it('默认 logo 形态不变：img 触发钮、无 --kebab/--right class；面板左对齐', () => {
+    const m = mountBar()
+    const trigger = m.container.querySelector<HTMLButtonElement>('[data-testid="appmenu-trigger"]')
+    expect(trigger?.className).toBe('appmenu__trigger')
+    expect(trigger?.querySelector('img')).toBeTruthy()
+    expect(trigger?.querySelector('svg')).toBeNull()
+    expect(m.container.querySelector('.appmenu')?.className).toBe('appmenu')
+    expect(m.container.querySelector('.appmenu--right')).toBeNull()
+    expect(trigger?.getAttribute('title')).toBe('应用菜单（Alt）')
+  })
+
+  it('kebab 形态：三个点 SVG（16px）、.appmenu__trigger--kebab、wrapper appmenu--right、aria-label/title 为「应用菜单（Alt）」；面板仍开合', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    const invokes: AppMenuInvokeRequest[] = []
+    act(() => {
+      root.render(
+        <AppMenuBar
+          variant="kebab"
+          state={{ focusMode: false, typewriterMode: false, recentFiles: [] }}
+          iconSrc="icon-32.png"
+          onInvoke={(request) => invokes.push(request)}
+          onClosed={() => undefined}
+        />,
+      )
+    })
+    try {
+      const trigger = container.querySelector<HTMLButtonElement>('[data-testid="appmenu-trigger"]')
+      expect(trigger?.className).toContain('appmenu__trigger--kebab')
+      expect(trigger?.getAttribute('aria-label')).toBe('应用菜单（Alt）')
+      expect(trigger?.getAttribute('title')).toBe('应用菜单（Alt）')
+      expect(trigger?.getAttribute('data-testid')).toBe('appmenu-trigger')
+      // kebab 不渲染 logo img；三点 SVG 16px、3 个圆点
+      expect(trigger?.querySelector('img')).toBeNull()
+      const svg = trigger?.querySelector('svg')
+      expect(svg?.getAttribute('width')).toBe('16')
+      expect(svg?.getAttribute('height')).toBe('16')
+      expect(svg?.querySelectorAll('circle')).toHaveLength(3)
+      // 右对齐 class 在 wrapper 上（CSS `.appmenu--right .appmenu__panel { left:auto; right:0 }`）
+      expect(container.querySelector('.appmenu')?.className).toBe('appmenu appmenu--right')
+      // 面板照常开合（逻辑与 logo 形态共用）
+      act(() => {
+        trigger?.dispatchEvent(new MouseEvent('click', { bubbles: true }))
+      })
+      expect(container.querySelector('[data-testid="appmenu-panel"]')).toBeTruthy()
+      expect(trigger?.getAttribute('aria-expanded')).toBe('true')
+      act(() => {
+        root.unmount()
+      })
+    } finally {
+      container.remove()
+    }
+  })
+})

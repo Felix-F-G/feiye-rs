@@ -30,3 +30,9 @@
 ## 锋哥反馈（2026-12-24）
 
 「我倾向 P3，但建议『⋯』放在操作栏，而不是 tab 栏。你觉得可以吗？」→ **P3′：工具栏（操作栏）最右「⋯」应用菜单**。同意：标签条只放文档标签（最干净）；「⋯」在工具栏最右（设置右边/独立分组），面板右对齐弹出；Alt 仍可；`title`/`aria-label` 写「应用菜单（Alt）」；不新增行；不占标签条。可发现性比 P2 字标略低，但最克制、最贴合「菜单栏这行多余」；推荐 P3′ + Alt（P4 命令面板可作附加快捷，不替代）。图标待锋哥选 A/B/C。
+
+## R4-16 落码记录（2026-12-24，Frontend）
+
+- **P3′ 已落**（`AppMenuBar` `variant="kebab"` + `App.tsx`）：Tauri 腿应用菜单入口从标签条挪到工具栏最右「⋯」（三个点 SVG，16px；`aria-label`/`title`=「应用菜单（Alt）」；`data-testid="appmenu-trigger"` 保留）；面板右对齐（`.appmenu--right .appmenu__panel { left:auto; right:0 }`）；Alt/键盘/Esc/最近/勾选/快捷键逻辑不变；标签条只放 tabs；浏览器/Electron 腿仍保留 `.app__bar` 旧 logo 入口；mac 走系统菜单栏不渲染。
+- **图标 B 已替换**（按 `icon-concept-b.svg` 几何纯 Python 光栅）：`src-tauri/icons/{32x32,128x128,128x128@2x,icon}.png`（32/128/256/1024）、`icon.ico`（16/24/32/48/64/128/256，PNG 压缩）、`icon.icns`（icp4..ic10：16/32/64/128/256/512/1024）、`resources/icon-32.png`；已自检 PNG 尺寸/ICO 头/ICNS 头与 chunk 尺寸。
+- **P4 Ctrl+K 命令面板**：本轮未落（时间到点先提交 P3′+图标 B）；待续：`CommandPalette` 组件 + 工具栏「⋯」菜单 footer 提示/README 说明 + 单测 + e2e 冲突核对（QA 写区）。
