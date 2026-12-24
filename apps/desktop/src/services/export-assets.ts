@@ -123,7 +123,11 @@ function createIpcProxyFetch(): ExportFetch {
   const bridge = readHostBridge()?.remoteImage
   if (bridge === undefined) return (url) => fetch(url)
   return async (url) => {
-    if (/^md-asset:/i.test(url)) return fetch(url)
+    // 本地图（md-asset:// 或 Windows 归一后的 http://md-asset.localhost/...）是本源协议/本机源，
+    // 走页面 fetch 直达、不过远程图代取桥（R4-8：Windows 归一形态也放行）。
+    if (/^md-asset:/i.test(url) || /^https?:\/\/md-asset\.localhost(?:\/|$)/i.test(url)) {
+      return fetch(url)
+    }
     const result = await bridge.fetch(url)
     if (result.ok && result.bytes !== undefined) {
       return new Response(result.bytes, {
@@ -143,11 +147,13 @@ function createIpcProxyFetch(): ExportFetch {
 export function createHostAssetLoader(
   docPath: string | null,
   fetchImpl: ExportFetch = createIpcProxyFetch(),
+  resolveAssetUrl: (src: string, docPath: string | null) => string | null = resolveLocalAssetUrl,
 ): AssetLoader {
   return {
     async load(src) {
       if (/^data:/i.test(src.trim())) return inlineDataAsset(src.trim())
-      const url = resolveLocalAssetUrl(src, docPath)
+      // R4-8：Tauri 腿传 toTauriAssetUrl（Windows 归一为 http://md-asset.localhost/...）；Electron 默认不变
+      const url = resolveAssetUrl(src, docPath)
       if (url === null) return null
       // blob: 在导出语境没有稳定内容，取不到就是取不到。
       if (/^blob:/i.test(url)) return null

@@ -3784,8 +3784,10 @@ export function App(): React.JSX.Element {
 
   const jumpToSearchHit = useCallback(
     async (match: SearchMatch): Promise<void> => {
+      // R4-9（G3 搜索跳转）：Electron 与 Tauri 的 host workspace 都返回「相对 root 的 match.path」，
+      // 需 join workspace.root 成绝对路径再 readFile/匹配 pathHint；浏览器虚拟工作区才用相对 path。
       const pathToOpen =
-        services.runtime === 'electron'
+        services.runtime === 'electron' || services.runtime === 'tauri'
           ? workspace
             ? joinWorkspacePath(workspace.root, match.path)
             : null

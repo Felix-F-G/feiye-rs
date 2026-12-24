@@ -30,6 +30,7 @@ import {
 } from './search-service'
 import { createSaveFaultStore, type SaveFaultStore } from './save-fault'
 import { createTauriFileService, hasTauriHost, type TauriFileServiceDeps } from './tauri-file-service'
+import { toTauriAssetUrl } from './tauri-asset-url'
 import { getTauriHostBridge } from './tauri-host-bridge'
 import { createVirtualWorkspaceStore } from './virtual-workspace'
 import {
@@ -183,15 +184,17 @@ function createTauriServices(
     exportHtml: files
       ? createHtmlExporter({
           sink: createHostExportSink(files),
-          createAssetLoader: createHostAssetLoader,
+          // R4-8：Tauri 本地图 URL 归一（Windows → http://md-asset.localhost/...；mac 保持 md-asset://）
+          createAssetLoader: (docPath) =>
+            createHostAssetLoader(docPath, undefined, toTauriAssetUrl),
           createDiagram: createExportDiagram,
         })
       : createBrowserExportHtml(),
     exportPdf: null,
     rendererHost: createRendererHost('tauri', {
       showMessage,
-      // 与 Electron 同口径：docPath 是绝对路径，走 md-asset://；Tauri 侧协议注册待后续（README §9）
-      toAssetUrl: resolveLocalAssetUrl,
+      // R4-8：Tauri 本地图 URL 归一（Windows WebView2 → http://md-asset.localhost/...；mac 保持 md-asset://）
+      toAssetUrl: toTauriAssetUrl,
       // R4-1b：剪贴板取图兜底（Rust 平台未接时 Err → 桥静默 null；App 按普通粘贴继续）
       ...(attachment
         ? { readClipboardImage: (): Promise<ClipboardImage | null> => attachment.readClipboardImage() }

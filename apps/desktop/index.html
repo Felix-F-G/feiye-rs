@@ -7,10 +7,13 @@
       CSP 白名单与每条保留项（wasm-unsafe-eval / unsafe-inline / https: 通配）都有裁决出处，
       单源 docs/adr/0011-whitelist-policy.md §2——不许当疏忽修掉（ADR Consequences）。
       dev HMR 不需要 ws: 令牌：connect-src 'self' 在 Chromium 下覆盖同源 ws:（M1-18 探针实证）。
+      R4-8（F6 图片打不开）：Windows WebView2 自定义 scheme 请求归一为 http://md-asset.localhost/...
+      （Rust asset_protocol handler 兼容 md-asset:// 与 http 两种形态）→ img-src/connect-src 放行该源
+      与 md-asset:；不加 `*`（白名单策略 ADR-0011 不变）。
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: md-asset:; font-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"
+      content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https: md-asset: http://md-asset.localhost; font-src 'self' data:; connect-src 'self' md-asset: http://md-asset.localhost; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"
     />
     <title>扉页</title>
   </head>
