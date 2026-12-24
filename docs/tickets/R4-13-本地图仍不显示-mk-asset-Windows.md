@@ -26,3 +26,4 @@ r2 仍：`本地图.md` 红方块看不到（编辑期）；导出 HTML 点击�
 
 - 2026-12-24 r2 回填 R2-1/R2-2（`m4-beta2-r2-issues.md`）；`normalize_request_url` 编码路径修 + demo.png 重生成；待 run 31/r3。
 - 2026-12-24 run 33 全绿 + **`v2.0.0-beta.2-r3` 已发**（id 495826426；exe 8,446,026 B sha `5b36b80d…208c`；r3-retest R3-1..R3-9）；待锋哥真机复验。
+- 2026-12-24 r3 复验仍「不对/无变化」：F6/R4-13 编辑期+导出仍不显示、拖图 R4-15 仍不显示；r3 编码路径/demo 修复未解决 → 需真机 DevTools 读数（`md-asset` 请求 URL/状态/`<img src>`）再定位；待续。
