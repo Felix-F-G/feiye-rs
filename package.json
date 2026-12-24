@@ -1,6 +1,6 @@
 {
   "name": "feiye",
-  "version": "2.0.0-beta.1",
+  "version": "2.0.0-beta.2",
   "private": true,
   "type": "module",
   "description": "扉页（Feiye）— Tauri 2 + React + TypeScript + CodeMirror 6 的 Markdown 编辑器（Rust 重构）",

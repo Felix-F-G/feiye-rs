@@ -1,6 +1,6 @@
 {
   "name": "@md-studio/desktop",
-  "version": "2.0.0-beta.1",
+  "version": "2.0.0-beta.2",
   "private": true,
   "type": "module",
   "description": "扉页桌面端渲染层（Tauri 2 壳 + React/TS/CodeMirror 6 前端）",

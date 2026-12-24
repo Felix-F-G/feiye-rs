@@ -11,7 +11,7 @@
 |---|---|
 | `Cargo.toml` | 包 `feiye-app`；`tauri` / `tauri-build` 按 `cfg(any(windows, macos))` 门控（见 §2） |
 | `build.rs` | 仅 Windows/macOS 调 `tauri_build::build()`；Linux 为空操作 |
-| `tauri.conf.json` | Tauri 2 配置：`productName: 扉页`、`mainBinaryName: Feiye`、`identifier: com.hehymd.app`、`version: 2.0.0-beta.1`、主窗口、bundle/文件关联 |
+| `tauri.conf.json` | Tauri 2 配置：`productName: 扉页`、`mainBinaryName: Feiye`、`identifier: com.hehymd.app`、`version: 2.0.0-beta.2`、主窗口、bundle/文件关联 |
 | `capabilities/default.json` | 主窗口 `main` 的最小权限面：M0 只开 `core:default`；M1 按需加插件权限 |
 | `src/main.rs` | 入口：`feiye_app::run()`；Windows release 用 `windows_subsystem = "windows"` 不弹控制台 |
 | `src/lib.rs` | `run()`、`descriptor()`、`APP_ID`/`PRODUCT_NAME_*`/`VERSION`；真壳分支 `tauri::Builder` 最小骨架（M1 接线） |
@@ -35,7 +35,7 @@
 |---|---|---|
 | `productName` | `扉页` | 显示名；`mainBinaryName: Feiye` 给可执行文件 ASCII 名（安装包文件名/进程名待 M1 runner 实测；若 Tauri 不支持 `mainBinaryName` 则改用 `productName: Feiye` + 显示名另配，**待验证**） |
 | `identifier` | `com.hehymd.app` | 不动标识（AGENTS.md） |
-| `version` | `2.0.0-beta.1` | 与根 `Cargo.toml` workspace version、`apps/desktop/package.json` 一致；三处一致由 M1 门禁机读核对 |
+| `version` | `2.0.0-beta.2` | 与根 `Cargo.toml` workspace version、`apps/desktop/package.json` 一致；三处一致由 M1 门禁机读核对 |
 | 主窗口 | `label: main`、`title: 扉页`、1200×800、min 800×600、可缩放、居中 | 旧仓窗口尺寸/最小尺寸待 M1 对照 `main/index.ts` 回填 |
 | `build.frontendDist` | `../dist` | 前端 Vite 产物目录（R0-5 的 `apps/desktop` 为 Vite root；M1 接线） |
 | `build.devUrl` | `http://localhost:1420` | 占位；R1-9 定 Vite `server.port` 与 Tauri 对齐 |
@@ -64,7 +64,7 @@
 
 | command | 入参（JS args） | 返回 | M1 实现 | 未接 / 后续 |
 |---|---|---|---|---|
-| `host_describe` | — | `HostInfo` | `{ name: 扉页, version: 2.0.0-beta.1, platform: win32\|darwin }` | 旧 `host:describe` 同形 |
+| `host_describe` | — | `HostInfo` | `{ name: 扉页, version: 2.0.0-beta.2, platform: win32\|darwin }` | 旧 `host:describe` 同形 |
 | `host_files_read` | `{ path }` | `HostFileContent`（含 `mtimeMs`） | `fye_host::files::read_text`（UTF-8；非 UTF-8 报 `Unsupported`） | 编码/BOM/长路径 M4 |
 | `host_files_save` | `{ path?, suggestedName, text, expectedMtimeMs? }` | `HostSaveOutcome`（`saved`/`conflict`/`canceled`） | R1-2：有 `path` → `fye_host::files::save`（原子写 + mtime 冲突，冲突不写盘）；无 `path` → 弹另存为框（建议名 `suggestedName`，过滤器同打开），取消 → `{ kind: "canceled" }`，选中路径后写盘（mtime 基线同样生效，对齐旧 `saveDocument`） | mtime 判据对齐旧 `file-bridge.ts`：`diskMtimeMs > expectedMtimeMs + 1`（`fye_host::files::save` 已改）；真对话框待真机验证 |
 | `host_files_open` | `{ defaultDir? }` | `HostFileContent \| null` | R1-2：`defaultDir` 指向已存在文件 → 直接读（保留探针语义，便于自动化冒烟）；否则弹系统打开框（`defaultDir` 为目录时作起始目录；过滤器 `Markdown`（md/markdown/mdown/mdx/txt）+ `所有文件`），取消 → `null` | 对话框在 Windows/macOS 真机验证（Pod 无 GUI）；`defaultDir` 失效目录回退由插件处理 |
