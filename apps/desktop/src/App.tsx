@@ -172,6 +172,7 @@ import { installCloseGuard } from '@renderer/services/close-guard'
 import { installExitFlush } from '@renderer/services/exit-flush'
 import { describeHostError, hasNativeFiles, readHostBridge } from '@renderer/services/electron-file-service'
 import { classifyDropPaths, installTauriDragDrop } from '@renderer/services/tauri-drag-drop'
+import { hasTauriHost } from '@renderer/services/tauri-file-service'
 import { createSettingsRuntime, resolveTheme } from '@renderer/settings/settings-runtime'
 import { AppVersionRow } from '@renderer/settings/AppVersionRow'
 import { SelfCheckPanel } from '@renderer/self-check/SelfCheckPanel'
@@ -4888,6 +4889,24 @@ export function App(): React.JSX.Element {
       ) : null}
 
       <div className="tabs" role="tablist" aria-label="打开的文档">
+        {/* R4-11 选 A（2026-12-24）：Windows 原生标题栏三行形态下，旧「标题行」里的应用菜单
+            入口（logo 触发钮，`.appmenu`）挪进标签条最左端——原生标题栏占顶后 .app__bar 被
+            顶掉/不可用，菜单入口必须留在可见处；mac 走系统菜单栏不渲染（同 macShell 门控）。 */}
+        {!macShell && hasTauriHost() ? (
+          <AppMenuBar
+            state={{
+              focusMode: settings.editor.focusMode,
+              typewriterMode: settings.editor.typewriterMode,
+              sourceMode,
+              fullscreen,
+              recentFiles: settings.recentFiles,
+              keymapPlatform: currentKeymapPlatform(),
+            }}
+            iconSrc={barIconUrl}
+            onInvoke={handleAppMenuInvoke}
+            onClosed={restoreEditorFocus}
+          />
+        ) : null}
         {store.tabs.tabs.map((tab) => {
           const active = tab.id === activeId
           return (
