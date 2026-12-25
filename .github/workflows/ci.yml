@@ -342,6 +342,28 @@ jobs:
           echo "TAURI_BUILD_EXIT=$code elapsed=$(( $(date +%s) - sw_start ))s"
           exit $code
 
+      # R4-3（2026-12-25 锋哥 mac 真机「已损坏」）：Tauri 2.11.5 的 signingIdentity:"-" 未产出
+      # `_CodeSignature`（r6 run 38 实测 zip 无签名）→ 这里显式 ad-hoc 签名 .app，再重建 dmg（含 Applications 链接），
+      # 最后 ditto 打 zip；未公证（无 Developer ID）→ 首次仍需右键打开/xattr 去 quarantine。
+      - name: mac ad-hoc 签名 + 重建 dmg（R4-3；Tauri signingIdentity 未生效）
+        run: |
+          set -euo pipefail
+          dir=apps/desktop/src-tauri/target/release/bundle
+          [ -d "$dir" ] || dir=target/release/bundle
+          app=$(find "$dir/macos" -maxdepth 1 -name "*.app" -print -quit)
+          if [ -z "$app" ]; then echo "MAC_APP_NONE $dir/macos 下找不到 *.app"; exit 1; fi
+          codesign --force --deep --sign - "$app"
+          codesign --verify --deep --strict "$app"
+          echo "MAC_SIGNED=ad-hoc app=$app"
+          ver=$(node -e "console.log(JSON.parse(require('fs').readFileSync('package.json','utf8')).version)")
+          dmg="$dir/dmg/扉页_${ver}_aarch64.dmg"
+          tmp=$(mktemp -d)
+          cp -R "$app" "$tmp/"
+          ln -s /Applications "$tmp/Applications"
+          hdiutil create -volname "扉页" -srcfolder "$tmp" -ov -format UDZO "$dmg"
+          rm -rf "$tmp"
+          echo "MAC_DMG_REBUILT=$dmg bytes=$(stat -f%z "$dmg")"
+
       # R4-3：mac 第二目标 = dmg 主 + zip 备（旧 `dist-mac-dmg` 的 zip 腿；Tauri CLI 的 `zip` bundle 未实测，用 ditto 打包 .app）。
       - name: mac zip 备件（ditto 打包 .app；dmg 主 + zip 备）
         run: |
