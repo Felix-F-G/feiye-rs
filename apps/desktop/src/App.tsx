@@ -4667,7 +4667,7 @@ export function App(): React.JSX.Element {
   // R4-8（2026-12-25 锋哥截图）：Tauri Windows 走原生标题栏三行（原生标题栏 + 标签条 + 工具栏），
   // **不再渲染旧 .app__bar 标题行**（否则多出一行 logo+文件名，应用菜单入口也不在工具栏「⋯」）；
   // 浏览器/Electron 保持旧标题行；mac 走系统菜单栏（.app__bar 仍作为系统标题行占位）。
-  const tauriWindowsShell = !macShell && hasTauriHost()
+  const tauriShell = hasTauriHost()
 
   return (
     <div className="app">
@@ -4675,7 +4675,7 @@ export function App(): React.JSX.Element {
           整段让给原生 WCO（Chief 硬要求③）；padding-right 消费 --shell-wco-inset-right
           仍钉住 .app__doc 不伸入安全区（m1-50 改写钉的量测面）。类名保留 .app__bar：
           m1-0 几何钉引用它，语义收窄为标题行。 */}
-      {tauriWindowsShell ? null : (
+      {tauriShell ? null : (
         <header className="app__bar">
           {/* M1-157：标题栏图标与单入口应用菜单合体——那颗 16×16 img 仍是同一个源图
               （M1-155 换的字节直接生效），外面套一颗按钮。按钮自带 no-drag：本行整条
@@ -4733,11 +4733,10 @@ export function App(): React.JSX.Element {
           组间 16px 空隙、不画竖线；组界只用 `data-cmd-group-start` 标记，**不加
           包裹元素**——`.app__commands > button` 仍是每颗按钮的直接父子关系，
           量测行/选择器口径不变。 */}
-      {/* m1-306：命令栏按平台门控——mac 上整排不渲染（入口在系统菜单栏），
-          不留单颗开关、悬浮钮或溢出入口；屏外量测行随栏一起消失，'⋯ 更多' 因此
-          也不会有空壳（它本就只在 overflowCollapsed 非空时渲染，那段代码在栏内）。 */}
-      {macShell ? null : (
-        <div className="app__commandbar">
+      {/* R4-18（2026-12-25 锋哥 mac 真机截图）：mac 操作栏/应用菜单与 Windows 对齐——
+          **mac 也渲染命令栏**（不再只靠系统菜单栏）；入口同 Windows：工具栏最右「⋯ 菜单」；
+          标题行（.app__bar）在 Tauri（win+mac）都不渲染；浏览器/Electron 保留旧标题行。 */}
+      <div className="app__commandbar">
           <div className="app__commands" ref={commandsRowRef}>
             {commandDefs
               .filter((def) => !overflowCollapsed.has(def.id))
@@ -4866,7 +4865,7 @@ export function App(): React.JSX.Element {
           </div>
           {/* R4-16（P3′ 定稿）：Tauri 腿应用菜单入口放工具栏最右「⋯」三个点（固定最右、不参与折叠）；
               浏览器/Electron 腿仍保留 .app__bar 里旧 logo 入口（不重复）；mac 走系统菜单栏（整排不渲染）。 */}
-          {!macShell && hasTauriHost() ? (
+          {hasTauriHost() ? (
             <AppMenuBar
               variant="kebab"
               showLabel
@@ -4884,7 +4883,6 @@ export function App(): React.JSX.Element {
             />
           ) : null}
         </div>
-      )}
 
       {recovery.length > 0 ? (
         <div className="banner banner--recover" role="status" data-testid="recovery-banner">

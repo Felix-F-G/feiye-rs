@@ -103,21 +103,18 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-describe('m1-306 mac 外壳：命令栏整排不渲染', () => {
-  it('mac：无 .app__commandbar、无量测行、无「⋯ 更多」，外壳其余部分照旧', async () => {
+describe('R4-18 mac 外壳：操作栏与 Windows 对齐（不再整排摘除）', () => {
+  it('mac：有 .app__commandbar、量测行；无「⋯ 更多」空壳；标题行不重复文件名', async () => {
     setKeymapPlatform('mac')
     seedSettings()
     await mount()
 
-    expect(commandbar()).toBeNull()
-    // 屏外量测行随栏一起消失：没有 `.app__cmd-measure` 就没有 `[data-measure-id]`。
-    expect(container?.querySelector('.app__cmd-measure')).toBeNull()
-    expect(measureIds()).toBe(0)
-    // 「⋯ 更多」只在 overflowCollapsed 非空时渲染且在栏内 —— 栏没了它自然没有空壳。
-    expect(container?.querySelector('.app__more')).toBeNull()
-
-    // 外壳其余部分不许被这一笔带走：顶栏、侧栏、标签条、状态栏、正文编辑器都在。
-    expect(container?.querySelector('.app__bar')).not.toBeNull()
+    // R4-18（锋哥 2026-12-25 mac 真机）：mac 操作栏/应用菜单与 Windows 对齐——命令栏保留。
+    expect(commandbar()).not.toBeNull()
+    expect(measureIds()).toBeGreaterThanOrEqual(9)
+    // 标题行不再重复文件名/脏点（系统标题栏已有 document.title）。
+    expect(container?.querySelector('.app__title')).toBeNull()
+    expect(container?.querySelector('.app__dirty')).toBeNull()
     expect(container?.querySelector('.app__sidebar')).not.toBeNull()
     expect(container?.querySelector('.tabs')).not.toBeNull()
     expect(container?.querySelector('.app__statusbar')).not.toBeNull()

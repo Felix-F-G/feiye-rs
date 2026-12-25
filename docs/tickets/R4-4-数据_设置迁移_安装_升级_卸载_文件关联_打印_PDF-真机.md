@@ -39,3 +39,4 @@
 - 2026-12-25 锋哥 r5 回填（`docs/status/m4-beta2-r5-issues.md`）：**对 4**（R5-1 无标题行+工具栏 ⋯、R5-2 F6 编辑期、R5-4 拖图、R5-5 回归）；**不对 1**（R5-3 导出仍不内联）；R5-1 附意见「应用菜单太不明显」→ r6 加「菜单」文字 + CORS 头修导出；mac E 未回填。
 - 2026-12-25 mac 真机反馈「无法正常安装/已损坏」→ R4-3 修 ad-hoc 签名（`signingIdentity:"-"`/`hardenedRuntime:false`）；r6 mac 包验证；E1 预期改「首次右键打开或 xattr 去 quarantine」（未公证）；r5 旧包临时 `codesign --force --deep --sign -`。
 - 2026-12-25 **`v2.0.0-beta.2-r6` 已发**（id 496986088；Win 未签名 8,451,703 B `8a300403…38bf`；mac dmg 11,077,420 B `f8d03cc5…2245` + zip 10,391,189 B `f0274be5…f98f` 含 `_CodeSignature`；r6-retest：R6-1 导出内联/R6-2 「⋯ 菜单」/R6-3 回归 + mac E1..E10）；Windows 签名锋哥决定暂不做（记 `r4-decisions.md`）；待 r6 真机回填（Win+mac）。
+- 2026-12-25 锋哥 r6 回填：**R6-1 导出本地图内联 对、R6-2「⋯ 菜单」对、R6-3 回归 对**；mac dmg **可安装使用**（ad-hoc 签名生效）；mac 真机截图发现**操作栏/应用菜单缺失**（m1-306 mac 整排摘除、只靠系统菜单栏）→ **R4-18** 修（mac 也渲染命令栏 + 工具栏最右「⋯ 菜单」）；状态栏「Tauri」→「扉页」（R4-17）；r7 复验。
