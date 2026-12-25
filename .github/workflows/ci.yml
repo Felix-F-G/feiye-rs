@@ -352,14 +352,9 @@ jobs:
           [ -d "$dir" ] || dir=target/release/bundle
           app=$(find "$dir/macos" -maxdepth 1 -name "*.app" -print -quit)
           if [ -z "$app" ]; then echo "MAC_APP_NONE $dir/macos 下找不到 *.app"; exit 1; fi
-          # R4-19（2026-12-25 锋哥 mac 菜单栏截图）：菜单栏应用名显示 CFBundleName（Feiye）→ 改为产品名「扉页」；
-          # CFBundleDisplayName 已是 扉页（Finder 显示名）；改后再签名（签名覆盖 Info.plist）。
-          plutil -replace CFBundleName -string "扉页" "$app/Contents/Info.plist"
-          plutil -replace CFBundleDisplayName -string "扉页" "$app/Contents/Info.plist"
           codesign --force --deep --sign - "$app"
           codesign --verify --deep --strict "$app"
           echo "MAC_SIGNED=ad-hoc app=$app"
-          echo "MAC_BUNDLE_NAME=$(plutil -extract CFBundleName raw "$app/Contents/Info.plist")"
           ver=$(node -e "console.log(JSON.parse(require('fs').readFileSync('package.json','utf8')).version)")
           dmg="$dir/dmg/扉页_${ver}_aarch64.dmg"
           tmp=$(mktemp -d)
