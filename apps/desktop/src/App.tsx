@@ -5347,9 +5347,7 @@ export function App(): React.JSX.Element {
           <span className="app__status-text">
             {services.runtime === 'browser'
               ? '浏览器预览'
-              : services.runtime === 'tauri'
-                ? 'Tauri'
-                : 'Electron'}{' '}
+              : PRODUCT_DISPLAY_NAME}{' '}
             · {status}
           </span>
           {/* M1-238：字数常驻（口径见 editor/word-count.ts）。aria-live=off：这截每
