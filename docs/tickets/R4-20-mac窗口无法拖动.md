@@ -1,0 +1,31 @@
+# R4-20 macOS 窗口无法拖动（无拖动区）
+
+**Status:** in-progress
+**Blocked by:** —（r7 真机）
+**写区:** apps/desktop/src/App.tsx、apps/desktop/src-tauri/capabilities/default.json
+**Owner:** Lead
+**里程碑:** M4
+
+## 现象（锋哥 2026-12-25 mac 真机）
+
+「macOS 版本：鼠标左键无法拖动扉页的窗体移动。」
+
+## 根因
+
+- r6 去掉了 Tauri 的 `.app__bar` 标题行（`tauriShell` 不渲染），mac 只剩原生标题栏（红黄绿）+ 标签条+正文；原 `.app__bar` 是 `-webkit-app-region: drag` 拖动区（Electron 的 WCO 拖动）；mac 没有命令栏（原设计）。
+- mac 走 WKWebView：**不吃 `-webkit-app-region: drag`**；mac Tauri 标题栏为 `Overlay + hiddenTitle`，标题栏区域几乎全被内容/红黄绿占用 → 没有可拖区域。
+
+## 修法（r7）
+
+- 标签条 `.tabs` 加 **`data-tauri-drag-region`**（仅 mac Tauri：`tauriShell && macShell`；Tauri 2 WebView 的窗口拖动命中元素本身——标签/按钮是子元素，不被命中；空区=标签条剩余空段可拖）；
+- `capabilities/default.json` 加 `core:window:allow-start-dragging`（`data-tauri-drag-region` 的 `mousedown` 需要 window.startDragging 权限）；
+- 不改 mac 原设计（无命令栏/应用菜单在系统菜单栏）。
+
+## 验收
+
+- [ ] mac 真机：按住标签条空区可拖动窗口；点标签/按钮仍正常；Windows 不受影响
+- [ ] r7 真机（或 r8 若 mac 包未含）
+
+## Notes
+
+- 2026-12-25 锋哥 mac 真机；r7 改（若 r7 mac 包已出则 r8 含）。

@@ -4945,7 +4945,15 @@ export function App(): React.JSX.Element {
         </div>
       ) : null}
 
-      <div className="tabs" role="tablist" aria-label="打开的文档">
+      {/* R4-20（2026-12-25 锋哥 mac 真机）：mac Tauri 下 `.app__bar` 不渲染（R4-18 撤回），
+          而 WKWebView 不吃 `-webkit-app-region: drag` → 窗口无拖动区；给标签条空区挂 Tauri 的
+          `data-tauri-drag-region`（只命中元素本身：标签/按钮是子元素不受影响），mac Tauri 可拖窗。 */}
+      <div
+        className="tabs"
+        role="tablist"
+        aria-label="打开的文档"
+        data-tauri-drag-region={tauriShell && macShell ? '' : undefined}
+      >
         {/* R4-16（P3′ 定稿）：应用菜单入口从标签条挪到工具栏最右「⋯」kebab（见下方 .app__commandbar）；
             标签条只放 tabs；mac 走系统菜单栏不渲染（同 macShell 门控）。 */}
         {store.tabs.tabs.map((tab) => {
