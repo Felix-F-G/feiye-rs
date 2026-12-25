@@ -46,3 +46,10 @@ R4-1a（设置/journal/首帧注入）→ R4-1b（附件/剪贴板图片/工作�
 - **监听**：轮询后端（100ms + 250ms 去抖 + 500ms 自写忽略 + 降级事件）已接 `host_watch_sync`（51 条）；`notify` 事件驱动后端**不在 lock、不硬加** → 记「轮询后端替代，notify 后续/另票」；`mark_self_write` 已接 `files_save`/`write_export_html`；附件/工作区写通道不接（旧同口径）。
 - **`host_files_export_pdf`** 仍不注册（PDF 不判/延后 R1-4/R4-4）；51 条 = 52 − PDF。
 - R4-4 真机项：`md-asset` 加载/远程图/监听外部改文件/自写时序/降级。
+
+## 2026-12-25 锋哥新要求：每次打包必须带 macOS 包；macOS 真机环境已就绪
+
+- **打包口径（即日起，所有后续 Release）**：每次打包/Release 必须同时发布 **Windows 安装包（exe）+ macOS 包（dmg + zip 备件）**，并附 test-docs、包身份四数（Windows + macOS）、验收清单、示例 zip、SHA256SUMS；不再只发 Windows。CI 的 `package-macos` 已产出 dmg + zip（artifact `feiye-macos-probe`），发布时须下载并上传到 Release。
+- **macOS 真机验收纳入 R4-4**（不再「留正式版」）：E 组（mac）真机可验：dmg 安装/挂载、未签名 Gatekeeper 打开方式、启动/窗口、图标 B、主题/编辑/保存/打开对话框、导出 HTML、本地图 `md-asset://`（mac WKWebView 保持 `md-asset://`）、远程图、搜索、Ctrl+Shift+P（Cmd+Shift+P）、关闭确认、菜单（mac 系统菜单栏，无命令栏/无 AppMenuBar）。**已知缺口（不判/待 R1-5）**：mac `open-file` Apple Event（双击 `.md`/文件关联）R1-5 未接；R4-11 mac 外壳走系统菜单栏；dmg 未签名/未公证（Gatekeeper 需右键打开）；`Cmd+Q`/`Cmd+M` 由系统菜单。
+- **R1-5/R1-7**：mac 真机环境就绪后可验证/收口（R1-5 mac open-file 仍待实现；R1-7 出包链 mac dmg/zip 已产）。
+- r4 Release 资产：Windows exe + macOS dmg + macOS zip + test-docs + `DIST-IDENTITY.json`（Win）+ `DIST-IDENTITY-macos.json`（dmg/zip 四数）+ acceptance/r4-retest + r4-samples + SHA256SUMS。

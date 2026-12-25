@@ -31,3 +31,6 @@
 - 2026-12-24 锋哥 r3 复验（`docs/status/m4-beta2-r3-issues.md`）：**对 2**（R3-6 P3′ 应用菜单、R3-9 回归）；**不对 6**（R3-1/R3-2 本地图仍无变化、R3-3 拖图仍无变化、R3-5 Ctrl+S 纵向仍跳、R3-7 Ctrl+K 与 format.link 冲突、R3-8 图标 B 边缘变直角）；R3-4 留空；R4-13/R4-12/R4-15/R4-16 仍未关；待修 + 新 r4。
 - 2026-12-24 r3 第二轮 DevTools：F6 仍 `Failed to load resource: 404`（Network 无 md-asset）；锋哥同意 Ctrl+Shift+P；问 R3-4 导出现象；本轮 Lead 修：① `normalize_request_url` 统一解码+段重编码（覆盖原始 UTF-8/编码/原生态）；② 图标 B 重生成抗锯齿圆角透明 PNG/ICO/ICNS；③ 命令面板换 Ctrl+Shift+P（单测/文案）；④ Ctrl+S 纵向 rAF 补还 scrollTop；待 run 34 + r4。
 - 2026-12-24 第二轮：R3-4 远程图导出正常（通过）；F6 Console 404 URL 为 `md-asset.localhost/c:/Users/guofengbj/.../assets/demo.png`（原始 UTF-8 形态）→ Lead 修 normalize 统一重编码 + `host_assets_sync` 参数兼容 + 404 日志；待 run 34/r4。
+- 2026-12-25 锋哥：**macOS 真机环境已有** → E 组（mac）纳入 R4-4 真机验收（不再留正式版）；r4 清单加 E1..E?；已知缺口：mac open-file/文件关联（R1-5）未接、dmg 未签名/未公证（Gatekeeper 右键打开）；R4-3/R4-4 关票待 r4 结果。
+- 2026-12-25 r4 清单 `tests/manual/2.0.0-beta.2-r4-retest.md` 已落（Windows R4-1..R4-8 + macOS E1..E10；E9 open-file 已知缺口；dmg 未签名/未公证）；待 r4 发布 + 锋哥真机（Win+mac）。
+- 2026-12-25 run 35 全绿 + **`v2.0.0-beta.2-r4` 已发**（id 496755336；Windows exe 8,447,833 B `7ed3bc85…67b8`；macOS dmg 10,534,634 B `fb29fa3e…d163` + zip 10,507,747 B `fedda2fe…e096`；`2.0.0-beta.2-r4-retest.md`：Windows R4-1..R4-8 + macOS E1..E10）；待锋哥 Windows + macOS 真机复验。
