@@ -4664,6 +4664,10 @@ export function App(): React.JSX.Element {
    * 补齐），栏上再留一排就是重复入口。Win 侧一字不动。
    */
   const macShell = currentKeymapPlatform() === 'mac'
+  // R4-8（2026-12-25 锋哥截图）：Tauri Windows 走原生标题栏三行（原生标题栏 + 标签条 + 工具栏），
+  // **不再渲染旧 .app__bar 标题行**（否则多出一行 logo+文件名，应用菜单入口也不在工具栏「⋯」）；
+  // 浏览器/Electron 保持旧标题行；mac 走系统菜单栏（.app__bar 仍作为系统标题行占位）。
+  const tauriWindowsShell = !macShell && hasTauriHost()
 
   return (
     <div className="app">
@@ -4671,41 +4675,44 @@ export function App(): React.JSX.Element {
           整段让给原生 WCO（Chief 硬要求③）；padding-right 消费 --shell-wco-inset-right
           仍钉住 .app__doc 不伸入安全区（m1-50 改写钉的量测面）。类名保留 .app__bar：
           m1-0 几何钉引用它，语义收窄为标题行。 */}
-      <header className="app__bar">
-        {/* M1-157：标题栏图标与单入口应用菜单合体——那颗 16×16 img 仍是同一个源图
-            （M1-155 换的字节直接生效），外面套一颗按钮。按钮自带 no-drag：本行整条
-            是 drag 区，而 drag 区不把 click 交给子元素，不声明就点不开（Chief #25126 ①）。
-            按钮之外的标题区照旧按住即拖窗口。 */}
-        <AppMenuBar
-          state={{
-            focusMode: settings.editor.focusMode,
-            typewriterMode: settings.editor.typewriterMode,
-            sourceMode,
-            fullscreen,
-            recentFiles: settings.recentFiles,
-            // m1-296：全屏键帽在 mac 上是 `Cmd+Option+F`（模型据此出 accelerator），
-            // 顶栏下拉与原生菜单必须同一值。
-            keymapPlatform: currentKeymapPlatform(),
-          }}
-          iconSrc={barIconUrl}
-          onInvoke={handleAppMenuInvoke}
-          onClosed={restoreEditorFocus}
-        />
-        {/* m1-306：mac 上文件名只出现一次——系统标题栏已经在左上角显示窗口标题
-            （document.title 就是 `${文件名} — 扉页`），自画这一行不再重复；脏标记 ●
-            也交给标签条（`.tab__dirty`，与 win 同一条数据源），避免红黄绿灯右边
-            紧跟一颗无归属的圆点。win 侧这一格一字不动。 */}
-        {macShell ? null : (
-          <div className="app__doc">
-            <span className="app__title">{activeTab?.name ?? PRODUCT_DISPLAY_NAME}</span>
-            {activeDirty ? (
-              <span className="app__dirty" title="有未保存修改">
-                ●
-              </span>
-            ) : null}
-          </div>
-        )}
-      </header>
+      {tauriWindowsShell ? null : (
+        <header className="app__bar">
+          {/* M1-157：标题栏图标与单入口应用菜单合体——那颗 16×16 img 仍是同一个源图
+              （M1-155 换的字节直接生效），外面套一颗按钮。按钮自带 no-drag：本行整条
+              是 drag 区，而 drag 区不把 click 交给子元素，不声明就点不开（Chief #25126 ①）。
+              按钮之外的标题区照旧按住即拖窗口。 */}
+          <AppMenuBar
+            state={{
+              focusMode: settings.editor.focusMode,
+              typewriterMode: settings.editor.typewriterMode,
+              sourceMode,
+              fullscreen,
+              recentFiles: settings.recentFiles,
+              // m1-296：全屏键帽在 mac 上是 `Cmd+Option+F`（模型据此出 accelerator），
+              // 顶栏下拉与原生菜单必须同一值。
+              keymapPlatform: currentKeymapPlatform(),
+            }}
+            iconSrc={barIconUrl}
+            onInvoke={handleAppMenuInvoke}
+            onClosed={restoreEditorFocus}
+          />
+          {/* m1-306：mac 上文件名只出现一次——系统标题栏已经在左上角显示窗口标题
+              （document.title 就是 `${文件名} — 扉页`），自画这一行不再重复；脏标记 ●
+              也交给标签条（`.tab__dirty`，与 win 同一条数据源），避免红黄绿灯右边
+              紧跟一颗无归属的圆点。win 侧这一格一字不动。 */}
+          {macShell ? null : (
+            <div className="app__doc">
+              <span className="app__title">{activeTab?.name ?? PRODUCT_DISPLAY_NAME}</span>
+              {activeDirty ? (
+                <span className="app__dirty" title="有未保存修改">
+                  ●
+                </span>
+              ) : null}
+            </div>
+          )}
+        </header>
+      )}
+
 
       {/* M1-157 关于弹窗：浮层（open=false 时不占 DOM），版本号来自运行时 app.getVersion()。 */}
       <AboutDialog

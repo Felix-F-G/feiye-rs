@@ -34,3 +34,4 @@
 - 2026-12-25 锋哥：**macOS 真机环境已有** → E 组（mac）纳入 R4-4 真机验收（不再留正式版）；r4 清单加 E1..E?；已知缺口：mac open-file/文件关联（R1-5）未接、dmg 未签名/未公证（Gatekeeper 右键打开）；R4-3/R4-4 关票待 r4 结果。
 - 2026-12-25 r4 清单 `tests/manual/2.0.0-beta.2-r4-retest.md` 已落（Windows R4-1..R4-8 + macOS E1..E10；E9 open-file 已知缺口；dmg 未签名/未公证）；待 r4 发布 + 锋哥真机（Win+mac）。
 - 2026-12-25 run 35 全绿 + **`v2.0.0-beta.2-r4` 已发**（id 496755336；Windows exe 8,447,833 B `7ed3bc85…67b8`；macOS dmg 10,534,634 B `fb29fa3e…d163` + zip 10,507,747 B `fedda2fe…e096`；`2.0.0-beta.2-r4-retest.md`：Windows R4-1..R4-8 + macOS E1..E10）；待锋哥 Windows + macOS 真机复验。
+- 2026-12-25 锋哥 r4 回填（`docs/status/m4-beta2-r4-issues.md`）：**对 4**（R4-4 Ctrl+S 纵向、R4-5 Ctrl+Shift+P、R4-6 图标 B 圆角、R4-7 远程图导出）；**不对 4**（R4-1/R4-2 F6 仍 404、R4-3 拖图仍不显示、R4-8 多出一层标题行）；mac E 组未回填；R4-13 待锋哥 `%APPDATA%\HEHYMD\logs\main.log` 的 `md-asset-404`/`assets-sync` 行；R4-8 已修（Tauri Windows 不渲染 `.app__bar`）待 r5。

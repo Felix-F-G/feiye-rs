@@ -518,6 +518,25 @@ pub fn assets_sync(doc_paths: &[String]) {
     if let Ok(mut whitelist) = ASSET_WHITELIST.lock() {
         whitelist.sync(&refs);
     }
+    // R4-13 诊断：真机 F6 仍 404 时看 main.log 的 assets-sync 行（白名单是否收到绝对 docPath）。
+    let roots = asset_whitelist_snapshot().roots().join(";");
+    let mut entry = serde_json::Map::new();
+    entry.insert(
+        "level".to_string(),
+        serde_json::Value::String("info".to_string()),
+    );
+    entry.insert(
+        "event".to_string(),
+        serde_json::Value::String("assets-sync".to_string()),
+    );
+    entry.insert(
+        "message".to_string(),
+        serde_json::Value::String(format!(
+            "count={} roots={roots}",
+            doc_paths.len()
+        )),
+    );
+    let _ = diag_report_main_raw(&serde_json::Value::Object(entry));
 }
 
 /// 当前白名单快照（协议处理器/测试用）。
