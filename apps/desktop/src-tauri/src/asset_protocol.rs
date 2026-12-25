@@ -252,9 +252,7 @@ mod tests {
             "md-asset:///c:/Users/guofengbj/Desktop/Feiye/fixtures-r4/assets/demo.png"
         );
         assert_eq!(
-            normalize_request_url(
-                "md-asset://localhost/c:/Users/x/本地图/assets/demo.png"
-            ),
+            normalize_request_url("md-asset://localhost/c:/Users/x/本地图/assets/demo.png"),
             "md-asset:///c:/Users/x/%E6%9C%AC%E5%9C%B0%E5%9B%BE/assets/demo.png"
         );
         // 原生态（未整段编码）保持编码交给 asset_url_to_path 逐段解码

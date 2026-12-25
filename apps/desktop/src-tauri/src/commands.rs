@@ -531,10 +531,7 @@ pub fn assets_sync(doc_paths: &[String]) {
     );
     entry.insert(
         "message".to_string(),
-        serde_json::Value::String(format!(
-            "count={} roots={roots}",
-            doc_paths.len()
-        )),
+        serde_json::Value::String(format!("count={} roots={roots}", doc_paths.len())),
     );
     let _ = diag_report_main_raw(&serde_json::Value::Object(entry));
 }
