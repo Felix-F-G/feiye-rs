@@ -103,18 +103,19 @@ afterEach(async () => {
   vi.restoreAllMocks()
 })
 
-describe('R4-18 mac 外壳：操作栏与 Windows 对齐（不再整排摘除）', () => {
-  it('mac：有 .app__commandbar、量测行；无「⋯ 更多」空壳；标题行不重复文件名', async () => {
+describe('m1-306 mac 外壳：命令栏整排不渲染（R4-18 已撤回：mac 系统菜单栏正常，保持原设计）', () => {
+  it('mac：无 .app__commandbar、无量测行、无「⋯ 更多」，外壳其余部分照旧', async () => {
     setKeymapPlatform('mac')
     seedSettings()
     await mount()
 
-    // R4-18（锋哥 2026-12-25 mac 真机）：mac 操作栏/应用菜单与 Windows 对齐——命令栏保留。
-    expect(commandbar()).not.toBeNull()
-    expect(measureIds()).toBeGreaterThanOrEqual(9)
-    // 标题行不再重复文件名/脏点（系统标题栏已有 document.title）。
-    expect(container?.querySelector('.app__title')).toBeNull()
-    expect(container?.querySelector('.app__dirty')).toBeNull()
+    expect(commandbar()).toBeNull()
+    expect(container?.querySelector('.app__cmd-measure')).toBeNull()
+    expect(measureIds()).toBe(0)
+    expect(container?.querySelector('.app__more')).toBeNull()
+
+    // 外壳其余部分不许被这一笔带走：顶栏、侧栏、标签条、状态栏、正文编辑器都在。
+    expect(container?.querySelector('.app__bar')).not.toBeNull()
     expect(container?.querySelector('.app__sidebar')).not.toBeNull()
     expect(container?.querySelector('.tabs')).not.toBeNull()
     expect(container?.querySelector('.app__statusbar')).not.toBeNull()

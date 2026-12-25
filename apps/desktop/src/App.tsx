@@ -4733,10 +4733,11 @@ export function App(): React.JSX.Element {
           组间 16px 空隙、不画竖线；组界只用 `data-cmd-group-start` 标记，**不加
           包裹元素**——`.app__commands > button` 仍是每颗按钮的直接父子关系，
           量测行/选择器口径不变。 */}
-      {/* R4-18（2026-12-25 锋哥 mac 真机截图）：mac 操作栏/应用菜单与 Windows 对齐——
-          **mac 也渲染命令栏**（不再只靠系统菜单栏）；入口同 Windows：工具栏最右「⋯ 菜单」；
-          标题行（.app__bar）在 Tauri（win+mac）都不渲染；浏览器/Electron 保留旧标题行。 */}
-      <div className="app__commandbar">
+      {/* R4-18 撤回（2026-12-25 锋哥：mac 系统菜单栏正常，macOS 版没问题）：
+          mac 保持 m1-306 原设计——命令栏整排不渲染、应用菜单入口在系统菜单栏（截图：文件/编辑/格式/段落/插入/视图/窗口/帮助）；
+          浏览器/Electron/Windows 照旧。标题行（.app__bar）在 Tauri（win+mac）都不渲染；浏览器/Electron 保留旧标题行。 */}
+      {macShell ? null : (
+        <div className="app__commandbar">
           <div className="app__commands" ref={commandsRowRef}>
             {commandDefs
               .filter((def) => !overflowCollapsed.has(def.id))
@@ -4865,7 +4866,7 @@ export function App(): React.JSX.Element {
           </div>
           {/* R4-16（P3′ 定稿）：Tauri 腿应用菜单入口放工具栏最右「⋯」三个点（固定最右、不参与折叠）；
               浏览器/Electron 腿仍保留 .app__bar 里旧 logo 入口（不重复）；mac 走系统菜单栏（整排不渲染）。 */}
-          {hasTauriHost() ? (
+          {!macShell && hasTauriHost() ? (
             <AppMenuBar
               variant="kebab"
               showLabel
@@ -4883,6 +4884,7 @@ export function App(): React.JSX.Element {
             />
           ) : null}
         </div>
+      )}
 
       {recovery.length > 0 ? (
         <div className="banner banner--recover" role="status" data-testid="recovery-banner">

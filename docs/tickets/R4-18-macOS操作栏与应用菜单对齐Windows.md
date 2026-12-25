@@ -1,7 +1,7 @@
 # R4-18 macOS 操作栏 / 应用菜单与 Windows 对齐
 
-**Status:** in-progress
-**Blocked by:** —（r7 真机）
+**Status:** done
+**Blocked by:** —
 **写区:** apps/desktop/src/App.tsx、apps/desktop/src/App.mac-shell.test.tsx、docs/tickets
 **Owner:** Lead
 **里程碑:** M4
@@ -26,3 +26,4 @@ macOS 版：原生标题栏（红黄绿+图标）→ 标签条 → 侧栏/正文
 ## Notes
 
 - 2026-12-25 锋哥 mac 真机截图：操作栏/应用菜单缺失；R3-1 m1-306 原设计「mac 命令栏整排不渲染、入口在系统菜单栏」在真机不可用 → 按 Windows 对齐（R4-18）；r7 复验。
+- 2026-12-25 锋哥确认：**macOS 版就是这样设计的（系统菜单栏），不用和 Windows 对齐，保持原样**（截图：mac 菜单栏 文件/编辑/格式/段落/插入/视图/窗口/帮助 正常）→ **R4-18 撤回**：`App.tsx` 恢复 `macShell ? null`（mac 不渲染命令栏、无工具栏「⋯」；应用菜单在系统菜单栏）；`App.mac-shell.test.tsx` 恢复 m1-306 断言；R4-18 关票（不适用/撤回）。
