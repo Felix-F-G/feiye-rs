@@ -737,6 +737,13 @@ mod tauri_shell {
                 tauri::http::Response::builder()
                     .status(response.status)
                     .header("Content-Type", response.content_type)
+                    // R4-13（R5-3 导出本地图仍不内联）：编辑期 `<img>` 不走 CORS（已 200），
+                    // 导出走页面 `fetch('http://md-asset.localhost/...')` 是跨源请求（页面 origin
+                    // `http://tauri.localhost`）→ 响应缺 CORS 头被 WebView2 拦（handler 没收到，
+                    // 所以 main.log 没有新的 md-asset-404）。补 `Access-Control-Allow-Origin: *`
+                    // （协议只服务白名单内文档目录、GET 只读，无凭据）。
+                    .header("Access-Control-Allow-Origin", "*")
+                    .header("Access-Control-Allow-Methods", "GET, OPTIONS")
                     .body(response.body)
                     .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
             })

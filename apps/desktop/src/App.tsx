@@ -4869,6 +4869,7 @@ export function App(): React.JSX.Element {
           {!macShell && hasTauriHost() ? (
             <AppMenuBar
               variant="kebab"
+              showLabel
               state={{
                 focusMode: settings.editor.focusMode,
                 typewriterMode: settings.editor.typewriterMode,

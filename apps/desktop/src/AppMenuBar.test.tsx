@@ -486,6 +486,32 @@ describe('R4-16（P3′）：kebab 变体（工具栏最右「⋯」）', () => 
     expect(trigger?.getAttribute('title')).toBe('应用菜单（Alt）')
   })
 
+  it('kebab + showLabel：触发钮带文字「菜单」（锋哥 2026-12-25：三个点太不明显）；默认不带', () => {
+    const container = document.createElement('div')
+    document.body.appendChild(container)
+    const root = createRoot(container)
+    act(() => {
+      root.render(
+        <AppMenuBar
+          variant="kebab"
+          showLabel
+          state={{ focusMode: false, typewriterMode: false, recentFiles: [] }}
+          iconSrc="icon-32.png"
+          onInvoke={() => undefined}
+          onClosed={() => undefined}
+        />,
+      )
+    })
+    try {
+      const trigger = container.querySelector<HTMLButtonElement>('[data-testid="appmenu-trigger"]')
+      expect(trigger?.querySelector('.appmenu__label')?.textContent).toBe('菜单')
+      expect(trigger?.querySelectorAll('svg circle')).toHaveLength(3)
+    } finally {
+      act(() => root.unmount())
+      container.remove()
+    }
+  })
+
   it('kebab 形态：三个点 SVG（16px）、.appmenu__trigger--kebab、wrapper appmenu--right、aria-label/title 为「应用菜单（Alt）」；面板仍开合', () => {
     const container = document.createElement('div')
     document.body.appendChild(container)

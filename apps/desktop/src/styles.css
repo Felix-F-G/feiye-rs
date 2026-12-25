@@ -135,13 +135,23 @@ body {
 
 /* R4-16（P3′）：工具栏最右 kebab 触发钮（三个点 SVG，16px）；与命令栏 44px 高对齐、不参与折叠。 */
 .appmenu__trigger--kebab {
-  width: 28px;
+  width: auto;
   height: 28px;
+  padding: 0 10px;
+  gap: 4px;
   color: inherit;
+  font-size: var(--shell-font-size-sm);
 }
 
 .appmenu__trigger--kebab svg {
   display: block;
+}
+
+/* R4-16 可见性（2026-12-25 锋哥：三个点太不明显）：文字「菜单」跟图标同色、同栏字号。 */
+.appmenu__trigger--kebab .appmenu__label {
+  font: inherit;
+  line-height: 1;
+  white-space: nowrap;
 }
 
 .app__commandbar > .appmenu {

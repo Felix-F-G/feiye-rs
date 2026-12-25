@@ -32,3 +32,4 @@ r2 仍：`本地图.md` 红方块看不到（编辑期）；导出 HTML 点击�
 - 2026-12-25 run 35 全绿 + **`v2.0.0-beta.2-r4` 已发**（id 496755336；Windows + macOS；r4-retest）；待锋哥真机复验。
 - 2026-12-25 r4 仍 404：r4 已写 `main.log` `md-asset-404`；r5 加 `assets-sync` 日志 + 恢复 `host_assets_sync(doc_paths: Vec<String>)` 单参数（r4 双可选参数有反序列化风险）；待锋哥 `%APPDATA%\HEHYMD\logs\main.log` 行 + r5。
 - 2026-12-25 真机 main.log 定因：handler 收到 `md-asset://localhost/c:/...`（不是 http://md-asset.localhost）；`normalize_request_url` 加该形态（`0a350ce`）；单测加真实 URL；**r5 已发**（id 496832937）待真机复验。
+- 2026-12-25 r5：编辑期/拖图 **对**（`md-asset://localhost` 修复生效）；**导出仍不内联**：main.log 无新 `md-asset-404` → 页面 `fetch('http://md-asset.localhost/...')` 跨源被 CORS 拦（`<img>` 不走 CORS）；**修**：协议响应加 `Access-Control-Allow-Origin: *` + `Access-Control-Allow-Methods: GET, OPTIONS`；待 r6。

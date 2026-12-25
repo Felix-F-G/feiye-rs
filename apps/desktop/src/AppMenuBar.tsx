@@ -47,6 +47,8 @@ export interface AppMenuBarProps {
    * 三个点触发钮（Tauri 腿；面板右对齐）。键盘/Alt/最近/勾选/快捷键逻辑两种形态共用。
    */
   readonly variant?: 'logo' | 'kebab'
+  /** R4-16 可见性（2026-12-25 锋哥：工具栏「⋯」太不明显）：kebab 形态加文字「菜单」。 */
+  readonly showLabel?: boolean
   /** 顶栏图标（M1-14 惯用 32px 源图按 16px 显示；字节替换归 M1-155）。 */
   readonly iconSrc: string
   /** 执行一条菜单命令；渲染层自有动作在 App 层本地分派，role 类交主进程。 */
@@ -86,6 +88,7 @@ export function AppMenuBar({
   onClosed,
   appName = PRODUCT_DISPLAY_NAME,
   variant = 'logo',
+  showLabel = false,
 }: AppMenuBarProps) {
   const [open, setOpen] = useState(false)
   const triggerRef = useRef<HTMLButtonElement>(null)
@@ -360,6 +363,11 @@ export function AppMenuBar({
         ) : (
           <img src={iconSrc} alt="" width={16} height={16} draggable={false} />
         )}
+        {variant === 'kebab' && showLabel ? (
+          <span className="appmenu__label" aria-hidden="true">
+            菜单
+          </span>
+        ) : null}
       </button>
       {open ? (
         <div
