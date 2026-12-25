@@ -44,19 +44,26 @@ pub fn mime_of(path: &str) -> &'static str {
 /// 这里把该形态归一回 `md-asset:///…`（macOS WKWebView 直接是 `md-asset:///…`，原样）。其它 URL 原样（解析层会拒）。
 pub fn normalize_request_url(url: &str) -> String {
     let lower = url.to_ascii_lowercase();
-    for prefix in ["http://md-asset.localhost", "https://md-asset.localhost"] {
+    // R4-13（真机 main.log）：Tauri 自定义 scheme 实际送进 handler 的 URL 是
+    // `md-asset://localhost/c:/Users/...`（不是 `http://md-asset.localhost/...`）——
+    // 旧 normalize 只认 `http(s)://md-asset.localhost`，`md-asset://localhost/...` 原样
+    // 落到 `asset_url_to_path`（它要 `md-asset:///c:/...`，`localhost/` 不是盘符）→ 404。
+    // 三种形态统一归一到 `md-asset:///c:/...`：`http(s)://md-asset.localhost/`、
+    // `md-asset://localhost/`、原生态 `md-asset:///`（原样）。
+    for prefix in [
+        "http://md-asset.localhost",
+        "https://md-asset.localhost",
+        "md-asset://localhost",
+    ] {
         if let Some(rest) = lower.strip_prefix(prefix) {
             let original_rest = &url[url.len() - rest.len()..];
             if original_rest.is_empty() {
                 return "md-asset:///".to_string();
             }
             if let Some(path) = original_rest.strip_prefix('/') {
-                // R4-13/R4-14：真机 WebView2 送进来的 `http://md-asset.localhost/c:/Users/...`
-                // （盘符小写、正斜杠、中文/空格已是原始 UTF-8，无 %3A/%5C）。**统一**：整段解码
-                // （无 `%` 时原样）→ `\`→`/` → 按 `md-asset` 段编码口径重编码（盘符小写 +
-                // 段 encode_uri_component，与 `asset_base_url` 同）→ 交 `asset_url_to_path`
-                // （它逐段解码、拒 `..`/分隔符伪造）。不再按 `%3a/%5c` 分支（那条在真机上
-                // 原始 UTF-8 形态走不到 → r3 仍 404）。
+                // R4-13/R4-14：整段解码（无 `%` 时原样）→ `\`→`/` → 按 `md-asset` 段编码口径
+                // 重编码（盘符小写 + 段 encode_uri_component，与 `asset_base_url` 同）→ 交
+                // `asset_url_to_path`（它逐段解码、拒 `..`/分隔符伪造）。
                 if let Some(decoded) = asset_protocol_decode(path) {
                     let forward = decoded.replace('\\', "/");
                     let trimmed = forward.trim_start_matches('/');
@@ -235,6 +242,19 @@ mod tests {
         // 真机 WebView2 形态（beta.2-r3 Console）：盘符小写、正斜杠、中文原始 UTF-8。
         assert_eq!(
             normalize_request_url("http://md-asset.localhost/c:/Users/x/本地图/assets/demo.png"),
+            "md-asset:///c:/Users/x/%E6%9C%AC%E5%9C%B0%E5%9B%BE/assets/demo.png"
+        );
+        // 真机 main.log 形态（r4）：Tauri 自定义 scheme 送进来的是 md-asset://localhost/...
+        assert_eq!(
+            normalize_request_url(
+                "md-asset://localhost/c:/Users/guofengbj/Desktop/Feiye/fixtures-r4/assets/demo.png"
+            ),
+            "md-asset:///c:/Users/guofengbj/Desktop/Feiye/fixtures-r4/assets/demo.png"
+        );
+        assert_eq!(
+            normalize_request_url(
+                "md-asset://localhost/c:/Users/x/本地图/assets/demo.png"
+            ),
             "md-asset:///c:/Users/x/%E6%9C%AC%E5%9C%B0%E5%9B%BE/assets/demo.png"
         );
         // 原生态（未整段编码）保持编码交给 asset_url_to_path 逐段解码
