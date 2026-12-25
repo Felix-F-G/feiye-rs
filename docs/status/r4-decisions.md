@@ -53,3 +53,9 @@ R4-1a（设置/journal/首帧注入）→ R4-1b（附件/剪贴板图片/工作�
 - **macOS 真机验收纳入 R4-4**（不再「留正式版」）：E 组（mac）真机可验：dmg 安装/挂载、未签名 Gatekeeper 打开方式、启动/窗口、图标 B、主题/编辑/保存/打开对话框、导出 HTML、本地图 `md-asset://`（mac WKWebView 保持 `md-asset://`）、远程图、搜索、Ctrl+Shift+P（Cmd+Shift+P）、关闭确认、菜单（mac 系统菜单栏，无命令栏/无 AppMenuBar）。**已知缺口（不判/待 R1-5）**：mac `open-file` Apple Event（双击 `.md`/文件关联）R1-5 未接；R4-11 mac 外壳走系统菜单栏；dmg 未签名/未公证（Gatekeeper 需右键打开）；`Cmd+Q`/`Cmd+M` 由系统菜单。
 - **R1-5/R1-7**：mac 真机环境就绪后可验证/收口（R1-5 mac open-file 仍待实现；R1-7 出包链 mac dmg/zip 已产）。
 - r4 Release 资产：Windows exe + macOS dmg + macOS zip + test-docs + `DIST-IDENTITY.json`（Win）+ `DIST-IDENTITY-macos.json`（dmg/zip 四数）+ acceptance/r4-retest + r4-samples + SHA256SUMS。
+
+## 2026-12-25 锋哥：Windows 代码签名暂不做
+
+- 锋哥：「Windows 签名那就先不用做了。」→ **Windows 包保持未签名**（SmartScreen「未知发布者/Windows 已保护你的电脑」→ 点「更多信息 → 仍要运行」属预期）；不采购证书/不接 Azure Trusted Signing；后续需要再开票（OV/EV/Azure 方案已给：证书类型/成本/SmartScreen 信誉差异）。
+- macOS：r6 起 ad-hoc 签名（未公证；首次右键打开/`xattr -dr com.apple.quarantine`）；正式分发如需 Developer ID + notarization 另议。
+- r6（`v2.0.0-beta.2-r6`，run 39，head `9f827a4`）已发：Windows 未签名 + macOS ad-hoc 签名 + CORS 导出修复 + 「⋯ 菜单」；待 r6 真机回填（Win R6-1..R6-3 + mac E 组）。
