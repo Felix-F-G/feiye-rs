@@ -146,6 +146,17 @@
   Delete "$SMPROGRAMS\${R38_APP_NAME}\卸载 ${R38_APP_NAME}.lnk"
   RMDir "$SMPROGRAMS\${R38_APP_NAME}"
 
-  ; 6) 通知外壳重读关联
+  ; 6) R4-23（锋哥 R8-3：勾选「删除应用数据」后 %APPDATA%\HEHYMD 还在）：兜底再删一次；
+  ;    只在勾选且非升级时（与模板同一判据）；模板里已删过一次，这里重复无害。
+  ${If} $DeleteAppDataCheckboxState = 1
+  ${AndIf} $UpdateMode <> 1
+    SetShellVarContext current
+    RmDir /r "$APPDATA\HEHYMD"
+    RmDir /r "$LOCALAPPDATA\HEHYMD"
+    RmDir /r "$APPDATA\${BUNDLEID}"
+    RmDir /r "$LOCALAPPDATA\${BUNDLEID}"
+  ${EndIf}
+
+  ; 7) 通知外壳重读关联
   System::Call 'shell32::SHChangeNotify(i ${R38_SHCNE_ASSOCCHANGED}, i 0, i 0, i 0)'
 !macroend

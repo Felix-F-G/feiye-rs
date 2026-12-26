@@ -31,3 +31,4 @@
 
 - 2026-12-25 r7 回填（R7-1/3/4 对；R7-2 留空稍后）；下一步 R4-3 剩余（本票）；R1-5 mac open-file 另票；r8 含 NSIS 模板 + mac 包（每包带 mac）。
 - 2026-12-26 run 42：2.11.1 模板 makensis 报 `Target expects 1 parameters`（CLI 2.11.5 实际依赖 tauri-bundler 2.9.4，模板变量不兼容）；换 **2.9.4 模板**（`5a1981c`）→ run 43 Windows 出包 success（makensis 通过）；**r8 已发**（id 498029620）；待 A3/A5/A6/A7/A1/A4 真机。
+- 2026-12-26 r8 回填：**R8-1 A6 不对**（`RestorePreviousInstallLocation` 无条件用旧注册表目录 → 改「旧目录存在才沿用」）；**R8-3 A5 不对**（钩子兜底再删）；**R8-4/A4、R8-5/A3、R8-6/A1 对**；A7 待步骤验证；r9 修。

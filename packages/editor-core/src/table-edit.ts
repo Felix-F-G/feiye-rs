@@ -149,6 +149,15 @@ export function enterTableCellEdit(view: EditorView, target: TableCellEditRef): 
   const scroll = captureTableScroll(view)
   view.dispatch({ effects: setTableEdit.of(target) })
   restoreTableScroll(view, scroll)
+  // R4-22（2026-12-26 锋哥：宽表点后面格子跳回最左列）：dispatch 只同步改了旧 DOM 的 scrollLeft；
+  // CM6 的 tile 是下一帧才物化/替换的，新 `.md-table--scroll` 的 scrollLeft 从 0 开始 →
+  // 必须在下一帧（DOM 物化后）再还一次（对齐 R4-12 的 rAF 双帧做法）。
+  const raf = view.dom.ownerDocument.defaultView?.requestAnimationFrame
+  if (typeof raf === 'function' && scroll > 0) {
+    raf(() => {
+      restoreTableScroll(view, scroll)
+    })
+  }
 }
 
 /** 退出格内编辑态（不带写回——只用于「放弃编辑」语义，收尾写回走独立路径）。 */
@@ -157,6 +166,13 @@ export function clearTableCellEdit(view: EditorView): void {
   const scroll = captureTableScroll(view)
   view.dispatch({ effects: setTableEdit.of(null) })
   restoreTableScroll(view, scroll)
+  // R4-22：同上——退态重建 tile 后新 DOM 的 scrollLeft 从 0 开始，下一帧再还。
+  const raf = view.dom.ownerDocument.defaultView?.requestAnimationFrame
+  if (typeof raf === 'function' && scroll > 0) {
+    raf(() => {
+      restoreTableScroll(view, scroll)
+    })
+  }
 }
 
 /**
@@ -294,6 +310,13 @@ function commitTableEditCore(
     effects: setTableEdit.of(null),
   })
   restoreTableScroll(view, scroll)
+  // R4-22：收尾重建 tile 后下一帧再还一次 scrollLeft。
+  const raf = view.dom.ownerDocument.defaultView?.requestAnimationFrame
+  if (typeof raf === 'function' && scroll > 0) {
+    raf(() => {
+      restoreTableScroll(view, scroll)
+    })
+  }
   return delta
 }
 

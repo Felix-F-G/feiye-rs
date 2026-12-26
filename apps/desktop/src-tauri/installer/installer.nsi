@@ -898,9 +898,13 @@ Section Uninstall
 SectionEnd
 
 Function RestorePreviousInstallLocation
+  ; R4-23（2026-12-26 锋哥 R8-1：卸载旧版后仍装到 ...\扉页）：旧注册表 Software\HEHYMD 残留旧目录时
+  ; 不能无条件还原——仅当旧目录仍存在（真升级，旧文件还在）才沿用；已卸载/目录已删则用默认 Programs\Feiye。
   ReadRegStr $4 SHCTX "${MANUPRODUCTKEY}" ""
-  StrCmp $4 "" +2 0
+  ${If} $4 != ""
+  ${AndIf} ${FileExists} "$4\*.*"
     StrCpy $INSTDIR $4
+  ${EndIf}
 FunctionEnd
 
 Function Skip
