@@ -130,28 +130,38 @@ mod tauri_shell {
                 .try_state::<InitialConsumed>()
                 .map(|state| state.0.load(std::sync::atomic::Ordering::Relaxed))
                 .unwrap_or(true);
+            let _ = crate::commands::diag_main_event(
+                "info",
+                "open-urls",
+                None,
+                Some(serde_json::json!({ "consumed": consumed, "path": path.to_string_lossy() })),
+            );
             if !consumed {
                 if let Some(slot) = app.try_state::<InitialDocument>() {
-                    let mut queued = false;
+                    // R4-24（评审 P2）：冷启动多文件 last-wins（对齐旧仓 pendingInitialPath 覆盖语义）
                     if let Ok(mut guard) = slot.0.lock() {
-                        if guard.is_none() {
-                            *guard = Some(path.clone());
-                            queued = true;
-                        }
-                    }
-                    if queued {
-                        continue;
+                        *guard = Some(path.clone());
                     }
                 }
+                // 入槽后仍聚焦一次（评审 P2）
+                focus_main_window(app);
+                continue;
             }
-            if let Some(window) = app.get_webview_window("main") {
-                let _ = window.unminimize();
-                let _ = window.show();
-                let _ = window.set_focus();
-            }
+            focus_main_window(app);
             if let Ok(file) = crate::commands::files_read(&path.to_string_lossy()) {
                 let _ = app.emit(fye_ipc::events::files::OPEN_REQUESTED, file);
             }
+        }
+    }
+
+    /// 聚焦/还原主窗口（R4-24 冷热路径共用；评审 P2：冷启动入槽后也聚焦一次）。
+    #[cfg(target_os = "macos")]
+    fn focus_main_window(app: &tauri::AppHandle) {
+        use tauri::Manager;
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
         }
     }
 
@@ -227,7 +237,7 @@ mod tauri_shell {
 
     /// `host_files_initial`（旧 `host:files:initial`；R1-5 接启动参数 argv）：
     /// 消费启动时解析出的文档路径并 `files_read`（只消费一次；读失败返回 `None`）。
-    /// macOS `open-file` Apple Event 仍未接（R1-5 后续）。
+    /// macOS `open-file` Apple Event 已接（R4-24，RunEvent::Opened）。
     #[tauri::command]
     fn host_files_initial(
         state: tauri::State<'_, InitialDocument>,

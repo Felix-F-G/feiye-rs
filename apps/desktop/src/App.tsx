@@ -3293,6 +3293,11 @@ export function App(): React.JSX.Element {
     if (!files) return
     let cancelled = false
 
+    // R4-24（rust-host-2 评审 P1）：先注册 open-requested 监听再调 initialFile——热启动
+    // `RunEvent::Opened` 在 host_files_initial 消费后到达时，若监听还没挂上会丢事件；
+    // listen 的 IPC 先于 initial 的 IPC 发出，主线程按序处理，缩小竞态窗口（真机 E9b 验）。
+    const offOpen = files.onOpenRequested((file) => applyHostFile(file))
+
     // M1-139 启动计时段⑤：首个文档装载完。启动参数里的文档应用之后（或确认本次
     // 空窗启动）报一次「装载完」；main 收到即把一行 JSON 异步落 startup-timings.log。
     // 只报形状＋大小，不带正文；无桥（浏览器腿）no-op。
@@ -3309,8 +3314,6 @@ export function App(): React.JSX.Element {
         markStartupDocument(NO_STARTUP_DOCUMENT)
       },
     )
-
-    const offOpen = files.onOpenRequested((file) => applyHostFile(file))
     // M1-258：菜单「打开…」只推意图，弹框走这条与按钮同源的 openFile——
     // 起始目录要带设置里的记录、确认后也要写回设置，两件事只有渲染层做得到。
     const offOpenDialog = files.onOpenDialogRequested(() => {
