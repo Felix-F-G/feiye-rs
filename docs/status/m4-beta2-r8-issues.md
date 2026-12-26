@@ -1,12 +1,12 @@
 # M4 beta.2-r8 真机复验：问题台账（锋哥 2026-12-26 回填）
 
 > r8 Release `v2.0.0-beta.2-r8`（run 43，head `0802908`）；清单 `tests/manual/2.0.0-beta.2-r8-retest.md`。
-> 回填（Windows）：**对 5 格**（R8-4 A4 不勾选保留、R8-5 A3 旧名清理、R8-6 A1 覆盖升级、R8-7 回归、R8-2 不会测）；**不对 2 格**（R8-1 A6 默认目录仍 `...\Local\扉页`；R8-3 A5 勾选删数据后 `%APPDATA%\HEHYMD` 还在）；**新发现**：宽表点击后面格子横向跳回最左列。
+> 回填（Windows）：**对 6 格**（R8-2 A7 手工验对、R8-4 A4、R8-5 A3、R8-6 A1、R8-7 回归）；**不对 2 格**（R8-1 A6 默认目录仍 `...\Local\扉页`；R8-3 A5 勾选删数据后 `%APPDATA%\HEHYMD` 还在）；**新发现**：宽表点击后面格子横向跳回最左列。
 
 | 格 | 结果 | 现象 | 根因 | 处置 |
 |---|---|---|---|---|
 | R8-1 A6 默认安装目录 | **不对** | 卸载旧版后不改目录装 r8 → `C:\Users\guofengbj\AppData\Local\扉页` | `RestorePreviousInstallLocation` 无条件用 `Software\HEHYMD\扉页` 注册表值（旧 1.12.2 残留旧目录）覆盖默认 `Programs\Feiye` | 改为**旧目录仍存在（`${FileExists} "$4\*.*"`）才沿用**，否则用默认 `%LOCALAPPDATA%\Programs\Feiye`（真升级=旧文件还在→沿用；已卸载/目录删→默认） |
-| R8-2 A7 Uninstall 键/卸载器 | 不会测 | 请给操作步骤 | — | 给出 A7 手工验证步骤（设置→应用→「扉页」→卸载；看 `HKCU\...\Uninstall\HEHYMD`；`uninstall-HEHYMD.exe`；开始菜单「卸载 扉页」） |
+| R8-2 A7 Uninstall 键/卸载器 | **对** | 按步骤手工验：键/卸载器/卸载 对 | — | 已确认 A7 对 |
 | R8-3 A5 勾选删除应用数据 | **不对** | 勾选后 `%APPDATA%\HEHYMD` 还在 | 模板删数据在 `Section Uninstall`（`$DeleteAppDataCheckboxState` 读自确认页），但 POSTUNINSTALL 钩子在后方；勾选状态/升级判据（`$UpdateMode`）可能未命中；另 `RmDir /r` 遇占用文件会静默失败 | ① 模板删数据逻辑保留；② `NSIS_HOOK_POSTUNINSTALL` **兜底再删一次**（同判据 `$DeleteAppDataCheckboxState=1` 且 `$UpdateMode<>1`）；③ 若仍失败，下一步改用确认页「确定」时直接记标志/删数据（`un.ConfirmLeave` 快照）或显式报错 |
 | R8-4 A4 不勾选保留 | **对** | — | — | — |
 | R8-5 A3 旧名清理+开始菜单卸载 | **对** | — | — | — |
