@@ -47,3 +47,4 @@
 - 2026-12-26 **`v2.0.0-beta.2-r8` 已发**（id 498029620；Win exe 8,448,333 B `c3028305…6e03`；mac dmg 11,078,726 B `a83bdb4a…ec65` + zip 10,390,976 B `e76dc966…2c58`；r8-retest R8-1..R8-7 安装器 A3/A5/A6/A7/A1/A4 + mac E）；待锋哥真机；R1-5 mac open-file 仍待。
 - 2026-12-26 锋哥 r8 回填（`m4-beta2-r8-issues.md`）：**对 5**（R8-4 A4、R8-5 A3、R8-6 A1、R8-7 回归；A7 不会测）；**不对 2**（R8-1 默认目录仍 `...\Local\扉页`、R8-3 勾选删数据 `%APPDATA%\HEHYMD` 还在）；**新发现**：宽表点后面格子横向跳回最左列 → R4-22（rAF scrollLeft）；R4-23（NSIS RestorePrevious 仅旧目录存在 + hooks 删数据兜底）→ r9。
 - 2026-12-26 **`v2.0.0-beta.2-r9` 已发**（id 498147828；Win exe 8,449,050 B `f0b730bf…b3c9`；mac dmg 11,078,546 B `b60242ee…6ef4` + zip 10,391,336 B `b664a820…fc5f`；r9-retest R9-1..R9-7：A6 默认目录/A1 沿用旧目录/A5 删数据/A4 保留/A7 回归/宽表横向不跳/回归 + mac E）；r8 回填 6 对 2 不对已记 `m4-beta2-r8-issues.md`。
+- 2026-12-26 锋哥 r9 回填：**R9-1..R9-7 全部 对**（A6/A1/A5/A4/A7/宽表横向/回归）；Windows 侧 R4 项（R4-1..R4-8、R4-21/22/23）收口；mac E 组/R7-2 待真机；下一步 **R4-24 mac open-file（R1-5 残项）**→ r10。

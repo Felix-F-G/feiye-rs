@@ -23,3 +23,4 @@
 - 2026-12-22：Windows argv 修复（`d7656b9`）经 r2 真机格 2 判「对」；mac open-file 仍未接，票保持 in-progress。
 - 2026-12-22 M3：mac open-file 仍归本票（R3-8 已落 Info.plist CFBundleDocumentTypes；运行期 `RunEvent::Opened`/Apple Event 未接）；Windows argv 已 R1-5 收口（r2 真机对）；mac 真机留正式版。
 - 2026-12-25 锋哥：macOS 真机环境已有 → mac `open-file` Apple Event/文件关联（R1-5 残项）可验证/待实现；r4 真机验 mac 包时一并看（双击 .md 是否打开；未接=已知缺口）。
+- 2026-12-26 锋哥 r9 全对后开工：mac open-file 运行期接 `RunEvent::Opened`（`handle_open_urls` + `InitialConsumed` 冷/热区分）→ **R4-24**；r10 mac 真机 E9 验（冷启动/热启动）。

@@ -1,7 +1,7 @@
 # R4-23 NSIS 默认目录（A6）与删除应用数据（A5）修复
 
-**Status:** in-progress
-**Blocked by:** —（r9 真机）
+**Status:** done
+**Blocked by:** —
 **写区:** apps/desktop/src-tauri/installer/installer.nsi、installer/hooks.nsh
 **Owner:** Lead
 **里程碑:** M4
@@ -27,3 +27,4 @@
 
 - 2026-12-26 锋哥 r8 回填；r9 验。
 - 2026-12-26 r9 已发（id 498147828）；待真机复验。
+- 2026-12-26 锋哥 r9 回填：**R9-1..R9-7 全部 对**（A6 默认目录、A1 沿用旧目录、A5 删数据、A4 保留、A7 回归、宽表横向不跳、回归）；本票关（done）。

@@ -93,6 +93,11 @@ mod tauri_shell {
     /// 启动文件槽（R1-5）：`run()` 启动时解析 argv 存一次；`host_files_initial` 消费一次。
     struct InitialDocument(Mutex<Option<PathBuf>>);
 
+    /// R4-24（mac open-file）：`host_files_initial` 是否已被前端消费——冷启动（未消费）把
+    /// `RunEvent::Opened` 的路径放进 `InitialDocument` 槽由启动首读带走；热启动（已消费）
+    /// 聚焦并推 `host://files/open-requested`。用独立原子量，避免「冷/热」都看到空槽误判。
+    struct InitialConsumed(std::sync::atomic::AtomicBool);
+
     /// R3-13：二次启动（second-instance）处理——对齐旧 `main/index.ts:670-680`：
     /// 1) 聚焦/还原已有主窗口（`unminimize` → `show` → `set_focus`；旧 `restore/show/focus`）；
     /// 2) 用二次实例的 argv + workingDirectory 解析文档（`commands::second_instance_document`，复用
@@ -107,6 +112,46 @@ mod tauri_shell {
         }
         if let Some(file) = crate::commands::second_instance_document(argv, Path::new(cwd)) {
             let _ = app.emit(fye_ipc::events::files::OPEN_REQUESTED, file);
+        }
+    }
+
+    /// R1-5（mac open-file / Apple Event，R4-24 2026-12-26）：macOS 双击 .md 由系统经
+    /// `RunEvent::Opened { urls }` 送来（冷启动/热启动同一入口；URL 已百分号编码）。逐条转
+    /// 本地路径：路径仍在 `InitialDocument` 槽里（`host_files_initial` 还没消费，即冷启动首读）
+    /// 就替换槽（消费一次）；否则聚焦并读盘推 `host://files/open-requested`（热启动）。
+    #[cfg(target_os = "macos")]
+    fn handle_open_urls(app: &tauri::AppHandle, urls: &[tauri::Url]) {
+        use tauri::Manager;
+        for url in urls {
+            let Ok(path) = url.to_file_path() else {
+                continue;
+            };
+            let consumed = app
+                .try_state::<InitialConsumed>()
+                .map(|state| state.0.load(std::sync::atomic::Ordering::Relaxed))
+                .unwrap_or(true);
+            if !consumed {
+                if let Some(slot) = app.try_state::<InitialDocument>() {
+                    let mut queued = false;
+                    if let Ok(mut guard) = slot.0.lock() {
+                        if guard.is_none() {
+                            *guard = Some(path);
+                            queued = true;
+                        }
+                    }
+                    if queued {
+                        continue;
+                    }
+                }
+            }
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.unminimize();
+                let _ = window.show();
+                let _ = window.set_focus();
+            }
+            if let Ok(file) = crate::commands::files_read(&path.to_string_lossy()) {
+                let _ = app.emit(fye_ipc::events::files::OPEN_REQUESTED, file);
+            }
         }
     }
 
@@ -184,8 +229,13 @@ mod tauri_shell {
     /// 消费启动时解析出的文档路径并 `files_read`（只消费一次；读失败返回 `None`）。
     /// macOS `open-file` Apple Event 仍未接（R1-5 后续）。
     #[tauri::command]
-    fn host_files_initial(state: tauri::State<'_, InitialDocument>) -> Option<HostFileContent> {
-        crate::commands::read_initial_document(&state.0)
+    fn host_files_initial(
+        state: tauri::State<'_, InitialDocument>,
+        consumed: tauri::State<'_, InitialConsumed>,
+    ) -> Option<HostFileContent> {
+        let document = crate::commands::read_initial_document(&state.0);
+        consumed.0.store(true, std::sync::atomic::Ordering::Relaxed);
+        document
     }
 
     /// `host_files_set_dirty`（旧 `host:files:set-dirty`；单向无返回）。
@@ -749,6 +799,7 @@ mod tauri_shell {
             })
             .plugin(tauri_plugin_dialog::init())
             .manage(InitialDocument(Mutex::new(initial)))
+            .manage(InitialConsumed(std::sync::atomic::AtomicBool::new(false)))
             .manage(crate::menu_runtime::FullscreenState::default())
             .manage(crate::menu_runtime::ZoomState::default())
             .setup(move |app| {
@@ -862,8 +913,16 @@ mod tauri_shell {
                 host_remote_image_fetch,
                 host_watch_sync,
             ])
-            .run(tauri::generate_context!())
-            .expect("error while running Feiye Tauri application");
+            .build(tauri::generate_context!())
+            .expect("error while building Feiye Tauri application")
+            .run(|app, event| {
+                #[cfg(target_os = "macos")]
+                if let tauri::RunEvent::Opened { urls } = &event {
+                    handle_open_urls(app, urls);
+                }
+                #[cfg(not(target_os = "macos"))]
+                let _ = (app, &event);
+            });
     }
 }
 
