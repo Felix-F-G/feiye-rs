@@ -135,7 +135,7 @@ mod tauri_shell {
                     let mut queued = false;
                     if let Ok(mut guard) = slot.0.lock() {
                         if guard.is_none() {
-                            *guard = Some(path);
+                            *guard = Some(path.clone());
                             queued = true;
                         }
                     }
