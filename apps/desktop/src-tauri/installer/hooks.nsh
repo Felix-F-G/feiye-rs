@@ -82,7 +82,7 @@
   ; 6) 旧口径键：Software\HEHYMD（InstallDir/Version，升级链读它）+ QuietUninstallString
   WriteRegStr HKCU "${R38_APP_KEY}" "InstallDir" "$INSTDIR"
   WriteRegStr HKCU "${R38_APP_KEY}" "Version" "${VERSION}"
-  WriteRegStr HKCU "${UNINSTKEY}" "QuietUninstallString" '"$INSTDIR\uninstall.exe" /S'
+  WriteRegStr HKCU "${UNINSTKEY}" "QuietUninstallString" '"$INSTDIR\uninstall-HEHYMD.exe" /S'
 
   ; 7) 旧名 HEHYMD（1.9.1 及更早）入口清理（只删确指路径）
   Delete "$DESKTOP\${R38_LEGACY_APP_NAME}.lnk"
@@ -90,13 +90,13 @@
   Delete "$SMPROGRAMS\${R38_LEGACY_APP_NAME}\卸载 ${R38_LEGACY_APP_NAME}.lnk"
   RMDir "$SMPROGRAMS\${R38_LEGACY_APP_NAME}"
   Delete "$INSTDIR\${R38_LEGACY_APP_EXE}"
-  Delete "$INSTDIR\${R38_LEGACY_UNINST_EXE}"
+  ; R4-3：新卸载器名＝uninstall-HEHYMD.exe（与旧名同），这里不再删旧卸载器（会删掉刚写的新卸载器）
 
   ; 8) 快捷方式：旧口径总是建桌面入口 + 开始菜单「卸载 扉页」；Tauri 的桌面入口默认在完成页勾选，
   ;    这里补齐（开始菜单文件夹由 bundle.windows.nsis.startMenuFolder="扉页" 提供，主入口由 Tauri 建）。
   CreateShortCut "$DESKTOP\${R38_APP_NAME}.lnk" "$INSTDIR\${R38_APP_EXE}"
   CreateDirectory "$SMPROGRAMS\${R38_APP_NAME}"
-  CreateShortCut "$SMPROGRAMS\${R38_APP_NAME}\卸载 ${R38_APP_NAME}.lnk" "$INSTDIR\uninstall.exe"
+  CreateShortCut "$SMPROGRAMS\${R38_APP_NAME}\卸载 ${R38_APP_NAME}.lnk" "$INSTDIR\uninstall-HEHYMD.exe"
 
   ; 9) 通知外壳立刻重读关联
   System::Call 'shell32::SHChangeNotify(i ${R38_SHCNE_ASSOCCHANGED}, i 0, i 0, i 0)'
