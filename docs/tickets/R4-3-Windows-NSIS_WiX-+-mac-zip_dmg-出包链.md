@@ -1,6 +1,6 @@
 # R4-3 Windows NSIS/WiX + mac zip/dmg 出包链
 
-**Status:** in-progress
+**Status:** done
 **Blocked by:** —（R1-7 已证 NSIS/mac app+dmg；自定义 NSIS 模板/R4-4 真机待续）
 **写区:** scripts/**、.github/**
 **Owner:** Rust Host/Platform
@@ -38,3 +38,4 @@ Windows NSIS/WiX + mac zip/dmg 出包链
 - 2026-12-26 run 41（51781657172，head 4d1f173，beta.2-r7）：**macOS 出包 success（ad-hoc 签名 + `_CodeSignature`）、Windows 出包 success、heavy 39、rust/frontend/tickets success；browser smoke 被 GitHub 取消（非失败；run 40 430 全绿）**；Windows 四数 8449494 / `a0ccbcde…5ca4` / 1 / `4d1f173`；mac dmg 11,079,682 B `75719c70…474d` + zip 10,390,976 B `29bcf2af…778c`；test-docs 7347 B `a9ea8e71…0436`；**`v2.0.0-beta.2-r7` Release 已发**（id 497948511；Win+mac）；R4-17 状态栏「扉页」+ R4-20 mac 标签条拖动进包；R4-18/R4-19 撤回（mac 原设计）。
 - 2026-12-26 run 43（51892367595，head 0802908，beta.2-r8）：**browser smoke 430 + heavy 39 全绿；Windows 出包 success（makensis 编译自定义 NSIS 模板通过）；macOS success；rust/frontend/tickets success**；Windows 四数 8448333 / `c3028305…6e03` / 1 / `0802908`；mac dmg 11,078,726 B `a83bdb4a…ec65` + zip 10,390,976 B `e76dc966…2c58`；test-docs 7347 B `469551d6…b0ac`；**`v2.0.0-beta.2-r8` Release 已发**（id 498029620；Win+mac）；R4-21 NSIS 模板（默认目录 Programs\Feiye / uninstall-HEHYMD / Uninstall 键 HEHYMD / 删数据 HEHYMD / 旧名清理）进包；待 A3/A5/A6/A7/A1/A4 真机。
 - 2026-12-26 run 44（51912038934，head 4c6008a，beta.2-r9）：**全绿（browser smoke 430 + heavy 39、Windows/macOS 出包、rust/frontend/tickets）**；Windows 四数 8449050 / `f0b730bf…b3c9` / 1 / `4c6008a`；mac dmg 11,078,546 B `b60242ee…6ef4` + zip 10,391,336 B `b664a820…fc5f`；test-docs 7347 B `56c59610…fee5`；**`v2.0.0-beta.2-r9` Release 已发**（id 498147828；Win+mac）；R4-22 宽表横向 rAF + R4-23 A6/A5 修复进包。
+- 2026-12-26 收口（qa-2 审计）：Windows NSIS 自定义模板（R4-21）+ mac dmg/zip（ad-hoc 签名）+ 四数/test-docs 已验；WiX 按裁定不判/延后；关票。

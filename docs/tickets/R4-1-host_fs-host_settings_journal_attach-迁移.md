@@ -1,7 +1,7 @@
 # R4-1 host/fs-host/settings/journal/attach 迁移
 
-**Status:** in-progress
-**Blocked by:** —（R3-7 已 done）
+**Status:** done
+**Blocked by:** —
 **写区:** crates/host/**
 **Owner:** Rust Host/Platform
 **里程碑:** M4
@@ -33,3 +33,4 @@ host/fs-host/settings/journal/attach 迁移
 - run 26（e0a38d5）：Windows 真壳编译出包 success（**R4-1c 49 条命令 + R4-1b2 workspace TS 编译通过**）；rust/frontend/tickets/heavy 39 success；browser smoke 进行中；macOS 进行中。
 - run 26（e0a38d5）**全部 job 绿**：browser smoke 430 + heavy 39 全绿；Windows/macOS 真壳出包 success；frontend/rust/tickets success；49 命令编译通过；R4-3 identity/test-docs 绿。
 - 2026-12-24 run 27（982ceaa）：**Windows 真壳编译出包 success**（**reqwest/aws-lc 在 Windows 编译通过！** setup 8,435,580 B sha `01c0b5a5…767a`，构建 205.3s；51 条命令编译通过）；rust/frontend/tickets/heavy 39 success；browser smoke 427/430（m1-283 ④ flake 重试两次失败、m1-37/table-cell-inline-format 重试过；待 run 28 复跑）；macOS 排队；R4-3 test-docs 2 条目 2288 B `TESTDOCS_GATE=OK`；identity beta.1（版本升 beta.2 前）；版本升 `38fe1e8`。
+- 2026-12-26 收口（qa-2 审计）：r9 全对（R9-1..R9-7）与 r5/r6 回填：host/fs-host/settings/journal/attach 迁移在 Tauri 真机可用（打开/保存/最近/设置/恢复/附件）；关票。
