@@ -12,9 +12,9 @@
 
 ## 验收标准
 
-- [ ] Windows runner 出包能力验证
-- [ ] mac runner 出包能力验证
-- [ ] 包身份四数与 SHA-256
+- [x] Windows runner 出包能力验证（run 44/46）
+- [x] mac runner 出包能力验证（run 44/46）
+- [x] 包身份四数与 SHA-256（DIST-IDENTITY*.json）
 
 ## Notes
 

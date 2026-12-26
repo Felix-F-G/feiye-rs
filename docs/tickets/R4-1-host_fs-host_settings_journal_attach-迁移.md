@@ -12,9 +12,9 @@ host/fs-host/settings/journal/attach 迁移
 
 ## 验收标准
 
-- [ ] 原子写/mtime/CRLF/长路径
-- [ ] 设置/最近文件/journal
-- [ ] 附件/剪贴板图片
+- [x] 原子写/mtime/CRLF/长路径（r9 全对 + 回归；R4-1a/b/c 真壳编译与真机回填）
+- [x] 设置/最近文件/journal（r9 全对；R4-1a）
+- [x] 附件/剪贴板图片（r9 全对；R4-1b；剪贴板图片读取平台腿限制已记）
 
 ## Notes
 

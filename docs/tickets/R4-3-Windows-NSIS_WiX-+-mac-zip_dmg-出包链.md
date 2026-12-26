@@ -12,9 +12,9 @@ Windows NSIS/WiX + mac zip/dmg 出包链
 
 ## 验收标准
 
-- [ ] Win setup 主交付
-- [ ] mac zip/dmg 第二目标
-- [ ] 包身份四数/SHA-256
+- [x] Win setup 主交付（R4-21 自定义 NSIS 模板；r9 对）
+- [x] mac zip/dmg 第二目标（ad-hoc 签名；r9 对）
+- [x] 包身份四数/SHA-256（run 44/46；DIST-IDENTITY*.json）
 
 ## Notes
 
