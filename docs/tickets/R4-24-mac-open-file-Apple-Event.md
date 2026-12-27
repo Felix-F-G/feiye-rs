@@ -29,3 +29,4 @@ macOS 双击 `.md`/文件关联：Info.plist `CFBundleDocumentTypes` 已在（R3
 ## Notes
 
 - 2026-12-26 锋哥 r9 全对后开工；R1-5 残项；r10 验。
+- 2026-12-27 r10 已发（id 499089768；run 47 全绿，head 9394235）；含评审加固（监听先于 initialFile、冷启动 last-wins+聚焦、open-urls 日志、注释）；待 mac E9/E9b 真机。
