@@ -78,15 +78,23 @@ export interface AboutHistoryEntry {
  * 这两行随票一起删——说明里不出现没实现的快捷键。表里也不许提前塞下一版的键。
  */
 export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
-  // 2.0.0-beta.2（2026-12-24，R4-3/R4-4）：M4 主机迁移内部 beta——已落：51 条 Tauri 命令
-  // （settings/journal/首帧 boot、workspace 9、附件/assets、search/远程图/md-asset/监听、关窗确认/
-  // 菜单/诊断/启动/剪贴板）；已知缺口：右键菜单弹层/复制图片、远程图部分、notify 监听、PDF 导出/
-  // 打印未接或未验、macOS 留正式版。只记事实口径，不写未实现的功能说明，不对外发布。
+  // 2.0.0（2026-12-28，M4 收口）：2.0.0 正式版——Tauri 2 真壳重构完成：Windows+macOS 安装包
+  // （NSIS 自定义模板/Programs\Feiye/uninstall-HEHYMD.exe）、导出 HTML 本地图内联、搜索/监听/md-asset/
+  // 远程图、表格格内编辑、状态栏「扉页」、mac ad-hoc 签名；已知缺口如实列（PDF 导出/打印 R1-4 延后
+  // 2.0.1、右键菜单弹层/复制图片、文件监听 notify 轮询、Windows 未签名/mac 未公证）。
+  '2.0.0': [
+    '2.0.0 正式版：Tauri 2 真壳重构完成——Windows 与 macOS 安装包（NSIS 自定义模板、Programs\\Feiye 安装目录、uninstall-HEHYMD.exe），导出 HTML 本地图内联，全局搜索、文件监听、md-asset 本地图与远程图代取，表格格内编辑，状态栏「扉页」，macOS ad-hoc 签名',
+    '已知缺口：PDF 导出与打印（R1-4 延后 2.0.1）、右键菜单弹层与复制图片、文件监听 notify 轮询；Windows 未签名、macOS 未公证',
+  ],
+  // 2.0.0-beta.2（2026-12-24，R4-3/R4-4）随 2.0.0 升版降为历史组第一、原字面一字不动：
+  // M4 主机迁移内部 beta——已落：51 条 Tauri 命令（settings/journal/首帧 boot、workspace 9、附件/assets、
+  // search/远程图/md-asset/监听、关窗确认/菜单/诊断/启动/剪贴板）；已知缺口：右键菜单弹层/复制图片、远程图部分、
+  // notify 监听、PDF 导出/打印未接或未验、macOS 留正式版。只记事实口径，不写未实现的功能说明，不对外发布。
   '2.0.0-beta.2': [
     'M4 主机迁移内部 beta：设置与崩溃恢复日志、首帧启动快照、工作区文件树、附件与图片白名单、全局搜索、远程图代取、md-asset 本地图协议、外部改动监听、关窗确认、应用菜单、诊断、启动计时与剪贴板接入 Tauri 真壳，不对外发布',
     '已知缺口：右键菜单弹层与复制图片、远程图片部分、文件监听（notify）、PDF 导出与打印仍未接或未验；macOS 留正式版验证',
   ],
-  // 2.0.0-beta.1（2026-12-22，R3-10）随 2.0.0-beta.2 升版降为历史组第一、原字面一字不动：
+  // 2.0.0-beta.1（2026-12-22，R3-10）随 2.0.0-beta.2 升版降为历史组第二、原字面一字不动：
   // M3 编辑器/UI 对齐内部 beta——已落：Tauri 真壳窗口外壳/原生菜单/单实例（R3-1/R3-13）、
   // 导出 HTML 原生另存为（R3-7）、大纲与文内锚点接 Rust 核心（R3-2/R3-11）；
   // 图片/远程图/附件/搜索/PDF 仍待 M4（R4-1/R4-2/R1-4）。只记事实口径，不写未实现的功能说明，不对外发布。
@@ -94,12 +102,12 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
     'M3 编辑器/UI 对齐内部 beta：Tauri 真壳窗口外壳、原生菜单与单实例，导出 HTML 改为原生另存为，大纲与文内锚点接入 Rust 核心，不对外发布',
     '图片、远程图片、附件、全局搜索与 PDF 导出仍待 M4 迁移，本版未包含',
   ],
-  // 2.0.0-alpha.1（2026-12-22，R2-6）随 2.0.0-beta.1 升版降为历史组第二、原字面一字不动：
+  // 2.0.0-alpha.1（2026-12-22，R2-6）随 2.0.0-beta.1 升版降为历史组第三、原字面一字不动：
   // M2 收口内部基线——Rust 核心迁移（fye-md-core/fye-export）的 oracle 对齐，功能尚未切到前端生产，不对外发布。
   '2.0.0-alpha.1': [
     'Rust 核心迁移内部基线：md-core/export oracle 34/34 对齐，功能尚未切到前端生产，不对外发布',
   ],
-  // 2.0.0-alpha.0（2026-12-21）随 alpha.1 升版降为历史组第三、原字面一字不动：
+  // 2.0.0-alpha.0（2026-12-21）随 alpha.1 升版降为历史组第四、原字面一字不动：
   // Rust 重构内部基线；功能未对齐，不对外发布。只记一句事实口径，不写未实现的功能说明。
   '2.0.0-alpha.0': [
     'Rust 重构内部基线：工程骨架已建，功能尚在迁移，不对外发布',

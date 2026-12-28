@@ -13,8 +13,9 @@ import { describe, expect, it } from 'vitest'
 import { compareVersionDesc, historyFor, notesFor, RELEASE_NOTES } from './release-notes'
 
 describe('release-notes（M1-188 数据源）', () => {
-  it('单表：当前版本 2.0.0-beta.2 与历史 2.0.0-beta.1／2.0.0-alpha.1／2.0.0-alpha.0／1.12.2／1.12.1／1.12.0／1.11.0／1.10.2／1.10.1／1.10.0／1.9.2／1.9.1／1.9.0／1.8.0／1.7.1／1.7.0／1.6.1／1.6.0／1.5.4／1.5.3／1.5.2／1.5.1／1.5.0／1.4.3／1.4.2／1.4.1／1.4.0／1.3.2／1.3.1／1.3.0／1.2.0／1.1.0／1.0.1／1.0.0／0.32.1／0.31.0／0.30.0／0.29.0／0.28.0／0.25.0 同住一张表', () => {
+  it('单表：当前版本 2.0.0 与历史 2.0.0-beta.2／2.0.0-beta.1／2.0.0-alpha.1／2.0.0-alpha.0／1.12.2／1.12.1／1.12.0／1.11.0／1.10.2／1.10.1／1.10.0／1.9.2／1.9.1／1.9.0／1.8.0／1.7.1／1.7.0／1.6.1／1.6.0／1.5.4／1.5.3／1.5.2／1.5.1／1.5.0／1.4.3／1.4.2／1.4.1／1.4.0／1.3.2／1.3.1／1.3.0／1.2.0／1.1.0／1.0.1／1.0.0／0.32.1／0.31.0／0.30.0／0.29.0／0.28.0／0.25.0 同住一张表', () => {
     expect(Object.keys(RELEASE_NOTES)).toEqual([
+      '2.0.0',
       '2.0.0-beta.2',
       '2.0.0-beta.1',
       '2.0.0-alpha.1',
@@ -57,26 +58,31 @@ describe('release-notes（M1-188 数据源）', () => {
       '0.28.0',
       '0.25.0',
     ])
-    // 2.0.0-beta.2 两条（R4-3/R4-4，2026-12-24）：M4 主机迁移内部 beta——只写已落项事实
+    // 2.0.0 两条（M4 收口，2026-12-28）：2.0.0 正式版——Tauri 2 真壳重构完成 + 已知缺口如实列
+    expect(RELEASE_NOTES['2.0.0']).toEqual([
+      '2.0.0 正式版：Tauri 2 真壳重构完成——Windows 与 macOS 安装包（NSIS 自定义模板、Programs\\Feiye 安装目录、uninstall-HEHYMD.exe），导出 HTML 本地图内联，全局搜索、文件监听、md-asset 本地图与远程图代取，表格格内编辑，状态栏「扉页」，macOS ad-hoc 签名',
+      '已知缺口：PDF 导出与打印（R1-4 延后 2.0.1）、右键菜单弹层与复制图片、文件监听 notify 轮询；Windows 未签名、macOS 未公证',
+    ])
+    // 2.0.0-beta.2 两条（R4-3/R4-4，2026-12-24）随 2.0.0 升版降为历史组第一、原字面一字不动：M4 主机迁移内部 beta——只写已落项事实
     // （51 条 Tauri 命令：settings/journal/首帧 boot、workspace 9、附件/assets、search/远程图/md-asset/
     // 监听、关窗/菜单/诊断/启动/剪贴板）；已知缺口如实列；不对外发布。
     expect(RELEASE_NOTES['2.0.0-beta.2']).toEqual([
       'M4 主机迁移内部 beta：设置与崩溃恢复日志、首帧启动快照、工作区文件树、附件与图片白名单、全局搜索、远程图代取、md-asset 本地图协议、外部改动监听、关窗确认、应用菜单、诊断、启动计时与剪贴板接入 Tauri 真壳，不对外发布',
       '已知缺口：右键菜单弹层与复制图片、远程图片部分、文件监听（notify）、PDF 导出与打印仍未接或未验；macOS 留正式版验证',
     ])
-    // 2.0.0-beta.1 两条（R3-10，2026-12-22）随 2.0.0-beta.2 升版降为历史组第一、原字面一字不动：M3 编辑器/UI 对齐内部 beta——只写已落项事实
+    // 2.0.0-beta.1 两条（R3-10，2026-12-22）随 2.0.0-beta.2 升版降为历史组第二、原字面一字不动：M3 编辑器/UI 对齐内部 beta——只写已落项事实
     // （Tauri 真壳外壳/原生菜单/单实例、导出 HTML 原生另存为、大纲与文内锚点接 Rust 核心）；
     // 图片/远程图/附件/搜索/PDF 仍待 M4；不对外发布；不写未实现的功能说明。
     expect(RELEASE_NOTES['2.0.0-beta.1']).toEqual([
       'M3 编辑器/UI 对齐内部 beta：Tauri 真壳窗口外壳、原生菜单与单实例，导出 HTML 改为原生另存为，大纲与文内锚点接入 Rust 核心，不对外发布',
       '图片、远程图片、附件、全局搜索与 PDF 导出仍待 M4 迁移，本版未包含',
     ])
-    // 2.0.0-alpha.1 一条（R2-6，2026-12-22）随 2.0.0-beta.1 升版降为历史组第二、原字面一字不动：
+    // 2.0.0-alpha.1 一条（R2-6，2026-12-22）随 2.0.0-beta.1 升版降为历史组第三、原字面一字不动：
     // 只写事实——Rust 核心迁移内部基线，md-core/export oracle 34/34 对齐、功能尚未切到前端生产、不对外发布。
     expect(RELEASE_NOTES['2.0.0-alpha.1']).toEqual([
       'Rust 核心迁移内部基线：md-core/export oracle 34/34 对齐，功能尚未切到前端生产，不对外发布',
     ])
-    // 2.0.0-alpha.0 一条随 alpha.1 升版降为历史组第三、原字面一字不动（2026-12-21 内部基线）。
+    // 2.0.0-alpha.0 一条随 alpha.1 升版降为历史组第四、原字面一字不动（2026-12-21 内部基线）。
     expect(RELEASE_NOTES['2.0.0-alpha.0']).toEqual([
       'Rust 重构内部基线：工程骨架已建，功能尚在迁移，不对外发布',
     ])
@@ -280,7 +286,7 @@ describe('release-notes（M1-188 数据源）', () => {
    * 整块不渲染，而这块 e2e 零覆盖——357 条全绿也照不出来，只能等真机暴露。
    * 断言不写死版本字面量：升版只改 `apps/desktop/package.json`，这条自动跟。
    */
-  it('表键必须含 apps/desktop/package.json 的 version（当前 manifest=2.0.0-beta.2；升版漏加键在这里红，不等真机）', () => {
+  it('表键必须含 apps/desktop/package.json 的 version（当前 manifest=2.0.0；升版漏加键在这里红，不等真机）', () => {
     const manifest = JSON.parse(
       readFileSync(fileURLToPath(new URL('../../package.json', import.meta.url)), 'utf8'),
     ) as { version: string }
@@ -290,11 +296,12 @@ describe('release-notes（M1-188 数据源）', () => {
   })
 
   it('notesFor 精确命中当前版本，返回表里那一组（不复制、不排序、不过滤）', () => {
-    expect(notesFor('2.0.0-beta.2')).toBe(RELEASE_NOTES['2.0.0-beta.2'])
+    expect(notesFor('2.0.0')).toBe(RELEASE_NOTES['2.0.0'])
     expect(notesFor('0.29.0')).toBe(RELEASE_NOTES['0.29.0'])
   })
 
   it('历史组同样能按精确键取到（数据层不按「是不是当前版」做区分）', () => {
+    expect(notesFor('2.0.0-beta.2')).toBe(RELEASE_NOTES['2.0.0-beta.2'])
     expect(notesFor('2.0.0-beta.1')).toBe(RELEASE_NOTES['2.0.0-beta.1'])
     expect(notesFor('2.0.0-alpha.1')).toBe(RELEASE_NOTES['2.0.0-alpha.1'])
     expect(notesFor('2.0.0-alpha.0')).toBe(RELEASE_NOTES['2.0.0-alpha.0'])
@@ -320,8 +327,9 @@ describe('release-notes（M1-188 数据源）', () => {
     expect(notesFor('0.29.0-beta')).toBeNull()
   })
 
-  it('historyFor 排除当前版本：2.0.0-beta.2 下剩 2.0.0-beta.1／2.0.0-alpha.1／2.0.0-alpha.0／1.12.2／1.12.1／1.12.0／1.11.0／1.10.2／1.10.1／1.10.0／1.9.2／1.9.1／1.9.0／1.8.0／1.7.1／1.7.0／1.6.1／1.6.0／1.5.4／1.5.3／1.5.2／1.5.1／1.5.0／1.4.3／1.4.2／1.4.1／1.4.0／1.3.2／1.3.1／1.3.0／1.2.0／1.1.0／1.0.1／1.0.0／0.32.1／0.31.0／0.30.0／0.29.0／0.28.0／0.25.0 三十九组，新→旧', () => {
-    expect(historyFor('2.0.0-beta.2')).toEqual([
+  it('historyFor 排除当前版本：2.0.0 下剩 2.0.0-beta.2／2.0.0-beta.1／2.0.0-alpha.1／2.0.0-alpha.0／1.12.2／1.12.1／1.12.0／1.11.0／1.10.2／1.10.1／1.10.0／1.9.2／1.9.1／1.9.0／1.8.0／1.7.1／1.7.0／1.6.1／1.6.0／1.5.4／1.5.3／1.5.2／1.5.1／1.5.0／1.4.3／1.4.2／1.4.1／1.4.0／1.3.2／1.3.1／1.3.0／1.2.0／1.1.0／1.0.1／1.0.0／0.32.1／0.31.0／0.30.0／0.29.0／0.28.0／0.25.0 四十组，新→旧', () => {
+    expect(historyFor('2.0.0')).toEqual([
+      { version: '2.0.0-beta.2', notes: RELEASE_NOTES['2.0.0-beta.2'] },
       { version: '2.0.0-beta.1', notes: RELEASE_NOTES['2.0.0-beta.1'] },
       { version: '2.0.0-alpha.1', notes: RELEASE_NOTES['2.0.0-alpha.1'] },
       { version: '2.0.0-alpha.0', notes: RELEASE_NOTES['2.0.0-alpha.0'] },
@@ -363,8 +371,9 @@ describe('release-notes（M1-188 数据源）', () => {
       { version: '0.28.0', notes: RELEASE_NOTES['0.28.0'] },
       { version: '0.25.0', notes: RELEASE_NOTES['0.25.0'] },
     ])
-    // 当前版本自己不会出现在历史里（反向也成立：0.25.0 视角下剩 2.0.0-beta.2／2.0.0-beta.1／2.0.0-alpha.1／2.0.0-alpha.0／1.12.2／1.12.1／1.12.0／1.11.0／1.10.2／1.10.1／1.10.0／1.9.2／1.9.1／1.9.0／1.8.0／1.7.1／1.7.0／1.6.1／1.6.0／1.5.4／1.5.3／1.5.2／1.5.1／1.5.0／1.4.3／1.4.2／1.4.1／1.4.0／1.3.2／1.3.1／1.3.0／1.2.0／1.1.0／1.0.1／1.0.0／0.32.1／0.31.0／0.30.0／0.29.0／0.28.0）。
+    // 当前版本自己不会出现在历史里（反向也成立：0.25.0 视角下剩 2.0.0／2.0.0-beta.2／2.0.0-beta.1／2.0.0-alpha.1／2.0.0-alpha.0／1.12.2／1.12.1／1.12.0／1.11.0／1.10.2／1.10.1／1.10.0／1.9.2／1.9.1／1.9.0／1.8.0／1.7.1／1.7.0／1.6.1／1.6.0／1.5.4／1.5.3／1.5.2／1.5.1／1.5.0／1.4.3／1.4.2／1.4.1／1.4.0／1.3.2／1.3.1／1.3.0／1.2.0／1.1.0／1.0.1／1.0.0／0.32.1／0.31.0／0.30.0／0.29.0／0.28.0）。
     expect(historyFor('0.25.0').map((entry) => entry.version)).toEqual([
+      '2.0.0',
       '2.0.0-beta.2',
       '2.0.0-beta.1',
       '2.0.0-alpha.1',
@@ -410,6 +419,7 @@ describe('release-notes（M1-188 数据源）', () => {
 
   it('historyFor 从同一张表派生：非表内版本拿到全部键、新→旧', () => {
     expect(historyFor('0.27.0')).toEqual([
+      { version: '2.0.0', notes: RELEASE_NOTES['2.0.0'] },
       { version: '2.0.0-beta.2', notes: RELEASE_NOTES['2.0.0-beta.2'] },
       { version: '2.0.0-beta.1', notes: RELEASE_NOTES['2.0.0-beta.1'] },
       { version: '2.0.0-alpha.1', notes: RELEASE_NOTES['2.0.0-alpha.1'] },
@@ -456,6 +466,7 @@ describe('release-notes（M1-188 数据源）', () => {
 
   it('historyFor(null) 也把表里所有键当历史（无当前版本时不排除任何键）', () => {
     expect(historyFor(null).map((entry) => entry.version)).toEqual([
+      '2.0.0',
       '2.0.0-beta.2',
       '2.0.0-beta.1',
       '2.0.0-alpha.1',
@@ -511,7 +522,10 @@ describe('release-notes（M1-188 数据源）', () => {
     expect(compareVersionDesc('2.0.0-alpha.1', '2.0.0-alpha.0')).toBeLessThan(0)
     expect(compareVersionDesc('2.0.0-alpha.0', '2.0.0-alpha.1')).toBeGreaterThan(0)
     expect(compareVersionDesc('2.0.0-alpha.0', '1.12.2')).toBeLessThan(0)
-    // 2.0.0-beta.2 排在 2.0.0-beta.1 与 2.0.0-beta.1-r3 前；2.0.0-beta.1 排在 2.0.0-alpha.1 前（预发布标识逐段比）；正式版排在预发布版前
+    // 2.0.0 正式版排在 2.0.0-beta.2 前；2.0.0-beta.2 排在 2.0.0-beta.1 与 2.0.0-beta.1-r3 前；2.0.0-beta.1 排在 2.0.0-alpha.1 前（预发布标识逐段比）；正式版排在预发布版前
+    expect(compareVersionDesc('2.0.0', '2.0.0-beta.2')).toBeLessThan(0)
+    expect(compareVersionDesc('2.0.0-beta.2', '2.0.0')).toBeGreaterThan(0)
+    expect(compareVersionDesc('2.0.0', '2.0.0-beta.1-r3')).toBeLessThan(0)
     expect(compareVersionDesc('2.0.0-beta.2', '2.0.0-beta.1')).toBeLessThan(0)
     expect(compareVersionDesc('2.0.0-beta.1', '2.0.0-beta.2')).toBeGreaterThan(0)
     expect(compareVersionDesc('2.0.0-beta.2', '2.0.0-beta.1-r3')).toBeLessThan(0)
@@ -529,10 +543,11 @@ describe('release-notes（M1-188 数据源）', () => {
       '0.9.0',
     ])
     expect(
-      ['1.12.2', '2.0.0-alpha.0', '2.0.0-alpha.1', '2.0.0-beta.1', '2.0.0-beta.1-r3', '2.0.0-beta.2'].sort(
+      ['1.12.2', '2.0.0-alpha.0', '2.0.0-alpha.1', '2.0.0-beta.1', '2.0.0-beta.1-r3', '2.0.0-beta.2', '2.0.0'].sort(
         compareVersionDesc,
       ),
     ).toEqual([
+      '2.0.0',
       '2.0.0-beta.2',
       '2.0.0-beta.1-r3',
       '2.0.0-beta.1',
