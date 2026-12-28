@@ -66,8 +66,13 @@ const FORMAT_IDS = [
   'format.italic',
   'format.strike',
   'format.inlineCode',
+  'format.underline',
   'format.highlight',
+  'format.superscript',
+  'format.subscript',
   'format.clear',
+  'format.selectFormatText',
+  'format.comment',
 ]
 const PARAGRAPH_IDS = [
   'block.body',
@@ -248,6 +253,8 @@ const TABLE_1COL = ['前置段落。', '', '| 只列 |', '| --- |', '| x |'].joi
 
 /** 表格档九项 + 三条分组分隔线（插入 4｜删行删列 2｜对齐 3｜删表格 1），与 Core tableMenu 逐项对照。 */
 const TABLE_IDS = [
+  'format',
+  '---',
   'tableInsertRowAbove',
   'tableInsertRowBelow',
   'tableInsertColumnLeft',
@@ -340,7 +347,7 @@ test.describe('M1-2：右键菜单表格档（浏览器模式，桥直读产品�
     expect(typeof model?.hit.to).toBe('number')
     expect(specIds(model?.items ?? [])).toEqual(TABLE_IDS)
     for (const id of TABLE_IDS) {
-      if (id === '---') continue
+      if (id === '---' || id === 'format') continue
       expect(itemOf(model?.items ?? [], id)?.disabled, `体部 cell 的 ${id} 应可用`).toBe(false)
     }
 
