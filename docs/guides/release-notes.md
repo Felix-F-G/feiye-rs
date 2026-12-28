@@ -2,6 +2,29 @@
 
 > 面向用户的版本变更记录，随版本累积（0.6.0 起记；更早版本的出包与验收账见对应票面与 `tests/manual/` 清单）。认包以 SHA-256 为准；构建产物在 `release/`（不进库），安装与便携运行说明见 [portable-guide.md](portable-guide.md)。
 
+## 2.0.1（2026-12-28）
+
+> 2.0.1 = 2.0.0 + **Tauri 渲染层自绘右键菜单**（R7-1，A 方案：复用 TS 版右键菜单模型；不改 52 命令/18 事件、不加依赖）。Windows 为主验收；macOS 按锋哥 2026-12-28 指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.1-acceptance.md`。
+
+### 变更
+
+- **右键菜单（R7-1，A 方案）**：Tauri 右键不再走 WebView 原生菜单 → 渲染层自绘菜单（`ContextMenu.tsx`），模型复用 `buildContextMenu`：撤销/重做/剪切/复制/粘贴/全选/复制为 Markdown/复制为 HTML；**格式 11 条**（加粗/斜体/删除线/行内代码/下划线/高亮/上标/下标/清除格式/选中当前格式文本/注释）；**段落 12 条**；**插入 7 条**；表格手术（插行/列、删行/列、对齐、删表）；链接/图片档；格内档 12 条行内命令。
+- 交互：点项执行并关、禁用项不触发、Esc/点菜单外关、子菜单悬停/点击展开、fixed 定位右键点、菜单超长滚动。
+- Electron 仍走原生 `Menu.popup`；浏览器仍原生右键菜单（不回归）。
+- 已知缺口：**复制图片**（`host_menu_copy_image` 仍 Err，菜单项置灰）、**打印/PDF**（R1-4，下一版）、notify 轮询、Windows 未签名、mac 未公证。
+
+### 包身份（本版出包笔）
+
+- **打包 HEAD ＝ `d812f308f143f4b616e262314ea2399f3e4934c1`**（`rewrite`；run `52215648106`；Release `v2.0.1` id `500304019`）。
+- **Windows**：`Feiye-2.0.1-setup-x64.exe`／**8,451,208 B**／SHA-256 `401302eea495df6a93573189ececa133f601f7c062ff11b6bda68be29d318ef4`（未签名 → SmartScreen 更多信息→仍要运行）。
+- **macOS**：dmg `Feiye-2.0.1-aarch64.dmg`／**11,083,741 B**／SHA-256 `42e2f541cfd06cb6f5c5f62784419243fa45c3a5a8107f28d7aef0d9fc46c9cc`；zip `Feiye-2.0.1-aarch64-app.zip`／**10,397,407 B**／SHA-256 `443bc9eb0209c7920d88ce0c4de9af9d0ed89b0b07daae3969b87179df5f1928`；ad-hoc 签名、未公证（首次右键打开/`xattr -dr com.apple.quarantine`）。
+- **test-docs**：`2.0.1-test-docs.zip`／**2,811 B**／SHA-256 `3b368126d40a67eaa939421158c3e6b518f86648761340b9aa7f113bf90ff3f9`（`2.0.1-acceptance.md` 清单头已填产物四数 + `使用说明.txt`）；`DIST-IDENTITY.json` / `DIST-IDENTITY-macos.json`；`r4-samples.zip`；`SHA256SUMS.txt`。
+
+### 已知与边界
+
+- 复制图片到剪贴板：`host_menu_copy_image` 仍 Err → 菜单项置灰（不假装成功）；打印/PDF：`host_files_export_pdf` 未注册（R1-4 下一版）；notify 轮询；Windows 未签名；mac 未公证；DOCX/WiX 不判。
+- 2.0.1 候选池/后续：`docs/parity/2.0.1-candidates.md`；复盘：`docs/retro/2.0.0-retro.md`。
+
 ## 2.0.0（2026-12-28）
 
 > 2.0.0 正式版 = Tauri 2 + Rust 重构（`feiye-rs`）；功能面对齐 1.12.2，安装/升级/数据迁移按旧口径；**Windows 主验收 R1..R10 全对；macOS 抽样 M-1..M-4 全对（2026-12-28 锋哥回填；含 dmg 安装启动/状态栏/标签条拖动/系统菜单栏/导出/宽表/双击 .md 冷热 open-file）；其余 mac E 组按 2026-12-28 指示假设通过（不逐格回填；如有问题另发）**。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.0-acceptance.md`。
