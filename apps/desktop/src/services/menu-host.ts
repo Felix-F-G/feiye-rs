@@ -221,7 +221,33 @@ export function createMenuHost(options: MenuHostOptions): MenuHost {
     // M1-54 病根二：分派＋through() 包装（原先是唯一未接 through 的桥调用——白名单
     // throw 被 void 吞成静默无反应）。预览 Ctrl+点击入口（App.openLink）共用本通道。
     openExternal: (url) => through(() => runOpenLink(url, options, rendererHost), '打开链接失败', rendererHost),
-    copyText: (text) => through(() => rendererHost.copyText?.(text), '复制失败', rendererHost),
+    // R7-1 修（2.0.2 C-6）：Windows 组策略可禁用 PowerShell（os error 786）→ 宿主写剪贴板失败；
+    // 回落 WebView 的 navigator.clipboard.writeText（菜单点击是用户手势；localhost/tauri 安全上下文）。
+    copyText: (text) =>
+      through(
+        async () => {
+          try {
+            if (rendererHost.copyText) {
+              await rendererHost.copyText(text)
+              return
+            }
+          } catch (error) {
+            const fallback = navigator.clipboard?.writeText
+            if (typeof fallback === 'function') {
+              await fallback.call(navigator.clipboard, text)
+              return
+            }
+            throw error
+          }
+          if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+            await navigator.clipboard.writeText(text)
+            return
+          }
+          throw new Error('当前环境不支持写剪贴板')
+        },
+        '复制失败',
+        rendererHost,
+      ),
     // M1-53 机制B（editor-core 唯一新 seam）：「复制图片路径」等图片动作交 host 前的
     // 宿主解析器；docPath 每次调用现取，不缓存（切标签/未保存即时生效）。
     resolveImagePath: (src) => resolveImageSrc(src, options.docPath()),
