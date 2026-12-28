@@ -2,6 +2,41 @@
 
 > 面向用户的版本变更记录，随版本累积（0.6.0 起记；更早版本的出包与验收账见对应票面与 `tests/manual/` 清单）。认包以 SHA-256 为准；构建产物在 `release/`（不进库），安装与便携运行说明见 [portable-guide.md](portable-guide.md)。
 
+## 2.0.0（2026-12-28）
+
+> 2.0.0 正式版 = Tauri 2 + Rust 重构（`feiye-rs`）；功能面对齐 1.12.2，安装/升级/数据迁移按旧口径；**Windows 为主验收，macOS 按锋哥 2026-12-28 指示假设通过（不逐格回填；如有问题另发）**。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.0-acceptance.md`。
+
+### 变更
+
+- **技术栈重构**：Electron → **Tauri 2 + Rust**（`fye-md-core`/`fye-export`/`fye-host`/`fye-ipc`/`fye-app` + 保留 React/TS/CM6 编辑器/UI）；52 条 IPC 命令 51 条接线（`host_files_export_pdf` 归 R1-4 延后）；包体从旧 Electron ~120 MB（setup）/127 MB（mac zip）降到 **Windows setup 8.4 MB / macOS dmg 11.1 MB / zip 10.4 MB**。
+- **Windows 安装器对齐旧 1.12.2**：默认安装目录 `%LOCALAPPDATA%\Programs\Feiye`（卸载旧版后不再被旧注册表带回 `...\扉页`）；卸载器 `uninstall-HEHYMD.exe`；Uninstall 注册键 `HKCU\...\Uninstall\HEHYMD`；卸载确认页「删除应用数据」勾选后删 `%APPDATA%\HEHYMD` + `%LOCALAPPDATA%\HEHYMD`，不勾选保留；开始菜单「卸载 扉页」；旧名 `HEHYMD.exe`/旧快捷方式清理；1.12.2 覆盖升级沿用原目录。
+- **macOS 安装包**：dmg + zip 双发（r4 起每次打包同发 Windows + macOS）；ad-hoc 签名（未公证；首次右键打开或 `xattr -dr com.apple.quarantine`）；系统菜单栏 + 原设计（无命令栏/应用名 Feiye）；标签条空区可拖窗；双击 `.md` open-file（冷/热，r10）。
+- **编辑/导出/搜索/监听/图片**：导出 HTML 本地相对图内联（`md-asset://` + CORS）与远程图代取；本地图编辑期/拖图；表格格内编辑打字不跳、Ctrl+S 纵向不跳、宽表横向不跳最左；跨文件搜索/外部改动轮询监听/工作区/附件/剪贴板图片；关窗确认、崩溃恢复、设置/最近。
+- **界面**：状态栏首段「扉页」（不再显示 Tauri/Electron）；应用菜单入口 Windows 为工具栏最右「⋯ 菜单」、mac 走系统菜单栏；命令面板 **Ctrl+Shift+P / Cmd+Shift+P**（Ctrl+K 仍是链接）；图标 B（圆角蓝底半开门扇+红把）；宽表/长表滚动保护。
+- **数据与迁移**：`%APPDATA%\HEHYMD`（mac `~/Library/Application Support/HEHYMD`）沿用；旧 `md-studio` 目录一次性只读复制迁移；设置 v1/v2→v3 兼容；旧仓 1.12.x 只修 P0、数据两线共用可互切/回滚（见 [old-repo-1.12.x-maintenance.md](old-repo-1.12.x-maintenance.md)）。
+
+### 包身份（本版出包笔）
+
+- **打包 HEAD ＝ `c9b9d41f81be7ef4d84bdc133e6e27e7d58d0907`**（`rewrite`；run `52199087670`；Release `v2.0.0`）。
+- **Windows 安装包（主交付）**：`Feiye-2.0.0-setup-x64.exe`／**8,449,873 B**／SHA-256 `0cbda8e8765b5f167767ba0fa8bb73cee28959867d8d63487f1271b2b5ea6e9b`／未签名（SmartScreen → 更多信息→仍要运行）。
+- **macOS（Apple Silicon）**：dmg `Feiye-2.0.0-aarch64.dmg`／**11,083,533 B**／SHA-256 `0652adb92a6b8f7702037c1a315af9809a79e7318cf9bde4b0a46e022e45e0ba`；zip `Feiye-2.0.0-aarch64-app.zip`／**10,396,252 B**／SHA-256 `e63cd9b8c648208bb1547120c4a94277882f7f6990dbf166c37a40d79c4ccd93`／**ad-hoc 签名、未公证**（首次右键打开/`xattr -dr com.apple.quarantine`）；最低 macOS 13。
+- **test-docs**：`2.0.0-test-docs.zip`／**5,355 B**／SHA-256 `41d254a41c88238bf354330e4ac15a29167e61c6a90ab3ecd3d6bdb13a97b691`／2 条目（`2.0.0-acceptance.md`（清单头已填本版产物四数）+ `使用说明.txt`；清单头 HEAD 取发布提交 c9b9d41，包内构建 HEAD 记 `dadff33`（本地发布提交，与 c9b9d41 同树））；`DIST-IDENTITY.json`（Win）/ `DIST-IDENTITY-macos.json`（mac）；`r4-samples.zip`；`SHA256SUMS.txt`。
+- **四数**：Windows setup `8,449,873` / `0cbda8e8765b5f167767ba0fa8bb73cee28959867d8d63487f1271b2b5ea6e9b` / 1 / `c9b9d41f81be7ef4d84bdc133e6e27e7d58d0907`；mac dmg/zip 四数见 `DIST-IDENTITY-macos.json`。
+
+### 安装与首次打开
+
+- Windows：直接覆盖 r10/beta.2 或旧 1.12.2（见 `tests/manual/2.0.0-acceptance.md` R1/R2）；SmartScreen 提示属预期（未签名）。
+- macOS：首次打开见 [macos-first-run.md](macos-first-run.md)；未公证。
+- 升级前请完全退出「扉页」；数据在 `%APPDATA%\HEHYMD`（删数据勾选才会删）。
+
+### 已知与边界（不判/延后）
+
+- **打印/PDF**：`host_files_export_pdf` 未注册、`exportPdf=null`（R1-4 未落，**延后 2.0.1**，见 `docs/parity/2.0.1-candidates.md`）；DOCX 旧 1.12.2 无 → 不判。
+- **右键菜单弹层/复制为图片**：`host_menu_popup`/`host_menu_copy_image` 明确 Err，Tauri 右键走原生 WebView 菜单 → 不判/后续；**`notify` 文件监听**：当前轮询后端（100ms + 250ms 去抖 + 500ms 自写忽略）→ 不判/后续。
+- **Windows 代码签名**：锋哥决定暂不做（未签名包，SmartScreen 提示属预期）；**macOS 公证**：未做（ad-hoc 签名）；**WiX**：按裁定 NSIS 为主，不判/延后。
+- **R1-3/R1-6 探针**：系统菜单/快捷键、中文 IME/高 DPI 未单独收口（随真机回归抽样）→ 不判；mac 真机 E 组按锋哥 2026-12-28 指示假设通过（未逐格回填）。
+- **已知缺口与 2.0.1 候选**：见 `docs/parity/2.0.1-candidates.md`；复盘见 `docs/retro/2.0.0-retro.md`；旧仓维护见 [old-repo-1.12.x-maintenance.md](old-repo-1.12.x-maintenance.md)。
+
 ## 1.12.0（2026-12-09）
 
 ### 变更
