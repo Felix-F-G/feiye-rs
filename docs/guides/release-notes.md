@@ -2,6 +2,29 @@
 
 > 面向用户的版本变更记录，随版本累积（0.6.0 起记；更早版本的出包与验收账见对应票面与 `tests/manual/` 清单）。认包以 SHA-256 为准；构建产物在 `release/`（不进库），安装与便携运行说明见 [portable-guide.md](portable-guide.md)。
 
+## 2.0.2（2026-12-28）
+
+> 2.0.2 = 2.0.1 + 四项修复（右键二级菜单、菜单焦点/撤销、剪贴板回落、表格下跳）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.2-acceptance.md`。
+
+### 变更
+
+- **右键二级菜单弹不出（C-2/C-3/C-4）**：`.context-menu` 父容器 `overflow-y: auto` 裁掉右侧 `left:100%` 的格式/段落/插入子菜单 → 改 `overflow: visible`；格式 11 条/段落 12 条/插入 7 条可弹出。
+- **表格手术 Ctrl+Z 不能撤销（C-5）**：菜单点击后焦点留按钮、卸载后落 body → `contextMenuExtension` 执行完菜单项后焦点回编辑器（格内编辑面不抢 textarea 焦点）。
+- **复制链接不生效（C-6）**：Windows 组策略禁 PowerShell（`写剪贴板失败：管理员用策略规则…os error 786`）→ `copyText` 回落 `navigator.clipboard.writeText`（用户手势 + localhost 安全上下文）；复制链接地址/复制为 Markdown/复制图片路径都走这条。
+- **表格下跳（左键点最后一行必跳）**：`focusTableCellEditor` 的 `editor.select()` 在 WebView2 下可能滚动容器 → `select()` 后同步还 `scrollTop` 到点击前值（不碰 scrollLeft、不加 rAF；m1-259 ⑦ 零位移契约不变）。
+- 其余同 2.0.1：Tauri 自绘右键菜单（格式/段落/插入、表格手术、链接/图片、复制为 MD/HTML、格内档）；Electron/浏览器不回归。
+
+### 包身份（本版出包笔）
+
+- **打包 HEAD ＝ `2f5e8d704645bb7507d297d377e7e207b00d6fe3`**（`rewrite`；run `52248265360`；Release `v2.0.2` id `500543783`）。
+- **Windows**：`Feiye-2.0.2-setup-x64.exe`／**8,453,999 B**／SHA-256 `dc4b6c29421caa70579a6a926f939f0fba9b5aec213958d88e3f574270e92906`（未签名 → SmartScreen 更多信息→仍要运行）。
+- **macOS**：dmg `Feiye-2.0.2-aarch64.dmg`／**11,083,404 B**／SHA-256 `f187630a05751d583da88247dcf7c673cf2786c4418f538c6c0172a65424d929`；zip `Feiye-2.0.2-aarch64-app.zip`／**10,398,221 B**／SHA-256 `b29b90a3e2072385e683ebdb5920718263c8a921412e8ed9578743dc2cce68c8`；ad-hoc 签名、未公证。
+- **test-docs**：`2.0.2-test-docs.zip`／**2,262 B**／SHA-256 `6f832d24552cebbc9d1cbb74f358e33888acefb7413c95e388d76aedeb2ba6fc`（`2.0.2-acceptance.md` 清单头已填产物四数 + `使用说明.txt`）；`DIST-IDENTITY.json` / `DIST-IDENTITY-macos.json`；`r4-samples.zip`；`SHA256SUMS.txt`。
+
+### 已知与边界
+
+- 复制图片（`host_menu_copy_image` 仍 Err，置灰）；打印/PDF（R1-4，下一版）；notify 轮询；Windows 未签名；mac 未公证；DOCX/WiX 不判。
+
 ## 2.0.1（2026-12-28）
 
 > 2.0.1 = 2.0.0 + **Tauri 渲染层自绘右键菜单**（R7-1，A 方案：复用 TS 版右键菜单模型；不改 52 命令/18 事件、不加依赖）。Windows 为主验收；macOS 按锋哥 2026-12-28 指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.1-acceptance.md`。

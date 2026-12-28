@@ -29,3 +29,4 @@ Tauri 2.0.0 右键走原生 WebView 菜单（`host_menu_popup`/`copy_image` 明�
 
 - 2026-12-28 锋哥定 A 方案（渲染层自绘，复用 TS 模型；不新增命令/事件/依赖）；typecheck + menu-host(30)/context-menu/App.format-menu 测试 124 passed + ContextMenu.test 2 passed + build:web 绿；待 run/2.0.1 真机。
 - 2026-12-28 **2.0.1 已发**（Release id 500304019；run 49 `52215648106` 全绿；Win 8,451,208 B `401302ee…8ef4`；mac dmg 11,083,741 B `42e2f541…c9cc` + zip 10,397,407 B `443bc9eb…1928`；test-docs 2,811 B `3b368126…f3f9`）；待锋哥 Windows 真机验 C-1..C-8（右键自绘菜单/格式 11 条/段落插入/格内档/表格手术/链接图片/Esc 点外/回归）+ mac 抽样。
+- 2026-12-28 **2.0.2 已发**（Release id 500543783；run 52 `52248265360` 全绿；Win 8,453,999 B `dc4b6c29…2906`；mac dmg 11,083,404 B `f187630a…d929` + zip 10,398,221 B `b29b90a3…68c8`；test-docs 2,262 B `6f832d24…a6fc`）；含 C-2/3/4 子菜单 overflow 修、C-5 焦点/撤销、C-6 剪贴板回落、表格下跳 focusTableCellEditor scrollTop 修；待锋哥 2.0.2 真机一次验（F-1..F-7）。
