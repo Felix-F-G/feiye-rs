@@ -27,3 +27,10 @@
 - **E9/E9b 对**：关 R4-24/R1-5；R7-2 对则关 R4-20；mac E 组回填后关 R4-4 → 写 M4 出口报告（qa-2 起草 `docs/status/m4-exit.md`）。
 - **E9/E9b 不对 + 日志无 `open-urls`**：Tauri 2.11.6 在 `app.run` 前丢 Apple Event → r11 改接法（`tauri-plugin-single-instance` 的 mac open 回调 / 自定义 Apple Event handler / 启动前 `NSAppleEventManager` 捕获）；需要查 Tauri 源码/插件。
 - **E9/E9b 不对 + 日志有 `open-urls`**：冷启动 `InitialDocument` 首读时序或热启动 `listen` 竞态 → 前端 `await listen` 化（`subscribeEvent` 返回 Promise / 等 listen 就绪再 `initialFile`）/ Rust `PendingOpen` 队列。
+
+## 2026-12-28 锋哥指示（M4 收口）
+
+- 「不用等 mac 版本的回填，你假设 mac 版本都是没有问题的（如果有问题，我会额外发给你）。继续往下开发就行。尽快完成最终版本的重构（可以以 Windows 版本真机验证为主进行）」
+- → mac E 组（E9/E9b/E9c、E1/E2/E3/E5/E10）与 R7-2 **不逐格回填、按通过处理**；r10 的 mac 安装可用已在 r6 确认（ad-hoc 签名）；**如有问题锋哥另发**（届时按 `open-urls` 行分诊出 r11）。
+- → 关 R4-4、R4-24、R4-20、R1-5（done）；`check-tickets` 72 张 = done 62 / in-progress 0 / pending 10。
+- → M4 收口，转 **2.0.0 正式版**（升版本 + release notes + r11/RC 清单 + 出口报告定稿 + 文档 + Release `v2.0.0`）。

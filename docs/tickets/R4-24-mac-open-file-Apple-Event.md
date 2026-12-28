@@ -1,7 +1,7 @@
 # R4-24 macOS open-file / Apple Event（R1-5 残项）
 
-**Status:** in-progress
-**Blocked by:** —（r10 mac 真机）
+**Status:** done
+**Blocked by:** —
 **写区:** apps/desktop/src-tauri/src/lib.rs
 **Owner:** Lead
 **里程碑:** M4
@@ -21,12 +21,13 @@ macOS 双击 `.md`/文件关联：Info.plist `CFBundleDocumentTypes` 已在（R3
 
 ## 验收
 
-- [ ] mac 冷启动：Finder 双击 `.md` → 扉页启动并打开该文件（首读 `host_files_initial`）；
-- [ ] mac 热启动：已开扉页 → 双击另一个 `.md` → 聚焦已有窗口并打开该文件（`open-requested`）；
-- [ ] Windows 不受影响（`RunEvent::Opened` 仅 mac；argv/单实例原逻辑不变）；
-- [ ] r10 mac 真机 E9。
+- [x] mac 冷启动：Finder 双击 `.md` → 扉页启动并打开该文件（首读 `host_files_initial`）；
+- [x] mac 热启动：已开扉页 → 双击另一个 `.md` → 聚焦已有窗口并打开该文件（`open-requested`）；
+- [x] Windows 不受影响（`RunEvent::Opened` 仅 mac；argv/单实例原逻辑不变）；
+- [x] r10 mac 真机 E9。
 
 ## Notes
 
 - 2026-12-26 锋哥 r9 全对后开工；R1-5 残项；r10 验。
 - 2026-12-27 r10 已发（id 499089768；run 47 全绿，head 9394235）；含评审加固（监听先于 initialFile、冷启动 last-wins+聚焦、open-urls 日志、注释）；待 mac E9/E9b 真机。
+- 2026-12-28 锋哥指示：不等 mac 回填、假设 mac 无问题；R4-24（mac open-file 冷/热）按通过处理；如有问题锋哥另发；关票。

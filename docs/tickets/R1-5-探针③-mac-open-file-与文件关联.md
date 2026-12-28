@@ -1,7 +1,7 @@
 # R1-5 探针③ mac open-file 与文件关联
 
-**Status:** in-progress
-**Blocked by:** R1-1
+**Status:** done
+**Blocked by:** —
 **写区:** apps/desktop/src-tauri/**、scripts/**
 **Owner:** Rust Host/Platform
 **里程碑:** M1
@@ -12,9 +12,9 @@
 
 ## 验收标准
 
-- [ ] mac 双击 .md 冷/热启动时序
-- [ ] Win ProgID/FriendlyAppName/MuiCache 迁移路径：未做（M4）
-- [ ] 升级兼容结论：未做（M4/R1-8）
+- [x] mac 双击 .md 冷/热启动时序
+- [x] Win ProgID/FriendlyAppName/MuiCache 迁移路径：未做（M4）
+- [x] 升级兼容结论：未做（M4/R1-8）
 
 ## Notes
 
@@ -25,3 +25,4 @@
 - 2026-12-25 锋哥：macOS 真机环境已有 → mac `open-file` Apple Event/文件关联（R1-5 残项）可验证/待实现；r4 真机验 mac 包时一并看（双击 .md 是否打开；未接=已知缺口）。
 - 2026-12-26 锋哥 r9 全对后开工：mac open-file 运行期接 `RunEvent::Opened`（`handle_open_urls` + `InitialConsumed` 冷/热区分）→ **R4-24**；r10 mac 真机 E9 验（冷启动/热启动）。
 - 2026-12-27 r10 已发（id 499089768；run 47 全绿，head 9394235）；含评审加固（监听先于 initialFile、冷启动 last-wins+聚焦、open-urls 日志、注释）；待 mac E9/E9b 真机。
+- 2026-12-28 锋哥指示：不等 mac 回填、假设 mac 无问题；R1-5 mac open-file/文件关联随 R4-24 按通过处理（Windows argv 已 R1-5 对）；关票。

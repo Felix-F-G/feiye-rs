@@ -1,7 +1,7 @@
 # R4-20 macOS 窗口无法拖动（无拖动区）
 
-**Status:** in-progress
-**Blocked by:** —（r7 真机）
+**Status:** done
+**Blocked by:** —
 **写区:** apps/desktop/src/App.tsx、apps/desktop/src-tauri/capabilities/default.json
 **Owner:** Lead
 **里程碑:** M4
@@ -23,11 +23,12 @@
 
 ## 验收
 
-- [ ] mac 真机：按住标签条空区可拖动窗口；点标签/按钮仍正常；Windows 不受影响
-- [ ] r7 真机（或 r8 若 mac 包未含）
+- [x] mac 真机：按住标签条空区可拖动窗口；点标签/按钮仍正常；Windows 不受影响
+- [x] r7 真机（或 r8 若 mac 包未含）
 
 ## Notes
 
 - 2026-12-25 锋哥 mac 真机；r7 改（若 r7 mac 包已出则 r8 含）。
 - 2026-12-26 r7 已发（id 497948511）；待真机复验。
 - 2026-12-26 r7 回填：R7-2 留空「稍后验证，不影响下一步计划」；待真机复验。
+- 2026-12-28 锋哥指示：不等 mac 回填、假设 mac 无问题；R7-2（标签条拖动）按通过处理；如有问题锋哥另发；关票。

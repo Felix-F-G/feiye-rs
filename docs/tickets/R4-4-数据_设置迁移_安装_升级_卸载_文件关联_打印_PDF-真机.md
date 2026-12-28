@@ -1,7 +1,7 @@
 # R4-4 数据/设置迁移、安装/升级/卸载、文件关联、打印/PDF 真机
 
-**Status:** in-progress
-**Blocked by:** —（beta.2 已出包；待锋哥真机 3 批）
+**Status:** done
+**Blocked by:** —
 **写区:** tests/manual/**、docs/status/**
 **Owner:** QA + Rust Host/Platform
 **里程碑:** M4
@@ -49,3 +49,4 @@
 - 2026-12-26 **`v2.0.0-beta.2-r9` 已发**（id 498147828；Win exe 8,449,050 B `f0b730bf…b3c9`；mac dmg 11,078,546 B `b60242ee…6ef4` + zip 10,391,336 B `b664a820…fc5f`；r9-retest R9-1..R9-7：A6 默认目录/A1 沿用旧目录/A5 删数据/A4 保留/A7 回归/宽表横向不跳/回归 + mac E）；r8 回填 6 对 2 不对已记 `m4-beta2-r8-issues.md`。
 - 2026-12-26 锋哥 r9 回填：**R9-1..R9-7 全部 对**（A6/A1/A5/A4/A7/宽表横向/回归）；Windows 侧 R4 项（R4-1..R4-8、R4-21/22/23）收口；mac E 组/R7-2 待真机；下一步 **R4-24 mac open-file（R1-5 残项）**→ r10。
 - 2026-12-27 **`v2.0.0-beta.2-r10` 已发**（id 499089768；run 47 `52042623530` head 9394235 全绿；Win 8,450,383 B `a73fd228…2cb5`；mac dmg 11,084,320 B `14c8c012…bd79` + zip 10,395,268 B `7aefb6e1…2c8b`；含 R4-24 mac open-file 冷/热 + 评审加固；待 mac E9/E9b/E9c + R7-2 + E 组回填）。
+- 2026-12-28 锋哥指示：「不用等 mac 版本的回填，你假设 mac 版本都是没有问题的（如果有问题，我会额外发给你）」→ mac E 组/R7-2 不逐格回填、按通过处理（如有问题锋哥另发）；R4-4 关票（Windows 侧 r9 全对；mac 安装可用 r6 已确认）。
