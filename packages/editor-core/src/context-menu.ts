@@ -498,11 +498,25 @@ function clipboardItems(overrides: KeyOverrides): MenuSpec[] {
 }
 
 function formatMenu(overrides: KeyOverrides): MenuSubmenuSpec {
+  // R7-1 修（2.0.3 F-1）：右键「格式」子菜单对齐命令栏格式面板 11 条（旧 TS 只有 6 条：
+  // 缺下划线/上标/下标/选中当前格式文本/注释）——「功能要对齐 TS 版本，包括格式菜单中的所有功能」。
   return {
     kind: 'submenu',
     id: 'format',
     label: '格式',
-    items: ['format.bold', 'format.italic', 'format.strike', 'format.inlineCode', 'format.highlight', 'format.clear'].flatMap((name) => {
+    items: [
+      'format.bold',
+      'format.italic',
+      'format.strike',
+      'format.inlineCode',
+      'format.underline',
+      'format.highlight',
+      'format.superscript',
+      'format.subscript',
+      'format.clear',
+      'format.selectFormatText',
+      'format.comment',
+    ].flatMap((name) => {
       const item = commandItem(name, overrides)
       return item ? [item] : []
     }),
@@ -782,7 +796,10 @@ export function buildContextMenu(hit: MenuHit, ctx: MenuContext): MenuSpec[] {
     // m1-308：格编辑面开着（有无选区都算）→ 格内档：12 条行内命令可用，块级与
     // 格内容不下的项置灰。执行面按 textarea 分流，绝不打到正文选区。
     if (hit.cellEditorOpen || hit.cellEditorSelection) return cellMenu(hit, overrides)
-    return tableMenu(hit)
+    // R7-1 修（2.0.3 F-1）：表格档（未进格内编辑态）原先只有表格手术 9 项；锋哥 2.0.2 真机
+    // 右键表格内文字要用「格式→加粗/上标/下标/高亮」——表格档前挂通用「格式」子菜单（11 条，
+    // 与正文右键同一模型），手术 9 项保留在后；格内编辑态仍走 cellMenu（12 条行内命令）。
+    return [formatMenu(overrides), { kind: 'separator' }, ...tableMenu(hit)]
   }
   // #W343：围栏代码块内 → 收敛档，不走三子菜单全量（判定见 resolveMenuTargetAt）。
   if (hit.tier === 'generic' && hit.fencedCode) return fencedCodeMenu()

@@ -28,6 +28,7 @@ import {
   type MenuHit,
   type MenuHost,
   type MenuItemSpec,
+  type MenuSubmenuSpec,
   type MenuSpec,
 } from './context-menu'
 import type { WidgetDescriptor, WidgetRegistry } from './widget-api'
@@ -352,7 +353,7 @@ describe('buildContextMenu：菜单模型（纯函数）', () => {
     const formatLabels = (submenuOf('格式')?.items ?? []).map((item) =>
       'label' in item ? item.label : '---',
     )
-    expect(formatLabels).toEqual(['加粗', '斜体', '删除线', '行内代码', '高亮', '清除格式'])
+    expect(formatLabels).toEqual(['加粗', '斜体', '删除线', '行内代码', '下划线', '高亮', '上标', '下标', '清除格式', '选中当前格式文本', '注释'])
     const strike = submenuOf('格式')?.items.find(
       (item): item is Extract<MenuItemSpec, { kind: 'item' }> =>
         item.kind === 'item' && item.command === 'format.strike',
@@ -446,7 +447,7 @@ describe('buildContextMenu：菜单模型（纯函数）', () => {
     // m1-289：Ctrl-e 让给「选中当前格式文本」，高亮零键、菜单不再显示键位提示。
     expect(highlights[0]?.shortcut).toBeUndefined()
     const labels = (format?.items ?? []).map((item) => ('label' in item ? item.label : '---'))
-    expect(labels.indexOf('高亮')).toBe(labels.indexOf('行内代码') + 1)
+    expect(labels.indexOf('高亮')).toBe(labels.indexOf('下划线') + 1)
     view.destroy()
   })
 
@@ -478,7 +479,7 @@ describe('buildContextMenu：菜单模型（纯函数）', () => {
     // accelerator 从命令表现取：m1-294 判据 4 后 win 列是 `Ctrl-\`（`shortcutOf` 把单字符段大写不了反斜杠，原样）。
     expect(clears[0]?.shortcut).toBe('Ctrl+\\')
     const labels = (format?.items ?? []).map((item) => ('label' in item ? item.label : '---'))
-    expect(labels.indexOf('清除格式')).toBe(labels.indexOf('高亮') + 1)
+    expect(labels.indexOf('清除格式')).toBe(labels.indexOf('下标') + 1)
     view.destroy()
   })
 
@@ -869,9 +870,28 @@ describe('resolveMenuTargetAt：widget 态 DOM → 源码行列映射（M1-2）'
   })
 })
 
-describe('buildContextMenu：表格档模型（M1-2）', () => {
-  test('九项齐：插行×2、插列×2、删行/删列、对齐×3、删表格，无剪贴板无子菜单', () => {
+describe('buildContextMenu：表格档模型（M1-2 + R7-1 格式子菜单）', () => {
+  test('表格档：格式子菜单（11 条）在表格手术九项之前', () => {
     const items = buildContextMenu(tableHit(), menuCtx)
+    const submenu = items.find((item): item is MenuSubmenuSpec => item.kind === 'submenu')
+    expect(submenu?.id).toBe('format')
+    expect(
+      submenu?.items
+        .filter((item): item is MenuItemSpec => item.kind === 'item')
+        .map((item) => item.id),
+    ).toEqual([
+      'format.bold',
+      'format.italic',
+      'format.strike',
+      'format.inlineCode',
+      'format.underline',
+      'format.highlight',
+      'format.superscript',
+      'format.subscript',
+      'format.clear',
+      'format.selectFormatText',
+      'format.comment',
+    ])
     const ids = items
       .filter((item): item is MenuItemSpec => item.kind === 'item')
       .map((item) => item.id)
@@ -887,7 +907,6 @@ describe('buildContextMenu：表格档模型（M1-2）', () => {
       'tableAlignRight',
       'tableDelete',
     ])
-    expect(items.some((item) => item.kind === 'submenu')).toBe(false)
     expect(JSON.stringify(items)).not.toContain('复制为')
   })
 
@@ -1206,8 +1225,8 @@ describe('#W341-B 菜单模型：格编辑面选区优先', () => {
     ])
   })
 
-  test('cellEditorSelection 缺省（无选中）→ 表格九项逐位原样', () => {
-    expect(idsOf(buildContextMenu(tableHit(), menuCtx))).toEqual(NINE_IDS)
+  test('cellEditorSelection 缺省（无选中）→ 格式子菜单 + 表格九项（R7-1）', () => {
+    expect(idsOf(buildContextMenu(tableHit(), menuCtx))).toEqual(['format', '---', ...NINE_IDS])
   })
 })
 

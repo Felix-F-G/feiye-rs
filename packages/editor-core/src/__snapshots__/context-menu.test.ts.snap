@@ -106,10 +106,31 @@ exports[`buildContextMenu：菜单模型（纯函数） > generic 快照（elect
         "shortcut": "Ctrl+Shift+\`",
       },
       {
+        "command": "format.underline",
+        "id": "format.underline",
+        "kind": "item",
+        "label": "下划线",
+        "shortcut": "Ctrl+U",
+      },
+      {
         "command": "format.highlight",
         "id": "format.highlight",
         "kind": "item",
         "label": "高亮",
+        "shortcut": undefined,
+      },
+      {
+        "command": "format.superscript",
+        "id": "format.superscript",
+        "kind": "item",
+        "label": "上标",
+        "shortcut": undefined,
+      },
+      {
+        "command": "format.subscript",
+        "id": "format.subscript",
+        "kind": "item",
+        "label": "下标",
         "shortcut": undefined,
       },
       {
@@ -118,6 +139,20 @@ exports[`buildContextMenu：菜单模型（纯函数） > generic 快照（elect
         "kind": "item",
         "label": "清除格式",
         "shortcut": "Ctrl+\\",
+      },
+      {
+        "command": "format.selectFormatText",
+        "id": "format.selectFormatText",
+        "kind": "item",
+        "label": "选中当前格式文本",
+        "shortcut": "Ctrl+E",
+      },
+      {
+        "command": "format.comment",
+        "id": "format.comment",
+        "kind": "item",
+        "label": "注释",
+        "shortcut": undefined,
       },
     ],
     "kind": "submenu",
@@ -293,8 +328,95 @@ exports[`buildContextMenu：菜单模型（纯函数） > generic 快照（elect
 ]
 `;
 
-exports[`buildContextMenu：表格档模型（M1-2） > 表格档快照（electron） 1`] = `
+exports[`buildContextMenu：表格档模型（M1-2 + R7-1 格式子菜单） > 表格档快照（electron） 1`] = `
 [
+  {
+    "id": "format",
+    "items": [
+      {
+        "command": "format.bold",
+        "id": "format.bold",
+        "kind": "item",
+        "label": "加粗",
+        "shortcut": "Ctrl+B",
+      },
+      {
+        "command": "format.italic",
+        "id": "format.italic",
+        "kind": "item",
+        "label": "斜体",
+        "shortcut": "Ctrl+I",
+      },
+      {
+        "command": "format.strike",
+        "id": "format.strike",
+        "kind": "item",
+        "label": "删除线",
+        "shortcut": "Alt+Shift+5",
+      },
+      {
+        "command": "format.inlineCode",
+        "id": "format.inlineCode",
+        "kind": "item",
+        "label": "行内代码",
+        "shortcut": "Ctrl+Shift+\`",
+      },
+      {
+        "command": "format.underline",
+        "id": "format.underline",
+        "kind": "item",
+        "label": "下划线",
+        "shortcut": "Ctrl+U",
+      },
+      {
+        "command": "format.highlight",
+        "id": "format.highlight",
+        "kind": "item",
+        "label": "高亮",
+        "shortcut": undefined,
+      },
+      {
+        "command": "format.superscript",
+        "id": "format.superscript",
+        "kind": "item",
+        "label": "上标",
+        "shortcut": undefined,
+      },
+      {
+        "command": "format.subscript",
+        "id": "format.subscript",
+        "kind": "item",
+        "label": "下标",
+        "shortcut": undefined,
+      },
+      {
+        "command": "format.clear",
+        "id": "format.clear",
+        "kind": "item",
+        "label": "清除格式",
+        "shortcut": "Ctrl+\\",
+      },
+      {
+        "command": "format.selectFormatText",
+        "id": "format.selectFormatText",
+        "kind": "item",
+        "label": "选中当前格式文本",
+        "shortcut": "Ctrl+E",
+      },
+      {
+        "command": "format.comment",
+        "id": "format.comment",
+        "kind": "item",
+        "label": "注释",
+        "shortcut": undefined,
+      },
+    ],
+    "kind": "submenu",
+    "label": "格式",
+  },
+  {
+    "kind": "separator",
+  },
   {
     "builtin": "tableInsertRowAbove",
     "id": "tableInsertRowAbove",
