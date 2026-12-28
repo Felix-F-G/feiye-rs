@@ -26,3 +26,4 @@
 - 2026-12-26 锋哥 r9 全对后开工：mac open-file 运行期接 `RunEvent::Opened`（`handle_open_urls` + `InitialConsumed` 冷/热区分）→ **R4-24**；r10 mac 真机 E9 验（冷启动/热启动）。
 - 2026-12-27 r10 已发（id 499089768；run 47 全绿，head 9394235）；含评审加固（监听先于 initialFile、冷启动 last-wins+聚焦、open-urls 日志、注释）；待 mac E9/E9b 真机。
 - 2026-12-28 锋哥指示：不等 mac 回填、假设 mac 无问题；R1-5 mac open-file/文件关联随 R4-24 按通过处理（Windows argv 已 R1-5 对）；关票。
+- 2026-12-28 **2.0.0 RC mac 抽样 M-1..M-4 全部「对」**（锋哥回填：dmg 安装启动、状态栏「扉页」/图标 B/标签条拖动/系统菜单栏/Cmd+Shift+P/原设计、导出 HTML/本地图/拖图/宽表、**双击 .md 冷/热 open-file**）；R4-24/R4-20/R1-5/R4-4 的 mac 项由「假设通过」升级为「已对（抽样）」。
