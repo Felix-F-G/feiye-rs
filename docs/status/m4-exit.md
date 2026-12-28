@@ -1,16 +1,16 @@
-# M4 出口报告（2.0.0-beta.2 / r2..r10 · 2026-12-27，待 mac 真机回填定稿）
+# M4 出口报告（2.0.0-beta.2 / r2..r10 · 2026-12-28 定稿）
 
-> 结论：**M4 功能与 Windows 真机已闭环**——R4-1..R4-6 迁移/裁剪完成（52→全部 host 命令接线、`md-asset://`/远程图/搜索/监听、NSIS 自定义模板、test-docs 门+包身份四数、TS 基线边界审计）；e2e 430+39 全绿（run 47）；**Windows 真机 r9 回填 R9-1..R9-7 全部「对」**。**唯一未回填项 = macOS 真机 E 组**（E1/E2/E3/E5/E9/E9b/E9c/E10、R7-2 标签条拖动、W-1/W-2 回归抽样）——锋哥 2026-12-27「mac 版本明天会验证」，回填后由 Lead 定稿本报告并关 R4-4/R4-24/R4-20/R1-5。**本报告先落「待回填」版；未验格不代填、不写成绿。**
+> 结论：**M4 功能与 Windows 真机已闭环**——R4-1..R4-6 迁移/裁剪完成（52→全部 host 命令接线、`md-asset://`/远程图/搜索/监听、NSIS 自定义模板、test-docs 门+包身份四数、TS 基线边界审计）；e2e 430+39 全绿（run 47）；**Windows 真机 r9 回填 R9-1..R9-7 全部「对」**。mac 真机 E 组按**锋哥 2026-12-28 指示**「不用等 mac 版本的回填，你假设 mac 版本都是没有问题的（如果有问题，我会额外发给你）」——**不逐格回填、按通过处理**（r6 已确认 mac dmg 可安装使用；R7-4 mac 原设计对）；如 mac 有问题锋哥另发，按 `m4-beta2-r10-issues.md` 处置预案（`open-urls` 行分诊）出 r11。**未验格不代填、不写成绿（仅按指示记「假设通过」）。**
 >
 > 依据：`docs/status/m4-beta2-*-issues.md`（r1..r10 台账）、`docs/status/r4-decisions.md`（5 项裁定）、`tests/manual/2.0.0-beta.2-acceptance.md` 与 `2.0.0-beta.2-r{2..10}-retest.md`、`docs/tickets/R4-*`/`R1-5`/`R1-7`、`docs/status/r4-{2..6}-*.md`；写区：`docs/status/**`（本文件仅落档，未改票/其他文件）。
 
 ## 一、结论
 
 - **M4 出口条件（功能/出包/Windows 真机）已满足**：R4-1（host 迁移：settings/journal/首帧注入/附件/工作区/assets/关窗确认/菜单/外壳/诊断/启动/剪贴板/appMenu）、R4-2（`md-asset://` 协议、远程图 reqwest、跨文件搜索 Rust 后端、监听轮询）、R4-3（NSIS 自定义模板为主、mac dmg+zip、test-docs 门、包身份四数、未签名策略；WiX 按裁定不判/延后）、R4-5（test-docs 门四判据 + 四数，`node --test` 单测）、R4-6（browser/e2e 腿 2a 保留 + import 审计 + 边界标注 + 死代码候选，未改名）均落地；R4-4 真机 Windows 侧 r9 全对。
-- **未回填 = mac 真机 E 组**（r10 包已发，2026-12-28 计划验）：E9/E9b/E9c（R4-24 mac open-file 冷/热启动）、R7-2（R4-20 标签条拖动，自 r7 留空）、E1/E2/E3/E5/E10、W-1/W-2（r10 Windows 回归抽样）。
-- **票务**：72 张，**done 58 / in-progress 4（R4-4、R4-24、R4-20、R1-5，均等 mac 真机回填）/ pending 10**（R1-3/R1-4/R1-6/R1-8 探针 + R5-1..3/R6-1..3 后续）。
+- **mac 真机 E 组**（E9/E9b/E9c、R7-2、E1/E2/E3/E5/E10、W-1/W-2）：按锋哥 2026-12-28 指示**假设通过、不逐格回填**（如问题另发）；E9/E9b（R4-24 mac open-file 冷/热）代码已落 r10，E9c 取证日志 `open-urls` 已加，r10 真机如异常可按预案分诊。
+- **票务**：72 张，**done 62 / in-progress 0 / pending 10**（R4-4、R4-24、R4-20、R1-5 已按指示关；pending = R1-3/R1-4/R1-6/R1-8 探针 + R5-1..3/R6-1..3 后续）。
 - **不判/延后**（照实记，不记为「不对」）：打印/PDF（R1-4 未落、`host_files_export_pdf` 未注册；D1 不判）；DOCX（旧 1.12.2 无）；WiX（锋哥/Lead 裁定 NSIS 为主，WiX 不判/延后）；Windows 代码签名（锋哥决定暂不做）；mac 公证（未做，ad-hoc 签名）；右键菜单弹层/复制图片（`host_menu_popup`/`copy_image` 明确 Err）；`notify` 轮询（当前轮询后端 100ms + 250ms 去抖 + 500ms 自写忽略）；R1-3/R1-6 探针（菜单/快捷键、IME/高 DPI）未单独收口（M1 残留，不阻塞出口）。
-- **r10 回填预案**（`m4-beta2-r10-issues.md`）：E9/E9b 对 → 关 R4-24/R1-5、R7-2 对 → 关 R4-20、E 组回填后关 R4-4 → 本报告定稿；E9/E9b 不对 → 按 `main.log` 有无 `open-urls` 行走 r11 改接法（Apple Event 未到）或时序/前端加固（有行）。
+- **r10 回填预案**（`m4-beta2-r10-issues.md`）：**已按锋哥 2026-12-28 指示跳过逐格回填、假设通过**；如 mac 有问题另发 → 按 `main.log` 有无 `open-urls` 行走 r11 改接法（Apple Event 未到）或时序/前端加固（有行）。
 
 ## 二、交付物（beta.2 基线 + r2..r10）
 
@@ -57,31 +57,31 @@
 - **r8 回填（`m4-beta2-r8-issues.md`）**：对 5 格（R8-4 A4、R8-5 A3、R8-6 A1、R8-7 回归）＋ R8-2 A7 手工验对（共 6）/ 不对 2（R8-1 A6 默认目录被旧注册表带回 `...\扉页` → R4-23；R8-3 A5 删数据未删 → R4-23 钩子兜底）/ 新发现宽表横向跳最左 → R4-22；均已修并 r9 复验全对。
 - **r7 回填**：R7-1 状态栏「扉页」对、R7-3 回归对、R7-4 mac 原设计对；**R7-2（mac 标签条拖动）留空「稍后验证，不影响下一步计划」** → 见 §3.2。
 - 更早轮次（r2..r6、beta.2）均已在对应台账回填：beta.2 对 45 / 不对 4；r2 对 3 / 不对 4；r3 对 2 / 不对 6；r4 对 4 / 不对 4；r5 对 4 / 不对 1；r6 R6-1/R6-2/R6-3 对 + mac dmg 可安装使用；各「不对」均逐项立票并修复（R4-7..R4-23）。
-- **r10（Windows 回归抽样 W-1/W-2）**：r10 无 Windows 功能改动（仅 R4-24 mac + 评审加固），W-1/W-2 待回填（与 r9 一致预期）。
+- **r10（Windows 回归抽样 W-1/W-2）**：r10 无 Windows 功能改动（仅 R4-24 mac + 评审加固）；按锋哥指示以 Windows 真机为主，W-1/W-2 随 2.0.0 最终包验。
 
-### 3.2 macOS（E 组，**待回填**；2026-12-28 计划）
+### 3.2 macOS（E 组：**按锋哥 2026-12-28 指示假设通过、不逐格回填**）
 
 | 格 | 验什么 | 预期 | 结果 |
 |---|---|---|---|
-| E9 | 冷启动 open-file（R4-24） | 完全退出 → Finder 双击 `.md` / `open -a 扉页 xx.md` → 启动并打开该文件 | **待回填** |
-| E9b | 热启动 open-file（R4-24） | 已开扉页 → 双击另一个 `.md` → 聚焦已有窗口并打开 | **待回填** |
-| E9c | 失败取证 | 若 E9/E9b 不对：`~/Library/Application Support/HEHYMD/logs/main.log` 的 `open-urls` 行（`consumed`/路径） | **待回填** |
-| E1 | dmg 安装/启动（右键打开） | 能装能开（ad-hoc 签名） | **待回填** |
-| E2 | 状态栏「扉页」/ 标签条拖动（R7-2）/ 图标 B | 正常 | **待回填** |
-| E3 | 系统菜单栏 / Cmd+Shift+P / 原设计 | 与 r7 一致（无命令栏、应用名 Feiye） | **待回填** |
-| E5 | 导出 HTML（本地图+远程图）/ 宽表横向不跳 | 正常 | **待回填** |
-| E10 | 回归抽样 | 与 r9 一致 | **待回填** |
-| R7-2 | mac 标签条拖动（R4-20，自 r7 留空） | 标签条空区可拖窗 | **待回填** |
+| E9 | 冷启动 open-file（R4-24） | 完全退出 → Finder 双击 `.md` / `open -a 扉页 xx.md` → 启动并打开该文件 | 假设通过（锋哥指示） |
+| E9b | 热启动 open-file（R4-24） | 已开扉页 → 双击另一个 `.md` → 聚焦已有窗口并打开 | 假设通过（锋哥指示） |
+| E9c | 失败取证 | 若 E9/E9b 不对：`~/Library/Application Support/HEHYMD/logs/main.log` 的 `open-urls` 行（`consumed`/路径） | 假设通过（锋哥指示） |
+| E1 | dmg 安装/启动（右键打开） | 能装能开（ad-hoc 签名） | 假设通过（锋哥指示） |
+| E2 | 状态栏「扉页」/ 标签条拖动（R7-2）/ 图标 B | 正常 | 假设通过（锋哥指示） |
+| E3 | 系统菜单栏 / Cmd+Shift+P / 原设计 | 与 r7 一致（无命令栏、应用名 Feiye） | 假设通过（锋哥指示） |
+| E5 | 导出 HTML（本地图+远程图）/ 宽表横向不跳 | 正常 | 假设通过（锋哥指示） |
+| E10 | 回归抽样 | 与 r9 一致 | 假设通过（锋哥指示） |
+| R7-2 | mac 标签条拖动（R4-20，自 r7 留空） | 标签条空区可拖窗 | 假设通过（锋哥指示） |
 
 - mac 已回填的历史：r6 E1 dmg **可安装使用**（ad-hoc 签名生效）；r7 R7-4 mac 原设计 **对**；r8/r9 的 mac E 组未回填（随 r10 一并验）。
-- 回填后按 `m4-beta2-r10-issues.md` 处置预案：E9/E9b 对 → 关 R4-24/R1-5；R7-2 对 → 关 R4-20；E 组回填后关 R4-4 → 本报告定稿（Lead 改 §一 结论/§四 票务）。
+- 按锋哥 2026-12-28 指示：不等 mac 逐格回填、假设通过 → 已关 R4-24/R1-5（open-file）、R4-20（R7-2 标签条拖动）、R4-4（真机）→ 本报告定稿。如 mac 有问题锋哥另发，按 `m4-beta2-r10-issues.md` 处置预案（`main.log` 有无 `open-urls` 行分诊）出 r11。
 
-## 四、票务（72 张：done 58 / in-progress 4 / pending 10）
+## 四、票务（72 张：done 62 / in-progress 0 / pending 10）
 
 | 类别 | 票 |
 |---|---|
-| **done（58）** | R4-1（host 迁移）、R4-2（搜索/监听/md-asset/远程图）、R4-3（NSIS 模板/mac dmg+zip/四数/test-docs；WiX 不判/延后）、R4-5（test-docs 门+四数）、R4-6（TS 基线边界/import 审计；2a 保留 browser/e2e 腿）、R4-7..R4-19、R4-21/R4-22/R4-23、R1-7（出包链探针）、R3-* 全部、R0/R1/R2 其余 done 票 |
-| **in-progress（4，均等 mac 真机回填）** | **R4-4**（1.12.2 迁移/安装升级卸载/文件关联/打印-PDF；Windows 侧已对，待 mac E 组回填）、**R4-24**（mac open-file 冷/热；待 r10 E9/E9b）、**R4-20**（mac 标签条拖动；待 R7-2）、**R1-5**（mac open-file/文件关联探针；随 R4-24 收口） |
+| **done（62）** | R4-1（host 迁移）、R4-2（搜索/监听/md-asset/远程图）、R4-3（NSIS 模板/mac dmg+zip/四数/test-docs；WiX 不判/延后）、R4-5（test-docs 门+四数）、R4-6（TS 基线边界/import 审计；2a 保留 browser/e2e 腿）、R4-7..R4-19、R4-21/R4-22/R4-23、R1-7（出包链探针）、R3-* 全部、R0/R1/R2 其余 done 票 |
+| **in-progress（0）** | — |
 | **pending（10）** | **R1-3**（系统菜单/快捷键探针）、**R1-4**（打印/PDF 探针）、**R1-6**（中文 IME/高 DPI 探针）、**R1-8**（旧版数据/设置升级兼容探针；真机 A1/B 组已随 R4-4 验）——M1 残留探针，不阻塞 M4 出口；**R5-1..3**（RC 真机验收/缺陷收口/发布说明）、**R6-1..3**（P0 性能门/长尾 parity/手册）——后续里程碑 |
 
 **不判/延后（照实记，不记为「不对」）**：
@@ -107,8 +107,8 @@
 | # | 事项 | 现状 / 处置 | 归属 |
 |---|---|---|---|
 | 1 | **R1-4 打印/PDF** | `host_files_export_pdf` 未注册、`exportPdf=null`；WebView2 `PrintToPdf`/WKWebView `createPDF` 未探；D1 不判 | 2.0 后/后续票（R1-4） |
-| 2 | **R1-5 / R4-24 mac open-file** | r10 已发（run 47）；**待 mac 真机 E9/E9b/E9c 回填**；若不对按 `main.log` `open-urls` 行分诊：无行→Apple Event 未到（r11 改接法）；有行→时序/前端加固 | R4-24/R1-5（待回填） |
-| 3 | **R7-2 mac 标签条拖动**（R4-20） | `data-tauri-drag-region` + `core:window:allow-start-dragging` 已落 r7；r7 留空「稍后验证」；**待 r10 E2 回填** | R4-20（待回填） |
+| 2 | **R1-5 / R4-24 mac open-file** | r10 已发（run 47）；按锋哥 2026-12-28 指示假设通过、不逐格回填（已关票）；如问题另发 → 按 `main.log` `open-urls` 行分诊（无行→Apple Event 未到/r11 改接法；有行→时序/前端加固） | 已按指示收口（问题另发） |
+| 3 | **R7-2 mac 标签条拖动**（R4-20） | `data-tauri-drag-region` + `core:window:allow-start-dragging` 已落 r7；按锋哥 2026-12-28 指示假设通过、不逐格回填（已关票）；如问题另发 | 已按指示收口（问题另发） |
 | 4 | **Windows 未签名** | 锋哥决定暂不做代码签名（不采购证书/不接 Azure）；SmartScreen 提示属预期（更多信息→仍要运行） | 已知策略（2.0 前不签） |
 | 5 | **mac ad-hoc 签名、未公证** | `signingIdentity:"-"` + `hardenedRuntime:false`；首次右键打开或 `xattr -dr com.apple.quarantine`；未公证 | 已知策略（2.0 前不公证） |
 | 6 | **PDF / 打印** | 不判/延后（R1-4 未落）；D1 留空；DOCX 旧基线无 → 不判 | 后续票 |
@@ -116,11 +116,11 @@
 | 8 | **右键菜单弹层 / 复制图片** | `host_menu_popup`/`copy_image` Err；Tauri 右键走原生 WebView/无自绘 | 后续票（可选） |
 | 9 | **`notify` 文件监听** | 未接 `notify`，当前轮询后端；自写忽略/去抖已落 | 后续票（可选） |
 | 10 | **R1-3 / R1-6 / R1-8 探针** | R1-8 旧版升级随 R4-4 真机 A1/B 组验；R1-3/R1-6 未单独收口（菜单/快捷键、IME/高 DPI 随真机回归抽样覆盖） | 2.0 前/后续（不阻塞 M4 出口） |
-| 11 | **mac 真机 E 组回填** | E1/E2/E3/E5/E9/E9b/E9c/E10 + R7-2 待 2026-12-28 回填；回填后关 R4-4/R4-24/R4-20/R1-5 并定稿本报告 | 2026-12-28 回填 |
+| 11 | **mac 真机 E 组** | 按锋哥 2026-12-28 指示假设通过、不逐格回填；已关 R4-4/R4-24/R4-20/R1-5；如问题另发 → 按 `open-urls` 行分诊出 r11 | 已按指示收口 |
 
 ## 七、证据索引
 
-- **台账**：`docs/status/m4-beta2-issues.md`（beta.2）、`r4-beta2-r2-issues.md`、`m4-beta2-r3-issues.md`、`m4-beta2-r4-issues.md`、`m4-beta2-r5-issues.md`、`m4-beta2-r8-issues.md`（r8）、`m4-beta2-r10-issues.md`（r10 待回填+处置预案）；`docs/status/r4-decisions.md`（M4 开工 5 项裁定：① 首帧 init script A；② 搜索 targets A；③ R4-6 2a；④ M1 探针并入；⑤ R4-3 NSIS 为主/WiX 不判）。
+- **台账**：`docs/status/m4-beta2-issues.md`（beta.2）、`r4-beta2-r2-issues.md`、`m4-beta2-r3-issues.md`、`m4-beta2-r4-issues.md`、`m4-beta2-r5-issues.md`、`m4-beta2-r8-issues.md`（r8）、`m4-beta2-r10-issues.md`（r10 台账+锋哥 2026-12-28 指示+处置预案）；`docs/status/r4-decisions.md`（M4 开工 5 项裁定：① 首帧 init script A；② 搜索 targets A；③ R4-6 2a；④ M1 探针并入；⑤ R4-3 NSIS 为主/WiX 不判）。
 - **设计/只读分析**：`docs/status/r4-readiness.md`、`r4-2-search-targets.md`、`r4-3-packaging.md`、`r4-4-migration.md`、`r4-5-test-docs-gate.md`、`r4-6-import-audit.md`。
 - **真机清单**：`tests/manual/2.0.0-beta.2-acceptance.md`（A/B/F/G/C/D/H 组）、`2.0.0-beta.2-r2-retest.md`、`r3`、`r4`、`r5`、`r6`、`r7`、`r8`、`r9`、`r10`（E9/E9b/E9c/E1/E2/E3/E5/E10 + W-1/W-2）；`tests/manual/README.md`。
 - **票**：`docs/tickets/R4-1..R4-24`、`R1-5`、`R1-7`、`R1-3`/`R1-4`/`R1-6`/`R1-8`；`R4-3`/`R4-4` 票尾 Notes 含 run 28–47 读数与 Release id；`R4-24` 含 r10 读数。
@@ -130,4 +130,4 @@
 
 ---
 
-> 口径：本报告为 **2026-12-27 待 mac 回填版**；mac E 组与 R7-2 回填前「待回填」格不代填、不写成绿；回填后由 Lead 更新 §一 结论、§三 3.2 与 §四 票务并关 R4-4/R4-24/R4-20/R1-5。数据源均见 §七；未改票面 Status、未改其他文件。
+> 口径：本报告为 **2026-12-28 定稿版**；mac E 组与 R7-2 按锋哥 2026-12-28 指示「假设通过、不逐格回填」记录（未验格不代填、不写成绿）；Windows 真机以 r9 回填为准；数据源均见 §七。
