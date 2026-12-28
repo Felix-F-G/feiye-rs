@@ -512,8 +512,15 @@ export function attachTableCellEditor(
 export function focusTableCellEditor(view: EditorView): void {
   const editor = view.contentDOM.querySelector(`textarea.${TABLE_CELL_EDITOR_CLASS}`)
   if (editor instanceof HTMLTextAreaElement) {
+    // R7-1 修（2.0.2 表格下跳）：左键点格后 `select()` 在 WebView2 下可能把滚动容器
+    // 滚到编辑面（点最后一行必跳）；focus 已 preventScroll，select 之后同步把 scrollTop
+    // 还回点击前的值（只在被滚动时还原；不碰 scrollLeft、不加 rAF——m1-259 ⑦ 零位移
+    // 契约保持：点击前/后最终 scrollTop 不变）。
+    const scroller = view.scrollDOM
+    const top = scroller.scrollTop
     editor.focus({ preventScroll: true })
     editor.select()
+    if (scroller.scrollTop !== top) scroller.scrollTop = top
   }
 }
 
