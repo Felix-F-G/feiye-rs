@@ -1101,7 +1101,11 @@ export function contextMenuExtension({ host }: { host: MenuHost }): Extension {
       void host.popupMenu(items, { x: event.clientX, y: event.clientY }).then((id) => {
         if (id == null) return
         const item = findMenuItem(items, id)
-        if (item) executeMenuItem(view, item, host, hit)
+        if (!item) return
+        executeMenuItem(view, item, host, hit)
+        // R7-1 修（2.0.1 C-5）：自绘菜单点击后焦点在菜单按钮上，执行完把焦点交回编辑器
+        // （格内编辑面开着时不抢 textarea 的焦点），否则 Ctrl+Z 不落到 CM6 的 undo。
+        if (activeCellEditor(view) === null) view.focus()
       })
       return true
     },

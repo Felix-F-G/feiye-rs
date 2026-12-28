@@ -3293,9 +3293,10 @@ html[data-platform='mac'] .tab__label {
   z-index: var(--shell-z-menu);
   min-width: 200px;
   max-width: 260px;
-  max-height: min(360px, calc(100vh - 16px));
   padding: 4px;
-  overflow-y: auto;
+  /* R7-1 修（2.0.1 C-2/3/4）：子菜单在右侧 absolute 弹出，父容器不能 overflow:hidden/auto，
+     否则被裁掉看不到（真机「无法弹出二级菜单」）；滚动只留给子菜单自身。 */
+  overflow: visible;
   border: 1px solid var(--shell-line, var(--md-divider));
   border-radius: var(--shell-radius-lg);
   background: var(--md-bg-raised);
