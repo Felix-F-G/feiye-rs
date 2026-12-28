@@ -1,0 +1,30 @@
+# R7-1 Tauri 渲染层自绘右键菜单（A 方案，对齐 TS 版格式菜单等）
+
+**Status:** in-progress
+**Blocked by:** —（2.0.1 真机）
+**写区:** packages/editor-core/src/context-menu.ts、apps/desktop/src/services/menu-host.ts、apps/desktop/src/ContextMenu.tsx、apps/desktop/src/App.tsx、apps/desktop/src/styles.css
+**Owner:** Lead
+**里程碑:** 2.0.1
+
+## 现象
+
+Tauri 2.0.0 右键走原生 WebView 菜单（`host_menu_popup`/`copy_image` 明确 Err），**没有旧 TS 版 1.12.2 的自绘右键菜单**（格式/段落/插入子菜单、表格手术、链接/图片动作、复制为图片等）——锋哥：「功能要对齐TS版本。包括『格式』菜单中的所有功能」。
+
+## 修法（A 方案：渲染层自绘，复用 TS 菜单模型；不改 52 命令/18 事件、不加依赖）
+
+- `editor-core/context-menu.ts`：`MenuRuntime` 加 `'tauri'`；`contextMenuExtension` 对 `tauri` 也接管（preventDefault + buildContextMenu + popupMenu(items, {x,y})）；`buildContextMenu` 模型零改（格式/段落/插入子菜单 31 条模型原样）；图片档「复制图片」仍按 `runtime==='electron'` 置灰（`host_menu_copy_image` 仍 Err）。
+- `services/menu-host.ts`：`MenuHostOptions` 加 `runtime?: 'electron'|'tauri'|'browser'` 与 `popupMenu?(items, position)`；`createMenuHost` 传 runtime/自绘 popup。
+- `apps/desktop/src/ContextMenu.tsx`：按 `MenuSpec[]` 自绘（item/separator/submenu；点项回 id、禁用不触发、Esc/点外关、fixed 定位右键点、子菜单悬停展开）；`styles.css` `.context-menu*`（token 色/圆角/阴影）。
+- `App.tsx`：`tauriPopupMenu`（Promise 等待点选/关闭）→ `createMenuHost({ runtime:'tauri', popupMenu: tauriPopupMenu })`；Tauri 也装配 `menuHost`（原来仅 electron）；根挂 `<ContextMenu>`。
+
+## 验收
+
+- [ ] Tauri 编辑器右键：出现自绘菜单（撤销/重做/剪切/复制/粘贴/全选/复制为 Markdown/HTML + 格式/段落/插入子菜单），格式子菜单 11 条、段落 12 条、插入 7 条（与 TS 版同模型）
+- [ ] 点菜单项执行（加粗/斜体/…/上标/下标；表格格内档 12 条行内命令；链接/图片档）
+- [ ] Esc/点外面关；子菜单可展开；禁用项不可点
+- [ ] Electron 仍走原生 Menu.popup（零回归）；浏览器仍原生右键菜单
+- [ ] 真机 2.0.1 清单
+
+## Notes
+
+- 2026-12-28 锋哥定 A 方案（渲染层自绘，复用 TS 模型；不新增命令/事件/依赖）；typecheck + menu-host(30)/context-menu/App.format-menu 测试 124 passed + ContextMenu.test 2 passed + build:web 绿；待 run/2.0.1 真机。

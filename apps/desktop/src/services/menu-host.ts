@@ -15,7 +15,7 @@
  *   未保存文档没有基准，原样上交，由主进程侧报错）；
  * - 不做 URL 解码、不改写大小写、不碰 OneDrive 语义。
  */
-import type { MenuHost } from '@md-studio/editor-core'
+import type { MenuHost, MenuSpec } from '@md-studio/editor-core'
 import {
   assetUrlToPath,
   dirName,
@@ -27,6 +27,16 @@ import { createCopyAsHtml, type CopyAsHtmlDeps } from './copy-as-html'
 
 export interface MenuHostOptions {
   readonly rendererHost: RendererHost
+  /** R7-1（A 方案）：tauri 走渲染层自绘菜单；缺省 electron。 */
+  readonly runtime?: 'electron' | 'tauri' | 'browser'
+  /**
+   * R7-1：自绘菜单弹层（tauri 传入；返回被点项 id / Esc 失焦 null）。
+   * 缺省回落 rendererHost.popupMenu（electron 原生 Menu.popup）。
+   */
+  readonly popupMenu?: (
+    items: readonly MenuSpec[],
+    position?: { readonly x: number; readonly y: number },
+  ) => Promise<string | null>
   /** 激活标签路径；未保存标签 null。每次动作现取，不缓存。 */
   readonly docPath: () => string | null
   /** 编辑器当前亮暗（导出同款单主题烤色，ADR-0005）。 */
@@ -203,8 +213,11 @@ export function createMenuHost(options: MenuHostOptions): MenuHost {
     ...(options.render ? { render: options.render } : {}),
   })
   return {
-    runtime: 'electron',
-    popupMenu: (items) => rendererHost.popupMenu?.(items) ?? Promise.resolve(null),
+    runtime: options.runtime ?? 'electron',
+    popupMenu: (items, position) =>
+      options.popupMenu
+        ? options.popupMenu(items, position)
+        : (rendererHost.popupMenu?.(items) ?? Promise.resolve(null)),
     // M1-54 病根二：分派＋through() 包装（原先是唯一未接 through 的桥调用——白名单
     // throw 被 void 吞成静默无反应）。预览 Ctrl+点击入口（App.openLink）共用本通道。
     openExternal: (url) => through(() => runOpenLink(url, options, rendererHost), '打开链接失败', rendererHost),

@@ -8,7 +8,7 @@ import {
   flushActiveTableCellEdit,
   isCellEditActive,
 } from '@md-studio/editor-core'
-import type { FindSnapshot } from '@md-studio/editor-core'
+import type { FindSnapshot, MenuSpec } from '@md-studio/editor-core'
 import type {
   AttachmentWriteResult,
   CapturedLineEndings,
@@ -169,6 +169,7 @@ import { historyFor, notesFor, type AboutHistoryEntry } from './shared/release-n
 import { VIRTUAL_WORKSPACE_ROOT } from '@renderer/services/virtual-workspace'
 import { formatRelative } from '@renderer/relative-time'
 import { createMenuHost } from '@renderer/services/menu-host'
+import { ContextMenu } from './ContextMenu'
 import { installCloseGuard } from '@renderer/services/close-guard'
 import { installExitFlush } from '@renderer/services/exit-flush'
 import { describeHostError, hasNativeFiles, readHostBridge } from '@renderer/services/electron-file-service'
@@ -909,22 +910,53 @@ export function App(): React.JSX.Element {
    * menuHost 只建一次，而 revealAnchor 要读到最新的 outline / 标签状态。
    */
   const revealAnchorRef = useRef<((anchor: string) => void) | null>(null)
-  const [menuHost] = useState(() =>
-    services.runtime === 'electron' && services.rendererHost.popupMenu !== undefined
-      ? createMenuHost({
-          rendererHost: services.rendererHost,
-          docPath: () => {
-            const id = storeRef.current.tabs.activeId
-            return id ? (tabOf(storeRef.current.tabs, id)?.pathHint ?? null) : null
+  // R7-1（A 方案）：Tauri 右键自绘菜单状态——`contextMenuExtension` → menuHost.popupMenu
+  // 返回 Promise；这里按右键点坐标挂 `<ContextMenu>`，点项/ Esc 后 resolve 并卸载。
+  const [contextMenu, setContextMenu] = useState<{
+    readonly items: readonly MenuSpec[]
+    readonly x: number
+    readonly y: number
+    readonly resolve: (id: string | null) => void
+  } | null>(null)
+  const tauriPopupMenu = useCallback(
+    (
+      items: readonly MenuSpec[],
+      position?: { readonly x: number; readonly y: number },
+    ): Promise<string | null> =>
+      new Promise((resolve) => {
+        setContextMenu({
+          items,
+          x: position?.x ?? 0,
+          y: position?.y ?? 0,
+          resolve: (id) => {
+            setContextMenu(null)
+            resolve(id)
           },
-          theme: () => appThemeRef.current,
-          sliceText: (from, to) => editorRef.current?.sliceText(from, to) ?? '',
-          openDocument: (absolutePath, meta) =>
-            openDocumentRef.current?.(absolutePath, meta) ?? Promise.resolve(),
-          openAnchor: (anchor) => revealAnchorRef.current?.(anchor),
         })
-      : null,
+      }),
+    [],
   )
+  const [menuHost] = useState(() => {
+    // Electron：原生 Menu.popup（rendererHost.popupMenu 在场）；
+    // Tauri：渲染层自绘（R7-1 A 方案；host_menu_popup 仍 Err，不走原生）；浏览器：null。
+    const tauri = services.runtime === 'tauri'
+    if (!tauri && !(services.runtime === 'electron' && services.rendererHost.popupMenu !== undefined)) {
+      return null
+    }
+    return createMenuHost({
+      rendererHost: services.rendererHost,
+      ...(tauri ? { runtime: 'tauri' as const, popupMenu: tauriPopupMenu } : {}),
+      docPath: () => {
+        const id = storeRef.current.tabs.activeId
+        return id ? (tabOf(storeRef.current.tabs, id)?.pathHint ?? null) : null
+      },
+      theme: () => appThemeRef.current,
+      sliceText: (from, to) => editorRef.current?.sliceText(from, to) ?? '',
+      openDocument: (absolutePath, meta) =>
+        openDocumentRef.current?.(absolutePath, meta) ?? Promise.resolve(),
+      openAnchor: (anchor) => revealAnchorRef.current?.(anchor),
+    })
+  })
 
   // 设置只有一个真值源：订阅 store，拖宽/折叠/主题/字号都从这里回流
   useEffect(() => settingsStore.subscribe(setSettings), [settingsStore])
@@ -5409,6 +5441,16 @@ export function App(): React.JSX.Element {
           {guideOpen ? <EfficiencyGuide onClose={closeGuide} entryRef={guideEntryRef} /> : null}
         </div>
       </footer>
+
+      {contextMenu ? (
+        <ContextMenu
+          items={contextMenu.items}
+          x={contextMenu.x}
+          y={contextMenu.y}
+          onPick={(id) => contextMenu.resolve(id)}
+          onClose={() => contextMenu.resolve(null)}
+        />
+      ) : null}
 
       {settingsPanelOpen ? (
         <div className="settings" role="dialog" aria-label="设置" data-testid="settings-panel">

@@ -3284,3 +3284,97 @@ html[data-platform='mac'] .tab__label {
 .palette__foot-hint {
   margin-left: auto;
 }
+
+/* ===== R7-1（A 方案）：Tauri 渲染层自绘右键菜单（.context-menu*）=====
+   模型来自 editor-core `buildContextMenu`（与旧 TS 版 Electron 原生菜单同一份条目）；
+   色/圆角/阴影/字号走 --md-* / --shell-* token（亮暗自动）；fixed 定位到右键点。 */
+.context-menu {
+  position: fixed;
+  z-index: var(--shell-z-menu);
+  min-width: 200px;
+  max-width: 260px;
+  max-height: min(360px, calc(100vh - 16px));
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: var(--shell-radius-lg);
+  background: var(--md-bg-raised);
+  color: var(--md-fg);
+  box-shadow: var(--shell-shadow-2);
+  font-size: var(--shell-font-size-sm);
+  overscroll-behavior: contain;
+  -webkit-app-region: no-drag;
+}
+
+.context-menu__subwrap {
+  position: relative;
+}
+
+.context-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 28px;
+  padding: 5px 12px;
+  border: none;
+  border-radius: var(--shell-radius-sm);
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: default;
+}
+
+.context-menu__item:hover:not(:disabled),
+.context-menu__item:focus-visible {
+  background: var(--md-bg-hover);
+  outline: none;
+}
+
+.context-menu__item:disabled {
+  opacity: 0.45;
+}
+
+.context-menu__label {
+  flex: auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.context-menu__accel {
+  flex: none;
+  color: var(--md-fg-muted);
+  font-size: 11px;
+}
+
+.context-menu__arrow {
+  flex: none;
+  color: var(--md-fg-muted);
+  font-size: 14px;
+  line-height: 1;
+}
+
+.context-menu__sep {
+  height: 1px;
+  margin: 4px 8px;
+  background: var(--md-divider);
+}
+
+.context-menu__submenu {
+  position: absolute;
+  top: -4px;
+  left: 100%;
+  z-index: 1;
+  min-width: 180px;
+  max-height: min(360px, calc(100vh - 16px));
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: var(--shell-radius-lg);
+  background: var(--md-bg-raised);
+  box-shadow: var(--shell-shadow-2);
+  overscroll-behavior: contain;
+}

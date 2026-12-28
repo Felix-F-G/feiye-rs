@@ -24,8 +24,8 @@ import { CELL_INLINE_COMMANDS, applyInlineFormatToCell, isCellInlineCommand } fr
 import { activeCellEditor, activeCellEditorWithSelection } from './table-edit'
 import { parseDocument, type SyntaxTree } from './scan'
 
-/** 菜单运行时：electron 走原生 Menu.popup；browser 保留浏览器原生菜单。 */
-export type MenuRuntime = 'electron' | 'browser'
+/** 菜单运行时：electron 走原生 Menu.popup；tauri 走渲染层自绘菜单（R7-1，A 方案）；browser 保留浏览器原生菜单。 */
+export type MenuRuntime = 'electron' | 'browser' | 'tauri'
 
 /**
  * 右键命中的档位。单档不并档；`from`/`to` 是该链接/图片/表格的源码区间，
@@ -154,7 +154,10 @@ export type MenuSpec = MenuItemSpec | MenuSeparatorSpec | MenuSubmenuSpec
  */
 export interface MenuHost {
   runtime: MenuRuntime
-  popupMenu(items: readonly MenuSpec[]): Promise<string | null>
+  popupMenu(
+    items: readonly MenuSpec[],
+    position?: { readonly x: number; readonly y: number },
+  ): Promise<string | null>
   openExternal(url: string): Promise<void> | void
   copyText(text: string): Promise<void> | void
   openPath?(path: string): Promise<void> | void
@@ -766,7 +769,8 @@ export function buildContextMenu(hit: MenuHit, ctx: MenuContext): MenuSpec[] {
       { ...builtinItem('copyImagePath', '复制图片路径'), disabled: noUrl },
       {
         ...builtinItem('copyImage', '复制图片'),
-        // 复制图片到剪贴板走 Electron 主进程，浏览器 runtime 无此通道。
+        // 复制图片到剪贴板走 Electron 主进程；Tauri 的 host_menu_copy_image 仍 Err（R7-1 未接），
+        // 浏览器无此通道 → 非 electron 先置灰（不假装成功）。
         disabled: noUrl || ctx.runtime !== 'electron',
       },
       { ...builtinItem('showImageInFolder', '在文件夹中显示'), disabled: noUrl },
@@ -1080,21 +1084,21 @@ export function isMultiBlockSelection(view: EditorView): boolean {
 
 /**
  * contextmenu 接线：IME 组合中直接放行（不 preventDefault）；browser runtime 保留
- * 浏览器原生菜单；electron 阻止默认、建一次性模型、弹原生菜单，点击 id 后在闭包里
- * 执行（Esc/失焦返 null 则什么都不做）。
+ * 浏览器原生菜单；electron/tauri 阻止默认、建一次性模型、弹菜单（electron 原生 /
+ * tauri 渲染层自绘），点击 id 后在闭包里执行（Esc/失焦返 null 则什么都不做）。
  */
 export function contextMenuExtension({ host }: { host: MenuHost }): Extension {
   return EditorView.domEventHandlers({
     contextmenu(event, view) {
       if (view.composing) return false
-      if (host.runtime !== 'electron') return false
+      if (host.runtime === 'browser') return false
       const hit = resolveMenuTarget(view, event)
       event.preventDefault()
       const items = buildContextMenu(hit, {
         multiBlockSelection: isMultiBlockSelection(view),
         runtime: host.runtime,
       })
-      void host.popupMenu(items).then((id) => {
+      void host.popupMenu(items, { x: event.clientX, y: event.clientY }).then((id) => {
         if (id == null) return
         const item = findMenuItem(items, id)
         if (item) executeMenuItem(view, item, host, hit)
