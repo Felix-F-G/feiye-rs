@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { MenuSpec } from '@md-studio/editor-core'
 import { ContextMenu } from './ContextMenu'
 
@@ -25,15 +25,15 @@ const ITEMS: readonly MenuSpec[] = [
 describe('R7-1（A 方案）ContextMenu 自绘右键菜单', () => {
   let container: HTMLDivElement
   let root: Root
-  let onPick: ReturnType<typeof vi.fn>
-  let onClose: ReturnType<typeof vi.fn>
+  let onPick: Mock<(id: string) => void>
+  let onClose: Mock<() => void>
 
   beforeEach(() => {
     container = document.createElement('div')
     document.body.append(container)
     root = createRoot(container)
-    onPick = vi.fn()
-    onClose = vi.fn()
+    onPick = vi.fn<(id: string) => void>()
+    onClose = vi.fn<() => void>()
   })
 
   afterEach(() => {
