@@ -966,6 +966,6 @@ mod tests {
 
     #[test]
     fn version_matches_workspace_version() {
-        assert_eq!(VERSION, "2.0.1");
+        assert_eq!(VERSION, "2.0.2");
     }
 }
