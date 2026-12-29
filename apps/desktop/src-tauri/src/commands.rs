@@ -1722,7 +1722,7 @@ mod tests {
     fn describe_matches_old_host_info_shape() {
         let info = describe();
         assert_eq!(info.name, "扉页");
-        assert_eq!(info.version, "2.0.4");
+        assert_eq!(info.version, "2.0.5");
         assert_eq!(info.platform, platform_name());
         assert!(["win32", "darwin", "linux"].contains(&info.platform.as_str()));
     }
@@ -3475,7 +3475,7 @@ mod tests {
             "info",
             "app-start",
             None,
-            Some(serde_json::json!({"version": "2.0.4"})),
+            Some(serde_json::json!({"version": "2.0.5"})),
         );
         let main_log = std::fs::read_to_string(logs.join("main.log")).unwrap();
         assert!(main_log.contains("\"event\":\"app-start\""), "{main_log}");
