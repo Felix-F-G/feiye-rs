@@ -2,6 +2,27 @@
 
 > 面向用户的版本变更记录，随版本累积（0.6.0 起记；更早版本的出包与验收账见对应票面与 `tests/manual/` 清单）。认包以 SHA-256 为准；构建产物在 `release/`（不进库），安装与便携运行说明见 [portable-guide.md](portable-guide.md)。
 
+## 2.0.3（2026-12-29）
+
+> 2.0.3 = 2.0.2 + F-1 修（右键「格式」子菜单 11 条 + 表格档格式子菜单）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.3-acceptance.md`。
+
+### 变更
+
+- **F-1 右键格式子菜单**：`formatMenu` 补齐 11 条（加粗/斜体/删除线/行内代码/下划线/高亮/上标/下标/清除格式/选中当前格式文本/注释，对齐命令栏格式面板；旧版/2.0.2 只有 6 条缺 5 条）；**表格右键档**也带「格式」子菜单（表格手术九项保留在后）；格内编辑档 12 条行内命令不变（F-3）。
+- e2e `context-menu.spec.ts` 期望同步（格式 11 条、表格档格式+手术）。
+- 其余同 2.0.2：C-2/3/4 子菜单 overflow、C-5 焦点/撤销、C-6 剪贴板回落、表格下跳、Tauri 自绘右键菜单。
+
+### 包身份（本版出包笔）
+
+- **打包 HEAD ＝ `b3d24353dcd3554d22ab3272267ea90426f5edde`**（`rewrite`；run `52414222207`；Release `v2.0.3` id `501661970`）。
+- **Windows**：`Feiye-2.0.3-setup-x64.exe`／**8,449,302 B**／SHA-256 `fb4112afbbd76db833df15e1eace5166879c74eb0c3dd5a5b22c28d5d2669f61`（未签名 → SmartScreen 更多信息→仍要运行）。
+- **macOS**：dmg `Feiye-2.0.3-aarch64.dmg`／**11,083,277 B**／SHA-256 `1b166a6fe62932d057acd781313d2405f839a4a214c367c8d0f5f76f53046653`；zip `Feiye-2.0.3-aarch64-app.zip`／**10,398,142 B**／SHA-256 `d182a92bda8a8055ea4f73c17ad5d087040d26fe7a1786997983b3b244580722`；ad-hoc 签名、未公证。
+- **test-docs**：`2.0.3-test-docs.zip`／**2,018 B**／SHA-256 `6f3a29213258b9b6af0fc9b93a056426a2814c88e7b0e9ac02ded0c32dcda45e`（`2.0.3-acceptance.md` 清单头已填产物四数 + `使用说明.txt`）；`DIST-IDENTITY.json` / `DIST-IDENTITY-macos.json`；`r4-samples.zip`；`SHA256SUMS.txt`。
+
+### 已知与边界
+
+- 复制图片（`host_menu_copy_image` 仍 Err，置灰）；打印/PDF（R1-4，下一版）；notify 轮询；Windows 未签名；mac 未公证；DOCX/WiX 不判。
+
 ## 2.0.2（2026-12-28）
 
 > 2.0.2 = 2.0.1 + 四项修复（右键二级菜单、菜单焦点/撤销、剪贴板回落、表格下跳）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.2-acceptance.md`。
