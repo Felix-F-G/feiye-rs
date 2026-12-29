@@ -117,7 +117,9 @@ function themeRules(): Rules {
       // 平台滚动条出现/消失会占掉/释放布局宽度 → 全文重新折行、视图跳几行。
       // 钉死滚动条槽位（gutter 常驻），宽度恒定不再跳。注意：scrollbar-gutter 是
       // 布局属性，不是 scrollbar-width/color 那组外观属性，不会让 ::-webkit-scrollbar 失效。
-      scrollbarGutter: 'stable',
+      // both-edges：左右都预留槽位，正文仍相对窗口真正居中（m1-229 7.3 左右余量对称；
+      // 单右侧 stable 会让左右余量差 15px → 7.3 红）。
+      scrollbarGutter: 'stable both-edges',
     },
     // 打字机余量（M1-95）：严格类门——`.md-typewriter` 由 typewriter-mode 翻转腿挂/摘在
     // .cm-scroller 上；关态无此类即无 padding，不造空白滚动区（M1-87 spec 4 关态零空白
