@@ -2,6 +2,28 @@
 
 > 面向用户的版本变更记录，随版本累积（0.6.0 起记；更早版本的出包与验收账见对应票面与 `tests/manual/` 清单）。认包以 SHA-256 为准；构建产物在 `release/`（不进库），安装与便携运行说明见 [portable-guide.md](portable-guide.md)。
 
+## 2.0.7（2026-12-29）
+
+> 2.0.7 = 2.0.6 + 三项（纯文本录入跳动修、安装包图标、桌面快捷方式勾选）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.7-acceptance.md`。
+
+### 变更
+
+- **纯文本录入跳动**：回车/退格让内容跨过一屏时平台滚动条出现/消失占掉/释放正文宽度 → 全文重新折行跳几行。**修**：`.cm-scroller`/`.app__body` 钉 `scrollbar-gutter: stable`（右侧槽位常驻，宽度恒定）；m1-229 7.3 余量按 client 区量（排除槽位）；`both-edges` 会改窄窗重排几何（m1-97 徽标漂移）不用。
+- **安装包图标**：`bundle.windows.nsis.installerIcon`/`uninstallerIcon` = `icons/icon.ico` → 安装包/安装器/卸载器显示「扉页」图标。
+- **桌面快捷方式勾选**：`hooks.nsh` POSTINSTALL 第 8 条无条件 `CreateShortCut "$DESKTOP\扉页.lnk"`（旧口径总是建桌面入口）→ 删除；桌面入口只由模板完成页勾选（或静默/被动安装）创建；卸载段兜底删桌面 `扉页.lnk`。
+- 其余同 2.0.6。
+
+### 包身份（本版出包笔）
+
+- **打包 HEAD ＝ `8a0620deb47e4af5a0c9212ad73bd42f0d7d6338`**（`rewrite`；Windows 包 run 64 `52512456626`、macOS 包 run 65 `52515313003`，同 head；Release `v2.0.7` id `502339525`）。
+- **Windows**：`Feiye-2.0.7-setup-x64.exe`／**8,439,368 B**／SHA-256 `c004875a1e31fa59c5c29dc0bff72e52ea1eb5e4f06d578daef7d9383e230553`（未签名 → SmartScreen 更多信息→仍要运行）。
+- **macOS**：dmg `Feiye-2.0.7-aarch64.dmg`／**11,086,255 B**／SHA-256 `883c74be146abbfaef9721622bc25a7506d642d1c0450ea1b5e4dc72daf08c33`；zip `Feiye-2.0.7-aarch64-app.zip`／**10,399,176 B**／SHA-256 `07ecc7ca03c3bbb79aff30a8a075abd0b8c8aefa52267f0f9d8bfeac65cc66d3`；ad-hoc 签名、未公证。
+- **test-docs**：`2.0.7-test-docs.zip`／**2,639 B**／SHA-256 `2666f2e1585ed4306f3534986618219fdd85db3fcf261173a9aaa9c7840c1266`；`DIST-IDENTITY.json` / `DIST-IDENTITY-macos.json`；`r4-samples.zip`；`SHA256SUMS.txt`。
+
+### 已知与边界
+
+- 复制图片（置灰）；打印/PDF（待做）；notify（轮询未做）；Windows 未签名；mac 未公证；DOCX/WiX 不判。
+
 ## 2.0.6（2026-12-29）
 
 > 2.0.6 = 2.0.5 + 两修（右键「格式」只作用选中文字；菜单可滚不遮挡）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.6-acceptance.md`。
