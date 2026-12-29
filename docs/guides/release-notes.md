@@ -2,6 +2,27 @@
 
 > 面向用户的版本变更记录，随版本累积（0.6.0 起记；更早版本的出包与验收账见对应票面与 `tests/manual/` 清单）。认包以 SHA-256 为准；构建产物在 `release/`（不进库），安装与便携运行说明见 [portable-guide.md](portable-guide.md)。
 
+## 2.0.4（2026-12-29）
+
+> 2.0.4 = 2.0.3 + G-2 修（表格内右键「格式」自动进格内编辑态并作用到格内文字）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.4-acceptance.md`。
+
+### 变更
+
+- **G-2 表格内右键格式不生效**：表格档（未进格内编辑）的格式命令走 `commandByName(...).run(view)`，渲染态表格是 widget、CM6 doc 选区不在格文本上 → 落空；Ctrl+B 在格内编辑面所以好用。**修**：`executeMenuItem` 对 `hit.tier==='table'` 且未进格内编辑的行内格式命令，先 `enterTableCellEdit` + `focusTableCellEditor` 自动进入该格编辑态，再用与格内档同一执行面 `applyInlineFormatToCell` 作用到格内文字。
+- 更新说明两处措辞与 2.0.3 区分（e2e `about-release-render` 历史文案子串检查）：当前条不带版本前缀、已知缺口写「打印/PDF」（2.0.3 是「打印与 PDF」）。
+- 其余同 2.0.3：右键格式 11 条 + 表格档格式子菜单、C-2/3/4 子菜单、C-5 焦点/撤销、C-6 剪贴板回落、表格下跳、Tauri 自绘右键菜单。
+
+### 包身份（本版出包笔）
+
+- **打包 HEAD ＝ `2fa1e19fed5fb702baf6de82d9141e8d769d2181`**（`rewrite`；run `52442597162`；Release `v2.0.4` id `501856052`）。
+- **Windows**：`Feiye-2.0.4-setup-x64.exe`／**8,450,252 B**／SHA-256 `6dfc46ee865c7a9a49e9f58524a6f38bdf1ae9aefeef49e4659ebd1ac489f9bb`（未签名 → SmartScreen 更多信息→仍要运行）。
+- **macOS**：dmg `Feiye-2.0.4-aarch64.dmg`／**11,082,610 B**／SHA-256 `8a70d4973a36b64233df865a001d1d7d830067ba7bf76365935f04bd226e0d0a`；zip `Feiye-2.0.4-aarch64-app.zip`／**10,396,646 B**／SHA-256 `f63d0a5ab151fe22c43b4228e25527719ea3dee28a31191bcd7cbc47ef77fb12`；ad-hoc 签名、未公证。
+- **test-docs**：`2.0.4-test-docs.zip`／**1,846 B**／SHA-256 `e74760bffaea56771cd59100f4b6008878e251946d06499dc0bc28c62012bd4a`（`2.0.4-acceptance.md` 清单头已填产物四数 + `使用说明.txt`）；`DIST-IDENTITY.json` / `DIST-IDENTITY-macos.json`；`r4-samples.zip`；`SHA256SUMS.txt`。
+
+### 已知与边界
+
+- 复制图片（`host_menu_copy_image` 仍 Err，置灰）；打印/PDF（R1-4，下一版）；notify 轮询；Windows 未签名；mac 未公证；DOCX/WiX 不判。
+
 ## 2.0.3（2026-12-29）
 
 > 2.0.3 = 2.0.2 + F-1 修（右键「格式」子菜单 11 条 + 表格档格式子菜单）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.3-acceptance.md`。
