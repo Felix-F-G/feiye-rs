@@ -2,6 +2,28 @@
 
 > 面向用户的版本变更记录，随版本累积（0.6.0 起记；更早版本的出包与验收账见对应票面与 `tests/manual/` 清单）。认包以 SHA-256 为准；构建产物在 `release/`（不进库），安装与便携运行说明见 [portable-guide.md](portable-guide.md)。
 
+## 2.0.6（2026-12-29）
+
+> 2.0.6 = 2.0.5 + 两修（右键「格式」只作用选中文字；菜单可滚不遮挡）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.6-acceptance.md`。
+
+### 变更
+
+- **右键「格式」整格误伤（I-1/I-3/I-4）**：自绘菜单根没带 `data-cell-edit-keep`（命令栏格式面板有）→ 点菜单按钮瞬间 `tableCellEditGuard` 把格编辑态写回退出 → 执行时重新进入 + `select()` 全选 → 整格格式。**修**：菜单根/子菜单带 `data-cell-edit-keep="1"` → 编辑面活着、选区保留 → 只格式化选中文字（与操作栏同路）。
+- **文档底部菜单无法滚动/遮挡（锋哥截图）**：根菜单 `overflow: visible` 不可滚 → 撑出视口、二级贴底被切。**修**：根菜单 `max-height + overflow-y: auto`；子菜单改 `position: fixed` 按锚点矩形定位（贴右翻左、贴底下收、限高可滚；不受根 overflow 裁切）。
+- **I-4 上标显示源码**：`^…^` 不允许含空格（解析规则）——整格误伤修掉后只包选中文字，与操作栏一致。
+- 其余同 2.0.5。
+
+### 包身份（本版出包笔）
+
+- **打包 HEAD ＝ `70d0ae0f123d802269a8032c69b668bccec91b05`**（`rewrite`；run `52480490846`；Release `v2.0.6` id `502161605`）。
+- **Windows**：`Feiye-2.0.6-setup-x64.exe`／**8,450,791 B**／SHA-256 `f5b7b87122a4da3a13385aa6bd528af1bde5da10c3bb1bcf286a6f27eec0637d`（未签名 → SmartScreen 更多信息→仍要运行）。
+- **macOS**：dmg `Feiye-2.0.6-aarch64.dmg`／**11,083,564 B**／SHA-256 `8a241eb13a93a84c9d29ff0ea892a38e1183e1b092f1060aae34d1b790f5b7c0`；zip `Feiye-2.0.6-aarch64-app.zip`／**10,399,081 B**／SHA-256 `44bb7c60de8d608a00e5eb74fcd18b3a4355c1f801d4a5bcdee1a2e81e950dcd`；ad-hoc 签名、未公证。
+- **test-docs**：`2.0.6-test-docs.zip`／**2,049 B**／SHA-256 `638eb3681b863bd6f91e52161606c664e8d3f54b29c6a359586b8cb362065220`；`DIST-IDENTITY.json` / `DIST-IDENTITY-macos.json`；`r4-samples.zip`；`SHA256SUMS.txt`。
+
+### 已知与边界
+
+- 复制图片（置灰）；打印/PDF（待做）；notify（轮询待做）；Windows 未签名；mac 未公证；DOCX/WiX 不判。
+
 ## 2.0.5（2026-12-29）
 
 > 2.0.5 = 2.0.4 + H-2/H-3 修（表格右键「格式」两处错位）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.5-acceptance.md`。
