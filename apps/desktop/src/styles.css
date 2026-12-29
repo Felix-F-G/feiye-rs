@@ -3293,10 +3293,12 @@ html[data-platform='mac'] .tab__label {
   z-index: var(--shell-z-menu);
   min-width: 200px;
   max-width: 260px;
+  max-height: min(520px, calc(100vh - 16px));
   padding: 4px;
-  /* R7-1 修（2.0.1 C-2/3/4）：子菜单在右侧 absolute 弹出，父容器不能 overflow:hidden/auto，
-     否则被裁掉看不到（真机「无法弹出二级菜单」）；滚动只留给子菜单自身。 */
-  overflow: visible;
+  /* R7-1 修（2.0.6）：根菜单限高可滚（文档底部不再撑出视口/挡内容）；
+     子菜单改 position:fixed（不受祖先 overflow 裁切），二级菜单照常弹出。 */
+  overflow-y: auto;
+  overflow-x: hidden;
   border: 1px solid var(--shell-line, var(--md-divider));
   border-radius: var(--shell-radius-lg);
   background: var(--md-bg-raised);
@@ -3365,17 +3367,19 @@ html[data-platform='mac'] .tab__label {
 }
 
 .context-menu__submenu {
-  position: absolute;
-  top: -4px;
-  left: 100%;
+  /* R7-1 修（2.0.6）：fixed 定位由 ContextMenu.tsx 按锚点矩形计算（贴右翻左/贴底下收），
+     不受根菜单 overflow 裁切；自身限高可滚。 */
+  position: fixed;
   z-index: 1;
   min-width: 180px;
-  max-height: min(360px, calc(100vh - 16px));
+  max-height: min(420px, calc(100vh - 16px));
   padding: 4px;
   overflow-y: auto;
   border: 1px solid var(--shell-line, var(--md-divider));
   border-radius: var(--shell-radius-lg);
   background: var(--md-bg-raised);
+  color: var(--md-fg);
   box-shadow: var(--shell-shadow-2);
   overscroll-behavior: contain;
+  font-size: var(--shell-font-size-sm);
 }

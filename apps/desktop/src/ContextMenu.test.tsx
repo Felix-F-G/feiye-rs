@@ -49,7 +49,11 @@ describe('R7-1（A 方案）ContextMenu 自绘右键菜单', () => {
 
   it('渲染顶层项/分隔线/子菜单；点可用项回 id，禁用项不回', () => {
     mount()
-    expect(container.querySelector('[data-testid="context-menu"]')).toBeTruthy()
+    const menu = container.querySelector('[data-testid="context-menu"]')
+    expect(menu).toBeTruthy()
+    // 2.0.6：菜单根带 data-cell-edit-keep（格编辑面开着时点菜单不写回/不退态——
+    // 右键格式只作用于格内选区的根因修复）。
+    expect(menu?.hasAttribute('data-cell-edit-keep')).toBe(true)
     const undo = container.querySelector<HTMLButtonElement>('[data-testid="context-menu-item-undo"]')
     expect(undo?.textContent).toContain('撤销')
     expect(undo?.textContent).toContain('Ctrl+Z')
