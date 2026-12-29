@@ -2,6 +2,28 @@
 
 > 面向用户的版本变更记录，随版本累积（0.6.0 起记；更早版本的出包与验收账见对应票面与 `tests/manual/` 清单）。认包以 SHA-256 为准；构建产物在 `release/`（不进库），安装与便携运行说明见 [portable-guide.md](portable-guide.md)。
 
+## 2.0.5（2026-12-29）
+
+> 2.0.5 = 2.0.4 + H-2/H-3 修（表格右键「格式」两处错位）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.5-acceptance.md`。
+
+### 变更
+
+- **H-2「加到下一行单元格」**：表格档自动进入格内编辑时 `hit.row` 是源码行（含分隔行），被当成 `enterTableCellEdit` 的渲染行（表头 0、体部从 1 起）→ 进错行。**修**：源码行→渲染行换算（0→0，其余 −1）。
+- **H-3「正文上标显示 markdown 源码/改到格子」**：`executeMenuItem` 无条件优先路由 `activeCellEditor`；格编辑面开着时正文右键「上标」打到残留格编辑面。**修**：只有右键命中表格档（格内档/表格档）才路由格编辑面；命中正文走正文命令。
+- **H-2 部分文字**：格内档走 `applyInlineFormatToCell` 对格内选区加粗，不再整格/下一行。
+- 其余同 2.0.4（右键格式 11 条 + 表格档格式 + C-2/3/4/5/6 + 表格下跳 + 自绘右键）。
+
+### 包身份（本版出包笔）
+
+- **打包 HEAD ＝ `61c455816515350bbd7d5426e122a8c1c68b3369`**（`rewrite`；run `52461304629`；Release `v2.0.5` id `501992326`）。
+- **Windows**：`Feiye-2.0.5-setup-x64.exe`／**8,451,881 B**／SHA-256 `83859a64b124855cb734070429b72d56d7b85118cb6ad747bed9c6abaed49ea3`（未签名 → SmartScreen 更多信息→仍要运行）。
+- **macOS**：dmg `Feiye-2.0.5-aarch64.dmg`／**11,084,510 B**／SHA-256 `ef99e87be4f80fcbb111841ebcae6180e1754d1baa878c6b7bf5d716f6b1a908`；zip `Feiye-2.0.5-aarch64-app.zip`／**10,398,673 B**／SHA-256 `1155b3cf0769f24bfc03b5b80ec4bc6375b9374617e37d7d1858d95ab1029abc`；ad-hoc 签名、未公证。
+- **test-docs**：`2.0.5-test-docs.zip`／**2,058 B**／SHA-256 `be64880f250662c582efb3a9f20988d3da48321b68b559078e60a938010fd87a`（`2.0.5-acceptance.md` 清单头已填产物四数 + `使用说明.txt`）；`DIST-IDENTITY.json` / `DIST-IDENTITY-macos.json`；`r4-samples.zip`；`SHA256SUMS.txt`。
+
+### 已知与边界
+
+- 复制图片（`host_menu_copy_image` 仍 Err，置灰）；打印/PDF（待做）；notify 轮询；Windows 未签名；mac 未公证；DOCX/WiX 不判。
+
 ## 2.0.4（2026-12-29）
 
 > 2.0.4 = 2.0.3 + G-2 修（表格内右键「格式」自动进格内编辑态并作用到格内文字）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.4-acceptance.md`。
