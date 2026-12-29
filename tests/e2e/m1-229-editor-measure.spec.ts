@@ -48,8 +48,12 @@ function box(page: Page): Promise<Box> {
         contentWidth: contentRect.width,
         scrollWidth: scroller.scrollWidth,
         clientWidth: scroller.clientWidth,
-        marginLeft: contentRect.left - scrollerRect.left,
-        marginRight: scrollerRect.right - contentRect.right,
+        // 2.0.7：`.cm-scroller` 钉 `scrollbar-gutter: stable`（录入跳动修）——右侧槽位是
+        // 滚动条 chrome，不属于正文可用区；左右余量按 client 区量（排除槽位/滚动条），
+        // 否则右余量含 15px 槽位 → 对称判据假红（run 62 实测 15px）。
+        marginLeft: contentRect.left - (scrollerRect.left + scroller.clientLeft),
+        marginRight:
+          scrollerRect.left + scroller.clientLeft + scroller.clientWidth - contentRect.right,
       }
     },
     [CONTENT, SCROLLER] as const,

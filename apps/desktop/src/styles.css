@@ -615,8 +615,8 @@ body {
   padding: 16px 24px;
   overflow: auto;
   /* R7-1 修（2.0.7，锋哥 2026-12-29 录入跳动）：同 .cm-scroller——滚动条出现/消失
-     引起的宽度回流（全文折行跳几行）用常驻 gutter 钉死；both-edges 保持左右对称。 */
-  scrollbar-gutter: stable both-edges;
+     引起的宽度回流（全文折行跳几行）用常驻 gutter 钉死（只右侧槽位；both-edges 会动窄窗重排几何）。 */
+  scrollbar-gutter: stable;
   /* M1-222：正文列自涂不透明 --md-bg。Mica 开着时 html[data-mica='on'] body 被置
      透明（本文件 M1-6 段），正文列若不自涂，这圈 padding 就直露系统背板——浅色下
      两侧成一条约 24px 的冷蓝带（实测 (238,244,249) 对正文 (250,249,247)）。
