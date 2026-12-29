@@ -92,9 +92,10 @@
   Delete "$INSTDIR\${R38_LEGACY_APP_EXE}"
   ; R4-3：新卸载器名＝uninstall-HEHYMD.exe（与旧名同），这里不再删旧卸载器（会删掉刚写的新卸载器）
 
-  ; 8) 快捷方式：旧口径总是建桌面入口 + 开始菜单「卸载 扉页」；Tauri 的桌面入口默认在完成页勾选，
-  ;    这里补齐（开始菜单文件夹由 bundle.windows.nsis.startMenuFolder="扉页" 提供，主入口由 Tauri 建）。
-  CreateShortCut "$DESKTOP\${R38_APP_NAME}.lnk" "$INSTDIR\${R38_APP_EXE}"
+  ; 8) 快捷方式：桌面入口由模板 Finish 页「$(createDesktop)」勾选（CreateOrUpdateDesktopShortcut，
+  ;    静默/被动安装由模板自动建）；**这里不再无条件建桌面入口**——2.0.7 锋哥：安装完成页不勾选
+  ;    「桌面创建快捷方式」照样建快捷方式（hooks 第 8 条根因）。开始菜单「卸载 扉页」照旧补齐
+  ;    （开始菜单文件夹由 bundle.windows.nsis.startMenuFolder="扉页" 提供，主入口由 Tauri 建）。
   CreateDirectory "$SMPROGRAMS\${R38_APP_NAME}"
   CreateShortCut "$SMPROGRAMS\${R38_APP_NAME}\卸载 ${R38_APP_NAME}.lnk" "$INSTDIR\uninstall-HEHYMD.exe"
 
@@ -145,6 +146,10 @@
   ; 5) 卸载快捷方式（Tauri 清主入口；「卸载 扉页.lnk」由本 hook 建，卸载时清）
   Delete "$SMPROGRAMS\${R38_APP_NAME}\卸载 ${R38_APP_NAME}.lnk"
   RMDir "$SMPROGRAMS\${R38_APP_NAME}"
+  ; 5b) R7-1 2.0.7：模板 DELETE 段只删 ${PRODUCTNAME}.lnk（目标匹配）；本 hook 旧口径建的
+  ;     「扉页.lnk」与 PRODUCTNAME 同名（扉页）→ 模板会删；这里再兜底删一次桌面入口，防止
+  ;     旧版本/自定义残留（仅删确指文件名，不删用户别的快捷方式）。
+  Delete "$DESKTOP\${R38_APP_NAME}.lnk"
 
   ; 6) R4-23（锋哥 R8-3：勾选「删除应用数据」后 %APPDATA%\HEHYMD 还在）：兜底再删一次；
   ;    只在勾选且非升级时（与模板同一判据）；模板里已删过一次，这里重复无害。

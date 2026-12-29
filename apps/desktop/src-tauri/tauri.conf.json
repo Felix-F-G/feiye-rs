@@ -2,7 +2,7 @@
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "扉页",
   "mainBinaryName": "Feiye",
-  "version": "2.0.6",
+  "version": "2.0.7",
   "identifier": "com.hehymd.app",
   "build": {
     "frontendDist": "../dist",
@@ -68,7 +68,9 @@
         "languages": [
           "SimpChinese"
         ],
-        "startMenuFolder": "扉页"
+        "startMenuFolder": "扉页",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico"
       }
     },
     "macOS": {
