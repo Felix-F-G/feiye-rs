@@ -68,7 +68,7 @@ describe('release-notes（M1-188 数据源）', () => {
     // 2.0.7 四条（2026-12-29）：纯文本录入跳动修复（scrollbar-gutter: stable 常驻滚动条槽位）+ 安装器图标改扉页图标 + 安装完成页不勾选桌面快捷方式不再建桌面入口 + 已知缺口如实列
     // （缺口条与 2.0.6 字面不同：「文件监听 notify（轮询未做）」vs 2.0.6「文件监听 notify（轮询待做）」，避免 about-release 历史文案子串误判）
     expect(RELEASE_NOTES['2.0.7']).toEqual([
-      '本版修复纯文本录入时界面跳动——按回车/退格让内容跨过一屏时，平台滚动条出现/消失占掉正文宽度导致全文重新折行跳几行；`.cm-scroller`/`.app__body` 钉 `scrollbar-gutter: stable` 常驻滚动条槽位',
+      '本版修复纯文本录入时界面跳动——按回车/退格让内容跨过一屏时，平台滚动条出现/消失占掉正文宽度导致全文重新折行跳几行；`.cm-scroller`/`.app__body` 钉 `scrollbar-gutter: stable both-edges` 常驻滚动条槽位（左右对称）',
       '安装器：安装包与卸载器图标改为扉页图标（Feiye/扉页 icon.ico）',
       '修复安装完成页不勾选「桌面创建快捷方式」仍创建桌面快捷方式（hooks 不再无条件建桌面入口）',
       '已知缺口：复制图片（置灰）、打印/PDF（待做）、文件监听 notify（轮询未做）、Windows 未签名、macOS 未公证',
