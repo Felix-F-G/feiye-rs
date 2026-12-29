@@ -1071,14 +1071,21 @@ function runBuiltin(view: EditorView, builtin: MenuBuiltin, host: MenuHost, hit:
 export function executeMenuItem(view: EditorView, item: MenuItemSpec, host: MenuHost, hit?: MenuHit): boolean {
   if (item.disabled) return false
   if (item.command) {
-    // m1-308：行内格式命令在格编辑面开着时打在 textarea（不改正文、不退表格）。
-    const cell = isCellInlineCommand(item.command) ? activeCellEditor(view) : null
+    // R7-1 修（2.0.5 H-3）：只有右键命中表格档（格内档/表格档）时才把行内格式命令路由到
+    // 格编辑面 textarea；命中正文（generic/link/image）时即使格编辑面还开着也走正文命令，
+    // 否则「正文选中 → 右键 → 上标」会打到残留的格编辑面（显示 markdown 源码/改错格）。
+    const inTableTier = hit?.tier === 'table'
+    const cell = isCellInlineCommand(item.command) && inTableTier ? activeCellEditor(view) : null
     if (cell) return applyInlineFormatToCell(cell, item.command)
-    // R7-1 修（2.0.4 G-2）：表格档（未进格内编辑）的格式命令——渲染态表格是 widget，
-    // CM6 doc 选区不在格文本上，直接跑命令会落空（Ctrl+B 在格内编辑面所以好用）。
+    // R7-1 修（2.0.4 G-2 + 2.0.5 H-2）：表格档（未进格内编辑）的格式命令——渲染态表格是
+    // widget，CM6 doc 选区不在格文本上，直接跑命令会落空（Ctrl+B 在格内编辑面所以好用）。
     // 这里自动进入该格编辑态并作用到格内文字（与格内档同一执行面）；只对 table 档。
-    if (hit?.tier === 'table' && isCellInlineCommand(item.command)) {
-      enterTableCellEdit(view, { from: hit.from, to: hit.to, row: hit.row, col: hit.col })
+    // 注意 row 语义：`hit.row` 是源码行（含分隔行），`enterTableCellEdit` 的 row 是渲染
+    // tr 序（表头 0、体部从 1 起、跳过分隔行）→ 源码行 0→0、其余 −1；不换算会打到下一行
+    // 单元格（H-2「选中文字的下一行单元格文字」的根因）。
+    if (inTableTier && isCellInlineCommand(item.command)) {
+      const renderedRow = hit.row === 0 ? 0 : hit.row - 1
+      enterTableCellEdit(view, { from: hit.from, to: hit.to, row: renderedRow, col: hit.col })
       focusTableCellEditor(view)
       const editor = activeCellEditor(view)
       if (editor) return applyInlineFormatToCell(editor, item.command)
