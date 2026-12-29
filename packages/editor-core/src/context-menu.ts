@@ -21,7 +21,7 @@ import { locateTableCell, parseTableSource, performTableSurgery } from '@md-stud
 import type { TableSurgery } from '@md-studio/markdown-core'
 import { commandByName, commandRegistry, type KeyOverrides } from './commands'
 import { CELL_INLINE_COMMANDS, applyInlineFormatToCell, isCellInlineCommand } from './inline-format'
-import { activeCellEditor, activeCellEditorWithSelection } from './table-edit'
+import { activeCellEditor, activeCellEditorWithSelection, enterTableCellEdit, focusTableCellEditor } from './table-edit'
 import { parseDocument, type SyntaxTree } from './scan'
 
 /** 菜单运行时：electron 走原生 Menu.popup；tauri 走渲染层自绘菜单（R7-1，A 方案）；browser 保留浏览器原生菜单。 */
@@ -1074,6 +1074,15 @@ export function executeMenuItem(view: EditorView, item: MenuItemSpec, host: Menu
     // m1-308：行内格式命令在格编辑面开着时打在 textarea（不改正文、不退表格）。
     const cell = isCellInlineCommand(item.command) ? activeCellEditor(view) : null
     if (cell) return applyInlineFormatToCell(cell, item.command)
+    // R7-1 修（2.0.4 G-2）：表格档（未进格内编辑）的格式命令——渲染态表格是 widget，
+    // CM6 doc 选区不在格文本上，直接跑命令会落空（Ctrl+B 在格内编辑面所以好用）。
+    // 这里自动进入该格编辑态并作用到格内文字（与格内档同一执行面）；只对 table 档。
+    if (hit?.tier === 'table' && isCellInlineCommand(item.command)) {
+      enterTableCellEdit(view, { from: hit.from, to: hit.to, row: hit.row, col: hit.col })
+      focusTableCellEditor(view)
+      const editor = activeCellEditor(view)
+      if (editor) return applyInlineFormatToCell(editor, item.command)
+    }
     return commandByName(item.command)?.run(view) ?? false
   }
   if (item.builtin) return runBuiltin(view, item.builtin, host, hit)
