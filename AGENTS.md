@@ -55,6 +55,34 @@
 - `tests/manual/<ver>-acceptance.md`：每格含「你要先有什么 / 怎么点 / 你会看到 / 判据」；结果只写「对 / 不对 / 留空」；留空=未验，不代填不推测。
 - **Lead 是唯一对锋哥的接口**；其他角色不直接向锋哥提问。
 - 已验收定版包字节不重打；同类修法连两次不过转诊断包。
+- **「对」不等于全对**（2.0.1–2.0.9 教训）：回填「对」只覆盖主路径；回填后追问边界——撤销、剪贴板、图片（本地/远程）、下一行、正文、多页、取消；修复后补边界回归；不把「对」当「全部完成」。
+- **证据优先**：截图 / 错误原文（如 `os error 786`）/ 附件（PDF 看 `/Subtype /Image` 计数）/ 日志（`md-asset-404`、`assets-sync`、`open-urls`）先于猜；同族路径（档位 × 事件 × 坐标 × 焦点）一次列全。
+- **最终版口径**：真机回填前只叫「候选」；能合批不拆版；真机全对才宣布最终；「假设通过」不写成绿。
+
+### 发布/热修 runbook（2.0.1–2.0.9 复盘；可执行清单见 `docs/guides/release-runbook.md`）
+
+- **顺序**：bump（版本 11 文件：根 `Cargo.toml`/`Cargo.lock` 5 个 fye-*、`tauri.conf.json`、根/`apps/desktop` `package.json`、`src-tauri/README.md`、`lib.rs`/`commands.rs`/`crates/host/src/lib.rs` 断言）→ release-notes + 测试 → `about-release` 文案预检 → typecheck/build → push → **核对远端 head** → dispatch run → 等全绿 → 下载 artifact（校验大小/`testzip`；损坏重下）→ 填清单四数 → 重建 test-docs → tag/release → 上传 11 项 → 更新 `docs/guides/release-notes.md`/票/回填 → 收口 push。
+- **release-notes 文案规则**（`about-release` e2e 按子串判历史条目）：当前条**不带版本前缀**；**当前条不得包含任何历史版本条目的整句/子串**；「已知缺口」条逐版区分措辞；当前条与历史条不同字面；发布前本地跑 `release-notes.test` + 预检（`scripts/check-release-notes.mjs` 或临时脚本：当前条对历史条 `includes` 全 false）。
+- **CI/推送/下载**：push 脚本 `--history` 每次重写全历史（10–20 分钟）；不边推边 kill/重启；失败（`ensureBlob`/`updateTree` 201 空体、限流）退避重试并核对远端 head；**取消 ≠ 失败 ≠ 绿**；mac job 排队 10+ 分钟可能被取消 → 同 head 重跑，发布取同 head 的 Windows + macOS 包并记各自 run id；artifact 因 `target/release/bundle` 累积旧版到 55–144 MB → 上传前清旧版（或只收当前版本）；下载后 `testzip`/大小核对，`curl -C -` 续传损坏要重下。
+- **已知缺口/不判**：照实写；不把未验/假设通过写成绿；Release notes 与资产 SHA/四数/版本一致。
+
+### Tauri 平台差异与已踩坑（2.0.1–2.0.9）
+
+- **打印/PDF**：Tauri 2.11 无 Electron `printToPDF` 等价 API（wry `print()` 仅 macOS 弹对话框；`window.print()` 全平台可用）；A 路线 = 隐藏 iframe 加载打印版 HTML（`createHtmlExporter` print 管线）→ `window.print()` 系统打印对话框（Windows 选 Microsoft Print to PDF / macOS 存储为 PDF）；Electron 仍 `files.exportPdf` 直存 `.pdf`；浏览器 `exportPdf=null`；**不加命令/依赖**（`host_files_export_pdf` 仍不注册）。
+- **打印 iframe 图片**：导出 HTML 的 `<img>` 带 `loading="lazy"`；iframe 放视口外（`left:-10000px`）→ 懒加载不触发 → PDF 0 图。修法：视口内透明层（`left:0; top:0; opacity:0; pointer-events:none; z-index:-1`）+ `load` 后全部 `loading="eager"` + 等图片（3s 兜底）/字体（4s 兜底）再 `print()`。
+- **右键菜单（A 方案）**：Tauri 走渲染层自绘 `ContextMenu`（复用 `buildContextMenu` 模型）；`host_menu_popup`/`host_menu_copy_image` 仍 Err；自绘菜单根/子菜单必须带 `data-cell-edit-keep`（否则 `tableCellEditGuard`/`flushOnFocusOut` 在点菜单时把格编辑态写回退出 → 整格/下一行/正文打错）；菜单根限高可滚 + 子菜单 `position: fixed` 按锚点定位（贴右翻左/贴底上收）；`overflow: auto` 的父容器会裁 `left:100%` 子菜单。
+- **剪贴板**：Windows 组策略可能禁 PowerShell（`写剪贴板失败…os error 786`）；`copyText` 宿主失败回落 `navigator.clipboard.writeText`；复制图片（`host_menu_copy_image`）仍 Err（置灰）。
+- **滚动条槽位**：录入跳动用 `scrollbar-gutter: stable`（只右侧；`both-edges` 会动窄窗重排几何 → `m1-97` 徽标漂移 25.89px）；`m1-229` 余量按 client 区量（排除滚动条 chrome）。
+- **NSIS**：`bundle.windows.nsis.installerIcon`/`uninstallerIcon = icons/icon.ico`；`hooks.nsh` 不做与用户开关冲突的无条件动作（桌面快捷方式由完成页勾选/静默安装创建；不勾选不建）；模板对齐实际 tauri-bundler 版本（2.9.4 模板，非 CLI 2.11.x）；hooks 与模板同名旧名清理冲突检查（`uninstall-HEHYMD.exe`）。
+- **能力矩阵**：Electron 有 / Tauri 无/替代的项（打印、原生菜单、剪贴板图片、`host_menu_popup`）在票面/文档显式维护；用户可见 parity 缺口（旧有/新无）不得留到最后；新增能力先做最小探针。
+
+### 测试契约（2.0.1–2.0.9 教训）
+
+- `about-release` e2e：主区不得出现历史条目（按子串/整行）；当前条不得含历史条原文；改 release notes 后跑它；「已知缺口」逐版区分。
+- `m1-229` 7.3：左右余量按 **client 区**（排除滚动条槽位/滚动条 chrome）量；`scrollbar-gutter` 改动跑 `m1-229`/`m1-97`。
+- `services-tauri.test` 等能力断言随能力矩阵更新（`exportPdf` 2.0.8 起非 null；`host_files_export_pdf` 仍不注册）。
+- 测试改动写理由（产品契约变更）；每修补单测/回归（`App.tab-rename.test.tsx`、`export-pdf.test.ts`、`ContextMenu.test.tsx` 等）；不把测试改成「跟着实现走」。
+- 热修版（小改）也要：立票/回填/清单/Release notes/回归，不跳过 `about-release`/能力断言/`check-tickets`。
 
 ## 硬规则
 

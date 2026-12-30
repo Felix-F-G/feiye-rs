@@ -86,6 +86,7 @@
 ## 五、AGENTS.md 更新建议（待锋哥确认后落盘）
 
 > 本次复盘建议更新**三层**：全局（跨项目）→ 项目（feiye-rs）→ 子系统（模块级）；**未经锋哥确认不改 AGENTS.md / 全局记忆**。
+> **2026-12-30 锋哥确认 ①②③ 全部落盘**：L1 全局 `~/.dsh/AGENTS.md` + `~/.dsh/memory/{lessons,conventions,work-context,preferences}.md`；L2 `feiye-rs/AGENTS.md`；L3 新增 `apps/desktop/src-tauri/AGENTS.md`、`packages/editor-core/AGENTS.md`、`docs/guides/release-runbook.md`。
 
 ### L1 全局（`~/.dsh/AGENTS.md` + `~/.dsh/memory/*`，跨项目通用）
 
