@@ -29,6 +29,12 @@ vi.mock('./services/electron-file-service', () => ({
   describeHostError: vi.fn((error: unknown) => String(error)),
 }))
 
+// R5-3 2.0.10：Tauri 真机腿在 jsdom 里只模拟「有 Tauri host」这一判据；拖放安装走空实现。
+vi.mock('./services/tauri-drag-drop', () => ({
+  classifyDropPaths: vi.fn(() => ({ paths: [], outside: false })),
+  installTauriDragDrop: vi.fn(() => () => undefined),
+}))
+
 let root: Root | null = null
 let container: HTMLDivElement | null = null
 
@@ -132,6 +138,37 @@ describe('m1-306 mac 外壳：命令栏整排不渲染（R4-18 已撤回：mac �
     // 文件名没有丢：仍由系统标题栏显示（`document.title` ＝ 「名 — 扉页」，
     // 空启动时那篇空白文档叫「未命名.md」）。
     expect(document.title).toBe('未命名.md — 扉页')
+  })
+})
+
+describe('R5-3 2.0.10 mac Tauri：标签条左内衬让出窗口三按钮位', () => {
+  it('Tauri + mac：.tabs 带 tabs--mac-tauri（styles.css 给 80px 左内衬）；.app__bar 不渲染', async () => {
+    ;(window as unknown as Record<string, unknown>).__TAURI_INTERNALS__ = {}
+    try {
+      setKeymapPlatform('mac')
+      seedSettings()
+      await mount()
+
+      const tabs = container?.querySelector('.tabs')
+      expect(tabs).not.toBeNull()
+      expect(tabs?.classList.contains('tabs--mac-tauri')).toBe(true)
+      // Tauri 下标题行整行摘除（R4-18 撤回后 mac 走系统菜单栏）→ 灯组与标签条同一行，
+      // 必须靠 .tabs--mac-tauri 的 padding-left 让位（样式在 styles.css，真机截图验）。
+      expect(container?.querySelector('.app__bar')).toBeNull()
+      expect(container?.querySelectorAll('.tab').length).toBeGreaterThan(0)
+    } finally {
+      delete (window as unknown as Record<string, unknown>).__TAURI_INTERNALS__
+    }
+  })
+
+  it('mac 浏览器腿（无 Tauri）：.tabs 不带 tabs--mac-tauri（.app__bar 的 80px 已让位，不双倍）', async () => {
+    setKeymapPlatform('mac')
+    seedSettings()
+    await mount()
+
+    const tabs = container?.querySelector('.tabs')
+    expect(tabs?.classList.contains('tabs--mac-tauri')).toBe(false)
+    expect(container?.querySelector('.app__bar')).not.toBeNull()
   })
 })
 

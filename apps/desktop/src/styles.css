@@ -3148,6 +3148,16 @@ html[data-platform='mac'] .tab__label {
   padding-block: var(--shell-space-1);
 }
 
+/* R5-3 2.0.10（macOS 真机截图：标签页与窗口三按钮重叠）：Tauri mac 的窗口是
+   hiddenInset（红黄绿灯画在窗口最上沿，与 `.tabs` 同一行），而 Tauri 下 `.app__bar`
+   不渲染（R4-18 撤回后 mac 保持系统菜单栏设计，标题行整行摘除）→ 标签条从 x=0 起排，
+   第一个标签压到红黄绿灯上。给 `.tabs` 左侧留出灯组位（与 m1-306 `.app__bar` 的
+   padding-left 同源：48＋32＝80＝灯组宽 ~68 + 间距；只加 padding 不增嵌套/不藏标签）。
+   Windows / 浏览器不命中（无 data-platform='mac' 或非 Tauri）。 */
+.tabs--mac-tauri {
+  padding-left: calc(var(--shell-space-7) + var(--shell-space-6));
+}
+
 
 /* ===== R4-16（P4）：Ctrl+K 命令面板（.palette*）=====
    参考 docs/design/r4-appmenu/_proto.css；色/圆角/阴影全走 --md-* / --shell-* token（亮暗主题自动）。

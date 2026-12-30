@@ -5172,7 +5172,7 @@ export function App(): React.JSX.Element {
           而 WKWebView 不吃 `-webkit-app-region: drag` → 窗口无拖动区；给标签条空区挂 Tauri 的
           `data-tauri-drag-region`（只命中元素本身：标签/按钮是子元素不受影响），mac Tauri 可拖窗。 */}
       <div
-        className="tabs"
+        className={tauriShell && macShell ? 'tabs tabs--mac-tauri' : 'tabs'}
         role="tablist"
         aria-label="打开的文档"
         data-tauri-drag-region={tauriShell && macShell ? '' : undefined}
