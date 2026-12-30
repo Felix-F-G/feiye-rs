@@ -2,6 +2,26 @@
 
 > 面向用户的版本变更记录，随版本累积（0.6.0 起记；更早版本的出包与验收账见对应票面与 `tests/manual/` 清单）。认包以 SHA-256 为准；构建产物在 `release/`（不进库），安装与便携运行说明见 [portable-guide.md](portable-guide.md)。
 
+## 2.0.9（2026-12-30，最终版）
+
+> 2.0.9 = 2.0.8 + **T-4b 修**（PDF 中本地图/远程图不显示）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.9-acceptance.md`。
+
+### 变更
+
+- **T-4b PDF 图片不显示**：附件 `远程图.md.pdf` 实测 `/Subtype /Image = 0`（不是图裂，是图片没加载）。根因：导出 HTML 的 `<img>` 带 `loading="lazy"`，2.0.8 打印用隐藏 iframe 原在视口外（`left:-10000px`）→ 懒加载永不触发 → 打印时 0 图。**修**：iframe 改视口内透明层（`left:0; top:0; opacity:0; pointer-events:none; z-index:-1`）；`load` 后全部图片改 `loading="eager"`，等图片加载（3s 兜底）+ 字体就绪（4s 兜底）再 `window.print()`；本地图与远程图进 PDF。
+- 其余同 2.0.8：标签重命名 A+B、打印/PDF A 路线、右键格式只作用选中文字、菜单可滚不遮挡、录入跳动、安装包图标、桌面快捷方式勾选、表格下跳、自绘右键菜单。
+
+### 包身份（本版出包笔）
+
+- **打包 HEAD ＝ `f704310cae970f18082dc00d6745623c0d5f556d`**（`rewrite`；run `52673845357`；Release `v2.0.9` id `503414280`）。
+- **Windows**：`Feiye-2.0.9-setup-x64.exe`／**8,441,350 B**／SHA-256 `d3f6963eea640df99f6d80cef89d20a1e0721079ac39cd9736ef72b57f7bf22c`（未签名 → SmartScreen 更多信息→仍要运行）。
+- **macOS**：dmg `Feiye-2.0.9-aarch64.dmg`／**11,114,779 B**／SHA-256 `5df63e09ed9473be46d86384f2aab0c0c7afd8c6f998c0fa9b0382702e15d49e`；zip `Feiye-2.0.9-aarch64-app.zip`／**10,403,304 B**／SHA-256 `d090baf4de7c7af3d29197dc44894605244739432db33a5269e3a102b5a5f3a6`；ad-hoc 签名、未公证。
+- **test-docs**：`2.0.9-test-docs.zip`／**2,124 B**／SHA-256 `1ae63b4c93c9d18852e464c6a4d8501bcbb8279ca67d2d5c332c00444fca8405`；`DIST-IDENTITY.json` / `DIST-IDENTITY-macos.json`；`r4-samples.zip`；`SHA256SUMS.txt`。
+
+### 已知与边界
+
+- 复制图片（置灰）；notify（轮询未做）；Windows 未签名；mac 未公证；DOCX/WiX 不判；打印/PDF 直存 `.pdf` 文件（B 路线）未做（A 路线经系统打印对话框另存 PDF）。
+
 ## 2.0.8（2026-12-30，最终版）
 
 > 2.0.8 = 2.0.7 + **标签重命名（A+B）** + **打印/PDF（Tauri，A 路线：系统打印对话框）**；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.8-acceptance.md`。
