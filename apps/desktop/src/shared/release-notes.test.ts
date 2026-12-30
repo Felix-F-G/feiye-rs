@@ -74,7 +74,7 @@ describe('release-notes（M1-188 数据源）', () => {
     expect(RELEASE_NOTES['2.0.10']).toEqual([
       '本版修复 macOS Tauri 标签条与窗口三按钮（红黄绿灯）重叠——Tauri mac 不渲染 `.app__bar`（标题行），标签条从 x=0 起排压到 hiddenInset 灯组上；Tauri mac 给 `.tabs` 加 `tabs--mac-tauri` 左内衬 80px（与 m1-306 `.app__bar` 灯组位同源），标签让到灯组右边、左侧空区仍可拖窗；Windows/浏览器不命中',
       '本版修复表格内多行/折行文字进入编辑态后被折叠隐藏——编辑面 textarea 原 `height:100%` 在 td 高度 auto 下塌成单行（rows=1 + overflow hidden）；改随内容自适应高度（auto-grow，挂载/输入/Shift+Enter 重算），多行文本编辑时看得全；Windows 与 macOS 都修',
-      '已知缺口：复制图片（置灰）、notify（轮询未做）、Windows 未签名、macOS 未公证',
+      '已知缺口：复制图片（置灰）、notify 文件监听（轮询未做）、Windows 未签名、macOS 未公证',
     ])
     // 2.0.9 两条（2026-12-30）随 2.0.10 升版降为历史组第一、原字面一字不动：打印/PDF 中图片不显示修复（视口内透明层 + loading=eager + 等图片/字体就绪再 print）+ 已知缺口如实列
     // （缺口条与 2.0.8 字面不同：「文件监听 notify（轮询未做）」vs 2.0.8「notify（轮询未做）」，避免 about-release 历史文案子串误判）
@@ -716,5 +716,19 @@ describe('release-notes（M1-188 数据源）', () => {
       '2.0.0-alpha.0',
       '1.12.2',
     ])
+  })
+})
+
+describe('R7-3 2.0.10 预检：当前版本文案不得包含任何历史版本条目（about-release 子串判据）', () => {
+  it('当前版（表首）每条 note 对任何历史版本的 note 均不构成子串/整行包含', () => {
+    const current = Object.keys(RELEASE_NOTES)[0] as string
+    const currentNotes = RELEASE_NOTES[current] ?? []
+    const history = historyFor(current)
+    const historyNotes = history.flatMap((group) => group.notes)
+    for (const note of currentNotes) {
+      for (const old of historyNotes) {
+        expect(note.includes(old), `当前条包含历史条：${note} ⊃ ${old}`).toBe(false)
+      }
+    }
   })
 })

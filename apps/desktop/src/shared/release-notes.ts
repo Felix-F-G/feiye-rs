@@ -82,12 +82,13 @@ export const RELEASE_NOTES: Readonly<Record<string, readonly string[]>> = {
   // （标题行），标签条从 x=0 起排压到 hiddenInset 灯组上；Tauri mac 给 `.tabs` 加 `tabs--mac-tauri` 左内衬 80px
   // （与 m1-306 `.app__bar` 灯组位同源），标签让到灯组右边、左侧空区仍可拖窗；Windows/浏览器不命中；
   // 已知缺口如实列（复制图片置灰、notify（轮询未做）、Windows 未签名、macOS 未公证）。
-  // 注：已知缺口条与 2.0.9 字面不同（「notify（轮询未做）」vs 2.0.9「文件监听 notify（轮询未做）」），
+  // 注：已知缺口条逐版区分字面——2.0.10 用「notify 文件监听（轮询未做）」；2.0.9 是「文件监听 notify（轮询未做）」、
+  // 2.0.8 是「notify（轮询未做）」（2.0.10 初版曾复用 2.0.8 字面 → about-release 子串红，已改），
   // 避免 about-release 历史文案子串误判。
   '2.0.10': [
     '本版修复 macOS Tauri 标签条与窗口三按钮（红黄绿灯）重叠——Tauri mac 不渲染 `.app__bar`（标题行），标签条从 x=0 起排压到 hiddenInset 灯组上；Tauri mac 给 `.tabs` 加 `tabs--mac-tauri` 左内衬 80px（与 m1-306 `.app__bar` 灯组位同源），标签让到灯组右边、左侧空区仍可拖窗；Windows/浏览器不命中',
     '本版修复表格内多行/折行文字进入编辑态后被折叠隐藏——编辑面 textarea 原 `height:100%` 在 td 高度 auto 下塌成单行（rows=1 + overflow hidden）；改随内容自适应高度（auto-grow，挂载/输入/Shift+Enter 重算），多行文本编辑时看得全；Windows 与 macOS 都修',
-    '已知缺口：复制图片（置灰）、notify（轮询未做）、Windows 未签名、macOS 未公证',
+    '已知缺口：复制图片（置灰）、notify 文件监听（轮询未做）、Windows 未签名、macOS 未公证',
   ],
   // 2.0.9（2026-12-30）随 2.0.10 升版降为历史组第一、原字面一字不动：修打印/PDF 中图片不显示——导出 HTML 的 img 带 loading=lazy，打印用隐藏 iframe 原在
   // 视口外（left:-10000px）导致懒加载图片不触发；改为视口内透明层 + 打印前全部 loading=eager + 等图片/字体就绪
