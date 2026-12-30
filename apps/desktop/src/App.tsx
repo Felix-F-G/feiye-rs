@@ -3143,7 +3143,14 @@ export function App(): React.JSX.Element {
         focusCellEditor()
         return
       }
-      if (isCellEditActive(view.state)) return
+      if (isCellEditActive(view.state)) {
+        // R7-4c（2.0.11，e2e ④ 偶发红：焦点应仍在格内编辑面，实际 DIV）：非行内命令
+        // 在格内编辑时本该「点不动」——但此前只 `return` 不保焦点，命令栏「格式」面板
+        // 等入口的按钮会先把焦点带走（textarea blur），此后如无回焦，焦点停在 DIV，
+        // 后续键入落空。这里补回焦格内编辑面（不跑正文命令、不动 doc、不重建选区）。
+        focusCellEditor()
+        return
+      }
       commandByName(name)?.run(view)
       view.focus()
     },
