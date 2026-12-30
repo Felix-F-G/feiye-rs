@@ -60,9 +60,10 @@ export interface RendererServices {
    */
   readonly exportHtml: HtmlExporter | null
   /**
-   * 导出 PDF（M1-4）。只有 Electron 有：主进程隐窗 printToPDF。
-   * 浏览器 runtime **一律 null**——浏览器没有 printToPDF，入口不出现（置灰都不给），
-   * dev server 也不给（不伪装能力）。真预览包跟着 browser 分支一起是 null。
+   * 导出 PDF（M1-4）。Electron：主进程隐窗 printToPDF 直存 .pdf；
+   * Tauri（R7-1 2.0.8）：隐藏 iframe 打印版 HTML → window.print 系统打印对话框
+   * （可直接打印，或选 PDF 打印机另存；Tauri 无 Electron printToPDF 等价 API）。
+   * 浏览器 runtime **一律 null**——没有打印/PDF 通道，入口不出现（不伪装能力）。
    */
   readonly exportPdf: HtmlExporter | null
   /**
@@ -157,7 +158,8 @@ export interface CreateServicesDeps {
  *   对话框 + 原子写，取消 → `null` → App 显示「已取消导出」不报红）；渲染仍在渲染层 TS
  *   `@md-studio/export`（ADR-0004 A）；资产/图块装配同 Electron 腿（`createHostAssetLoader`+
  *   `createExportDiagram`；本地相对图 `md-asset://` 协议注册待后续）；
- * - 导出 PDF null（WebView2/WKWebView 打印后端待 R1-4 探针；R3-7 不碰）；
+ * - 导出 PDF（R7-1 2.0.8，R1-4 A 路线）：隐藏 iframe 打印版 HTML → window.print 系统
+ *   打印对话框（可直接打印，或选 PDF 打印机另存；Tauri 无 Electron printToPDF 等价 API）；
  * - 关窗确认不可用（未接 `host://close/prompt`；`hasNativeFiles()` 在 Tauri 为 false，
  *   App 的 beforeunload 兜底仍在，不丢未保存内容）。
  */

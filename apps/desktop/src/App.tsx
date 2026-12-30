@@ -1823,8 +1823,8 @@ export function App(): React.JSX.Element {
     const tab = id ? tabOf(current.tabs, id) : undefined
     if (!exporter || !id || !tab) return
     const doc = current.docs[id]
-    // R3-14：同 HTML 导出——格内编辑态未提交值先写回 doc 再读文本（PDF 在 Electron 腿；
-    // 浏览器/Tauri 腿 exportPdf 为 null 到不了这里）。
+    // R3-14：同 HTML 导出——格内编辑态未提交值先写回 doc 再读文本（Electron 直存 .pdf；
+    // Tauri 2.0.8 走系统打印对话框；浏览器 exportPdf 为 null 到不了这里）。
     if (id === current.tabs.activeId) {
       const view = editorRef.current?.getView()
       if (view) flushActiveTableCellEdit(view)
