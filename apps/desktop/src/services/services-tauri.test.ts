@@ -354,13 +354,15 @@ describe('R1-9：Tauri 腿装配（hasTauriHost 优先于 hasNativeFiles）', ()
     })
   })
 
-  it('Tauri 腿未接能力诚实降级：exportPdf/saveFault 为 null、closeConfirm 不可用、workspace 无 picker；search 已接（R4-2b）', () => {
+  it('Tauri 腿能力：exportPdf 已接（R7-1 2.0.8 打印对话框）、saveFault 为 null、closeConfirm 可用、workspace 无 picker；search 已接（R4-2b）', () => {
     setTauri(true)
     const { invoke } = fakeInvoke(() => null)
 
     const services = createServices(() => {}, { tauri: { invoke } })
 
-    expect(services.exportPdf).toBeNull()
+    // R7-1 2.0.8：Tauri 导出 PDF 已接（隐藏 iframe 打印版 HTML → window.print 系统打印对话框；
+    // 可直接打印或选 PDF 打印机另存；不再为 null）
+    expect(services.exportPdf).not.toBeNull()
     // R4-2b：Tauri 搜索服务已接（global-search 入口出现；空 root/无工作区本地 done 0）
     expect(services.search).not.toBeNull()
     expect(services.search?.virtual).toBeNull()

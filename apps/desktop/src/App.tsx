@@ -307,6 +307,21 @@ interface TabClosePending {
 }
 
 /**
+ * R7-1 2.0.8（锋哥定 A+B）：标签重命名就地输入态。
+ * 与文件树 `TreeInlineEdit` 同口径：初值/选区按文件（选中主干、扩展名保留），
+ * 提交走 `workspace.rename`，失败留在输入框 + 状态栏报错。
+ */
+interface TabInlineEdit {
+  readonly id: string
+  readonly value: string
+  readonly busy: boolean
+  readonly error: string | null
+  readonly start: number
+  readonly end: number
+  readonly seq: number
+}
+
+/**
  * mutation 结果的文案（七态按通道给的话说，不自己造词）。`action` 是动作用词
  * （「新建文件」「重命名」「删除」），`ok` 不在这里——成功那句话各自带细节。
  */
@@ -606,6 +621,8 @@ export function App(): React.JSX.Element {
   const [treeFocusPath, setTreeFocusPath] = useState<string | null>(null)
   const [treeFocusSeq, setTreeFocusSeq] = useState(0)
   const [treeEdit, setTreeEdit] = useState<TreeInlineEdit | null>(null)
+  /** R7-1 2.0.8：标签重命名就地输入态（双击标签名／标签聚焦 F2／右键菜单共用一份）。 */
+  const [tabEdit, setTabEdit] = useState<TabInlineEdit | null>(null)
   const [treeMenu, setTreeMenu] = useState<{
     readonly target: TreeMenuTarget
     readonly x: number
@@ -1815,7 +1832,7 @@ export function App(): React.JSX.Element {
     const text = id === current.tabs.activeId ? (editorRef.current?.getText() ?? doc?.text ?? '') : (doc?.text ?? '')
 
     setPdfExporting(true)
-    setStatus('正在导出 PDF…')
+    setStatus(services.runtime === 'tauri' ? '正在准备打印…' : '正在导出 PDF…')
     try {
       const outcome = await exporter({
         markdown: text,
@@ -1834,6 +1851,12 @@ export function App(): React.JSX.Element {
       const { write, warnings } = outcome
       const degraded =
         warnings.length > 0 ? `（${warnings.length} 处降级：${warnings[0] ?? ''}）` : ''
+      // R7-1 2.0.8（Tauri 打印/PDF，A 路线）：打印对话框无法区分「打印/另存/取消」，
+      // 如实说打开了打印对话框；Electron 仍走直存 .pdf → 「已导出」。
+      if (services.runtime === 'tauri') {
+        setStatus(`已打开打印对话框（${write.name}）：可直接打印，或选 PDF 打印机另存${degraded}`)
+        return
+      }
       setStatus(`已导出 ${write.name}${degraded}`)
     } finally {
       setPdfExporting(false)
@@ -2190,6 +2213,10 @@ export function App(): React.JSX.Element {
   const treeEditRef = useRef<TreeInlineEdit | null>(treeEdit)
   treeEditRef.current = treeEdit
   const treeEditSeqRef = useRef(0)
+  const tabEditRef = useRef<TabInlineEdit | null>(tabEdit)
+  tabEditRef.current = tabEdit
+  const tabEditSeqRef = useRef(0)
+  const tabRenameInputRef = useRef<HTMLInputElement>(null)
   /** 刷新锚点＝当前 roving tabindex 那一行：刷新回调在事件里跑，读镜像不读闭包。 */
   const treeFocusPathRef = useRef<string | null>(treeFocusPath)
   treeFocusPathRef.current = treeFocusPath
@@ -2442,6 +2469,164 @@ export function App(): React.JSX.Element {
     },
     [dispatch, rescanWorkspace, services],
   )
+
+  // ---------------------------------------------------------------------------
+  // R7-1 2.0.8：标签重命名（A+B：双击标签名 / 标签聚焦 F2 / 右键标签「重命名」）
+  // 与文件树重命名同一条通道（workspace.rename，七态文案一致）；tab id 不动（撤销栈/
+  // 滚动位保留），成功后标签名+pathHint 跟、树重扫、状态栏报；失败留输入框+状态栏报。
+  // ---------------------------------------------------------------------------
+  /**
+   * 这个标签能不能改名：已落盘（有 pathHint）且有工作区写通道。虚拟工作区（测试注入面/
+   * 浏览器预览）与文件树共用同一条 `workspace.rename`，树能改标签也能改；未保存新文档
+   * （无 pathHint）不提供（与文件树 rename 只对树里已落盘条目同口径）。
+   */
+  const canRenameTab = useCallback(
+    (tab: { readonly pathHint?: string }): boolean =>
+      tab.pathHint !== undefined && services.workspace !== undefined,
+    [services],
+  )
+
+  const beginTabRename = useCallback(
+    (tabId: string): void => {
+      if (tabEditRef.current?.busy === true) return
+      const tab = tabOf(storeRef.current.tabs, tabId)
+      if (!tab) return
+      if (tab.pathHint === undefined) {
+        setStatus('未保存的文档请先保存再重命名')
+        return
+      }
+      if (!canRenameTab(tab)) {
+        setStatus('当前工作区不支持重命名')
+        return
+      }
+      const selection = initialSelection(tab.name, 'file')
+      tabEditSeqRef.current += 1
+      const next: TabInlineEdit = {
+        id: tabId,
+        value: selection.value,
+        busy: false,
+        error: null,
+        seq: tabEditSeqRef.current,
+        start: selection.start,
+        end: selection.end,
+      }
+      tabEditRef.current = next
+      setTabEdit(next)
+    },
+    [canRenameTab],
+  )
+
+  const updateTabEditValue = useCallback((value: string): void => {
+    const current = tabEditRef.current
+    if (current === null) return
+    const next = { ...current, value }
+    tabEditRef.current = next
+    setTabEdit(next)
+  }, [])
+
+  const cancelTabRename = useCallback((): void => {
+    tabEditRef.current = null
+    setTabEdit(null)
+    editorRef.current?.focus()
+  }, [])
+
+  const commitTabRename = useCallback(
+    async (tabId: string): Promise<void> => {
+      const edit = tabEditRef.current
+      if (edit === null || edit.id !== tabId || edit.busy) return
+      const tab = tabOf(storeRef.current.tabs, tabId)
+      const from = tab?.pathHint
+      if (!tab || from === undefined) {
+        tabEditRef.current = null
+        setTabEdit(null)
+        return
+      }
+      const fail = (message: string): void => {
+        const current = tabEditRef.current ?? edit
+        const back: TabInlineEdit = { ...current, busy: false, error: message }
+        tabEditRef.current = back
+        setTabEdit(back)
+        setStatus(message)
+      }
+      const name = edit.value.trim()
+      if (name.length === 0) {
+        fail('重命名失败：名字不能为空')
+        return
+      }
+      if (name === tab.name) {
+        tabEditRef.current = null
+        setTabEdit(null)
+        return
+      }
+      const working: TabInlineEdit = { ...edit, busy: true, error: null }
+      tabEditRef.current = working
+      setTabEdit(working)
+      try {
+        const result = await services.workspace.rename(from, name)
+        if (result.kind === 'ok') {
+          const next = result.path
+          // 命中标签只改 name/pathHint，**不动 tab.id**（同树重命名：迁 id 会换 CM6 session
+          // 键，撤销栈与滚动位一起丢）。同一路径的其它标签一起跟。
+          for (const t of storeRef.current.tabs.tabs) {
+            const hint = t.pathHint
+            if (hint === undefined) continue
+            const moved = followRename(hint, from, next, 'file')
+            if (moved === null || moved === hint) continue
+            dispatch({ type: 'retarget', id: t.id, name: baseNameOf(moved), pathHint: moved })
+          }
+          tabEditRef.current = null
+          setTabEdit(null)
+          await rescanWorkspace(next, null, null, { restoreFocus: false })
+          setStatus(`已重命名为「${baseNameOf(next)}」`)
+          editorRef.current?.focus()
+          return
+        }
+        if (result.kind === 'not-found') {
+          tabEditRef.current = null
+          setTabEdit(null)
+          await rescanWorkspace(from, null, null, { restoreFocus: false })
+          setStatus(`「${baseNameOf(from)}」已不在磁盘上`)
+          return
+        }
+        fail(treeMutationMessage(result, '重命名'))
+      } catch (error) {
+        fail(`重命名失败：${describeError(error)}`)
+      }
+    },
+    [dispatch, rescanWorkspace, services],
+  )
+
+  /** 右键标签的小菜单（重命名/关闭）：复用自绘 `ContextMenu`，不新增命令/事件。 */
+  const openTabMenu = useCallback(
+    (tabId: string, x: number, y: number): void => {
+      const tab = tabOf(storeRef.current.tabs, tabId)
+      if (!tab) return
+      const items: MenuSpec[] = [
+        { kind: 'item', id: 'tab.rename', label: '重命名', disabled: !canRenameTab(tab) },
+        { kind: 'item', id: 'tab.close', label: '关闭' },
+      ]
+      setContextMenu({
+        items,
+        x,
+        y,
+        resolve: (id) => {
+          setContextMenu(null)
+          if (id === 'tab.rename') beginTabRename(tabId)
+          else if (id === 'tab.close') closeTabById(tabId)
+        },
+      })
+    },
+    [beginTabRename, canRenameTab, closeTabById],
+  )
+
+  // 进入就地编辑后聚焦并选中主干（与文件树 initialSelection 同口径）；失败重聚焦输入框。
+  useEffect(() => {
+    if (tabEdit === null) return
+    const input = tabRenameInputRef.current
+    if (input === null) return
+    input.focus()
+    input.setSelectionRange(tabEdit.start, tabEdit.end)
+  }, [tabEdit?.id, tabEdit?.error])
 
   useEffect(() => {
     treeCommitRenameRef.current = (path, name) => {
@@ -4501,7 +4686,10 @@ export function App(): React.JSX.Element {
             keep: keepOf('export-pdf'),
             label: pdfExporting ? '导出中…' : '导出 PDF',
             testid: 'export-pdf',
-            title: '导出为 PDF（Ctrl+Shift+P）',
+            title:
+              services.runtime === 'tauri'
+                ? '打印 / 导出 PDF（Ctrl+Shift+P；系统打印对话框，可选 PDF 打印机另存）'
+                : '导出为 PDF（Ctrl+Shift+P）',
             disabled: !activeId || exporting || pdfExporting,
             onAction: () => void pdfExportActive(),
           } satisfies CommandDef,
@@ -4993,65 +5181,111 @@ export function App(): React.JSX.Element {
             标签条只放 tabs；mac 走系统菜单栏不渲染（同 macShell 门控）。 */}
         {store.tabs.tabs.map((tab) => {
           const active = tab.id === activeId
+          const tabEditing = tabEdit?.id === tab.id
           return (
             <div
               key={tab.id}
               className={active ? 'tab tab--active' : 'tab'}
               role="tab"
               aria-selected={active}
+              onContextMenu={(event) => {
+                event.preventDefault()
+                openTabMenu(tab.id, event.clientX, event.clientY)
+              }}
             >
-              <button
-                type="button"
-                className="tab__label"
-                title={tab.pathHint ?? tab.name}
-                // M1-145：mousedown 先于浏览器的焦点转移，此刻读到的还是「切走前」的
-                // 焦点归属，正好是这套判据要的那个瞬间。键盘激活（Enter/空格）不触发
-                // mousedown——标签栏的键盘导航因此不会被抢焦点（裁定原话：只在切走前
-                // 焦点本来就在编辑器内时才交回）。
-                onMouseDown={() => {
-                  tabRefocusRef.current = editorRef.current?.hasFocus() ? tab.id : null
-                }}
-                // M1-145 加固（Core 双轴评审发现的 stale pending，Chief 裁定本票解决）：
-                // mousedown 写了 pending、但 click 没发生（按住拖出按钮再释放）时，这个 id
-                // 会留在 ref 里；此后任何恰好让同一标签变成 activeId 的路径（× 关掉活动
-                // 标签、邻居轮到它、侧栏打开同一文件）都会触发 effect 交回焦点——那是本票
-                // 明确记过边界的路径。指针离开按钮即视为这次点击放弃：清 pending，失败方向
-                // 只是「漏交回一次」，不会去抢别人的焦点（比留着更安全）。
-                onMouseLeave={() => {
-                  tabRefocusRef.current = null
-                }}
-                // M1-145：点「当前活动标签」这一下必须单独收尾——activeId 不变，上面那条
-                // [activeId] effect 根本不会跑；若此处不管，mousedown 写下的 pending 会
-                // 残留，而焦点已经被这个按钮拿走、选区当场消失。更糟的是下一拍点别的
-                // 标签时 mousedown 读到的 hasFocus() 已是 false → pending 记 null → 交回
-                // 失效（症状：高亮没了，之后几轮切换都不复原，得再点一次正文才回来）。
-                // 所以这里就地清掉 pending 并把焦点交回编辑器：不清 pending、不丢焦点，
-                // 也不 dispatch（对当前标签 activate 本就是个空操作，别让 effect 变多余）。
-                onClick={() => {
-                  if (tabRefocusRef.current === tab.id && tab.id === activeId) {
+              {tabEditing ? (
+                <input
+                  ref={tabRenameInputRef}
+                  className="tab__label tab__rename"
+                  data-testid="tab-rename-input"
+                  type="text"
+                  value={tabEdit?.value ?? ''}
+                  readOnly={tabEdit?.busy === true}
+                  aria-busy={tabEdit?.busy ? 'true' : undefined}
+                  aria-label="文件名"
+                  aria-invalid={tabEdit?.error !== null ? 'true' : undefined}
+                  title={tabEdit?.error ?? '输入新文件名：回车或失焦提交，Esc 取消'}
+                  onChange={(event) => updateTabEditValue(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (event.key === 'Enter') {
+                      event.preventDefault()
+                      if (tabEdit !== null && !tabEdit.busy) void commitTabRename(tab.id)
+                      return
+                    }
+                    if (event.key === 'Escape') {
+                      event.preventDefault()
+                      cancelTabRename()
+                    }
+                  }}
+                  onBlur={() => {
+                    if (tabEdit !== null && !tabEdit.busy) void commitTabRename(tab.id)
+                  }}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="tab__label"
+                  title={tab.pathHint ?? tab.name}
+                  // M1-145：mousedown 先于浏览器的焦点转移，此刻读到的还是「切走前」的
+                  // 焦点归属，正好是这套判据要的那个瞬间。键盘激活（Enter/空格）不触发
+                  // mousedown——标签栏的键盘导航因此不会被抢焦点（裁定原话：只在切走前
+                  // 焦点本来就在编辑器内时才交回）。
+                  onMouseDown={() => {
+                    tabRefocusRef.current = editorRef.current?.hasFocus() ? tab.id : null
+                  }}
+                  // M1-145 加固（Core 双轴评审发现的 stale pending，Chief 裁定本票解决）：
+                  // mousedown 写了 pending、但 click 没发生（按住拖出按钮再释放）时，这个 id
+                  // 会留在 ref 里；此后任何恰好让同一标签变成 activeId 的路径（× 关掉活动
+                  // 标签、邻居轮到它、侧栏打开同一文件）都会触发 effect 交回焦点——那是本票
+                  // 明确记过边界的路径。指针离开按钮即视为这次点击放弃：清 pending，失败方向
+                  // 只是「漏交回一次」，不会去抢别人的焦点（比留着更安全）。
+                  onMouseLeave={() => {
                     tabRefocusRef.current = null
-                    editorRef.current?.focus()
-                    return
-                  }
-                  dispatch({ type: 'activate', id: tab.id })
-                }}
-              >
-                <span className="tab__name">{tab.name}</span>
-                {isDirtyOf(store.docs, tab.id) ? (
-                  <span className="tab__dirty" aria-label="未保存">
-                    ●
-                  </span>
-                ) : null}
-                {store.docs[tab.id]?.stale === 'disk-missing' ? (
-                  <span
-                    className="tab__stale"
-                    aria-label="文件已不在磁盘上"
-                    title="文件已不在磁盘上：保存会走另存为"
-                  >
-                    ⚠
-                  </span>
-                ) : null}
-              </button>
+                  }}
+                  // M1-145：点「当前活动标签」这一下必须单独收尾——activeId 不变，上面那条
+                  // [activeId] effect 根本不会跑；若此处不管，mousedown 写下的 pending 会
+                  // 残留，而焦点已经被这个按钮拿走、选区当场消失。更糟的是下一拍点别的
+                  // 标签时 mousedown 读到的 hasFocus() 已是 false → pending 记 null → 交回
+                  // 失效（症状：高亮没了，之后几轮切换都不复原，得再点一次正文才回来）。
+                  // 所以这里就地清掉 pending 并把焦点交回编辑器：不清 pending、不丢焦点，
+                  // 也不 dispatch（对当前标签 activate 本就是个空操作，别让 effect 变多余）。
+                  onClick={() => {
+                    if (tabRefocusRef.current === tab.id && tab.id === activeId) {
+                      tabRefocusRef.current = null
+                      editorRef.current?.focus()
+                      return
+                    }
+                    dispatch({ type: 'activate', id: tab.id })
+                  }}
+                  // R7-1 2.0.8：双击标签名 → 就地重命名；标签聚焦时 F2 也可（A+B 方案）。
+                  onDoubleClick={(event) => {
+                    event.preventDefault()
+                    beginTabRename(tab.id)
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key === 'F2') {
+                      event.preventDefault()
+                      beginTabRename(tab.id)
+                    }
+                  }}
+                >
+                  <span className="tab__name">{tab.name}</span>
+                  {isDirtyOf(store.docs, tab.id) ? (
+                    <span className="tab__dirty" aria-label="未保存">
+                      ●
+                    </span>
+                  ) : null}
+                  {store.docs[tab.id]?.stale === 'disk-missing' ? (
+                    <span
+                      className="tab__stale"
+                      aria-label="文件已不在磁盘上"
+                      title="文件已不在磁盘上：保存会走另存为"
+                    >
+                      ⚠
+                    </span>
+                  ) : null}
+                </button>
+              )}
               <button
                 type="button"
                 className="tab__close"

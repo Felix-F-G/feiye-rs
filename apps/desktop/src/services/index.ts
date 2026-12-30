@@ -20,7 +20,7 @@ import {
   createHtmlExporter,
   type HtmlExporter,
 } from './export-html'
-import { createPdfExporter } from './export-pdf'
+import { createPdfExporter, createPrintPdfSink } from './export-pdf'
 import { createRendererHost } from './renderer-host'
 import {
   createBrowserSearchService,
@@ -190,7 +190,15 @@ function createTauriServices(
           createDiagram: createExportDiagram,
         })
       : createBrowserExportHtml(),
-    exportPdf: null,
+    // R7-1 2.0.8（R1-4 打印/PDF，A 路线）：Tauri 没有 Electron printToPDF 等价 API；
+    // 走隐藏 iframe 打印版 HTML → window.print() 系统打印对话框（可直接打印，或选
+    // Microsoft Print to PDF / 存储为 PDF 另存）。纯渲染层、零新依赖/零新命令。
+    exportPdf: createPdfExporter({
+      sink: createPrintPdfSink(),
+      createAssetLoader: (docPath) =>
+        createHostAssetLoader(docPath, undefined, toTauriAssetUrl),
+      createDiagram: createExportDiagram,
+    }),
     rendererHost: createRendererHost('tauri', {
       showMessage,
       // R4-8：Tauri 本地图 URL 归一（Windows WebView2 → http://md-asset.localhost/...；mac 保持 md-asset://）

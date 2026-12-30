@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ExportArtifact, ExportHtmlOptions, ExportResult } from '@md-studio/export'
 import type { HostFileBridge } from '../shared/api'
-import { createHostPdfSink, createPdfExporter, pdfFileName } from './export-pdf'
+import {
+  createHostPdfSink,
+  createPdfExporter,
+  createPrintPdfSink,
+  pdfFileName,
+} from './export-pdf'
 
 /**
  * PDF 导出的渲染层链路锁（M1-4）。与 export-html.test.ts 同一套形状，锁三件事：
@@ -178,5 +183,50 @@ describe('createPdfExporter', () => {
     const outcome = await exporter(REQUEST)
     expect(outcome.kind).toBe('saved')
     expect(outcome.kind === 'saved' ? outcome.warnings : []).toEqual(['图片没内联：a.png'])
+  })
+})
+
+describe('createPrintPdfSink（R7-1 2.0.8 Tauri 打印/PDF，A 路线）', () => {
+  it('打印版 HTML 交给打印对话框（print），名字是 <标签名>.pdf，返回 saved', async () => {
+    const print = vi.fn(async (_html: string) => {})
+    const sink = createPrintPdfSink({ print })
+
+    const written = await sink('笔记.pdf', '<html>print</html>', { theme: 'light' })
+
+    expect(print).toHaveBeenCalledWith('<html>print</html>')
+    expect(written).toEqual({ name: '笔记.pdf', mode: 'saved' })
+  })
+
+  it('打印失败 → 抛出可显示错误（exporter 转成 failed「导出失败：…」）', async () => {
+    const print = vi.fn(async () => {
+      throw new Error('打印失败：打印视图没有就绪')
+    })
+    const exporter = createPdfExporter({
+      sink: createPrintPdfSink({ print }),
+      render: async () => okArtifact(),
+    })
+
+    await expect(exporter(REQUEST)).resolves.toEqual({
+      kind: 'failed',
+      message: '导出失败：打印失败：打印视图没有就绪',
+    })
+  })
+
+  it('Tauri 装配：不传 files、传 sink 也能建 exporter（render 拿 print: true）', async () => {
+    const print = vi.fn(async (_html: string) => {})
+    const renderSpy = vi.fn(async (_options: ExportHtmlOptions) => okArtifact())
+    const exporter = createPdfExporter({
+      sink: createPrintPdfSink({ print }),
+      render: renderSpy,
+    })
+
+    const outcome = await exporter(REQUEST)
+
+    expect(renderSpy.mock.calls[0]?.[0].print).toBe(true)
+    expect(outcome).toEqual({
+      kind: 'saved',
+      write: { name: '笔记.pdf', mode: 'saved' },
+      warnings: [],
+    })
   })
 })
