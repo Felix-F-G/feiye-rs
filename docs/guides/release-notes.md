@@ -2,6 +2,28 @@
 
 > 面向用户的版本变更记录，随版本累积（0.6.0 起记；更早版本的出包与验收账见对应票面与 `tests/manual/` 清单）。认包以 SHA-256 为准；构建产物在 `release/`（不进库），安装与便携运行说明见 [portable-guide.md](portable-guide.md)。
 
+## 2.0.8（2026-12-30，最终版）
+
+> 2.0.8 = 2.0.7 + **标签重命名（A+B）** + **打印/PDF（Tauri，A 路线：系统打印对话框）**；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.8-acceptance.md`。
+
+### 变更
+
+- **标签重命名（A+B）**：双击标签名 / 标签聚焦 F2 / 右键标签「重命名」（小菜单含关闭，复用自绘 `ContextMenu`）→ 就地输入（初值=当前名、选中主干、扩展名保留）；Enter/失焦提交、Esc 取消；走 `workspace.rename`（与文件树同通道、七态文案一致）；成功标签+文件树同步、**tab id 不动**、状态栏「已重命名为「x.md」」；失败留输入框红框+状态栏报错；未保存新文档提示先保存、右键「重命名」置灰；进行中只读。
+- **打印/PDF（Tauri，A 路线）**：Tauri 2.11 无 Electron `printToPDF` 等价 API；Tauri 版「导出 PDF…」（Ctrl+Shift+P）→ 隐藏 iframe 加载打印版 HTML（复用 `createHtmlExporter` print 管线）→ `window.print()` 系统打印对话框（可直接打印；Windows 选「Microsoft Print to PDF」、macOS 选「存储为 PDF」另存）；Electron 仍直存 `.pdf`；浏览器仍不提供；纯渲染层、零新依赖/零新命令（`host_files_export_pdf` 仍不注册）。
+- 其余同 2.0.7。
+- 测试：`App.tab-rename.test.tsx` 4 条 + `createPrintPdfSink` 3 条；相关 5 文件 62 passed、release-notes 15 passed；typecheck 0；build:web 绿。
+
+### 包身份（本版出包笔）
+
+- **打包 HEAD ＝ `bc97cec4c3d71cb3a06ad4af6bd0bb2cdcae4cac`**（`rewrite`；run `52665173481`；Release `v2.0.8` id `503360287`）。
+- **Windows**：`Feiye-2.0.8-setup-x64.exe`／**8,441,064 B**／SHA-256 `cd79c80ec31a9b08fb689efae96588ec90f9e3b1f640aa379c22ee1d937b25bd`（未签名 → SmartScreen 更多信息→仍要运行）。
+- **macOS**：dmg `Feiye-2.0.8-aarch64.dmg`／**11,115,434 B**／SHA-256 `93ba03db5604b5200b691e782913324e241933f07af818575425f8abf3064b20`；zip `Feiye-2.0.8-aarch64-app.zip`／**10,402,943 B**／SHA-256 `d2839c4d761801b168488bde7bd45c7a341a5b02bc2e34982630b0564e158f9b`；ad-hoc 签名、未公证。
+- **test-docs**：`2.0.8-test-docs.zip`／**2,485 B**／SHA-256 `d53252dcef126921f607ee83908a385a7999254d8afddd8bc508f50be1801165`；`DIST-IDENTITY.json` / `DIST-IDENTITY-macos.json`；`r4-samples.zip`；`SHA256SUMS.txt`。
+
+### 已知与边界
+
+- 复制图片（置灰）；notify（轮询未做）；Windows 未签名；mac 未公证；DOCX/WiX 不判；打印/PDF 直存 `.pdf` 文件（B 路线）未做（本版 A 路线经系统打印对话框另存 PDF）。
+
 ## 2.0.7（2026-12-29）
 
 > 2.0.7 = 2.0.6 + 三项（纯文本录入跳动修、安装包图标、桌面快捷方式勾选）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.7-acceptance.md`。
