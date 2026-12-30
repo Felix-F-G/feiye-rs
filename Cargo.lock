@@ -1003,7 +1003,7 @@ dependencies = [
 
 [[package]]
 name = "feiye-app"
-version = "2.0.7"
+version = "2.0.8"
 dependencies = [
  "fye-export",
  "fye-host",
@@ -1179,7 +1179,7 @@ dependencies = [
 
 [[package]]
 name = "fye-export"
-version = "2.0.7"
+version = "2.0.8"
 dependencies = [
  "fye-md-core",
  "serde",
@@ -1188,7 +1188,7 @@ dependencies = [
 
 [[package]]
 name = "fye-host"
-version = "2.0.7"
+version = "2.0.8"
 dependencies = [
  "chrono",
  "iana-time-zone",
@@ -1201,7 +1201,7 @@ dependencies = [
 
 [[package]]
 name = "fye-ipc"
-version = "2.0.7"
+version = "2.0.8"
 dependencies = [
  "serde",
  "serde_json",
@@ -1209,7 +1209,7 @@ dependencies = [
 
 [[package]]
 name = "fye-md-core"
-version = "2.0.7"
+version = "2.0.8"
 dependencies = [
  "html-escape",
  "markdown",
