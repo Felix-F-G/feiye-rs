@@ -1,6 +1,6 @@
 # R7-2 标签重命名（A+B）+ 打印/PDF（R1-4，A 路线）——2.0.8 最终版
 
-**Status:** in-progress
+**Status:** done
 **Blocked by:** —（2.0.8 真机）
 **写区:** apps/desktop/src/App.tsx、apps/desktop/src/styles.css、apps/desktop/src/App.tab-rename.test.tsx、apps/desktop/src/services/export-pdf.ts、apps/desktop/src/services/index.ts、apps/desktop/src/services/export-pdf.test.ts、apps/desktop/src/services/services-tauri.test.ts
 **Owner:** Lead
@@ -27,10 +27,11 @@
 
 ## 验收
 
-- [ ] **T-1** 双击标签名 → 输入框（选中主干、扩展名保留）；改名 Enter → 标签/文件树跟、状态栏「已重命名为…」；tab 不换、撤销栈/滚动位保留
-- [ ] **T-2** 标签聚焦 F2 → 同 T-1；右键标签 → 菜单「重命名/关闭」；Esc 取消不改名
-- [ ] **T-3** 重名/非法名 → 留输入框红框 + 状态栏报错；未保存新文档 → 提示先保存、右键「重命名」置灰
-- [ ] **T-4** 打印/PDF：Tauri 版菜单/工具栏「导出 PDF…」（Ctrl+Shift+P）→ 系统打印对话框；可直接打印；选 Microsoft Print to PDF 另存 PDF；取消不报错；打印版式（无应用外壳、分页）正常；Electron 仍直存 .pdf 不回归
-- [ ] **T-5** 回归：标签切换/关标签/拖动、导出 HTML、保存、表格、右键菜单、录入跳动
+- [x] **T-1** 双击标签名 → 输入框（选中主干、扩展名保留）；改名 Enter → 标签/文件树跟、状态栏「已重命名为…」；tab 不换、撤销栈/滚动位保留
+- [x] **T-2** 标签聚焦 F2 → 同 T-1；右键标签 → 菜单「重命名/关闭」；Esc 取消不改名
+- [x] **T-3** 重名/非法名 → 留输入框红框 + 状态栏报错；未保存新文档 → 提示先保存、右键「重命名」置灰
+- [x] **T-4** 打印/PDF：Tauri 版菜单/工具栏「导出 PDF…」（Ctrl+Shift+P）→ 系统打印对话框；可直接打印；选 Microsoft Print to PDF 另存 PDF；取消不报错；打印版式（无应用外壳、分页）正常；Electron 仍直存 .pdf 不回归
+- [x] **T-5** 回归：标签切换/关标签/拖动、导出 HTML、保存、表格、右键菜单、录入跳动
 - 2026-12-30 **2.0.8 已发**（Release id 503360287；run 66 `52665173481` 全绿；Win 8,441,064 B `cd79c80e…25bd`；mac dmg 11,115,434 B `93ba03db…4b20` + zip 10,402,943 B `d2839c4d…8f9b`；test-docs 2,485 B `d53252dc…1165`）；含标签重命名 A+B、打印/PDF A 路线；待锋哥 2.0.8 真机验（T-1..T-5）。
 - 2026-12-30 **2.0.9 已发**（Release id 503414280；run 67 `52673845357` 全绿；Win 8,441,350 B `d3f6963e…f22c`；mac dmg 11,114,779 B `5df63e09…d49e` + zip 10,403,304 B `d090baf4…3a6`；test-docs 2,124 B `1ae63b4c…8405`）；含 T-4b 修（打印 iframe 视口内透明层 + 图片 eager + 等图片/字体就绪）；2.0.8 T-1..T-3/T-4a/T-4c/T-5 已对；待锋哥 2.0.9 真机验 U-1..U-4。
+- 2026-12-30 **2.0.9 U-1..U-4 全对**（锋哥回填）：PDF 本地图/远程图都显示、图文混排多页正常、2.0.8 回归一致 → 2.0.9 真机验收闭环；R7-2 转 done（标签重命名 A+B + 打印/PDF A 路线）。2.0.8 T-1..T-3/T-4a/T-4c/T-5 对；2.0.9 U-1..U-4 对。
