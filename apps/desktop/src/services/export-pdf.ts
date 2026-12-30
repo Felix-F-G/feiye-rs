@@ -53,14 +53,19 @@ export function printHtmlDocument(
     const frame = doc.createElement('iframe')
     frame.setAttribute('aria-hidden', 'true')
     frame.tabIndex = -1
+    // R7-2 2.0.9（T-4b：PDF 里本地图/远程图都不显示）：导出 HTML 的 <img> 带
+    // `loading="lazy"`；iframe 放视口外（left:-10000px）时懒加载图片永不触发 → 打印时
+    // 0 张图（附件 PDF 实测 /Subtype /Image = 0）。改为「视口内透明层 + 打印前强制
+    // loading=eager + 等图片加载/字体就绪再 print」。
     frame.style.position = 'fixed'
-    frame.style.left = '-10000px'
+    frame.style.left = '0'
     frame.style.top = '0'
     frame.style.width = '1024px'
     frame.style.height = '768px'
     frame.style.border = '0'
     frame.style.opacity = '0'
     frame.style.pointerEvents = 'none'
+    frame.style.zIndex = '-1'
     let settled = false
     const cleanup = (): void => {
       if (settled) return
@@ -78,20 +83,48 @@ export function printHtmlDocument(
           fail('打印失败：打印视图没有就绪')
           return
         }
-        // 等一帧让排版/字体落定（打印版 HTML 自包含；Mermaid 已是 SVG）。
-        win.requestAnimationFrame(() => {
-          try {
-            win.focus()
-            win.print()
-          } catch (error) {
-            fail(`打印失败：${error instanceof Error ? error.message : String(error)}`)
-            return
-          }
-          // window.print 在 Chromium/WKWebView 为模态：返回后再清理隐藏 iframe。
-          win.setTimeout(() => {
-            cleanup()
-            resolve()
-          }, 0)
+        const frameDoc = frame.contentDocument
+        // 1) 图片：全部改 eager（导出 HTML 的 img 带 loading=lazy）；等加载完或 3s 兜底。
+        const images = frameDoc ? Array.from(frameDoc.images) : []
+        for (const img of images) img.loading = 'eager'
+        const imagesReady = Promise.all(
+          images.map(
+            (img) =>
+              new Promise<void>((done) => {
+                if (img.complete && img.naturalWidth > 0) {
+                  done()
+                  return
+                }
+                const finish = (): void => done()
+                img.addEventListener('load', finish, { once: true })
+                img.addEventListener('error', finish, { once: true })
+                win.setTimeout(finish, 3000)
+              }),
+          ),
+        )
+        // 2) 字体就绪（KaTeX/正文字体）；3) 最多等 4s，不因一张坏图卡死打印。
+        const fonts = (
+          frameDoc as (Document & { fonts?: { ready?: Promise<unknown> } }) | null
+        )?.fonts?.ready
+        const ready = Promise.all([imagesReady, fonts ?? Promise.resolve()])
+        const timeout = new Promise<void>((done) => {
+          win.setTimeout(done, 4000)
+        })
+        void Promise.race([ready, timeout]).then(() => {
+          win.requestAnimationFrame(() => {
+            try {
+              win.focus()
+              win.print()
+            } catch (error) {
+              fail(`打印失败：${error instanceof Error ? error.message : String(error)}`)
+              return
+            }
+            // window.print 在 Chromium/WKWebView 为模态：返回后再清理隐藏 iframe。
+            win.setTimeout(() => {
+              cleanup()
+              resolve()
+            }, 0)
+          })
         })
       } catch (error) {
         fail(`打印失败：${error instanceof Error ? error.message : String(error)}`)
