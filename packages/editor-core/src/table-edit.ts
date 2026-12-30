@@ -362,7 +362,11 @@ export function attachTableCellEditor(
   // 格内编辑面外观贴格：无框透明占满，字号随格（视觉层细调归主题，不进本票）。
   const style = editor.style
   style.width = '100%'
-  style.height = '100%'
+  // R7-4（2.0.10，Windows+mac 真机：表格内多行/折行文字进入编辑态后折叠隐藏）：
+  // 原 `height: 100%` 在 td 高度 auto 下不解析 → 回退到 rows=1 的单行高度 + overflow hidden
+  // → 多行内容被裁成一行（截图里选中文字只露一行）。改「随内容自适应」：auto-grow
+  // （scrollHeight → px），挂载/输入/Shift+Enter 后都重算；`height:100%` 不再用。
+  style.height = 'auto'
   style.minHeight = '1em'
   style.border = 'none'
   style.padding = '0'
@@ -374,6 +378,15 @@ export function attachTableCellEditor(
   style.display = 'block'
   style.font = 'inherit'
   style.color = 'inherit'
+
+  // 编辑面随内容自适应高度（多行/折行文本编辑时看得全；单元格随行高增长）。
+  const autoGrow = (): void => {
+    if (!editor.isConnected) return
+    editor.style.height = 'auto'
+    const next = editor.scrollHeight
+    if (next > 0) editor.style.height = `${next}px`
+  }
+  editor.addEventListener('input', autoGrow)
 
   // 事件面：编辑面内手势不冒泡进 CM6 链；key 挡 Enter 换行（收尾语义在 keymap 层接管，见 B③）。
   const swallow = (event: Event): void => event.stopPropagation()
@@ -408,6 +421,7 @@ export function attachTableCellEditor(
       target.value = `${target.value.slice(0, start)}<br>${target.value.slice(end)}`
       const caret = start + '<br>'.length
       target.setSelectionRange(caret, caret)
+      autoGrow()
       return
     }
     if (event.key === 'Enter' && !composing) {
@@ -430,6 +444,7 @@ export function attachTableCellEditor(
   })
   cell.textContent = ''
   cell.appendChild(editor)
+  autoGrow()
   tableEditDiagCounters[TABLE_EDIT_DIAG_TEARDOWN_REMAT]++
   view.requestMeasure()
   // attach 跑在 toDOM 阶段，编辑面还游离（focus 静默无效，探针实证 2026-11-30）。
@@ -452,7 +467,11 @@ export function attachTableCellEditor(
   if (typeof editor.ownerDocument.defaultView?.requestAnimationFrame === 'function') {
     editor.ownerDocument.defaultView!.requestAnimationFrame(() => {
       if (signal.aborted) return
-      editor.ownerDocument.defaultView!.requestAnimationFrame(refocusWhenConnected)
+      autoGrow()
+      editor.ownerDocument.defaultView!.requestAnimationFrame(() => {
+        autoGrow()
+        refocusWhenConnected()
+      })
     })
   }
 
@@ -520,6 +539,12 @@ export function focusTableCellEditor(view: EditorView): void {
     const top = scroller.scrollTop
     editor.focus({ preventScroll: true })
     editor.select()
+    // R7-4（2.0.10）：重进编辑面时也按内容自适应高度（多行/折行文本不折叠）。
+    if (editor.isConnected) {
+      editor.style.height = 'auto'
+      const next = editor.scrollHeight
+      if (next > 0) editor.style.height = `${next}px`
+    }
     if (scroller.scrollTop !== top) scroller.scrollTop = top
   }
 }
