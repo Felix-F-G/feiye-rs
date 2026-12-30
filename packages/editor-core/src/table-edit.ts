@@ -380,13 +380,24 @@ export function attachTableCellEditor(
   style.color = 'inherit'
 
   // 编辑面随内容自适应高度（多行/折行文本编辑时看得全；单元格随行高增长）。
-  const autoGrow = (): void => {
+  // R7-4b（2.0.10，锋哥 2026-12-30 真机：逐字删除时每删一字视图往上跳一行，一直跳到顶）：
+  // 编辑时「只增长、不收缩」——逐字删除时若 auto-grow 收缩 textarea 高度 → 行高/表格高度变
+  // → CM6 高度图/锚点滚动补偿逐字把 scrollTop 往上带 → 跳到顶。编辑面高度只允许增大
+  // （进入编辑/输入变长时），删除不缩；收尾退出/重进编辑面时再按内容重算（见
+  // focusTableCellEditor）。`enlargeOnly` 只在 input 事件里用。
+  const autoGrow = (enlargeOnly = false): void => {
     if (!editor.isConnected) return
+    const prev = editor.getBoundingClientRect().height
     editor.style.height = 'auto'
     const next = editor.scrollHeight
-    if (next > 0) editor.style.height = `${next}px`
+    if (!(next > 0)) return
+    if (enlargeOnly && prev > 0 && next < prev) {
+      editor.style.height = `${prev}px`
+      return
+    }
+    editor.style.height = `${next}px`
   }
-  editor.addEventListener('input', autoGrow)
+  editor.addEventListener('input', () => autoGrow(true))
 
   // 事件面：编辑面内手势不冒泡进 CM6 链；key 挡 Enter 换行（收尾语义在 keymap 层接管，见 B③）。
   const swallow = (event: Event): void => event.stopPropagation()
