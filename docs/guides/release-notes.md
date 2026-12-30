@@ -2,6 +2,29 @@
 
 > 面向用户的版本变更记录，随版本累积（0.6.0 起记；更早版本的出包与验收账见对应票面与 `tests/manual/` 清单）。认包以 SHA-256 为准；构建产物在 `release/`（不进库），安装与便携运行说明见 [portable-guide.md](portable-guide.md)。
 
+## 2.0.11（2026-12-30）
+
+> 2.0.11 = 2.0.9 + 三项修（2.0.10 未单独发版，其修复并入本版）：① macOS 标签条与窗口三按钮（红黄绿灯）重叠；② 表格内多行/折行文字进入编辑态被折叠隐藏；③ 表格格内编辑面逐字删除时跳动（2.0.10 引入的 auto-grow 删除收缩 → 改 input 只增不缩）。Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.11-acceptance.md`。
+
+### 变更
+
+- **macOS 标签条与红黄绿灯重叠**：Tauri mac 不渲染 `.app__bar`（标题行），标签条从 x=0 起排压到 hiddenInset 灯组上；Tauri mac 给 `.tabs` 加 `tabs--mac-tauri` 左内衬 80px（与 m1-306 `.app__bar` 灯组位同源），标签让到灯组右边、左侧空区仍可拖窗；Windows/浏览器不命中。
+- **表格多行编辑折叠隐藏**：编辑面 textarea 原 `height:100%` 在 td 高度 auto 下塌成单行（rows=1 + overflow hidden）→ 改随内容自适应高度（auto-grow，挂载/输入/Shift+Enter 重算）；Windows 与 macOS 都修。
+- **逐字删除跳动（表格格内）**：auto-grow 删除时逐字收缩高度 → 行高/表格高度变 → CM6 锚点补偿逐字把 scrollTop 往上带；改为 input 路径只增不缩，进入编辑/重进仍按内容重算。
+- **预检**：release notes 2.0.11 条去掉「2.0.10」版本号字面；`runEditorCommand` 格内编辑+非行内命令补回焦格内编辑面。
+- 其余同 2.0.9。
+
+### 包身份（本版出包笔）
+
+- **打包 HEAD ＝ `e86d2bc7c653b59569c5a726954a1891f73f7f3a`**（`rewrite`；run `52722317032`；Release `v2.0.11` id `503814941`）。
+- **Windows**：`Feiye-2.0.11-setup-x64.exe`／**8,447,750 B**／SHA-256 `06e427766de5ada6f09cee2eddd5d3d29edd0cfee5c881165c21f371a32f82c6`（未签名 → SmartScreen 更多信息→仍要运行）。
+- **macOS**：dmg `Feiye-2.0.11-aarch64.dmg`／**11,115,026 B**／SHA-256 `80b6f4bc71e4448c2842d379e6022551defdba7c5bcb447b019542b2c352e5aa`；zip `Feiye-2.0.11-aarch64-app.zip`／**10,402,344 B**／SHA-256 `f2213d77ba6a83a888f051f21532543016adb594982b56ba82493bbf7e9618c3`；ad-hoc 签名、未公证。
+- **test-docs**：`2.0.11-test-docs.zip`／**2,201 B**／SHA-256 `e166fd783d36663f04d0b7d5990a4ab1d944cac349bdfdb3c05f71540203eaf9`；`DIST-IDENTITY.json` / `DIST-IDENTITY-macos.json`；`r4-samples.zip`；`SHA256SUMS.txt`。
+
+### 已知与边界
+
+- 复制图片（置灰）；notify（轮询未做）；Windows 未签名；mac 未公证；DOCX/WiX 不判；打印/PDF 直存 `.pdf`（B 路线）未做；**正文逐字删除跳动（R7-5）待真机复验**（Chromium 腿 431 passed 复现不出，疑 WebView2 差异）。
+
 ## 2.0.9（2026-12-30，最终版）
 
 > 2.0.9 = 2.0.8 + **T-4b 修**（PDF 中本地图/远程图不显示）；Windows 为主验收；macOS 按锋哥指示假设通过（如有问题另发）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.0.9-acceptance.md`。
