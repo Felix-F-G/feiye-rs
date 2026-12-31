@@ -124,25 +124,34 @@ function listEntries(rev) {
 const remoteBlob = new Map()
 async function ensureBlob(localSha) {
   if (remoteBlob.has(localSha)) return remoteBlob.get(localSha)
-  const existing = await api('GET', `/repos/${REPO}/git/blobs/${localSha}`)
-  if (existing.status === 200) {
-    remoteBlob.set(localSha, existing.body.sha)
-    return existing.body.sha
+  // 2026-12-31 修：GitHub 偶发 200 空体（body undefined）→ 原 `existing.body.sha` TypeError。
+  // GET 最多重试 3 次；仍拿不到 sha 就当远端没有，走 POST 新建。
+  let existing
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    existing = await api('GET', `/repos/${REPO}/git/blobs/${localSha}`)
+    if (existing.status === 200 && existing.body !== undefined && typeof existing.body.sha === 'string') {
+      remoteBlob.set(localSha, existing.body.sha)
+      return existing.body.sha
+    }
+    if (existing.status !== 200) break
+    await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)))
   }
   const bytes = execFileSync('git', ['cat-file', '-p', localSha], { cwd: ROOT, maxBuffer: 64 * 1024 * 1024 })
   const blob = await api('POST', `/repos/${REPO}/git/blobs`, { content: bytes.toString('base64'), encoding: 'base64' })
   if (blob.status !== 201) {
     throw new Error(`blob ${localSha.slice(0, 7)} failed: HTTP ${blob.status} ${JSON.stringify(blob.body).slice(0, 200)}`)
   }
-  // 2026-12-31 修：偶发 201 空体（blob.body undefined）→ 原 `blob.body.sha` TypeError。
-  // 201 空体时 blob 其实已落库：再 GET 一次取 sha（拿不到才重抛，让上层重试）。
+  // 201 空体时 blob 其实已落库：再 GET 几次取 sha（拿不到才重抛，让上层重试）。
   if (blob.body === undefined || typeof blob.body.sha !== 'string') {
-    const confirmed = await api('GET', `/repos/${REPO}/git/blobs/${localSha}`)
-    if (confirmed.status !== 200 || confirmed.body === undefined || typeof confirmed.body.sha !== 'string') {
-      throw new Error(`blob ${localSha.slice(0, 7)} 201 空体且 GET 确认失败: HTTP ${confirmed.status}`)
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      const confirmed = await api('GET', `/repos/${REPO}/git/blobs/${localSha}`)
+      if (confirmed.status === 200 && confirmed.body !== undefined && typeof confirmed.body.sha === 'string') {
+        remoteBlob.set(localSha, confirmed.body.sha)
+        return confirmed.body.sha
+      }
+      await new Promise((resolve) => setTimeout(resolve, 800 * (attempt + 1)))
     }
-    remoteBlob.set(localSha, confirmed.body.sha)
-    return confirmed.body.sha
+    throw new Error(`blob ${localSha.slice(0, 7)} 201 空体且 GET 确认失败`)
   }
   remoteBlob.set(localSha, blob.body.sha)
   return blob.body.sha
