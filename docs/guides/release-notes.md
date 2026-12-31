@@ -5,6 +5,7 @@
 ## 2.1.1（2026-12-31）
 
 > 2.1.1 = 2.1.0 + **2.1.0 真机 E-2 / E-4 反馈修复**（锋哥 2026-12-31 回填）：① 字体下拉改 `<select>`（预设 + 自定义…）——修「设置一个字体后再次打开下拉只显示当前项、无法选别的」；② 选中文字后改「正文字体」只作用于选中文字（行内 `<span style="font-family: '…'">`，无选区时整篇生效）；右键「格式 → 字体」预设/自定义… 同入口；③ 双栏宽度：左右按「侧栏之外的剩余宽度」平分（默认 50/50），中间分隔条可拖（双击回平分、方向键微调），隐藏/显示左侧边栏时两栏自动联动；④ 回归 2.1.0 护眼/mac 风格。认包以 SHA-256 为准；真机回填见 `tests/manual/2.1.1-acceptance.md`（F-1..F-4）。
+> 发布：Release id `505078991`、tag `v2.1.1`（父 `v2.1.0` 保留）；**run 80 `52967989022`（`rewrite` @ `f32c3c4`）全绿**：Windows exe **8,443,320 B** `1e7d25cf…377a`；macOS dmg **11,118,406 B** `9dc95b81…2988`；macOS zip **10,403,696 B** `6e099865…da3d`；test-docs **2,609 B** `7569d054…c1b4`（`2.1.1-acceptance.md`+`使用说明.txt`）。
 
 ### 变更
 
@@ -16,7 +17,8 @@
   - 嵌套子菜单：`MenuSubmenuSpec.items` 允许子菜单；`ContextMenu` 子菜单支持逐级展开；`MenuHost` 加可选 `promptFontFamily`。
 - **双栏宽度（E-4 反馈）**：根因＝2.1.0 右栏 `flex: 1 1 50%` 按整窗 50% 取基宽，左栏只剩 50% 减侧栏 → 左小右大；且无分隔条。修：`.app__body` 与 `.app__split` 都 `flex-basis: 0`、`flex-grow` 由比例给（默认各 1＝平分「侧栏之外的剩余宽度」）；中间 `split-resizer`（6px 热区，pointer capture 拖动改比例 0.25–0.75；双击/Home 回 50/50；方向键 ±5%、Shift ±10%；`localStorage hehymd:split-ratio` 记住）；侧栏显隐时两栏按比例自动联动。
 - **回归**：护眼模式、mac 风格、表格多行/逐字删除、mac 标签条、打印/PDF、标签重命名、右键菜单等与 2.1.0 一致。
-- **预检**：`release-notes.test` 16 passed（当前条无历史版本号/条目子串；缺口条「文件监听 notify（轮询待定）」+「mac 未公证」与全部历史条不同字面）；全量 vitest 303 文件/4106 条通过；`pnpm typecheck` / `pnpm build:web` 绿。
+- **预检**：`release-notes.test` 16 passed（当前条无历史版本号/条目子串；缺口条「文件监听 notify（轮询待定）」+「mac 未公证」与全部历史条不同字面）；全量 vitest 303 文件/4106 条通过；`pnpm typecheck` / `pnpm build:web` 绿；run 80 browser smoke 431 + heavy 39 + rust/frontend/出包全绿。
+- **双栏宽度实测修正**（run 79 诊断读数）：卡片风 `.app__body` 的 padding（44/48/96）计入外宽，只靠 flex-grow 平分得到 555 对 460（差 95px）；改为按「侧栏之外剩余宽度」量出两栏精确像素宽（border-box）并按比例定宽；`splitRatio` 统一为左栏占比；侧栏显隐/窗口缩放重新量。
 
 ## 2.1.0（2026-12-31）
 
