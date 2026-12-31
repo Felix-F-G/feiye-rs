@@ -384,9 +384,10 @@ describe('M1-270 自检面板 · §1 入口腿（App 级）', () => {
     const panel = testid('settings-panel')
     expect(panel).not.toBeNull()
     const groups = [...(panel?.querySelectorAll<HTMLElement>('.settings__group') ?? [])]
-    // ①主题 ②编辑器 ③？ ④？ ⑤恢复默认 ⑥自检（spec §1 钉死「第 6 组」）
-    expect(groups).toHaveLength(6)
-    const selfCheckGroup = groups[5]!
+    // ①主题 ②护眼 ③外观 ④编辑器 ⑤恢复默认 ⑥自检（R7-6 2.1.0 追加护眼模式组）
+    expect(groups).toHaveLength(7)
+    // 自检组仍是倒数第二组（版本行前）；按内容找而不是硬编码索引。
+    const selfCheckGroup = groups.find((g) => g.contains(testid('self-check-run')))!
     expect(selfCheckGroup.contains(testid('self-check-run'))).toBe(true)
     expect(selfCheckGroup.contains(testid('self-check-result'))).toBe(true)
     // 版本行紧跟其后（同一父节点、下一兄弟）
