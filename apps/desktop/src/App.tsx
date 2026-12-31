@@ -771,9 +771,14 @@ export function App(): React.JSX.Element {
   /** R7-6 双栏：可选同步滚动（按比例跟随；第一版仅会话内，不持久化）。 */
   const [splitSyncScroll, setSplitSyncScroll] = useState(false)
   /**
-   * R7-6 2.1.1 双栏宽度：左栏占「侧栏之外剩余宽度」的比例（0.25–0.75，默认 0.5 平分）。
-   * 用 flex-grow 比例实现：侧栏显隐时两栏仍按比例分剩余宽度（侧栏收起联动）。
-   * 拖中间分隔条改它；双击分隔条回 50/50；持久化在 localStorage（不新增设置 schema）。
+   * R7-6 2.1.1 双栏宽度：**左栏**占「侧栏之外剩余宽度」的比例（0.25–0.75，默认 0.5 平分）。
+   * 拖中间分隔条改它；双击/Home 回 50/50；持久化在 localStorage（不新增设置 schema）。
+   *
+   * 为什么还要 `splitWidths`（实测宽度）：`.app__body` 在卡片风有左右 padding（44px 48px 96px），
+   * 只靠 `flex-grow` 平分时 padding 会算进 body 的外宽（实测 555 对 460，差 96-1px）——
+   * 左栏看起来偏大。故由 effect 量容器：可用宽度＝main 内宽 − 侧栏 − 分隔条 − gaps，
+   * 再按比例直接给两栏定宽（border-box，含 padding），平分就是真平分；侧栏显隐/窗口缩放
+   * 重新量（侧栏隐藏时两栏自动变宽）。
    */
   const [splitRatio, setSplitRatio] = useState<number>(() => {
     try {
@@ -787,6 +792,7 @@ export function App(): React.JSX.Element {
   })
   const splitRatioRef = useRef(splitRatio)
   splitRatioRef.current = splitRatio
+  const [splitWidths, setSplitWidths] = useState<{ left: number; right: number } | null>(null)
   const splitDragRef = useRef<{ startX: number; startRatio: number; total: number } | null>(null)
   const splitRightRef = useRef<string | null>(null)
   splitRightRef.current = splitRightId
@@ -1098,6 +1104,41 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     if (splitRightId !== null && !tabOf(store.tabs, splitRightId)) setSplitRightId(null)
   }, [splitRightId, store.tabs])
+
+  // R7-6 2.1.1 双栏宽度：按「侧栏之外剩余宽度」量出两栏的精确像素宽（border-box）。
+  // 依赖：双栏开关、比例、侧栏显隐/宽度、左栏文档切换（侧栏收起后重新量）；窗口 resize 也重量。
+  useEffect(() => {
+    if (splitRightId === null) {
+      setSplitWidths(null)
+      return
+    }
+    const measure = (): void => {
+      const body = document.querySelector<HTMLElement>('.app__body')
+      const split = document.querySelector<HTMLElement>('.app__split')
+      const main = body?.parentElement ?? null
+      if (!body || !split || !main) return
+      const style = getComputedStyle(main)
+      const inner =
+        main.getBoundingClientRect().width -
+        (Number.parseFloat(style.paddingLeft) || 0) -
+        (Number.parseFloat(style.paddingRight) || 0)
+      const gap = Number.parseFloat(style.columnGap) || 0
+      const aside = main.querySelector<HTMLElement>('.app__sidebar')
+      const resizer = main.querySelector<HTMLElement>('.app__split-resizer')
+      const avail =
+        inner -
+        (aside ? aside.getBoundingClientRect().width : 0) -
+        (resizer ? resizer.getBoundingClientRect().width : 0) -
+        gap * Math.max(0, main.children.length - 1)
+      if (!(avail > 0)) return
+      const left = Math.round(avail * splitRatioRef.current)
+      const right = Math.max(0, Math.round(avail) - left)
+      setSplitWidths((prev) => (prev !== null && prev.left === left && prev.right === right ? prev : { left, right }))
+    }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [splitRightId, splitRatio, settings.sidebar.collapsed, settings.sidebar.width, leftActiveId])
 
   // R7-6 2.1.1 双栏宽度拖拽：中间分隔条（pointer capture；左右两栏的可见宽度合计为分母）。
   const beginSplitResize = useCallback((event: React.PointerEvent<HTMLDivElement>): void => {
@@ -5802,7 +5843,13 @@ export function App(): React.JSX.Element {
         )}
         <div
           className="app__body"
-          style={splitRightId !== null ? { flexGrow: 1 - splitRatio, flexBasis: 0 } : undefined}
+          style={
+            splitRightId !== null
+              ? splitWidths !== null
+                ? { flex: '0 0 auto', width: `${splitWidths.left}px` }
+                : { flexGrow: splitRatio, flexBasis: 0 }
+              : undefined
+          }
         >
           {/* M1-192 §4.3：侧栏收起后浮在正文左缘的叫回条。24px 热区吃满正文左内边距，
               芯片默认透明、悬停/键盘聚焦才显形；`aria-expanded="false"` 明说侧栏当前收起。 */}
@@ -5927,7 +5974,11 @@ export function App(): React.JSX.Element {
           <section
             className="app__split"
             aria-label="双栏对比（右栏）"
-            style={{ flexGrow: splitRatio, flexBasis: 0 }}
+            style={
+              splitWidths !== null
+                ? { flex: `0 0 ${splitWidths.right}px`, width: `${splitWidths.right}px` }
+                : { flexGrow: 1 - splitRatio, flexBasis: 0 }
+            }
           >
             <div className="app__split-head">
               {/* R7-6 双栏：右栏自己的文档选择器（右栏可切到任意已开标签；切到左栏当前标签时两栏互换）。 */}

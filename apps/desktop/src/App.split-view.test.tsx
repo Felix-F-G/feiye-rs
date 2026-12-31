@@ -203,8 +203,9 @@ describe('R7-6 双栏对比（第一版）', () => {
       resizer!.dispatchEvent(pointer('pointerup', 600))
     })
     await flush()
-    expect(body!.style.flexGrow).toBe('0.4')
-    expect(split!.style.flexGrow).toBe('0.6')
+    // splitRatio = 左栏占比：右拖 100px → 左栏 60%（body flexGrow 0.6 / split 0.4）。
+    expect(body!.style.flexGrow).toBe('0.6')
+    expect(split!.style.flexGrow).toBe('0.4')
     expect(localStorage.getItem('hehymd:split-ratio')).toBe('0.6')
 
     // 键盘：Home 回 50/50；ArrowLeft 减 5%。
@@ -218,8 +219,8 @@ describe('R7-6 双栏对比（第一版）', () => {
       resizer!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
     })
     await flush()
-    expect(split!.style.flexGrow).toBe('0.55')
-    expect(body!.style.flexGrow).toBe('0.45')
+    expect(body!.style.flexGrow).toBe('0.55')
+    expect(split!.style.flexGrow).toBe('0.45')
 
     // 退出双栏后左栏不再带内联 flexGrow（恢复单栏）。
     click(testid('split-close'))
