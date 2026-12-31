@@ -205,9 +205,69 @@ html[data-style="outlook"] {
   --shell-shadow-4: 0 10px 30px rgb(0 0 0 / 12%);
 }
 
+html[data-style="mac"] {
+  --editor-measure: 40em;
+  --md-line-height: 1.8;
+  --md-h1-size: 1.75em;
+  --md-h2-size: 1.375em;
+  --md-h3-size: 1.19em;
+  --md-h4-size: 1.06em;
+  --md-h5-size: 1.03em;
+  --md-h6-size: 1em;
+  --md-heading-weight: 600;
+  --md-heading-space-before: 1.3em;
+  --md-heading-space-after: 0.5em;
+  --shell-radius-sm: 5px;
+  --shell-radius-md: 6px;
+  --shell-radius-lg: 10px;
+  --shell-radius-xl: 10px;
+  --shell-radius-pill: 999px;
+  --md-code-radius: 6px;
+  --md-quote-radius: 6px;
+  --md-table-radius: 6px;
+  --md-quote-border-width: 3px;
+  --md-quote-border: var(--md-accent);
+  --md-quote-bg: transparent;
+  --md-quote-padding: 0 0 0 calc(var(--md-line-padding-inline) + 16px);
+  --md-quote-indent: 16px;
+  --shell-shadow-1: 0 1px 3px rgb(0 0 0 / 8%);
+  --shell-shadow-2: 0 8px 24px rgb(0 0 0 / 14%);
+  --shell-shadow-3: 0 2px 6px rgb(0 0 0 / 8%);
+  --shell-shadow-4: 0 8px 20px rgb(0 0 0 / 10%);
+}
+
 html[data-style="outlook"]:not([data-theme="dark"]) {
   --shell-line: #e0dcd3;
   --shell-edge: #d5cfc3;
+}
+
+html[data-style="mac"]:not([data-theme="dark"]) {
+  --shell-line: rgba(0, 0, 0, 0.09);
+  --shell-edge: rgba(0, 0, 0, 0.14);
+  --shell-card-bg: #ffffff;
+  --shell-bg-mid: #f5f5f7;
+  --md-bg-subtle: #f2f2f4;
+}
+
+html[data-eye-care]:not([data-theme="dark"]) {
+  --md-fg: #3a3428;
+  --md-bg: #f6f0df;
+  --md-bg-raised: #fbf7ea;
+  --md-fg-muted: #6f6754;
+  --md-border: #8a7f66;
+  --md-divider: #c9bea4;
+  --md-bg-subtle: #efe8d3;
+  --md-bg-hover: #e8e0c9;
+  --md-link-fg: #4a6b4a;
+  --md-accent: #4a6b4a;
+  --md-caret: #3a3428;
+  --md-selection-bg: #dcd2b6;
+  --md-highlight-bg: #efe0a0;
+  --md-active-line-bg: #efe8d3;
+  --shell-bg-mid: #f3ecda;
+  --shell-line: #d6ccb2;
+  --shell-edge: #c9bea4;
+  --shell-card-bg: #fbf7ea;
 }
 
 html[data-platform="mac"]:not([data-theme="dark"]) {

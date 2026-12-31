@@ -63,6 +63,7 @@ describe('createSettingsFileStore', () => {
         autosave: DEFAULT_SETTINGS.autosave,
         editor: { ...DEFAULT_SETTINGS.editor, fontSize: 18 },
         recentFiles: [],
+        eyeCare: false,
         lastOpenDirs: DEFAULT_SETTINGS.lastOpenDirs,
       }),
     )

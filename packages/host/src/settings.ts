@@ -25,23 +25,32 @@ export type ThemeMode = 'light' | 'dark' | 'system'
  * 按皮默认侧栏宽）。与 `apps/desktop/src/shared/shell.ts` 的 `ShellStyle` 同名同义，
  * 但两处各持字面量、**不互相 import**：host 是纯 TS 包，不依赖 desktop 的构建面。
  */
-export type ShellStyle = 'settings' | 'outlook'
+export type ShellStyle = 'settings' | 'outlook' | 'mac'
 
 /** 缺键/坏值时的外观：outlook 是 1.4 之前的形状，旧文件读回来保持原样。 */
 export const DEFAULT_SHELL_STYLE: ShellStyle = 'outlook'
 
+/**
+ * R7-6 2.1.0：按平台取默认外观——mac 落 `mac` 风格（浅灰侧栏+白内容+细边+圆角），
+ * Windows 仍 `outlook`（平铺风，逐值不变）。`platform` 只认 `darwin`。
+ */
+export function defaultStyleFor(platform: string = 'win32'): ShellStyle {
+  return platform === 'darwin' ? 'mac' : DEFAULT_SHELL_STYLE
+}
+
 /** 未知值不抛、退回默认外观；坏值「该告警」由 `partial` 另报（与 `normalizeThemeMode` 同口径）。 */
 export function normalizeStyle(value: unknown): ShellStyle {
-  return value === 'settings' || value === 'outlook' ? value : DEFAULT_SHELL_STYLE
+  return value === 'settings' || value === 'outlook' || value === 'mac' ? value : DEFAULT_SHELL_STYLE
 }
 
 /**
  * 按皮的默认侧栏宽（M1-250，两值都在 spec §2.5 的 [200, 560] 硬约束之内）。
- * settings 皮版心窄、侧栏也窄一档（280）；outlook 皮取 300（1.4 新装默认）。
+ * settings 皮版心窄、侧栏也窄一档（280）；outlook 皮取 300（1.4 新装默认）；mac 皮 260。
  */
 export const SIDEBAR_DEFAULT_WIDTHS: Readonly<Record<ShellStyle, number>> = {
   settings: 280,
   outlook: 300,
+  mac: 260,
 }
 
 /**
@@ -53,6 +62,7 @@ export const SIDEBAR_DEFAULT_WIDTHS: Readonly<Record<ShellStyle, number>> = {
 export const SIDEBAR_DEFAULT_WIDTHS_MAC: Readonly<Record<ShellStyle, number>> = {
   settings: 240,
   outlook: 240,
+  mac: 240,
 }
 
 /**
@@ -102,6 +112,25 @@ export interface EditorSettings {
    * 改默认常量一行即可。
    */
   readonly activeLineHighlight: boolean
+  /**
+   * R7-6 2.1.0：正文字体（CSS font-family 串）；空串＝用主题默认（`--md-font-family`）。
+   * 与 `fontSize` 同口径：缺键默认空串，不升 SETTINGS_VERSION。
+   */
+  readonly fontFamily: string
+  /** R7-6 2.1.0：代码字体（CSS font-family 串）；空串＝用主题默认（`--md-mono-font-family`）。 */
+  readonly codeFontFamily: string
+}
+
+/** R7-6 2.1.0：字体-family 最大长度（防手改进超长串）。 */
+export const MAX_FONT_FAMILY_LENGTH = 200
+
+/** 归一字体-family 串：trim、限长、去掉 `;{}` 等会破 CSS 的字符；空→空串。 */
+export function normalizeFontFamily(value: unknown): string {
+  if (typeof value !== 'string') return ''
+  return value
+    .replace(/[;{}<>]/g, '')
+    .trim()
+    .slice(0, MAX_FONT_FAMILY_LENGTH)
 }
 
 /**
@@ -137,6 +166,11 @@ export interface WorkspaceSettings {
    * main 进程打开时（弹「文件不存在，已从最近打开移除」后写回设置）。
    */
   readonly recentFiles: readonly string[]
+  /**
+   * R7-6 2.1.0 护眼模式：true＝暖纸配色（亮/暗各一套暖色 token，见 themes 的
+   * `html[data-eye-care]` 段）；导出 HTML/PDF 仍按亮/暗（不把 PDF 发黄）。缺键默认 false。
+   */
+  readonly eyeCare: boolean
   /**
    * M1-258「记住上次位置」：两处对话框各自的起始目录。缺键＝`{}`＝无记录。
    *
@@ -182,7 +216,7 @@ export const DEFAULT_AUTOSAVE_INTERVAL_MS = 2000
  * （m1-299：mac 240，win 见 `SIDEBAR_DEFAULT_WIDTHS`）。
  */
 export function defaultSettingsFor(
-  style: ShellStyle,
+  style: ShellStyle = defaultStyleFor('win32'),
   platform: string = 'win32',
 ): WorkspaceSettings {
   return {
@@ -197,8 +231,11 @@ export function defaultSettingsFor(
       typewriterMode: false,
       // M1-261：默认开（票面定案），关档只是把装饰卸载，不改任何 token 值。
       activeLineHighlight: true,
+      fontFamily: '',
+      codeFontFamily: '',
     },
     recentFiles: [],
+    eyeCare: false,
     lastOpenDirs: {},
   }
 }
@@ -324,6 +361,14 @@ function parseEditor(value: unknown): EditorSettings {
       typeof value['activeLineHighlight'] === 'boolean'
         ? value['activeLineHighlight']
         : DEFAULT_SETTINGS.editor.activeLineHighlight,
+    fontFamily:
+      typeof value['fontFamily'] === 'string'
+        ? normalizeFontFamily(value['fontFamily'])
+        : DEFAULT_SETTINGS.editor.fontFamily,
+    codeFontFamily:
+      typeof value['codeFontFamily'] === 'string'
+        ? normalizeFontFamily(value['codeFontFamily'])
+        : DEFAULT_SETTINGS.editor.codeFontFamily,
   }
 }
 
@@ -343,7 +388,9 @@ function buildSettings(
   value: Record<string, unknown>,
   platform: string = 'win32',
 ): WorkspaceSettings {
-  const style = normalizeStyle(value['style'])
+  // R7-6 2.1.0：缺 `style` 键时按平台取默认（mac→mac 风格、win→outlook）；有键照 normalizeStyle。
+  const style =
+    'style' in value ? normalizeStyle(value['style']) : defaultStyleFor(platform)
   return {
     version: SETTINGS_VERSION,
     style,
@@ -352,6 +399,7 @@ function buildSettings(
     autosave: parseAutosave(value['autosave']),
     editor: parseEditor(value['editor']),
     recentFiles: normalizeRecentFiles(value['recentFiles']),
+    eyeCare: typeof value['eyeCare'] === 'boolean' ? value['eyeCare'] : DEFAULT_SETTINGS.eyeCare,
     lastOpenDirs: normalizeLastOpenDirs(value['lastOpenDirs']),
   }
 }
@@ -388,6 +436,13 @@ function hasHandEditedFields(value: Record<string, unknown>): boolean {
   // 外观键（M1-250）：**必须**先判「键在场」——1.3 及更早落盘的文件没有这个键，
   // 缺键＝默认 outlook（正常路径），把它报成 partial 等于给老用户一个假告警。
   const styleBad = 'style' in value && normalizeStyle(value['style']) !== value['style']
+  const fontFamilyBad =
+    isRecord(editorRaw) && 'fontFamily' in editorRaw && typeof editorRaw['fontFamily'] !== 'string'
+  const codeFontFamilyBad =
+    isRecord(editorRaw) &&
+    'codeFontFamily' in editorRaw &&
+    typeof editorRaw['codeFontFamily'] !== 'string'
+  const eyeCareBad = 'eyeCare' in value && typeof value['eyeCare'] !== 'boolean'
   return (
     !isRecord(value['sidebar']) ||
     !isRecord(value['autosave']) ||
@@ -399,6 +454,9 @@ function hasHandEditedFields(value: Record<string, unknown>): boolean {
     focusModeBad ||
     typewriterModeBad ||
     activeLineHighlightBad ||
+    fontFamilyBad ||
+    codeFontFamilyBad ||
+    eyeCareBad ||
     recentFilesBad ||
     lastOpenDirsBad ||
     styleBad
@@ -415,7 +473,7 @@ export function parseSettingsReport(
   raw: string | null | undefined,
   platform: string = 'win32',
 ): SettingsReport {
-  const fallback = defaultSettingsFor(DEFAULT_SHELL_STYLE, platform)
+  const fallback = defaultSettingsFor(defaultStyleFor(platform), platform)
   if (!raw) return { settings: fallback, problem: 'empty' }
 
   let value: unknown
@@ -429,7 +487,7 @@ export function parseSettingsReport(
   const version = value['version']
   if (version === 1) {
     // v1 只有侧栏：升级后新增项取默认值，侧栏原样保留（外观键从没有过，按默认皮兜底）
-    const style = normalizeStyle(value['style'])
+    const style = 'style' in value ? normalizeStyle(value['style']) : defaultStyleFor(platform)
     return {
       settings: {
         ...defaultSettingsFor(style, platform),
@@ -487,6 +545,8 @@ export interface SettingsBackend {
 export interface SettingsPatch {
   /** 外观（形状轴，M1-250）：切皮只动这一个键，不动已有的侧栏宽。 */
   readonly style?: ShellStyle
+  /** R7-6 2.1.0：护眼模式开关。 */
+  readonly eyeCare?: boolean
   readonly sidebar?: Partial<SidebarSettings>
   readonly theme?: ThemeMode
   readonly autosave?: Partial<AutosaveSettings>
@@ -537,8 +597,17 @@ function mergeSettings(
       focusMode: patch.editor?.focusMode ?? current.editor.focusMode,
       typewriterMode: patch.editor?.typewriterMode ?? current.editor.typewriterMode,
       activeLineHighlight: patch.editor?.activeLineHighlight ?? current.editor.activeLineHighlight,
+      fontFamily:
+        patch.editor?.fontFamily === undefined
+          ? current.editor.fontFamily
+          : normalizeFontFamily(patch.editor.fontFamily),
+      codeFontFamily:
+        patch.editor?.codeFontFamily === undefined
+          ? current.editor.codeFontFamily
+          : normalizeFontFamily(patch.editor.codeFontFamily),
     },
     recentFiles: patch.recentFiles ? normalizeRecentFiles(patch.recentFiles) : current.recentFiles,
+    eyeCare: patch.eyeCare ?? current.eyeCare,
     lastOpenDirs: mergeLastOpenDirs(current.lastOpenDirs, patch.lastOpenDirs),
   }
 }

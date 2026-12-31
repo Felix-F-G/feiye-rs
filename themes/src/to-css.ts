@@ -9,6 +9,7 @@ import {
   SHELL_TOKEN_NAMES,
   SHELL_TOKENS,
   STYLE_MODE_TOKENS,
+  EYE_CARE_TOKENS,
   STYLE_TOKEN_NAMES,
   STYLE_TOKENS,
   TOKEN_NAMES,
@@ -44,6 +45,11 @@ export interface TokensToCssOptions {
    */
   readonly includeStyle?: boolean
   /**
+   * R7-6 2.1.0：是否追加护眼模式段（`html[data-eye-care]` 亮/暗两段）。**默认 false**——
+   * 导出侧不消费（导出仍按亮/暗，不把 PDF 发黄）；只有编辑期生成物以 true 重出。
+   */
+  readonly includeEyeCare?: boolean
+  /**
    * 是否追加平台段（m1-300：`html[data-platform="mac"]` 亮／暗两段）。
    * **默认 false**：默认输出（含导出内联）逐字节不变；只有编辑期生成物
    * `light.css`/`dark.css` 以 `includePlatform: true` 重出。win 是缺省、不产段，
@@ -73,7 +79,7 @@ export function tokensToCss(
   tokens: TokenPair = TOKENS,
   options: TokensToCssOptions = {},
 ): string {
-  const { only, header = true, includeShell = false, includeStyle = false, includePlatform = false } = options
+  const { only, header = true, includeShell = false, includeStyle = false, includePlatform = false, includeEyeCare = false } = options
   const names: readonly string[] = includeShell ? [...TOKEN_NAMES, ...SHELL_TOKEN_NAMES] : TOKEN_NAMES
   const pair: Readonly<Record<ThemeMode, Readonly<Record<string, string>>>> = includeShell
     ? {
@@ -89,10 +95,11 @@ export function tokensToCss(
     // 无 data-style 属性时两段不命中，mode 段原样生效（默认态零视觉变化）。
     sections.push(block('html[data-style="settings"]', STYLE_TOKEN_NAMES, STYLE_TOKENS.settings))
     sections.push(block('html[data-style="outlook"]', STYLE_TOKEN_NAMES, STYLE_TOKENS.outlook))
+    sections.push(block('html[data-style="mac"]', STYLE_TOKEN_NAMES, STYLE_TOKENS.mac))
     // 交叉段（M1-255 阶段二：模式×风格颜色单元格）：明暗限定把特异性抬到 0,2,1，
     // 压过形状段（0,1,1）与 mode 段（0,1,0）；明段 `:not([data-theme="dark"])` 与暗段
     // 互斥，故 only 裁半进两个文件后，文件序不影响结果。空格不产出段。
-    for (const style of ['settings', 'outlook'] as const) {
+    for (const style of ['settings', 'outlook', 'mac'] as const) {
       for (const mode of ['light', 'dark'] as const) {
         if (only === 'light' && mode === 'dark') continue
         if (only === 'dark' && mode === 'light') continue
@@ -105,6 +112,22 @@ export function tokensToCss(
             : `html[data-style="${style}"][data-theme="dark"]`
         sections.push(block(selector, keys, cell))
       }
+    }
+  }
+  // R7-6 2.1.0 护眼模式（亮/暗各一段，选择器特异性 0,2,1 压过 mode 段；仅编辑期生成物，
+  // includePlatform 相邻的编辑期选项 includeEyeCare 控制，导出侧默认不产）。
+  if (includeEyeCare) {
+    for (const mode of ['light', 'dark'] as const) {
+      if (only === 'light' && mode === 'dark') continue
+      if (only === 'dark' && mode === 'light') continue
+      const cell = EYE_CARE_TOKENS[mode]
+      const keys = Object.keys(cell)
+      if (keys.length === 0) continue
+      const selector =
+        mode === 'light'
+          ? 'html[data-eye-care]:not([data-theme="dark"])'
+          : 'html[data-eye-care][data-theme="dark"]'
+      sections.push(block(selector, keys, cell))
     }
   }
   if (includePlatform) {

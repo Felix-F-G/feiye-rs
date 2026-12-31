@@ -104,9 +104,18 @@ describe('parseSettings', () => {
       theme: 'dark' as const,
       autosave: { enabled: false, intervalMs: 3000 },
       // M1-86/M1-87 起 editor 多了 focusMode/typewriterMode：结构变化，期望值随之补齐（不是放宽断言）
-      editor: { fontSize: 18, focusMode: true, typewriterMode: false, activeLineHighlight: false },
+      editor: {
+        fontSize: 18,
+        focusMode: true,
+        typewriterMode: false,
+        activeLineHighlight: false,
+        fontFamily: '',
+        codeFontFamily: '',
+      },
       // M1-157 起多一份最近打开列表：结构变化，期望值随之补齐（不是放宽断言）
       recentFiles: ['C:\\a\\x.md', 'C:\\b\\y.md'],
+      // R7-6 2.1.0 起多一份护眼模式开关：结构变化，期望值随之补齐（不是放宽断言）
+      eyeCare: false,
       // M1-258 起多一份「上次目录」：结构变化，期望值随之补齐（不是放宽断言）
       lastOpenDirs: { file: 'C:\\a\\docs', workspace: 'C:\\a\\work' },
     }
@@ -198,11 +207,14 @@ describe('版本迁移（M1-231：v2→v3 只迁正文默认字号）', () => {
     expect(report.settings.theme).toBe('dark')
     expect(report.settings.autosave).toEqual({ enabled: false, intervalMs: 3000 })
     // M1-261 起 editor 多一个 activeLineHighlight：结构变化，期望值补「缺键＝默认开」
+    // R7-6 2.1.0 起 editor 多 fontFamily/codeFontFamily（缺键默认空串）
     expect(report.settings.editor).toEqual({
       fontSize: 16,
       focusMode: true,
       typewriterMode: false,
       activeLineHighlight: true,
+      fontFamily: '',
+      codeFontFamily: '',
     })
     expect(report.settings.recentFiles).toEqual(['C:\\a\\x.md'])
   })
@@ -333,6 +345,7 @@ describe('createSettingsStore', () => {
         autosave: { enabled: false, intervalMs: 1000 },
         editor: { ...DEFAULT_SETTINGS.editor, fontSize: 17 },
         recentFiles: [],
+        eyeCare: false,
         lastOpenDirs: DEFAULT_SETTINGS.lastOpenDirs,
       }),
     )
@@ -821,7 +834,7 @@ describe('外观（形状轴，M1-250）', () => {
  */
 describe('平台轴（m1-299）', () => {
   it('mac 默认宽 240：两套皮同值，win 侧 300／280 一个数不动', () => {
-    expect(SIDEBAR_DEFAULT_WIDTHS_MAC).toEqual({ settings: 240, outlook: 240 })
+    expect(SIDEBAR_DEFAULT_WIDTHS_MAC).toEqual({ settings: 240, outlook: 240, mac: 240 })
     expect(sidebarDefaultWidthFor('outlook', 'darwin')).toBe(240)
     expect(sidebarDefaultWidthFor('settings', 'darwin')).toBe(240)
     expect(sidebarDefaultWidthFor('outlook', 'win32')).toBe(300)

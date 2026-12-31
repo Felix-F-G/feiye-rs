@@ -223,3 +223,84 @@ describe('M1-251 外观：面板切皮当场生效', () => {
     expect(group?.textContent).not.toMatch(/HEHYMD|md-studio|扉页|Feiye/i)
   })
 })
+
+describe('R7-6 2.1.0：护眼模式 + 字体设置 + mac 风格', () => {
+  it('护眼模式开关：默认关、勾选后 html[data-eye-care="1"]、落盘、取消后移除', async () => {
+    seedSettings('outlook')
+    await mount()
+    expect(document.documentElement.dataset['eyeCare']).toBeUndefined()
+
+    await clickTestId('open-settings')
+    const toggle = testid('eye-care-toggle') as HTMLInputElement
+    expect(toggle).not.toBeNull()
+    await act(async () => {
+      toggle.click()
+    })
+    await flush()
+    expect(document.documentElement.dataset['eyeCare']).toBe('1')
+    const stored = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}') as {
+      eyeCare?: boolean
+    }
+    expect(stored.eyeCare).toBe(true)
+
+    await act(async () => {
+      toggle.click()
+    })
+    await flush()
+    expect(document.documentElement.dataset['eyeCare']).toBeUndefined()
+  })
+
+  it('字体设置：输入正文字体/代码字体 → html 内联变量写入、落盘；清空后变量移除', async () => {
+    seedSettings('outlook')
+    await mount()
+    await clickTestId('open-settings')
+    const body = testid('font-family') as HTMLInputElement
+    expect(body).not.toBeNull()
+    const code = testid('code-font-family') as HTMLInputElement
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      setter?.call(body, 'Microsoft YaHei')
+      body.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await flush()
+    expect(document.documentElement.style.getPropertyValue('--md-font-family')).toBe('Microsoft YaHei')
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      setter?.call(code, 'Consolas')
+      code.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await flush()
+    expect(document.documentElement.style.getPropertyValue('--md-mono-font-family')).toBe('Consolas')
+    const stored = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}') as {
+      editor?: { fontFamily?: string; codeFontFamily?: string }
+    }
+    expect(stored.editor?.fontFamily).toBe('Microsoft YaHei')
+    expect(stored.editor?.codeFontFamily).toBe('Consolas')
+
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
+      setter?.call(body, '')
+      body.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+    await flush()
+    expect(document.documentElement.style.getPropertyValue('--md-font-family')).toBe('')
+  })
+
+  it('mac 风格：设置面板出现「mac 风格」选项，点击后 data-style=mac 且落盘', async () => {
+    seedSettings('outlook')
+    await mount()
+    await clickTestId('open-settings')
+    const macBtn = testid('style-mac')
+    expect(macBtn).not.toBeNull()
+    expect(macBtn?.textContent).toContain('mac 风格')
+    await act(async () => {
+      macBtn?.click()
+    })
+    await flush()
+    expect(document.documentElement.dataset['style']).toBe('mac')
+    const stored = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}') as { style?: string }
+    expect(stored.style).toBe('mac')
+  })
+})

@@ -74,6 +74,8 @@ export interface ExportRequest {
   readonly docPath?: string
   /** 当前编辑器亮暗：导出走单主题烤色（ADR-0005），不产双主题覆盖块。 */
   readonly theme: 'light' | 'dark'
+  /** R7-6 2.1.0：导出沿用的字体设置（空＝主题默认）。 */
+  readonly fonts?: { readonly fontFamily?: string; readonly codeFontFamily?: string }
 }
 
 export type ExportRenderer = (
@@ -110,9 +112,27 @@ export function htmlFileName(docName: string, extension = 'html'): string {
   return `${name.length > 0 ? name : '未命名'}.${extension}`
 }
 
-/** 导出用的主题：单主题烤色（ADR-0005），token 与编辑器当前亮暗同源。 */
-export function exportTheme(mode: 'light' | 'dark'): ResolvedTheme {
-  return { id: mode, mode, tokens: tokensFor(mode) }
+/**
+ * 导出用的主题：单主题烤色（ADR-0005），token 与编辑器当前亮暗同源。
+ * R7-6 2.1.0：正文字体/代码字体设置随导出走——`fonts` 非空时覆写 `--md-font-family` /
+ * `--md-mono-font-family`（导出产物与编辑器一致；空＝主题默认）。
+ */
+export function exportTheme(
+  mode: 'light' | 'dark',
+  fonts?: { readonly fontFamily?: string; readonly codeFontFamily?: string },
+): ResolvedTheme {
+  const base = tokensFor(mode)
+  const body = fonts?.fontFamily?.trim() ?? ''
+  const code = fonts?.codeFontFamily?.trim() ?? ''
+  const tokens =
+    body === '' && code === ''
+      ? base
+      : {
+          ...base,
+          ...(body !== '' ? { '--md-font-family': body } : {}),
+          ...(code !== '' ? { '--md-mono-font-family': code } : {}),
+        }
+  return { id: mode, mode, tokens }
 }
 
 function messageOf(error: unknown): string {
@@ -163,7 +183,7 @@ export function createHtmlExporter(deps: HtmlExporterDeps): HtmlExporter {
       result = await render({
         markdown: request.markdown,
         docPath: request.docPath ?? request.docName,
-        theme: exportTheme(request.theme),
+        theme: exportTheme(request.theme, request.fonts),
         // 结构消费规则（M0-42）：编辑器同款排版/widget/print 进导出产物；
         // 消费侧 `buildCss`（render-document.ts）把 token 烤色拼在最前。
         styleSheets: { structural: EXPORT_STRUCTURAL_CSS },

@@ -101,6 +101,7 @@ describe('生成的 light.css / dark.css', () => {
       includeShell: true,
       includeStyle: true,
       includePlatform: true,
+      includeEyeCare: true,
     })
     expect(css).toContain(':root {')
     // 交叉段明格在 :not([data-theme="dark"]) 里合法出现，故暗色 mode 段的守卫收窄到块形态。
@@ -117,6 +118,7 @@ describe('生成的 light.css / dark.css', () => {
       includeShell: true,
       includeStyle: true,
       includePlatform: true,
+      includeEyeCare: true,
     })
     expect(css).toContain('[data-theme="dark"] {')
     expect(css).not.toContain(':root {')
@@ -536,13 +538,13 @@ describe('形状轴两段（M1-248，html[data-style]）', () => {
   const on = tokensToCss(TOKENS, { includeStyle: true })
   const off = tokensToCss(TOKENS)
 
-  function styleBlock(style: 'settings' | 'outlook'): string {
+  function styleBlock(style: 'settings' | 'outlook' | 'mac'): string {
     const match = on.match(new RegExp(`html\\[data-style="${style}"\\] \\{[\\s\\S]*?\\n\\}`))
     return match?.[0] ?? ''
   }
 
   it('includeStyle:true 输出形状两段，段内键并集逐键＝STYLE_TOKEN_NAMES（含新增 7 键）', () => {
-    for (const style of ['settings', 'outlook'] as const) {
+    for (const style of ['settings', 'outlook', 'mac'] as const) {
       const b = styleBlock(style)
       expect(b, `缺 html[data-style="${style}"] 段`).not.toBe('')
       const keys = [...b.matchAll(/^ {2}(--[a-z0-9-]+):/gm)].map((m) => m[1])
@@ -588,7 +590,7 @@ describe('形状轴两段（M1-248，html[data-style]）', () => {
       '--md-code-block-bg',
       '--shell-breakpoint-narrow',
     ]
-    for (const style of ['settings', 'outlook'] as const) {
+    for (const style of ['settings', 'outlook', 'mac'] as const) {
       const b = styleBlock(style)
       for (const name of unified) {
         expect(b, `${name} 不该出现在 ${style} 形状段`).not.toContain(`${name}:`)
@@ -596,11 +598,17 @@ describe('形状轴两段（M1-248，html[data-style]）', () => {
     }
   })
 
-  it('拼接恒等式：includeStyle:true ≡ 不带该选项的输出 ＋ 形状两段 ＋ 交叉段（拼接序机核）', () => {
+  it('拼接恒等式：includeStyle:true ≡ 不带该选项的输出 ＋ 形状段 ＋ 交叉段（拼接序机核）', () => {
     const s = styleBlock('settings')
     const o = styleBlock('outlook')
-    // 交叉段（M1-255）排在形状两段之后、按表序（settings→outlook × 明→暗，空格跳过）。
-    expect(on).toBe(`${off.trimEnd()}\n\n${s}\n\n${o}\n\n${CELL_LIGHT}\n\n${CELL_DARK}\n`)
+    const m = styleBlock('mac')
+    // 交叉段（M1-255）排在形状段之后、按表序（settings→outlook→mac × 明→暗，空格跳过）。
+    // R7-6 2.1.0：新增 mac 形状段 + mac 明/暗交叉段（在 outlook 两段之后）。
+    const MAC_LIGHT = /html\[data-style="mac"\]:not\(\[data-theme="dark"\]\) \{[\s\S]*?\n\}/.exec(on)?.[0] ?? ''
+    const MAC_DARK = /html\[data-style="mac"\]\[data-theme="dark"\] \{[\s\S]*?\n\}/.exec(on)?.[0] ?? ''
+    expect(on).toBe(
+      `${off.trimEnd()}\n\n${s}\n\n${o}\n\n${m}\n\n${CELL_LIGHT}\n\n${CELL_DARK}\n\n${MAC_LIGHT}\n\n${MAC_DARK}\n`,
+    )
   })
 
   it('默认 tokensToCss() 不含形状段（导出内联零变化）', () => {

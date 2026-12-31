@@ -80,8 +80,16 @@ const MESSED = {
   sidebar: { width: 300, collapsed: false },
   autosave: { enabled: false, intervalMs: 5000 },
   // M1-261 起 editor 多一个 activeLineHighlight（关档＝用户折腾成「不想看淡底色」）
-  editor: { fontSize: 22, focusMode: true, typewriterMode: true, activeLineHighlight: false },
+  editor: {
+    fontSize: 22,
+    focusMode: true,
+    typewriterMode: true,
+    activeLineHighlight: false,
+    fontFamily: '',
+    codeFontFamily: '',
+  },
   recentFiles: ['C:\\docs\\b.md', 'C:\\docs\\a.md'],
+  eyeCare: false,
 }
 
 function seedMessed(): void {

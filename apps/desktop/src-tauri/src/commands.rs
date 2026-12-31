@@ -312,7 +312,9 @@ pub fn settings_read() -> Result<SettingsReadResult, String> {
             problem: ipc_settings_problem(report.problem),
         });
     }
-    let defaults = default_settings_for(DEFAULT_SHELL_STYLE, platform_name());
+    // R7-6 2.1.0：无数据目录回退也按平台默认外观（mac→mac 风格）。
+    let platform = platform_name();
+    let defaults = default_settings_for(fye_host::settings::default_style_for(platform), platform);
     Ok(SettingsReadResult {
         raw: Some(serialize_settings(&defaults)),
         problem: IpcSettingsProblem::Empty,

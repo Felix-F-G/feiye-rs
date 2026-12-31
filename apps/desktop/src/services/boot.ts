@@ -74,9 +74,12 @@ export function applyFirstFrame(bridge: HostApi | undefined, win?: Window): void
   root.dataset['platform'] = shellPlatform
 
   const raw = bridge?.settings?.snapshot()
-  const initialStyle = resolveShellStyle(raw ? parseSettings(raw).style : undefined)
+  const initialSettings = raw ? parseSettings(raw) : undefined
+  const initialStyle = resolveShellStyle(initialSettings?.style)
   root.dataset['style'] = initialStyle
   applyShellMetrics(initialStyle, hostPlatform)
+  // R7-6 2.1.0：首帧带出护眼模式（无桥/无 boot 不置；后续 App effect 接管）。
+  if (initialSettings?.eyeCare === true) root.dataset['eyeCare'] = '1'
 
   root.style.setProperty('--shell-command-gap', `${SHELL_COMMAND_GAP}px`)
   root.style.setProperty(

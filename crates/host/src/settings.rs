@@ -42,6 +42,9 @@ pub const DEFAULT_EDITOR_FONT_SIZE: f64 = 16.0;
 /// v2 文件里那个「默认」字号（只对 `.cm-editor` 生效过；v2→v3 迁移读它，旧 `V2_EDITOR_FONT_SIZE`）。
 const V2_EDITOR_FONT_SIZE: f64 = 15.0;
 /// 自动保存间隔下限（ms，旧 `MIN_AUTOSAVE_INTERVAL_MS`）。
+/// R7-6 2.1.0：字体-family 最大长度（与 TS `MAX_FONT_FAMILY_LENGTH` 同值）。
+pub const MAX_FONT_FAMILY_LENGTH: usize = 200;
+
 pub const MIN_AUTOSAVE_INTERVAL_MS: f64 = 500.0;
 /// 自动保存间隔上限（ms，旧 `MAX_AUTOSAVE_INTERVAL_MS`）。
 pub const MAX_AUTOSAVE_INTERVAL_MS: f64 = 60_000.0;
@@ -101,6 +104,8 @@ pub struct SettingsRead {
 pub enum ShellStyle {
     Settings,
     Outlook,
+    /// R7-6 2.1.0：mac 风格（macOS look，偏紧凑）；mac 平台默认、Windows 可选。
+    Mac,
 }
 
 impl ShellStyle {
@@ -109,6 +114,7 @@ impl ShellStyle {
         match self {
             Self::Settings => "settings",
             Self::Outlook => "outlook",
+            Self::Mac => "mac",
         }
     }
 }
@@ -159,6 +165,10 @@ pub struct EditorSettings {
     pub focus_mode: bool,
     pub typewriter_mode: bool,
     pub active_line_highlight: bool,
+    /// R7-6 2.1.0：正文字体（CSS font-family 串；空串＝主题默认）。
+    pub font_family: String,
+    /// R7-6 2.1.0：代码字体（CSS font-family 串；空串＝主题默认）。
+    pub code_font_family: String,
 }
 
 /// 上次确认的对话框目录（旧 `LastOpenDirs`）：两条独立记录，缺键＝没有记录。
@@ -180,6 +190,8 @@ pub struct WorkspaceSettings {
     pub autosave: AutosaveSettings,
     pub editor: EditorSettings,
     pub recent_files: Vec<String>,
+    /// R7-6 2.1.0：护眼模式开关（缺键默认 false）。
+    pub eye_care: bool,
     pub last_open_dirs: LastOpenDirs,
 }
 
@@ -190,15 +202,25 @@ pub struct SettingsReport {
     pub problem: SettingsProblem,
 }
 
-/// 按皮默认侧栏宽（旧 `SIDEBAR_DEFAULT_WIDTHS`）：settings 280、outlook 300。
+/// R7-6 2.1.0：按平台取默认外观——mac 落 `mac`，Windows 仍 `outlook`（逐值不变）。
+pub fn default_style_for(platform: &str) -> ShellStyle {
+    if platform == "darwin" {
+        ShellStyle::Mac
+    } else {
+        DEFAULT_SHELL_STYLE
+    }
+}
+
+/// 按皮默认侧栏宽（旧 `SIDEBAR_DEFAULT_WIDTHS`）：settings 280、outlook 300、mac 260。
 pub fn sidebar_default_width_for(style: ShellStyle, platform: &str) -> f64 {
     if platform == "darwin" {
-        // 旧 SIDEBAR_DEFAULT_WIDTHS_MAC：两套皮同值 240
+        // 旧 SIDEBAR_DEFAULT_WIDTHS_MAC：各皮同值 240
         240.0
     } else {
         match style {
             ShellStyle::Settings => 280.0,
             ShellStyle::Outlook => 300.0,
+            ShellStyle::Mac => 260.0,
         }
     }
 }
@@ -222,8 +244,11 @@ pub fn default_settings_for(style: ShellStyle, platform: &str) -> WorkspaceSetti
             focus_mode: false,
             typewriter_mode: false,
             active_line_highlight: true,
+            font_family: String::new(),
+            code_font_family: String::new(),
         },
         recent_files: Vec::new(),
+        eye_care: false,
         last_open_dirs: LastOpenDirs::default(),
     }
 }
@@ -266,6 +291,7 @@ pub fn normalize_style(value: &Value) -> ShellStyle {
     match value.as_str() {
         Some("settings") => ShellStyle::Settings,
         Some("outlook") => ShellStyle::Outlook,
+        Some("mac") => ShellStyle::Mac,
         _ => DEFAULT_SHELL_STYLE,
     }
 }
@@ -399,14 +425,37 @@ fn parse_editor(value: Option<&Value>) -> EditorSettings {
             .get("activeLineHighlight")
             .and_then(Value::as_bool)
             .unwrap_or(defaults.active_line_highlight),
+        font_family: object
+            .get("fontFamily")
+            .and_then(Value::as_str)
+            .map(normalize_font_family)
+            .unwrap_or(defaults.font_family),
+        code_font_family: object
+            .get("codeFontFamily")
+            .and_then(Value::as_str)
+            .map(normalize_font_family)
+            .unwrap_or(defaults.code_font_family),
     }
+}
+
+/// R7-6 2.1.0：字体-family 归一（与 TS `normalizeFontFamily` 同口径：去 `;{}<>`、trim、限长）。
+pub fn normalize_font_family(value: &str) -> String {
+    value
+        .chars()
+        .filter(|c| !matches!(c, ';' | '{' | '}' | '<' | '>'))
+        .collect::<String>()
+        .trim()
+        .chars()
+        .take(MAX_FONT_FAMILY_LENGTH)
+        .collect()
 }
 
 /// 按当前格式构造设置对象：逐项兜底，坏字段落默认值（旧 `buildSettings`）。
 fn build_settings(object: &Map<String, Value>, platform: &str) -> WorkspaceSettings {
     let style = object
         .get("style")
-        .map_or(DEFAULT_SHELL_STYLE, normalize_style);
+        .map(normalize_style)
+        .unwrap_or_else(|| default_style_for(platform));
     WorkspaceSettings {
         version: SETTINGS_VERSION,
         style,
@@ -420,6 +469,10 @@ fn build_settings(object: &Map<String, Value>, platform: &str) -> WorkspaceSetti
             .get("recentFiles")
             .map(normalize_recent_files)
             .unwrap_or_default(),
+        eye_care: object
+            .get("eyeCare")
+            .and_then(Value::as_bool)
+            .unwrap_or(false),
         last_open_dirs: normalize_last_open_dirs(object.get("lastOpenDirs")),
     }
 }
@@ -440,6 +493,15 @@ fn has_hand_edited_fields(object: &Map<String, Value>) -> bool {
     let active_line_highlight_bad = editor_object.is_some_and(|editor| {
         editor.contains_key("activeLineHighlight") && !editor["activeLineHighlight"].is_boolean()
     });
+    let font_family_bad = editor_object.is_some_and(|editor| {
+        editor.contains_key("fontFamily") && !editor["fontFamily"].is_string()
+    });
+    let code_font_family_bad = editor_object.is_some_and(|editor| {
+        editor.contains_key("codeFontFamily") && !editor["codeFontFamily"].is_string()
+    });
+    let eye_care_bad = object
+        .get("eyeCare")
+        .is_some_and(|value| !value.is_boolean());
     let recent_files_bad = object
         .get("recentFiles")
         .is_some_and(|value| !is_string_array(value));
@@ -478,6 +540,9 @@ fn has_hand_edited_fields(object: &Map<String, Value>) -> bool {
         || focus_mode_bad
         || typewriter_mode_bad
         || active_line_highlight_bad
+        || font_family_bad
+        || code_font_family_bad
+        || eye_care_bad
         || recent_files_bad
         || last_open_dirs_bad
         || style_bad
@@ -496,7 +561,7 @@ fn number_equals(value: Option<&Value>, expected: f64) -> bool {
 /// `unsupported-version`；v1/v2 → `migrated`（v2 带坏字段时 `partial` 优先）；v3 带坏字段 →
 /// `partial`，否则 `ok`。
 pub fn parse_settings_report(raw: Option<&str>, platform: &str) -> SettingsReport {
-    let fallback = default_settings_for(DEFAULT_SHELL_STYLE, platform);
+    let fallback = default_settings_for(default_style_for(platform), platform);
     let Some(raw) = raw.filter(|text| !text.is_empty()) else {
         return SettingsReport {
             settings: fallback,
@@ -521,7 +586,8 @@ pub fn parse_settings_report(raw: Option<&str>, platform: &str) -> SettingsRepor
         // v1 只有侧栏：升级后新增项取默认值，侧栏原样保留（外观键从没有过，按默认皮兜底）。
         let style = object
             .get("style")
-            .map_or(DEFAULT_SHELL_STYLE, normalize_style);
+            .map(normalize_style)
+            .unwrap_or_else(|| default_style_for(platform));
         let mut settings = default_settings_for(style, platform);
         settings.sidebar = parse_sidebar(object.get("sidebar"), style, platform);
         return SettingsReport {
@@ -634,6 +700,10 @@ pub fn serialize_settings(settings: &WorkspaceSettings) -> String {
     } else {
         "false"
     });
+    out.push_str(",\"fontFamily\":");
+    push_json_string(&mut out, &settings.editor.font_family);
+    out.push_str(",\"codeFontFamily\":");
+    push_json_string(&mut out, &settings.editor.code_font_family);
     out.push_str("},\"recentFiles\":[");
     for (index, item) in settings.recent_files.iter().enumerate() {
         if index > 0 {
@@ -641,7 +711,9 @@ pub fn serialize_settings(settings: &WorkspaceSettings) -> String {
         }
         push_json_string(&mut out, item);
     }
-    out.push_str("],\"lastOpenDirs\":{");
+    out.push_str("],\"eyeCare\":");
+    out.push_str(if settings.eye_care { "true" } else { "false" });
+    out.push_str(",\"lastOpenDirs\":{");
     let mut first = true;
     if let Some(file) = settings.last_open_dirs.file.as_deref() {
         out.push_str("\"file\":");
@@ -890,10 +962,17 @@ mod tests {
         assert!(settings.editor.active_line_highlight);
         assert!(settings.recent_files.is_empty());
         assert_eq!(settings.last_open_dirs, LastOpenDirs::default());
-        // 两套皮默认宽：settings 280、outlook 300；mac 两套同 240
+        // 两套皮默认宽：settings 280、outlook 300、mac 260；mac 平台各皮同 240
         assert_eq!(
             sidebar_default_width_for(ShellStyle::Settings, "win32"),
             280.0
+        );
+        assert_eq!(sidebar_default_width_for(ShellStyle::Mac, "win32"), 260.0);
+        assert_eq!(default_style_for("darwin"), ShellStyle::Mac);
+        assert_eq!(default_style_for("win32"), ShellStyle::Outlook);
+        assert_eq!(
+            default_settings_for(ShellStyle::Mac, "darwin").sidebar.width,
+            240.0
         );
         assert_eq!(
             sidebar_default_width_for(ShellStyle::Outlook, "win32"),
@@ -939,7 +1018,10 @@ mod tests {
             focus_mode: true,
             typewriter_mode: false,
             active_line_highlight: false,
+            font_family: String::new(),
+            code_font_family: String::new(),
         };
+        settings.eye_care = false;
         settings.recent_files = vec!["C:\\a\\x.md".into(), "C:\\b\\y.md".into()];
         settings.last_open_dirs = LastOpenDirs {
             file: Some("C:\\a\\docs".into()),
@@ -948,7 +1030,7 @@ mod tests {
         let raw = serialize_settings(&settings);
         assert_eq!(
             raw,
-            r#"{"version":3,"style":"settings","sidebar":{"width":333,"collapsed":true},"theme":"dark","autosave":{"enabled":false,"intervalMs":3000},"editor":{"fontSize":18,"focusMode":true,"typewriterMode":false,"activeLineHighlight":false},"recentFiles":["C:\\a\\x.md","C:\\b\\y.md"],"lastOpenDirs":{"file":"C:\\a\\docs","workspace":"C:\\a\\work"}}"#
+            r#"{"version":3,"style":"settings","sidebar":{"width":333,"collapsed":true},"theme":"dark","autosave":{"enabled":false,"intervalMs":3000},"editor":{"fontSize":18,"focusMode":true,"typewriterMode":false,"activeLineHighlight":false,"fontFamily":"","codeFontFamily":""},"recentFiles":["C:\\a\\x.md","C:\\b\\y.md"],"eyeCare":false,"lastOpenDirs":{"file":"C:\\a\\docs","workspace":"C:\\a\\work"}}"#
         );
         assert_eq!(parse_settings(Some(&raw), "win32"), settings);
         // lastOpenDirs 只写有值的栏
@@ -1040,6 +1122,7 @@ mod tests {
         assert_eq!(normalize_theme_mode(&json!(7)), ThemeMode::System);
         assert_eq!(normalize_style(&json!("settings")), ShellStyle::Settings);
         assert_eq!(normalize_style(&json!("outlook")), ShellStyle::Outlook);
+        assert_eq!(normalize_style(&json!("mac")), ShellStyle::Mac);
         assert_eq!(normalize_style(&json!("fancy")), ShellStyle::Outlook);
         assert_eq!(normalize_style(&json!(7)), ShellStyle::Outlook);
 
@@ -1098,6 +1181,8 @@ mod tests {
                 focus_mode: true,
                 typewriter_mode: false,
                 active_line_highlight: true,
+                font_family: String::new(),
+                code_font_family: String::new(),
             }
         );
         assert_eq!(report.settings.sidebar.width, 412.0);

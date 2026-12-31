@@ -14,7 +14,7 @@
  */
 import { isMacHost } from './host-platform'
 
-export type ShellStyle = 'settings' | 'outlook'
+export type ShellStyle = 'settings' | 'outlook' | 'mac'
 
 /** 一套皮的四栏高（单位 DIP / CSS 逻辑像素）。 */
 export interface ShellMetrics {
@@ -34,6 +34,8 @@ export const SHELL_METRICS: Record<ShellStyle, ShellMetrics> = {
   // （1.4.0 真机回填格 3）。按钮宽/字号/间距/内边距两套本来就一致，不许拿它们追这个跳。
   settings: { titlebar: 44, commandBar: 44, statusBar: 28, tabStrip: 36 },
   outlook: { titlebar: 44, commandBar: 44, statusBar: 26, tabStrip: 34 },
+  // R7-6 2.1.0: mac 风格（macOS look，偏紧凑；win 上也可选）。
+  mac: { titlebar: 44, commandBar: 40, statusBar: 24, tabStrip: 32 },
 }
 
 /**
@@ -75,7 +77,7 @@ export const DEFAULT_SHELL_STYLE: ShellStyle = 'outlook'
  * 属性接线（M1-251）传进来的值不必先校验，也不能因为一个错字把外壳打成 undefined。
  */
 export function resolveShellStyle(value: unknown): ShellStyle {
-  return value === 'settings' || value === 'outlook' ? value : DEFAULT_SHELL_STYLE
+  return value === 'settings' || value === 'outlook' || value === 'mac' ? value : DEFAULT_SHELL_STYLE
 }
 
 /**

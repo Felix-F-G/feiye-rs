@@ -396,6 +396,56 @@ export const dark = {
   '--md-print-font-size': '11pt',
 } satisfies ThemeTokens
 
+/**
+ * R7-6 2.1.0 护眼模式（暖纸配色）：只覆写颜色类 token；由 `to-css.ts` 在编辑期生成物里追加
+ * `html[data-eye-care]`（亮）/`html[data-eye-care][data-theme="dark"]`（暗）两段。
+ * **导出侧不消费**（导出仍走 light/dark，不把 PDF 发黄）。
+ */
+export const EYE_CARE_TOKENS: Readonly<
+  Record<ThemeMode, Readonly<Record<string, string>>>
+> = {
+  light: {
+    '--md-fg': '#3a3428',
+    '--md-bg': '#f6f0df',
+    '--md-bg-raised': '#fbf7ea',
+    '--md-fg-muted': '#6f6754',
+    '--md-border': '#8a7f66',
+    '--md-divider': '#c9bea4',
+    '--md-bg-subtle': '#efe8d3',
+    '--md-bg-hover': '#e8e0c9',
+    '--md-link-fg': '#4a6b4a',
+    '--md-accent': '#4a6b4a',
+    '--md-caret': '#3a3428',
+    '--md-selection-bg': '#dcd2b6',
+    '--md-highlight-bg': '#efe0a0',
+    '--md-active-line-bg': '#efe8d3',
+    '--shell-bg-mid': '#f3ecda',
+    '--shell-line': '#d6ccb2',
+    '--shell-edge': '#c9bea4',
+    '--shell-card-bg': '#fbf7ea',
+  },
+  dark: {
+    '--md-fg': '#ddd5c4',
+    '--md-bg': '#1f1c15',
+    '--md-bg-raised': '#2c281f',
+    '--md-fg-muted': '#a69c84',
+    '--md-border': '#8a7f66',
+    '--md-divider': '#4f4937',
+    '--md-bg-subtle': '#262218',
+    '--md-bg-hover': '#2f2a1f',
+    '--md-link-fg': '#a8c19a',
+    '--md-accent': '#a8c19a',
+    '--md-caret': '#ddd5c4',
+    '--md-selection-bg': '#4f4830',
+    '--md-highlight-bg': '#5c4a1e',
+    '--md-active-line-bg': '#262218',
+    '--shell-bg-mid': '#252118',
+    '--shell-line': '#3d3829',
+    '--shell-edge': '#4f4937',
+    '--shell-card-bg': '#262218',
+  },
+}
+
 /** 两套 token 的打包形态；`tokensToCss` 的默认输入。 */
 export const TOKENS = { light, dark } as const
 
@@ -619,7 +669,7 @@ export type StyleTokenName = (typeof STYLE_TOKEN_NAMES)[number]
 
 /** 形状轴两套取值；键集＝STYLE_TOKEN_NAMES（satisfies 钉死，多键少键当场红）。 */
 export const STYLE_TOKENS: Record<
-  'settings' | 'outlook',
+  'settings' | 'outlook' | 'mac',
   Readonly<Record<StyleTokenName, string>>
 > = {
   settings: {
@@ -686,6 +736,37 @@ export const STYLE_TOKENS: Record<
     '--shell-shadow-3': '0 6px 22px rgb(0 0 0 / 10%)',
     '--shell-shadow-4': '0 10px 30px rgb(0 0 0 / 12%)',
   },
+  // R7-6 2.1.0：mac 风格（macOS look）——偏紧凑、细边、小圆角、轻阴影；mac 默认、Windows 可选。
+  mac: {
+    '--editor-measure': '40em',
+    '--md-line-height': '1.8',
+    '--md-h1-size': '1.75em',
+    '--md-h2-size': '1.375em',
+    '--md-h3-size': '1.19em',
+    '--md-h4-size': '1.06em',
+    '--md-h5-size': '1.03em',
+    '--md-h6-size': '1em',
+    '--md-heading-weight': '600',
+    '--md-heading-space-before': '1.3em',
+    '--md-heading-space-after': '0.5em',
+    '--shell-radius-sm': '5px',
+    '--shell-radius-md': '6px',
+    '--shell-radius-lg': '10px',
+    '--shell-radius-xl': '10px',
+    '--shell-radius-pill': '999px',
+    '--md-code-radius': '6px',
+    '--md-quote-radius': '6px',
+    '--md-table-radius': '6px',
+    '--md-quote-border-width': '3px',
+    '--md-quote-border': 'var(--md-accent)',
+    '--md-quote-bg': 'transparent',
+    '--md-quote-padding': '0 0 0 calc(var(--md-line-padding-inline) + 16px)',
+    '--md-quote-indent': '16px',
+    '--shell-shadow-1': '0 1px 3px rgb(0 0 0 / 8%)',
+    '--shell-shadow-2': '0 8px 24px rgb(0 0 0 / 14%)',
+    '--shell-shadow-3': '0 2px 6px rgb(0 0 0 / 8%)',
+    '--shell-shadow-4': '0 8px 20px rgb(0 0 0 / 10%)',
+  },
 }
 
 // —— 模式×风格颜色单元格（M1-255 阶段二：1.4.3 外壳颜色值回归单源）——
@@ -704,9 +785,30 @@ export type StyleModeAxis = 'light' | 'dark'
 
 /** 明暗×皮颜色单元格；键面自由（覆写既有 token 或定义新键均可），空格不产出 CSS 段。 */
 export const STYLE_MODE_TOKENS: Readonly<
-  Record<'settings' | 'outlook', Record<StyleModeAxis, Readonly<Record<string, string>>>>
+  Record<'settings' | 'outlook' | 'mac', Record<StyleModeAxis, Readonly<Record<string, string>>>>
 > = {
   settings: { light: {}, dark: {} },
+  // R7-6 2.1.0：mac 风格——浅灰侧栏 + 白内容面 + 系统蓝强调。
+  mac: {
+    light: {
+      '--shell-line': 'rgba(0, 0, 0, 0.09)',
+      '--shell-edge': 'rgba(0, 0, 0, 0.14)',
+      '--shell-card-bg': '#ffffff',
+      '--shell-bg-mid': '#f5f5f7',
+      '--md-bg-subtle': '#f2f2f4',
+    },
+    dark: {
+      '--shell-line': 'rgba(255, 255, 255, 0.10)',
+      '--shell-edge': 'rgba(255, 255, 255, 0.16)',
+      '--shell-card-bg': '#1e1e20',
+      '--shell-bg-mid': '#232325',
+      '--md-active-line-bg': '#2a2a2c',
+      '--shell-shadow-1': '0 1px 3px rgb(0 0 0 / 30%)',
+      '--shell-shadow-2': '0 10px 26px rgb(0 0 0 / 40%)',
+      '--shell-shadow-3': '0 4px 14px rgb(0 0 0 / 30%)',
+      '--shell-shadow-4': '0 10px 30px rgb(0 0 0 / 40%)',
+    },
+  },
   outlook: {
     light: {
       '--shell-line': '#e0dcd3',

@@ -1257,6 +1257,50 @@ html[data-style='outlook'] .cm-editor {
   background: var(--shell-card-bg, var(--shell-bg-mid));
 }
 
+/* ==== R7-6 2.1.0：mac 风格（data-style='mac'）——macOS look ====
+   浅灰侧栏 + 白色内容面（--shell-card-bg）+ 细边（--shell-line/--shell-edge）+ 小圆角 + 轻阴影；
+   系统级紧凑感。颜色值单源在 themes/src/tokens.ts 的 STYLE_TOKENS.mac 与 STYLE_MODE_TOKENS.mac
+   （由 to-css.ts 生成 light.css/dark.css 的 html[data-style="mac"] 段与交叉段），本段只放结构。
+   与平铺风（settings）/卡片风（outlook）并存；mac 平台默认选它，Windows 也可选。 */
+html[data-style='mac'] .app__main {
+  gap: 0;
+  padding: 0;
+  background: var(--md-bg);
+}
+
+html[data-style='mac'] .app__sidebar {
+  background: var(--shell-bg-mid, var(--md-bg-subtle));
+  border-right: 1px solid var(--shell-line, var(--md-divider));
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html[data-style='mac'] .app__body {
+  background: var(--shell-card-bg, var(--md-bg));
+  border-radius: 0;
+  box-shadow: none;
+  padding: 28px 40px 64px;
+}
+
+html[data-style='mac'] .cm-editor {
+  background: var(--shell-card-bg, var(--md-bg));
+}
+
+/* 工具栏/标签条/状态栏用 mac 风外壳两档底（与 mac 平台下同源） */
+html[data-style='mac'] .app__commandbar,
+html[data-style='mac'] .tabs {
+  background: var(--shell-bg-mid);
+}
+
+html[data-style='mac'] .tab {
+  border-radius: var(--shell-radius-md);
+}
+
+html[data-style='mac'] .tab--active {
+  background: var(--shell-card-bg, var(--shell-bg-mid));
+  box-shadow: var(--shell-shadow-1);
+}
+
 /* ---- 1.4.3 外壳两键已收口到 token 单源（M1-255 阶段二）----
    亮色 2 键／暗色 7 键（含四档阴影）的取值单源在 `themes/src/tokens.ts` 的
    `STYLE_MODE_TOKENS.outlook`，由 `themes/src/to-css.ts` 在 includeStyle 时生成到
@@ -3419,4 +3463,69 @@ html[data-platform='mac'] .tab__label {
   box-shadow: var(--shell-shadow-2);
   overscroll-behavior: contain;
   font-size: var(--shell-font-size-sm);
+}
+
+/* ==== R7-6 2.1.0：双栏对比（第一版）====
+   `.app__split` 是 `.app__main` 的第二个 flex 子项：左栏 = 原 sidebar + app__body（不变），
+   右栏 = 自己的标题头 + 第二编辑器（独立滚动、独立编辑）。分隔用 1px 竖线。
+   窄窗（< 900px）仍可双栏但两栏各占一半；不隐藏、不降级。 */
+.app__split {
+  display: flex;
+  flex: 1 1 50%;
+  flex-direction: column;
+  min-width: 0;
+  border-left: 1px solid var(--shell-line, var(--md-divider));
+  background: var(--md-bg);
+}
+
+.app__split-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--shell-space-2);
+  padding: 0 var(--shell-space-2);
+  height: var(--shell-tabstrip-height, 34px);
+  background: var(--shell-bg-mid, var(--md-bg-subtle));
+  border-bottom: 1px solid var(--shell-line, var(--md-divider));
+  font-size: var(--shell-font-size-sm);
+  flex: none;
+}
+
+.app__split-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--md-fg);
+}
+
+.app__split-close {
+  border: none;
+  background: transparent;
+  color: var(--md-fg-muted);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  padding: 2px 6px;
+  border-radius: var(--shell-radius-sm, 4px);
+}
+
+.app__split-close:hover {
+  background: var(--md-bg-hover);
+  color: var(--md-fg);
+}
+
+.app__split-body {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.app__split-body > .editor {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+html[data-style='mac'] .app__split-head {
+  background: var(--shell-bg-mid);
 }

@@ -721,6 +721,15 @@ export function App(): React.JSX.Element {
    */
   const [sourceMode, setSourceMode] = useState(false)
   /**
+   * R7-6 2.1.0 双栏对比（第一版）：`splitRightId` = 右栏显示的标签 id（null＝单栏）。
+   * 右栏是第二个 `MarkdownEditor` 实例（同一个标签可同时显示，状态走 App 的 store；
+   * 左右各自独立编辑/滚动）。不做 diff 高亮/合并。
+   */
+  const [splitRightId, setSplitRightId] = useState<string | null>(null)
+  const splitRightRef = useRef<string | null>(null)
+  splitRightRef.current = splitRightId
+  const splitEditorRef = useRef<MarkdownEditorHandle>(null)
+  /**
    * M1-240 全屏：**只做镜像**。真值在主进程窗口上（`win.isFullScreen()`），挂载问一次、
    * 之后只跟 `enter/leave-full-screen` 推来的事件走；渲染层不自己 toggle。
    */
@@ -870,6 +879,12 @@ export function App(): React.JSX.Element {
   settingsRef.current = settings
 
   const activeId = store.tabs.activeId
+  // R7-6 双栏：右栏标签不属于左栏标签条（同一标签不能同时在左右两边——左栏只显示
+  // 非 splitRightId 的标签；若当前 activeId 恰是 splitRightId，左栏需另选一个 active）。
+  const splitRightTab = splitRightId ? tabOf(store.tabs, splitRightId) : undefined
+  const splitRightDoc = splitRightId ? store.docs[splitRightId] : undefined
+  const leftTabs = splitRightId ? store.tabs.tabs.filter((tab) => tab.id !== splitRightId) : store.tabs.tabs
+  const leftActiveId = splitRightId && activeId === splitRightId ? (leftTabs[0]?.id ?? null) : activeId
   const activeTab = activeId ? tabOf(store.tabs, activeId) : undefined
   const activeTabName = activeTab?.name ?? null
   const activeDoc = activeId ? store.docs[activeId] : undefined
@@ -1004,6 +1019,11 @@ export function App(): React.JSX.Element {
     return () => media.removeEventListener('change', onChange)
   }, [])
 
+  // R7-6 双栏：右栏标签被关闭（/被删）→ 自动退出双栏（防右栏指向一个不存在的标签）。
+  useEffect(() => {
+    if (splitRightId !== null && !tabOf(store.tabs, splitRightId)) setSplitRightId(null)
+  }, [splitRightId, store.tabs])
+
   // 主题（M0-8）：只切 <html data-theme>，不重算样式、不重建编辑器（M0-11 口径）
   useEffect(() => {
     document.documentElement.dataset['theme'] = appTheme
@@ -1021,6 +1041,31 @@ export function App(): React.JSX.Element {
     document.documentElement.dataset['style'] = style
     applyShellMetrics(style, readHostPlatform())
   }, [settings.style])
+
+  // R7-6 2.1.0 护眼模式：`settings.eyeCare` → `<html data-eye-care>`；themes 的
+  // `html[data-eye-care]` 亮/暗两段接管暖纸色 token（与 data-theme/data-style 正交）。
+  useEffect(() => {
+    const root = document.documentElement
+    if (settings.eyeCare) root.dataset['eyeCare'] = '1'
+    else delete root.dataset['eyeCare']
+  }, [settings.eyeCare])
+
+  // R7-6 2.1.0 字体：正文字体/代码字体（空串＝主题默认，不写内联）。写 `<html>` 内联变量，
+  // 与字号同一处（--md-font-family / --md-mono-font-family 由 editor-core theme.ts 的
+  // .cm-scroller / .cm-content 读取）。
+  useEffect(() => {
+    const root = document.documentElement
+    const body = settings.editor.fontFamily.trim()
+    const code = settings.editor.codeFontFamily.trim()
+    if (body !== '') root.style.setProperty('--md-font-family', body)
+    else root.style.removeProperty('--md-font-family')
+    if (code !== '') root.style.setProperty('--md-mono-font-family', code)
+    else root.style.removeProperty('--md-mono-font-family')
+    return () => {
+      root.style.removeProperty('--md-font-family')
+      root.style.removeProperty('--md-mono-font-family')
+    }
+  }, [settings.editor.fontFamily, settings.editor.codeFontFamily])
 
   // m1-264 卡死面包屑（Chief 2026-12-01 令）：真机两次「窗口无响应」那段时间
   // `renderer.log` 一行没写——只挂 error 钩子的诊断抓不到「原地打转」。这里按用户
@@ -1788,6 +1833,10 @@ export function App(): React.JSX.Element {
         markdown: text,
         docName: tab.name,
         theme: appTheme,
+        fonts: {
+          fontFamily: settingsRef.current.editor.fontFamily,
+          codeFontFamily: settingsRef.current.editor.codeFontFamily,
+        },
         ...(tab.pathHint ? { docPath: tab.pathHint } : {}),
       })
       if (outcome.kind === 'cancelled') {
@@ -1838,6 +1887,10 @@ export function App(): React.JSX.Element {
         markdown: text,
         docName: tab.name,
         theme: appTheme,
+        fonts: {
+          fontFamily: settingsRef.current.editor.fontFamily,
+          codeFontFamily: settingsRef.current.editor.codeFontFamily,
+        },
         ...(tab.pathHint ? { docPath: tab.pathHint } : {}),
       })
       if (outcome.kind === 'cancelled') {
@@ -1961,6 +2014,10 @@ export function App(): React.JSX.Element {
     }
     const result = closeTab(current.tabs, id, { dirty: false })
     if (result.state === current.tabs) return false
+    if (splitRightRef.current === id) {
+      splitEditorRef.current?.disposeDocument(id)
+      setSplitRightId(null)
+    }
     editorRef.current?.disposeDocument(id)
     dispatch({ type: 'close', id })
     setSaveFailures((previous) => clearSaveFailure(previous, id))
@@ -2603,6 +2660,11 @@ export function App(): React.JSX.Element {
       if (!tab) return
       const items: MenuSpec[] = [
         { kind: 'item', id: 'tab.rename', label: '重命名', disabled: !canRenameTab(tab) },
+        {
+          kind: 'item',
+          id: 'tab.split',
+          label: splitRightRef.current === tabId ? '取消双栏（右栏）' : '在右侧打开（双栏）',
+        },
         { kind: 'item', id: 'tab.close', label: '关闭' },
       ]
       setContextMenu({
@@ -2613,6 +2675,7 @@ export function App(): React.JSX.Element {
           setContextMenu(null)
           if (id === 'tab.rename') beginTabRename(tabId)
           else if (id === 'tab.close') closeTabById(tabId)
+          else if (id === 'tab.split') setSplitRightId((current) => (current === tabId ? null : tabId))
         },
       })
     },
@@ -5186,8 +5249,8 @@ export function App(): React.JSX.Element {
       >
         {/* R4-16（P3′ 定稿）：应用菜单入口从标签条挪到工具栏最右「⋯」kebab（见下方 .app__commandbar）；
             标签条只放 tabs；mac 走系统菜单栏不渲染（同 macShell 门控）。 */}
-        {store.tabs.tabs.map((tab) => {
-          const active = tab.id === activeId
+        {leftTabs.map((tab) => {
+          const active = tab.id === leftActiveId
           const tabEditing = tabEdit?.id === tab.id
           return (
             <div
@@ -5558,14 +5621,14 @@ export function App(): React.JSX.Element {
               </span>
             </button>
           ) : null}
-          {activeId ? (
+          {leftActiveId ? (
             <MarkdownEditor
               ref={editorRef}
-              docKey={activeId}
+              docKey={leftActiveId}
               theme={appTheme}
-              value={activeDoc?.text ?? ''}
+              value={(leftActiveId ? store.docs[leftActiveId]?.text : undefined) ?? ''}
               onChange={handleChange}
-              docPath={activeTab?.pathHint ?? null}
+              docPath={leftActiveId ? (tabOf(store.tabs, leftActiveId)?.pathHint ?? null) : null}
               resolveAsset={(src, docPath) => services.rendererHost.toAssetUrl(src, docPath)}
               openLink={openLink}
               openImage={openImage}
@@ -5613,10 +5676,54 @@ export function App(): React.JSX.Element {
               onOpenRecent={openRecentFile}
             />
           ) : null}
-          {/* M1-3 查找/替换面板：浮层，只在打开期间占 DOM；无激活标签不渲染
+          {/* M1-3 查找/替换面板：浮层，只在打开期间占 div；无激活标签不渲染
               （标签全关时快照可能残留 open，不能让面板浮在空态上）。 */}
           {activeId ? <FindPanel snapshot={findSnap} getView={getEditorView} /> : null}
         </div>
+        {/* R7-6 2.1.0 双栏对比（第一版）：右栏＝第二个编辑器 + 自己的标签头（可关闭/切换右栏文档）。
+            左栏标签条不再显示 splitRightId；右栏标签在右栏头部自己显示。 */}
+        {splitRightId !== null && splitRightTab ? (
+          <section className="app__split" aria-label="双栏对比（右栏）">
+            <div className="app__split-head">
+              <span className="app__split-title" title={splitRightTab.pathHint ?? splitRightTab.name}>
+                {splitRightTab.name}
+              </span>
+              <button
+                type="button"
+                className="app__split-close"
+                data-testid="split-close"
+                title="关闭右栏（退出双栏）"
+                aria-label="关闭右栏（退出双栏）"
+                onClick={() => setSplitRightId(null)}
+              >
+                ×
+              </button>
+            </div>
+            <div className="app__split-body">
+              {splitRightId ? (
+                <MarkdownEditor
+                  ref={splitEditorRef}
+                  docKey={splitRightId}
+                  theme={appTheme}
+                  value={splitRightDoc?.text ?? ''}
+                  onChange={handleChange}
+                  docPath={splitRightTab.pathHint ?? null}
+                  resolveAsset={(src, docPath) => services.rendererHost.toAssetUrl(src, docPath)}
+                  openLink={openLink}
+                  openImage={openImage}
+                  onPasteImage={pasteImage}
+                  onPasteImageFromClipboard={pasteImageFromClipboard}
+                  onDropFiles={dropFilesFromEditor}
+                  focusMode={settings.editor.focusMode}
+                  typewriterMode={settings.editor.typewriterMode}
+                  activeLineHighlight={settings.editor.activeLineHighlight}
+                  mode={sourceMode ? 'source' : 'hybrid'}
+                  contextMenuHost={menuHost ?? undefined}
+                />
+              ) : null}
+            </div>
+          </section>
+        ) : null}
       </main>
 
       {/* M1-51 三层第 3 行：状态栏（--shell-status-bar-height，窗口底部通栏，不铺
@@ -5729,6 +5836,19 @@ export function App(): React.JSX.Element {
             </div>
           </section>
 
+          {/* R7-6 2.1.0 护眼模式：暖纸配色开关（导出 HTML/PDF 仍按亮/暗，不受影响）。 */}
+          <section className="settings__group">
+            <label className="settings__row settings__row--check">
+              <input
+                type="checkbox"
+                data-testid="eye-care-toggle"
+                checked={settings.eyeCare}
+                onChange={(event) => settingsStore.update({ eyeCare: event.currentTarget.checked })}
+              />
+              <span>护眼模式（暖纸配色）</span>
+            </label>
+          </section>
+
           {/* M1-251 外观（形状轴）：两套皮的显示名是用户可见面，**不出现品牌名**，
               也不出现内部 id（settings / outlook 只在 data-style 与设置文件里）。
               观感沿用上面主题那组（settings__choice ＋ aria-pressed），不新造控件；
@@ -5737,7 +5857,7 @@ export function App(): React.JSX.Element {
           <section className="settings__group">
             <h2 className="settings__label">外观</h2>
             <div className="settings__row">
-              {(['settings', 'outlook'] as readonly ShellStyle[]).map((style) => (
+              {(['settings', 'outlook', 'mac'] as readonly ShellStyle[]).map((style) => (
                 <button
                   key={style}
                   type="button"
@@ -5750,9 +5870,15 @@ export function App(): React.JSX.Element {
                   }
                   onClick={() => settingsStore.update({ style })}
                 >
-                  <span>{style === 'settings' ? '平铺风' : '卡片风'}</span>
+                  <span>
+                    {style === 'settings' ? '平铺风' : style === 'outlook' ? '卡片风' : 'mac 风格'}
+                  </span>
                   <span className="settings__choice-hint">
-                    {style === 'settings' ? '细线分区，内容铺满窗口' : '内容装进卡片，带圆角与阴影'}
+                    {style === 'settings'
+                      ? '细线分区，内容铺满窗口'
+                      : style === 'outlook'
+                        ? '内容装进卡片，带圆角与阴影'
+                        : '浅灰侧栏 + 白色内容面，细边与小圆角（macOS 观感）'}
                   </span>
                 </button>
               ))}
@@ -5825,6 +5951,49 @@ export function App(): React.JSX.Element {
               />
               <span>光标所在行显示淡底色</span>
             </label>
+            {/* R7-6 2.1.0 字体：正文字体/代码字体（预设 + 自定义；空＝主题默认）。 */}
+            <label className="settings__row">
+              <span>正文字体</span>
+              <input
+                type="text"
+                data-testid="font-family"
+                list="font-family-presets"
+                placeholder="默认（如 Microsoft YaHei, PingFang SC）"
+                value={settings.editor.fontFamily}
+                onChange={(event) =>
+                  settingsStore.update({ editor: { fontFamily: event.currentTarget.value } })
+                }
+              />
+            </label>
+            <label className="settings__row">
+              <span>代码字体</span>
+              <input
+                type="text"
+                data-testid="code-font-family"
+                list="code-font-family-presets"
+                placeholder="默认（如 Consolas, SF Mono）"
+                value={settings.editor.codeFontFamily}
+                onChange={(event) =>
+                  settingsStore.update({ editor: { codeFontFamily: event.currentTarget.value } })
+                }
+              />
+            </label>
+            <datalist id="font-family-presets">
+              <option value="Microsoft YaHei" />
+              <option value="SimSun" />
+              <option value="PingFang SC" />
+              <option value="Songti SC" />
+              <option value="Segoe UI" />
+              <option value="Helvetica Neue" />
+            </datalist>
+            <datalist id="code-font-family-presets">
+              <option value="Consolas" />
+              <option value="Cascadia Code" />
+              <option value="SF Mono" />
+              <option value="Menlo" />
+              <option value="JetBrains Mono" />
+              <option value="Courier New" />
+            </datalist>
           </section>
 
           <section className="settings__group">
