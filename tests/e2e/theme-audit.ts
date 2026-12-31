@@ -91,14 +91,28 @@ export function colorKeyOf(value: string): string | null {
   return parsed ? rgbaKey(parsed) : null
 }
 
-/** 读 token 文件 → `token 名 → 色值`。生成文件只读，不手改（文件头即此约定）。 */
+/**
+ * 读 token 文件 → `token 名 → 色值`。生成文件只读，不手改（文件头即此约定）。
+ *
+ * R7-6 2.1.0：只取**当前主题的 mode 段**（light=` :root {`、dark=`[data-theme="dark"] {`）
+ * 里的 token 值，跳过其后所有风格段/护眼段（html[data-style=…]、html[data-eye-care]）——
+ * 那些是局部覆写（如护眼暖纸），不是当前主题 token 集；此前 all-match 会把护眼段的
+ * 最后一个值收进集里，把正常主题值判成「自造色」。
+ */
 export function tokenColors(mode: ThemeMode): Map<string, TokenColor> {
   const text = readFileSync(fileURLToPath(CSS_PATH[mode]), 'utf8')
   const map = new Map<string, TokenColor>()
-  for (const match of text.matchAll(TOKEN_RE)) {
-    const rgba = parseColor(match[2]!)
+  // mode 段：文件里第一个 `:root {`（light）或 `[data-theme="dark"] {`（dark）起的块。
+  const header = mode === 'light' ? /(?:^|\n):root \{/ : /(?:^|\n)\[data-theme="dark"\] \{/
+  const match = header.exec(text)
+  if (!match) return map
+  const start = match.index + match[0].indexOf('{') + 1
+  const end = text.indexOf('\n}', start)
+  const block = end < 0 ? text.slice(start) : text.slice(start, end)
+  for (const token of block.matchAll(TOKEN_RE)) {
+    const rgba = parseColor(token[2]!)
     if (!rgba) continue
-    map.set(match[1]!, { hex: match[2]!.toLowerCase(), rgba })
+    map.set(token[1]!, { hex: token[2]!.toLowerCase(), rgba })
   }
   return map
 }
