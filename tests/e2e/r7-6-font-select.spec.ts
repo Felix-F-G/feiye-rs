@@ -36,18 +36,14 @@ test.describe('R7-6 2.1.1：字体下拉（select + 自定义）与选区字体'
     await body.selectOption('Microsoft YaHei')
     await expect
       .poll(() =>
-        page.evaluate(() =>
-          getComputedStyle(document.documentElement).getPropertyValue('--md-font-family').trim(),
-        ),
+        page.evaluate(() => document.documentElement.style.getPropertyValue('--md-font-family').trim()),
       )
       .toBe('Microsoft YaHei')
     // 再切到另一个字体：下拉里能选别的（E-2 第二条）。
     await body.selectOption('SimSun')
     await expect
       .poll(() =>
-        page.evaluate(() =>
-          getComputedStyle(document.documentElement).getPropertyValue('--md-font-family').trim(),
-        ),
+        page.evaluate(() => document.documentElement.style.getPropertyValue('--md-font-family').trim()),
       )
       .toBe('SimSun')
     const stored = await page.evaluate(() => {
@@ -63,7 +59,7 @@ test.describe('R7-6 2.1.1：字体下拉（select + 自定义）与选区字体'
     await expect
       .poll(() =>
         page.evaluate(() =>
-          getComputedStyle(document.documentElement).getPropertyValue('--md-mono-font-family').trim(),
+          document.documentElement.style.getPropertyValue('--md-mono-font-family').trim(),
         ),
       )
       .toBe('Consolas')
@@ -75,9 +71,7 @@ test.describe('R7-6 2.1.1：字体下拉（select + 自定义）与选区字体'
     await custom.fill('思源宋体')
     await expect
       .poll(() =>
-        page.evaluate(() =>
-          getComputedStyle(document.documentElement).getPropertyValue('--md-font-family').trim(),
-        ),
+        page.evaluate(() => document.documentElement.style.getPropertyValue('--md-font-family').trim()),
       )
       .toBe('思源宋体')
 
@@ -87,9 +81,7 @@ test.describe('R7-6 2.1.1：字体下拉（select + 自定义）与选区字体'
     await page.getByTestId('font-family').selectOption('')
     await expect
       .poll(() =>
-        page.evaluate(() =>
-          getComputedStyle(document.documentElement).getPropertyValue('--md-font-family').trim(),
-        ),
+        page.evaluate(() => document.documentElement.style.getPropertyValue('--md-font-family').trim()),
       )
       .toBe('')
   })
@@ -102,7 +94,6 @@ test.describe('R7-6 2.1.1：字体下拉（select + 自定义）与选区字体'
     // 在编辑器里选中「第一段」三个字（键盘：Home + 右×3 + Shift+右×3 → CM6 state 选区 0..3）。
     await page.locator('.cm-content').click()
     await page.keyboard.press('Control+Home')
-    for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowRight')
     for (let i = 0; i < 3; i += 1) await page.keyboard.press('Shift+ArrowRight')
     await expect
       .poll(() => page.evaluate(() => window.__mdstudioTest?.getSelection?.() ?? null))
@@ -121,9 +112,7 @@ test.describe('R7-6 2.1.1：字体下拉（select + 自定义）与选区字体'
     expect(after).toContain(`<span style="font-family: 'Microsoft YaHei'">第一段</span>普通文本`)
     // 整篇设置没被改。
     expect(
-      await page.evaluate(() =>
-        getComputedStyle(document.documentElement).getPropertyValue('--md-font-family').trim(),
-      ),
+      await page.evaluate(() => document.documentElement.style.getPropertyValue('--md-font-family').trim()),
     ).toBe('')
     // 光标移到第二段（让第一行不再活动）→ 行内 HTML 投影成 widget，渲染出带 font-family 的 span。
     await page.locator('.cm-content').click()
@@ -150,7 +139,6 @@ test.describe('R7-6 2.1.1：字体下拉（select + 自定义）与选区字体'
     // 重新选中「第一段」→ 选「默认」→ 清除选区字体 span（留文字）。
     await page.locator('.cm-content').click()
     await page.keyboard.press('Control+Home')
-    for (let i = 0; i < 3; i += 1) await page.keyboard.press('ArrowRight')
     for (let i = 0; i < 3; i += 1) await page.keyboard.press('Shift+ArrowRight')
     await page.getByTestId('font-family').selectOption('')
     await expect

@@ -73,6 +73,8 @@ const FORMAT_IDS = [
   'format.clear',
   'format.selectFormatText',
   'format.comment',
+  // R7-6 2.1.1：正文档格式子菜单末尾挂「字体」子菜单（选区字体；表格档不挂）。
+  'format.font',
 ]
 const PARAGRAPH_IDS = [
   'block.body',

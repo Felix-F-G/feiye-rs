@@ -6317,7 +6317,7 @@ export function App(): React.JSX.Element {
                 />
               </label>
             ) : null}
-            <p className="settings__foot">
+            <p className="settings__hint">
               正文字体：选中文字后修改只作用于选中文字（右键「格式 → 字体」亦可）；未选中时修改整篇生效。
             </p>
           </section>

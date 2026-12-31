@@ -2464,6 +2464,12 @@ html[data-style='outlook'] .app__empty-secondary:active {
   color: var(--md-fg-muted);
 }
 
+.settings__hint {
+  margin: 0;
+  color: var(--md-fg-muted);
+  font-size: var(--shell-font-size-xs);
+}
+
 .settings__foot {
   margin: 0;
   color: var(--md-fg-muted);
