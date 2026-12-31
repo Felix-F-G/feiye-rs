@@ -3471,11 +3471,40 @@ html[data-platform='mac'] .tab__label {
    窄窗（< 900px）仍可双栏但两栏各占一半；不隐藏、不降级。 */
 .app__split {
   display: flex;
-  flex: 1 1 50%;
+  /* R7-6 2.1.1：flex-grow 由内联比例给（左栏 app__body 也是 basis 0）；默认各 1 = 平分「侧栏之外
+     的剩余宽度」——侧栏显示时不再把右栏按整窗 50% 撑大、挤小左栏；侧栏收起时自动跟着变宽。 */
+  flex: 1 1 0;
   flex-direction: column;
   min-width: 0;
   border-left: 1px solid var(--shell-line, var(--md-divider));
   background: var(--md-bg);
+}
+
+/* R7-6 2.1.1：双栏中间分隔条（拖动改比例；热区 6px、竖线 2px；悬停/聚焦变强调色）。 */
+.app__split-resizer {
+  flex: 0 0 6px;
+  align-self: stretch;
+  position: relative;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+
+.app__split-resizer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 2px;
+  width: 2px;
+  background: var(--shell-line, var(--md-divider));
+  opacity: 0.6;
+}
+
+.app__split-resizer:hover::before,
+.app__split-resizer:focus-visible::before {
+  opacity: 1;
+  background: var(--shell-accent, var(--md-accent));
 }
 
 .app__split-head {

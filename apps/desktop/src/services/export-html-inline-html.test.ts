@@ -45,6 +45,19 @@ describe('m1-286 行内 HTML：导出与编辑期同一份净化器（真链路�
     expect(warnings).toEqual([])
   })
 
+  it('R7-6 2.1.1：选区字体 span 的 font-family 经同一净化器保留在导出 HTML 里', async () => {
+    const { html, warnings } = await exportThroughProducer(
+      `前<span style="font-family: 'Microsoft YaHei'">选中文字</span>后`,
+    )
+    expect(html).toContain(`<span style="font-family: 'Microsoft YaHei'">选中文字</span>`)
+    expect(warnings).toEqual([])
+    // 危险值仍被剥：font-family: url(...) 整条丢，不留 url(。
+    const evil = await exportThroughProducer(
+      `前<span style="font-family: url(https://x/y.woff)">x</span>后`,
+    )
+    expect(evil.html).not.toContain('url(')
+  })
+
   it('② 同一份的块级 <div>：md-html-source ＋ 恰一条 HTML_BLOCK_DROPPED，无活属性', async () => {
     const { html, warnings } = await exportThroughProducer(
       '甲<u>乙</u>丙\n\n<div onclick="alert(1)" data-md-action="evil()">x</div>',

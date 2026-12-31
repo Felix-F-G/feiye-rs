@@ -25,6 +25,7 @@ export type { TableRow, TextRange } from './edit'
 
 export {
   DEFAULT_COMMANDS,
+  applyFontFamily,
   commandByName,
   commandRegistry,
   continueMarkup,

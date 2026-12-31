@@ -117,6 +117,9 @@ const ALLOWED_STYLE_PROPS = [
   'font-weight',
   'font-style',
   'font-size',
+  // R7-6 2.1.1：选区字体（行内 `<span style="font-family: 'X'">`）走行内 HTML，样式白名单放行
+  // font-family（值仍过 FORBIDDEN_STYLE_VALUE：url(/expression(/@import/position 全禁）。
+  'font-family',
   'text-align',
   'text-decoration',
   'vertical-align',

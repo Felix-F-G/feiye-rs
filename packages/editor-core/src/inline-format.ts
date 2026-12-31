@@ -156,6 +156,124 @@ export function toggleInlineMarkup(
 }
 
 // ---------------------------------------------------------------------------
+// R7-6 2.1.1：选区字体（行内 HTML `<span style="font-family: '…'">…</span>`）
+// ---------------------------------------------------------------------------
+//
+// Markdown 无字体语法，Typora 同款走行内 HTML（与 `<u>` 下划线同一路线）：
+// 选中文字 → 右键「格式 → 字体」/ 设置面板选字体 → 包一层 `<span style="font-family: 'X'">`。
+// 编辑期行内 HTML 由 html widget 净化后投影（sanitizer 的 allowInlineStyle 已放 font-family），
+// 导出走同一净化器（editorSanitize）；清除＝把选区里已有的字体 span 剥掉、留文字。
+// 纯函数判定在文本上完成（与 toggleInlineMarkup 同型），CM6 侧只是薄适配。
+
+const FONT_SPAN_RE = /<span style="font-family: '([^']*)'">([^\n]*?)<\/span>/g
+
+/** 字体族名归一：去掉会破坏 HTML/CSS 的字符（`;{}<>`、引号、反斜杠），压空白、限长。 */
+export function sanitizeFontFamilyName(family: string): string {
+  return family
+    .replace(/[;{}<>"'`\\]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 200)
+}
+
+/** 字体 span 的开标签（空串＝无字体）。 */
+export function fontFamilySpanOpen(family: string): string {
+  const name = sanitizeFontFamilyName(family)
+  return name === '' ? '' : `<span style="font-family: '${name}'">`
+}
+
+interface FontSpan {
+  readonly openFrom: number
+  readonly openTo: number
+  readonly contentFrom: number
+  readonly contentTo: number
+  readonly closeFrom: number
+  readonly closeTo: number
+}
+
+function collectFontSpans(text: string): FontSpan[] {
+  const spans: FontSpan[] = []
+  FONT_SPAN_RE.lastIndex = 0
+  for (let m = FONT_SPAN_RE.exec(text); m; m = FONT_SPAN_RE.exec(text)) {
+    const openFrom = m.index
+    const openTo = openFrom + m[0].indexOf('>') + 1
+    const contentFrom = openTo
+    const contentTo = contentFrom + m[2]!.length
+    const closeFrom = contentTo
+    const closeTo = closeFrom + '</span>'.length
+    spans.push({ openFrom, openTo, contentFrom, contentTo, closeFrom, closeTo })
+  }
+  return spans
+}
+
+/**
+ * 选区字体：`family` 非空＝给选区包/换字体 span；空串＝清除选区里的字体 span（留文字）。
+ *
+ * 语义（与菜单/设置面板共用一份判定）：
+ * - 先把与选区重叠的既有字体 span 剥掉（换字体＝替换，不叠第二层；清除＝只剥）；
+ * - `family` 非空时再包一层 `<span style="font-family: 'X'">…</span>`；
+ * - 空选区：`family` 非空＝插一对空 span、光标落中间；空串＝无可清、不动笔；
+ * - 只认本模块生成的单引号形态（手写其它形态不猜，避免误伤用户 HTML）。
+ */
+export function applyFontFamilyInText(
+  text: string,
+  from: number,
+  to: number,
+  family: string,
+): InlineFormatResult {
+  const open = fontFamilySpanOpen(family)
+  const spans = collectFontSpans(text)
+  const overlapping = spans.filter((span) =>
+    from === to
+      ? from >= span.openFrom && from <= span.closeTo
+      : span.openFrom < to && span.closeTo > from,
+  )
+  if (open === '' && overlapping.length === 0) return unchanged(text, from, to)
+  // 剥掉的区间：每个重叠 span 的开标签与闭标签（内容保留）。
+  const removals: { from: number; to: number }[] = []
+  for (const span of overlapping) {
+    removals.push({ from: span.openFrom, to: span.openTo })
+    removals.push({ from: span.closeFrom, to: span.closeTo })
+  }
+  removals.sort((a, b) => a.from - b.from)
+  const editFrom = Math.min(from, removals.length > 0 ? removals[0]!.from : from)
+  const editTo = Math.max(to, removals.length > 0 ? removals[removals.length - 1]!.to : to)
+  // 在 [editFrom, editTo) 里剔掉 removal 区间，得到 inner。
+  let inner = ''
+  let cursor = editFrom
+  for (const removal of removals) {
+    if (removal.from > cursor) inner += text.slice(cursor, removal.from)
+    cursor = Math.max(cursor, removal.to)
+  }
+  if (cursor < editTo) inner += text.slice(cursor, editTo)
+  const removedBefore = (pos: number): number =>
+    removals.reduce((sum, removal) => (removal.to <= pos ? sum + (removal.to - removal.from) : sum), 0)
+  const newFrom = from - editFrom - removedBefore(from)
+  const newTo = to - editFrom - removedBefore(to)
+  let insert: string
+  let selFrom: number
+  let selTo: number
+  if (open === '') {
+    insert = inner
+    selFrom = newFrom
+    selTo = newTo
+  } else {
+    insert = inner.slice(0, newFrom) + open + inner.slice(newFrom, newTo) + '</span>' + inner.slice(newTo)
+    selFrom = newFrom + open.length
+    selTo = newTo + open.length
+  }
+  return {
+    changed: true,
+    text: applyInlineEdit(text, { editFrom, editTo, insert }),
+    editFrom,
+    editTo,
+    insert,
+    from: selFrom,
+    to: selTo,
+  }
+}
+
+// ---------------------------------------------------------------------------
 // 清除格式（m1-276）与「选中当前格式文本」（m1-289）
 // ---------------------------------------------------------------------------
 

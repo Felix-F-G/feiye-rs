@@ -343,6 +343,10 @@ export interface HostMenuItem {
   /** Electron accelerator 显示串（如 `Ctrl+B`）；非法串主进程侧丢弃（只丢显示）。 */
   readonly shortcut?: string
   readonly disabled?: boolean
+  /** R7-6 2.1.1：选区字体项（行内 span 字族名；空串＝清除）。与 editor-core `MenuItemSpec` 同源。 */
+  readonly fontFamily?: string
+  /** R7-6 2.1.1：「自定义…」项（向宿主问字族名）。 */
+  readonly fontCustom?: boolean
 }
 
 export interface HostMenuSeparator {
@@ -355,7 +359,8 @@ export interface HostMenuSubmenu {
   readonly label: string
   // 与 editor-core 的 MenuSubmenuSpec.items 同为可变数组：双向 assignability 钉
   // （apps/desktop）要两向都真成立，这里不能加 readonly——readonly → mutable 不可赋值。
-  items: (HostMenuItem | HostMenuSeparator)[]
+  // R7-6 2.1.1：子菜单可再含子菜单（右键「格式 → 字体」），与 editor-core 同型。
+  items: (HostMenuItem | HostMenuSeparator | HostMenuSubmenu)[]
 }
 
 export type HostMenuSpec = HostMenuItem | HostMenuSeparator | HostMenuSubmenu

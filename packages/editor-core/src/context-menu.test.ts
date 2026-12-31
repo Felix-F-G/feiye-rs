@@ -353,7 +353,8 @@ describe('buildContextMenu：菜单模型（纯函数）', () => {
     const formatLabels = (submenuOf('格式')?.items ?? []).map((item) =>
       'label' in item ? item.label : '---',
     )
-    expect(formatLabels).toEqual(['加粗', '斜体', '删除线', '行内代码', '下划线', '高亮', '上标', '下标', '清除格式', '选中当前格式文本', '注释'])
+    // R7-6 2.1.1：格式子菜单末尾追加「字体」子菜单（选区字体；表格档不挂）。
+    expect(formatLabels).toEqual(['加粗', '斜体', '删除线', '行内代码', '下划线', '高亮', '上标', '下标', '清除格式', '选中当前格式文本', '注释', '字体'])
     const strike = submenuOf('格式')?.items.find(
       (item): item is Extract<MenuItemSpec, { kind: 'item' }> =>
         item.kind === 'item' && item.command === 'format.strike',
@@ -1709,6 +1710,119 @@ describe('#W343：围栏代码块内右键菜单收敛', () => {
     expect(host.popupMenu).toHaveBeenCalledTimes(1)
     const items = host.popupMenu.mock.calls[0][0] as readonly MenuSpec[]
     expect(labelsOf(items)).toEqual(['撤销', '重做', '---', '剪切', '复制', '粘贴', '全选'])
+    view.destroy()
+  })
+})
+
+describe('R7-6 2.1.1：正文档「格式 → 字体」子菜单（选区字体）', () => {
+  const FONT_DOC = '第一段普通文本'
+
+  test('generic 档「格式」末尾挂「字体」子菜单；表格档不挂；字体项带 fontFamily / fontCustom', () => {
+    const view = makeView(FONT_DOC)
+    const items = buildContextMenu(
+      { tier: 'generic' },
+      { multiBlockSelection: false, runtime: 'electron' },
+    )
+    const format = items.find(
+      (item): item is Extract<MenuSpec, { kind: 'submenu' }> =>
+        item.kind === 'submenu' && item.label === '格式',
+    )
+    expect(format).toBeTruthy()
+    const font = format!.items.find(
+      (item): item is Extract<MenuSpec, { kind: 'submenu' }> =>
+        item.kind === 'submenu' && item.label === '字体',
+    )
+    expect(font).toBeTruthy()
+    const fontItems = font!.items.filter(
+      (item): item is Extract<MenuItemSpec, { kind: 'item' }> => item.kind === 'item',
+    )
+    expect(fontItems.length).toBeGreaterThanOrEqual(8)
+    expect(fontItems[0]).toMatchObject({ id: 'format.font.default', fontFamily: '', label: '默认（清除选中字体）' })
+    expect(fontItems.some((item) => item.fontFamily === 'Microsoft YaHei' && item.label === '微软雅黑')).toBe(true)
+    expect(fontItems.some((item) => item.fontFamily === 'PingFang SC' && item.label === '苹方')).toBe(true)
+    expect(fontItems[fontItems.length - 1]).toMatchObject({ id: 'format.font.custom', label: '自定义…', fontCustom: true })
+
+    // 表格档（未进格内编辑）格式子菜单不挂「字体」。
+    const tableItems = buildContextMenu(
+      { tier: 'table', row: 0, col: 0, columns: 2, from: 0, to: 0 },
+      { multiBlockSelection: false, runtime: 'electron' },
+    )
+    const tableFormat = tableItems.find(
+      (item): item is Extract<MenuSpec, { kind: 'submenu' }> =>
+        item.kind === 'submenu' && item.label === '格式',
+    )
+    expect(tableFormat).toBeTruthy()
+    expect(
+      tableFormat!.items.some((item) => item.kind === 'submenu' && item.label === '字体'),
+    ).toBe(false)
+    view.destroy()
+  })
+
+  test('executeMenuItem：fontFamily 项给选区包字体 span；换字体＝替换；默认＝清除', () => {
+    const view = makeView(FONT_DOC)
+    const host = stubHost()
+    view.dispatch({ selection: { anchor: 0, head: 3 } })
+    const picked = {
+      kind: 'item' as const,
+      id: 'format.font.yahei',
+      label: '微软雅黑',
+      fontFamily: 'Microsoft YaHei',
+    }
+    expect(executeMenuItem(view, picked, host)).toBe(true)
+    expect(view.state.doc.toString()).toBe(
+      `<span style="font-family: 'Microsoft YaHei'">第一段</span>普通文本`,
+    )
+    // 换字体：替换而不是叠两层。
+    expect(
+      executeMenuItem(view, { kind: 'item', id: 'format.font.simsun', label: '宋体', fontFamily: 'SimSun' }, host),
+    ).toBe(true)
+    expect(view.state.doc.toString()).toBe(`<span style="font-family: 'SimSun'">第一段</span>普通文本`)
+    // 默认：清除选区字体 span（选区已映射到新 doc 的「第一段」上）。
+    expect(
+      executeMenuItem(
+        view,
+        { kind: 'item', id: 'format.font.default', label: '默认（清除选中字体）', fontFamily: '' },
+        host,
+      ),
+    ).toBe(true)
+    expect(view.state.doc.toString()).toBe('第一段普通文本')
+    // 收尾：无关菜单项不受影响。
+    expect(executeMenuItem(view, { kind: 'item', id: 'nope', label: 'nope' }, host)).toBe(false)
+    view.destroy()
+  })
+
+  test('「自定义…」：host.promptFontFamily 返回字族名 → 包 span；取消 null → 不动', async () => {
+    const promptFontFamily = vi
+      .fn<() => Promise<string | null>>()
+      .mockResolvedValueOnce('思源宋体')
+      .mockResolvedValueOnce(null)
+    const host = { ...stubHost(), promptFontFamily }
+    const view = makeView(FONT_DOC, [contextMenuExtension({ host })])
+    // 弹出一次右键 → 点「格式 → 字体 → 自定义…」路径：直接调 executeMenuItem 不覆盖 custom（
+    // custom 在 contextMenuExtension 的 then 分支里走 promptFontFamily）。用真事件链验。
+    vi.spyOn(view, 'posAtCoords').mockReturnValue(1)
+    const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 1, clientY: 1 })
+    Object.defineProperty(event, 'target', { value: view.contentDOM })
+    view.dispatch({ selection: { anchor: 0, head: 3 } })
+    ;(host.popupMenu as unknown as ReturnType<typeof vi.fn>).mockResolvedValue('format.font.custom')
+    view.contentDOM.dispatchEvent(event)
+    await vi.waitFor(() => {
+      expect(promptFontFamily).toHaveBeenCalledTimes(1)
+    })
+    await vi.waitFor(() => {
+      expect(view.state.doc.toString()).toBe(`<span style="font-family: '思源宋体'">第一段</span>普通文本`)
+    })
+    // 第二次取消 → 不改字符（doc 保持原样）。
+    const before = view.state.doc.toString()
+    view.dispatch({ selection: { anchor: 0, head: 3 } })
+    ;(host.popupMenu as unknown as ReturnType<typeof vi.fn>).mockResolvedValue('format.font.custom')
+    view.contentDOM.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: 1, clientY: 1 }),
+    )
+    await vi.waitFor(() => {
+      expect(promptFontFamily).toHaveBeenCalledTimes(2)
+    })
+    expect(view.state.doc.toString()).toBe(before)
     view.destroy()
   })
 })

@@ -65,6 +65,8 @@ export interface MenuHostOptions {
    * 未注入＝状态栏显式提示，不静默（浏览器腿不装配 menuHost）。
    */
   readonly openAnchor?: (anchor: string) => void
+  /** R7-6 2.1.1：右键「格式 → 字体 → 自定义…」输入框通道；未注入＝菜单项静默不动。 */
+  readonly promptFontFamily?: () => Promise<string | null>
 }
 
 const ABSOLUTE_URL = /^(?:[a-z][a-z\d+.-]*:|\/\/)/i
@@ -214,6 +216,7 @@ export function createMenuHost(options: MenuHostOptions): MenuHost {
   })
   return {
     runtime: options.runtime ?? 'electron',
+    ...(options.promptFontFamily === undefined ? {} : { promptFontFamily: options.promptFontFamily }),
     popupMenu: (items, position) =>
       options.popupMenu
         ? options.popupMenu(items, position)

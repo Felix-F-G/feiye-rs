@@ -15,7 +15,7 @@
  *   根菜单滚动也不再受限（fixed 不受祖先 overflow 裁切）。
  */
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react'
-import type { MenuSpec } from '@md-studio/editor-core'
+import type { MenuSpec, MenuSubmenuSpec } from '@md-studio/editor-core'
 
 export interface ContextMenuProps {
   readonly items: readonly MenuSpec[]
@@ -53,6 +53,18 @@ interface SubMenuProps {
 function SubMenu({ items, anchor, onPick }: SubMenuProps): ReactElement {
   const ref = useRef<HTMLDivElement>(null)
   const [pos, setPos] = useState<{ left: number; top: number } | null>(null)
+  // R7-6 2.1.1：子菜单里还能有下一级子菜单（右键「格式 → 字体」）——同根菜单的 openSub 机制。
+  const [openNested, setOpenNested] = useState<{ id: string; anchor: HTMLElement } | null>(null)
+  const findNested = (list: readonly MenuSpec[], id: string): MenuSubmenuSpec | null => {
+    for (const spec of list) {
+      if (spec.kind === 'submenu') {
+        if (spec.id === id) return spec
+        const deeper = findNested(spec.items, id)
+        if (deeper) return deeper
+      }
+    }
+    return null
+  }
 
   useLayoutEffect(() => {
     const el = ref.current
@@ -74,15 +86,26 @@ function SubMenu({ items, anchor, onPick }: SubMenuProps): ReactElement {
         return <div key={`sep-${index}`} className="context-menu__sep" role="separator" />
       }
       if (spec.kind === 'submenu') {
+        const expanded = openNested?.id === spec.id
         return (
-          <div key={spec.id} className="context-menu__subwrap">
+          <div
+            key={spec.id}
+            className="context-menu__subwrap"
+            onMouseEnter={(event) =>
+              setOpenNested({ id: spec.id, anchor: event.currentTarget as HTMLElement })
+            }
+          >
             <button
               type="button"
               role="menuitem"
               aria-haspopup="menu"
+              aria-expanded={expanded}
               className="context-menu__item"
               data-testid={`context-menu-item-${spec.id}`}
-              onClick={(event) => event.stopPropagation()}
+              onClick={(event) => {
+                event.stopPropagation()
+                setOpenNested({ id: spec.id, anchor: event.currentTarget as HTMLElement })
+              }}
             >
               <span className="context-menu__label">{spec.label}</span>
               <span className="context-menu__arrow" aria-hidden="true">›</span>
@@ -98,6 +121,7 @@ function SubMenu({ items, anchor, onPick }: SubMenuProps): ReactElement {
           disabled={spec.disabled}
           className="context-menu__item"
           data-testid={`context-menu-item-${spec.id}`}
+          onMouseEnter={() => setOpenNested(null)}
           onClick={() => {
             if (!spec.disabled) onPick(spec.id)
           }}
@@ -123,6 +147,14 @@ function SubMenu({ items, anchor, onPick }: SubMenuProps): ReactElement {
       onContextMenu={(event) => event.preventDefault()}
     >
       {renderItems(items)}
+      {openNested
+        ? (() => {
+            const spec = findNested(items, openNested.id)
+            return spec ? (
+              <SubMenu items={spec.items} anchor={openNested.anchor} onPick={onPick} />
+            ) : null
+          })()
+        : null}
     </div>
   )
 }

@@ -14,6 +14,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { EditorView } from '@codemirror/view'
 import { App } from './App'
 import { readHostBridge } from './services/electron-file-service'
 import { SETTINGS_STORAGE_KEY } from './settings/local-settings'
@@ -250,28 +251,37 @@ describe('R7-6 2.1.0：护眼模式 + 字体设置 + mac 风格', () => {
     expect(document.documentElement.dataset['eyeCare']).toBeUndefined()
   })
 
-  it('字体设置：输入正文字体/代码字体 → html 内联变量写入、落盘；清空后变量移除', async () => {
+  it('字体设置（2.1.1）：下拉选预设 → html 内联变量写入、落盘；选「默认」清空；选「自定义…」出输入框', async () => {
     seedSettings('outlook')
     await mount()
     await clickTestId('open-settings')
-    const body = testid('font-family') as HTMLInputElement
+    // 2.1.1：字体改为 <select>（预设 + 自定义…），不再用 datalist（WebView2 只显示当前项）。
+    const body = testid('font-family') as HTMLSelectElement
     expect(body).not.toBeNull()
-    const code = testid('code-font-family') as HTMLInputElement
+    expect(body.tagName).toBe('SELECT')
+    // 下拉里必须同时有多个可选预设（E-2 第二条：不能只显示当前项）。
+    const bodyOptions = [...body.options].map((option) => option.textContent)
+    expect(bodyOptions.length).toBeGreaterThan(5)
+    expect(bodyOptions).toContain('微软雅黑')
+    expect(bodyOptions).toContain('自定义…')
+    const code = testid('code-font-family') as HTMLSelectElement
+    expect(code).not.toBeNull()
+    expect(code.tagName).toBe('SELECT')
 
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-      setter?.call(body, 'Microsoft YaHei')
-      body.dispatchEvent(new Event('input', { bubbles: true }))
-    })
-    await flush()
+    const selectValue = async (select: HTMLSelectElement, value: string): Promise<void> => {
+      await act(async () => {
+        const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set
+        setter?.call(select, value)
+        select.dispatchEvent(new Event('change', { bubbles: true }))
+      })
+      await flush()
+    }
+
+    await selectValue(body, 'Microsoft YaHei')
     expect(document.documentElement.style.getPropertyValue('--md-font-family')).toBe('Microsoft YaHei')
+    expect(body.value).toBe('Microsoft YaHei')
 
-    await act(async () => {
-      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-      setter?.call(code, 'Consolas')
-      code.dispatchEvent(new Event('input', { bubbles: true }))
-    })
-    await flush()
+    await selectValue(code, 'Consolas')
     expect(document.documentElement.style.getPropertyValue('--md-mono-font-family')).toBe('Consolas')
     const stored = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}') as {
       editor?: { fontFamily?: string; codeFontFamily?: string }
@@ -279,13 +289,78 @@ describe('R7-6 2.1.0：护眼模式 + 字体设置 + mac 风格', () => {
     expect(stored.editor?.fontFamily).toBe('Microsoft YaHei')
     expect(stored.editor?.codeFontFamily).toBe('Consolas')
 
+    await selectValue(body, '')
+    expect(document.documentElement.style.getPropertyValue('--md-font-family')).toBe('')
+    expect((JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}') as { editor?: { fontFamily?: string } }).editor?.fontFamily).toBe('')
+
+    // 自定义… → 出现输入框，输入后即时生效 + 落盘。
+    await selectValue(body, '__custom__')
+    const custom = testid('font-family-custom') as HTMLInputElement
+    expect(custom).not.toBeNull()
     await act(async () => {
       const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set
-      setter?.call(body, '')
-      body.dispatchEvent(new Event('input', { bubbles: true }))
+      setter?.call(custom, '思源宋体')
+      custom.dispatchEvent(new Event('input', { bubbles: true }))
     })
     await flush()
+    expect(document.documentElement.style.getPropertyValue('--md-font-family')).toBe('思源宋体')
+    expect(body.value).toBe('__custom__')
+  })
+
+  it('选中文字后选正文字体：只对选区包行内字体 span（不改整篇设置）；无选区时整篇生效', async () => {
+    seedSettings('outlook')
+    await mount()
+    await act(async () => {
+      testid('editor')?.querySelector('.cm-content')
+    })
+    const dom = container?.querySelector<HTMLElement>('.cm-editor') ?? null
+    expect(dom).not.toBeNull()
+    const view = EditorView.findFromDOM(dom!)
+    expect(view).not.toBeNull()
+    await act(async () => {
+      view!.dispatch({ changes: { from: 0, insert: '第一段普通文本' } })
+      view!.dispatch({ selection: { anchor: 0, head: 3 } })
+    })
+    await flush()
+    await clickTestId('open-settings')
+    const body = testid('font-family') as HTMLSelectElement
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set
+      setter?.call(body, 'Microsoft YaHei')
+      body.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await flush()
+    const text = view!.state.doc.toString()
+    expect(text).toContain(`<span style="font-family: 'Microsoft YaHei'">第一段</span>`)
+    // 整篇设置没有被改（仍是默认空串）。
     expect(document.documentElement.style.getPropertyValue('--md-font-family')).toBe('')
+    const stored = JSON.parse(localStorage.getItem(SETTINGS_STORAGE_KEY) ?? '{}') as {
+      editor?: { fontFamily?: string }
+    }
+    expect(stored.editor?.fontFamily ?? '').toBe('')
+    // 换字体＝替换（不叠两层）；选「默认」＝清除选区字体 span。
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set
+      setter?.call(body, 'SimSun')
+      body.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await flush()
+    expect(view!.state.doc.toString()).toContain(`<span style="font-family: 'SimSun'">第一段</span>`)
+    expect(view!.state.doc.toString()).not.toContain('Microsoft YaHei')
+    await act(async () => {
+      const docNow = view!.state.doc.toString()
+      const spanStart = docNow.indexOf('第一段')
+      view!.dispatch({ selection: { anchor: spanStart, head: spanStart + 3 } }) // 选 span 内的「第一段」
+    })
+    await flush()
+    await act(async () => {
+      const setter = Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, 'value')?.set
+      setter?.call(body, '')
+      body.dispatchEvent(new Event('change', { bubbles: true }))
+    })
+    await flush()
+    expect(view!.state.doc.toString()).toContain('第一段')
+    expect(view!.state.doc.toString()).not.toContain('<span')
   })
 
   it('mac 风格：设置面板出现「mac 风格」选项，点击后 data-style=mac 且落盘', async () => {

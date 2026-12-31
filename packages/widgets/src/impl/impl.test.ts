@@ -132,6 +132,19 @@ describe('impl: 净化器', () => {
     expect(out).not.toContain('position')
     expect(out).not.toContain('url(')
   })
+
+  it('R7-6 2.1.1：选区字体 span 的 font-family 在白名单内；危险值仍被剥', () => {
+    const styled = createSanitizer(window, { allowInlineStyle: true })
+    const kept = styled(`<span style="font-family: 'Microsoft YaHei'">第一段</span>`)
+    expect(kept).toContain('font-family')
+    expect(kept).toContain('Microsoft YaHei')
+    expect(kept).toContain('第一段')
+    // 危险声明（url/expression）整条丢；font-family 里的值也过 FORBIDDEN_STYLE_VALUE。
+    const dropped = styled(`<span style="font-family: url(https://x/y.woff); color: red">x</span>`)
+    expect(dropped).not.toContain('url(')
+    expect(dropped).not.toContain('font-family')
+    expect(dropped).toContain('color')
+  })
 })
 
 /**

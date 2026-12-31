@@ -19,6 +19,7 @@ import { PHYSICAL_CODES, currentKeymapPlatform, parseKeyName, resolveKey } from 
 import type { ParsedKey } from './keymap'
 import {
   INLINE_MARKUP_SPECS,
+  applyFontFamilyInText,
   clearInlineMarks,
   insertLinkMarkup,
   selectFormatSpan,
@@ -216,6 +217,30 @@ export function wrapMarkup(
     view.dispatch(spec, { userEvent: 'input.format' })
     return true
   }
+}
+
+/**
+ * R7-6 2.1.1 选区字体：`family` 非空＝给选区包/换 `<span style="font-family: 'X'">`；
+ * 空串＝清除选区里的字体 span（留文字）。无选区且 `family` 非空＝插一对空 span、光标落中间。
+ * 判定全在 `inline-format.ts` 的 `applyFontFamilyInText`（纯函数，单测直喂文本）。
+ */
+export function applyFontFamily(view: EditorView, family: string): boolean {
+  if (view.state.readOnly) return false
+  const doc = view.state.doc.toString()
+  const results = view.state.selection.ranges.map((range) =>
+    applyFontFamilyInText(doc, range.from, range.to, family),
+  )
+  if (results.every((result) => !result.changed)) return false
+  const spec = view.state.changeByRange((range) => {
+    const result = applyFontFamilyInText(doc, range.from, range.to, family)
+    if (!result.changed) return { range: EditorSelection.range(range.from, range.to) }
+    return {
+      changes: { from: result.editFrom, to: result.editTo, insert: result.insert },
+      range: EditorSelection.range(result.from, result.to),
+    }
+  })
+  view.dispatch(spec, { userEvent: 'input.format' })
+  return true
 }
 
 /** 选中文本进 `[]`，光标落到 `()` 里；无选区时插 `[]()`，光标在方括号内（判定在 `inline-format.ts`）。 */

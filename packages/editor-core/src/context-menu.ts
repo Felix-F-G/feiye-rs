@@ -19,7 +19,7 @@ import { isolateHistory, redo, selectAll, undo } from '@codemirror/commands'
 import type { BlockInfo } from '@md-studio/markdown-core'
 import { locateTableCell, parseTableSource, performTableSurgery } from '@md-studio/markdown-core'
 import type { TableSurgery } from '@md-studio/markdown-core'
-import { commandByName, commandRegistry, type KeyOverrides } from './commands'
+import { applyFontFamily, commandByName, commandRegistry, type KeyOverrides } from './commands'
 import { CELL_INLINE_COMMANDS, applyInlineFormatToCell, isCellInlineCommand } from './inline-format'
 import { activeCellEditor, activeCellEditorWithSelection, enterTableCellEdit, focusTableCellEditor } from './table-edit'
 import { parseDocument, type SyntaxTree } from './scan'
@@ -133,6 +133,13 @@ export interface MenuItemSpec {
   /** Electron accelerator 串（如 `Ctrl+B`），键盘路径对照的模型侧依据。 */
   shortcut?: string
   disabled?: boolean
+  /**
+   * R7-6 2.1.1：选区字体项——非 undefined 时执行器给选区包/换该字体的行内 span
+   * （空串＝清除选区字体 span）。只在正文档「格式 → 字体」子菜单出现。
+   */
+  fontFamily?: string
+  /** R7-6 2.1.1：菜单「自定义…」项——执行时向宿主问一个字族名（`host.promptFontFamily`）。 */
+  fontCustom?: boolean
 }
 
 export interface MenuSeparatorSpec {
@@ -143,7 +150,8 @@ export interface MenuSubmenuSpec {
   kind: 'submenu'
   id: string
   label: string
-  items: (MenuItemSpec | MenuSeparatorSpec)[]
+  /** R7-6 2.1.1：子菜单可再含子菜单（右键「格式 → 字体」；ContextMenu 已支持逐级展开）。 */
+  items: (MenuItemSpec | MenuSeparatorSpec | MenuSubmenuSpec)[]
 }
 
 export type MenuSpec = MenuItemSpec | MenuSeparatorSpec | MenuSubmenuSpec
@@ -170,6 +178,11 @@ export interface MenuHost {
    */
   resolveImagePath?(src: string): string
   copyAsHtml?(from: number, to: number): Promise<void> | void
+  /**
+   * R7-6 2.1.1：右键「格式 → 字体 → 自定义…」的输入通道——宿主弹输入框，返回字族名；
+   * 取消/空串返回 null（不落笔）。未接（旧宿主/单测替身）时该菜单项静默不动。
+   */
+  promptFontFamily?(): Promise<string | null>
 }
 
 export interface MenuContext {
@@ -497,30 +510,59 @@ function clipboardItems(overrides: KeyOverrides): MenuSpec[] {
   ]
 }
 
-function formatMenu(overrides: KeyOverrides): MenuSubmenuSpec {
-  // R7-1 修（2.0.3 F-1）：右键「格式」子菜单对齐命令栏格式面板 11 条（旧 TS 只有 6 条：
-  // 缺下划线/上标/下标/选中当前格式文本/注释）——「功能要对齐 TS 版本，包括格式菜单中的所有功能」。
+/** R7-6 2.1.1：选区字体的预设表（Windows/macOS 字体栈里各取常用中文/西文；「自定义…」另走输入框）。 */
+const FONT_FAMILY_PRESETS: readonly { readonly id: string; readonly label: string; readonly family: string }[] = [
+  { id: 'yahei', label: '微软雅黑', family: 'Microsoft YaHei' },
+  { id: 'simsun', label: '宋体', family: 'SimSun' },
+  { id: 'simhei', label: '黑体', family: 'SimHei' },
+  { id: 'kaiti', label: '楷体', family: 'KaiTi' },
+  { id: 'dengxian', label: '等线', family: 'DengXian' },
+  { id: 'pingfang', label: '苹方', family: 'PingFang SC' },
+  { id: 'songti', label: '宋体-简', family: 'Songti SC' },
+  { id: 'heiti', label: '黑体-简', family: 'Heiti SC' },
+]
+
+function fontMenu(): MenuSubmenuSpec {
   return {
     kind: 'submenu',
-    id: 'format',
-    label: '格式',
+    id: 'format.font',
+    label: '字体',
     items: [
-      'format.bold',
-      'format.italic',
-      'format.strike',
-      'format.inlineCode',
-      'format.underline',
-      'format.highlight',
-      'format.superscript',
-      'format.subscript',
-      'format.clear',
-      'format.selectFormatText',
-      'format.comment',
-    ].flatMap((name) => {
-      const item = commandItem(name, overrides)
-      return item ? [item] : []
-    }),
+      { kind: 'item', id: 'format.font.default', label: '默认（清除选中字体）', fontFamily: '' },
+      ...FONT_FAMILY_PRESETS.map((preset) => ({
+        kind: 'item' as const,
+        id: `format.font.${preset.id}`,
+        label: preset.label,
+        fontFamily: preset.family,
+      })),
+      { kind: 'item', id: 'format.font.custom', label: '自定义…', fontCustom: true },
+    ],
   }
+}
+
+function formatMenu(overrides: KeyOverrides, allowFont = true): MenuSubmenuSpec {
+  // R7-1 修（2.0.3 F-1）：右键「格式」子菜单对齐命令栏格式面板 11 条（旧 TS 只有 6 条：
+  // 缺下划线/上标/下标/选中当前格式文本/注释）——「功能要对齐 TS 版本，包括格式菜单中的所有功能」。
+  // R7-6 2.1.1：正文档再挂「字体」子菜单（选区字体；表格档不挂——渲染态表格是 widget，
+  // 选区落不到源码格文本，格内字体由格编辑面自己处理）。
+  const items: (MenuItemSpec | MenuSeparatorSpec | MenuSubmenuSpec)[] = [
+    'format.bold',
+    'format.italic',
+    'format.strike',
+    'format.inlineCode',
+    'format.underline',
+    'format.highlight',
+    'format.superscript',
+    'format.subscript',
+    'format.clear',
+    'format.selectFormatText',
+    'format.comment',
+  ].flatMap((name) => {
+    const item = commandItem(name, overrides)
+    return item ? [item] : []
+  })
+  if (allowFont) items.push(fontMenu())
+  return { kind: 'submenu', id: 'format', label: '格式', items }
 }
 
 function paragraphMenu(overrides: KeyOverrides): MenuSubmenuSpec {
@@ -799,7 +841,7 @@ export function buildContextMenu(hit: MenuHit, ctx: MenuContext): MenuSpec[] {
     // R7-1 修（2.0.3 F-1）：表格档（未进格内编辑态）原先只有表格手术 9 项；锋哥 2.0.2 真机
     // 右键表格内文字要用「格式→加粗/上标/下标/高亮」——表格档前挂通用「格式」子菜单（11 条，
     // 与正文右键同一模型），手术 9 项保留在后；格内编辑态仍走 cellMenu（12 条行内命令）。
-    return [formatMenu(overrides), { kind: 'separator' }, ...tableMenu(hit)]
+    return [formatMenu(overrides, false), { kind: 'separator' }, ...tableMenu(hit)]
   }
   // #W343：围栏代码块内 → 收敛档，不走三子菜单全量（判定见 resolveMenuTargetAt）。
   if (hit.tier === 'generic' && hit.fencedCode) return fencedCodeMenu()
@@ -809,7 +851,7 @@ export function buildContextMenu(hit: MenuHit, ctx: MenuContext): MenuSpec[] {
     { kind: 'separator' },
     ...clipboardItems(overrides),
     { kind: 'separator' },
-    formatMenu(overrides),
+    formatMenu(overrides, true),
     paragraphMenu(overrides),
     insertMenu(overrides),
   ]
@@ -1070,6 +1112,12 @@ function runBuiltin(view: EditorView, builtin: MenuBuiltin, host: MenuHost, hit:
  */
 export function executeMenuItem(view: EditorView, item: MenuItemSpec, host: MenuHost, hit?: MenuHit): boolean {
   if (item.disabled) return false
+  // R7-6 2.1.1：字体项——直接给选区包/换/清行内字体 span（不走命令表；命令表无字体项）。
+  if (item.fontFamily !== undefined) {
+    const changed = applyFontFamily(view, item.fontFamily)
+    if (changed) view.focus()
+    return changed
+  }
   if (item.command) {
     // R7-1 修（2.0.5 H-3）：只有右键命中表格档（格内档/表格档）时才把行内格式命令路由到
     // 格编辑面 textarea；命中正文（generic/link/image）时即使格编辑面还开着也走正文命令，
@@ -1135,6 +1183,17 @@ export function contextMenuExtension({ host }: { host: MenuHost }): Extension {
         if (id == null) return
         const item = findMenuItem(items, id)
         if (!item) return
+        // R7-6 2.1.1：「格式 → 字体 → 自定义…」——向宿主问字族名（输入框），回来再落笔。
+        if (item.fontCustom === true) {
+          const ask = host.promptFontFamily
+          if (!ask) return
+          void ask().then((family) => {
+            if (family === null || family.trim() === '') return
+            applyFontFamily(view, family)
+            if (activeCellEditor(view) === null) view.focus()
+          })
+          return
+        }
         executeMenuItem(view, item, host, hit)
         // R7-1 修（2.0.1 C-5）：自绘菜单点击后焦点在菜单按钮上，执行完把焦点交回编辑器
         // （格内编辑面开着时不抢 textarea 的焦点），否则 Ctrl+Z 不落到 CM6 的 undo。

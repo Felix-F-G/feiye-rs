@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from 'react'
 import type { EditorState } from '@codemirror/state'
 import {
+  applyFontFamily,
   applyInlineFormatForActiveCell,
   CELL_EDIT_KEEP_ATTR,
   commandByName,
@@ -58,6 +59,7 @@ import {
 } from '@renderer/app-store'
 import { CloseConfirmDialog } from '@renderer/close-confirm/CloseConfirmDialog'
 import { OverwriteConfirmDialog } from '@renderer/close-confirm/OverwriteConfirmDialog'
+import { FontPromptDialog } from './FontPromptDialog'
 import {
   closeSaveTargetsOf,
   runCloseSaveSequence,
@@ -198,6 +200,46 @@ import { armExportProxyFetch, disarmExportProxyFetch } from '@renderer/services/
 
 
 // M1-82/M1-83 图片附件两条腿的「请先保存」文案（模块级：不参与 useCallback 依赖）
+/**
+ * R7-6 2.1.1 字体设置（预设 + 自定义）：
+ * - 正文字体/代码字体：下拉只列预设 + 「自定义…」；自定义值从输入框输入。
+ * - 选中文字后改「正文字体」= 只给选区包行内字体 span（`applyFontFamily`），不改整篇设置；
+ *   无选区 = 改全局设置（`--md-font-family`，整篇生效）。代码字体始终是全局设置（代码块）。
+ * - 选区字体：预设来自右键「格式 → 字体」；设置面板里选/自定义同样按选区/整篇分流。
+ */
+const BODY_FONT_PRESETS: readonly { readonly value: string; readonly label: string }[] = [
+  { value: '', label: '默认（主题字体）' },
+  { value: 'Microsoft YaHei', label: '微软雅黑' },
+  { value: 'SimSun', label: '宋体' },
+  { value: 'SimHei', label: '黑体' },
+  { value: 'KaiTi', label: '楷体' },
+  { value: 'DengXian', label: '等线' },
+  { value: 'PingFang SC', label: '苹方' },
+  { value: 'Songti SC', label: '宋体-简' },
+  { value: 'Heiti SC', label: '黑体-简' },
+  { value: 'Segoe UI', label: 'Segoe UI' },
+  { value: 'Helvetica Neue', label: 'Helvetica Neue' },
+]
+const CODE_FONT_PRESETS: readonly { readonly value: string; readonly label: string }[] = [
+  { value: '', label: '默认（主题字体）' },
+  { value: 'Consolas', label: 'Consolas' },
+  { value: 'Cascadia Code', label: 'Cascadia Code' },
+  { value: 'SF Mono', label: 'SF Mono' },
+  { value: 'Menlo', label: 'Menlo' },
+  { value: 'JetBrains Mono', label: 'JetBrains Mono' },
+  { value: 'Courier New', label: 'Courier New' },
+]
+const CUSTOM_FONT_OPTION = '__custom__'
+
+/** 当前字体值 → 下拉选项值：预设/空＝自身；其余（自定义串）＝`__custom__`。 */
+function fontSelectValue(
+  value: string,
+  presets: readonly { readonly value: string }[],
+): string {
+  if (value === '' || presets.some((preset) => preset.value === value)) return value
+  return CUSTOM_FONT_OPTION
+}
+
 const UNSAVED_PASTE_IMAGE = '请先保存文档，再粘贴图片（附件要写在文档同目录的 assets/ 里）'
 const UNSAVED_DROP_IMAGE = '请先保存文档，再拖入图片（附件要写在文档同目录的 assets/ 里）'
 const UNSAVED_DROP_ATTACHMENT =
@@ -728,6 +770,24 @@ export function App(): React.JSX.Element {
   const [splitRightId, setSplitRightId] = useState<string | null>(null)
   /** R7-6 双栏：可选同步滚动（按比例跟随；第一版仅会话内，不持久化）。 */
   const [splitSyncScroll, setSplitSyncScroll] = useState(false)
+  /**
+   * R7-6 2.1.1 双栏宽度：左栏占「侧栏之外剩余宽度」的比例（0.25–0.75，默认 0.5 平分）。
+   * 用 flex-grow 比例实现：侧栏显隐时两栏仍按比例分剩余宽度（侧栏收起联动）。
+   * 拖中间分隔条改它；双击分隔条回 50/50；持久化在 localStorage（不新增设置 schema）。
+   */
+  const [splitRatio, setSplitRatio] = useState<number>(() => {
+    try {
+      const raw = localStorage.getItem('hehymd:split-ratio')
+      const value = raw === null ? Number.NaN : Number(raw)
+      if (Number.isFinite(value) && value >= 0.25 && value <= 0.75) return value
+    } catch {
+      // 读不到/坏值回落 0.5
+    }
+    return 0.5
+  })
+  const splitRatioRef = useRef(splitRatio)
+  splitRatioRef.current = splitRatio
+  const splitDragRef = useRef<{ startX: number; startRatio: number; total: number } | null>(null)
   const splitRightRef = useRef<string | null>(null)
   splitRightRef.current = splitRightId
   const splitEditorRef = useRef<MarkdownEditorHandle>(null)
@@ -952,6 +1012,15 @@ export function App(): React.JSX.Element {
     readonly y: number
     readonly resolve: (id: string | null) => void
   } | null>(null)
+  /** R7-6 2.1.1：右键「格式 → 字体 → 自定义…」的输入弹窗（待答 resolve；null＝无待答）。 */
+  const [fontPrompt, setFontPrompt] = useState<{
+    readonly resolve: (family: string | null) => void
+  } | null>(null)
+  /** R7-6 2.1.1：字体下拉选「自定义…」态 + 自定义输入草稿（不直接绑定全局设置，选区时也能输入）。 */
+  const [bodyFontCustom, setBodyFontCustom] = useState(false)
+  const [codeFontCustom, setCodeFontCustom] = useState(false)
+  const [bodyFontDraft, setBodyFontDraft] = useState('')
+  const [codeFontDraft, setCodeFontDraft] = useState('')
   const tauriPopupMenu = useCallback(
     (
       items: readonly MenuSpec[],
@@ -989,6 +1058,10 @@ export function App(): React.JSX.Element {
       openDocument: (absolutePath, meta) =>
         openDocumentRef.current?.(absolutePath, meta) ?? Promise.resolve(),
       openAnchor: (anchor) => revealAnchorRef.current?.(anchor),
+      promptFontFamily: () =>
+        new Promise<string | null>((resolve) => {
+          setFontPrompt({ resolve })
+        }),
     })
   })
 
@@ -1025,6 +1098,65 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     if (splitRightId !== null && !tabOf(store.tabs, splitRightId)) setSplitRightId(null)
   }, [splitRightId, store.tabs])
+
+  // R7-6 2.1.1 双栏宽度拖拽：中间分隔条（pointer capture；左右两栏的可见宽度合计为分母）。
+  const beginSplitResize = useCallback((event: React.PointerEvent<HTMLDivElement>): void => {
+    if (event.button !== 0) return
+    event.preventDefault()
+    const body = event.currentTarget.previousElementSibling
+    const split = event.currentTarget.nextElementSibling
+    const total =
+      (body instanceof HTMLElement ? body.getBoundingClientRect().width : 0) +
+      (split instanceof HTMLElement ? split.getBoundingClientRect().width : 0)
+    if (total <= 0) return
+    splitDragRef.current = { startX: event.clientX, startRatio: splitRatioRef.current, total }
+    event.currentTarget.setPointerCapture(event.pointerId)
+  }, [])
+
+  const moveSplitResize = useCallback((event: React.PointerEvent<HTMLDivElement>): void => {
+    const drag = splitDragRef.current
+    if (!drag) return
+    const next = Math.min(0.75, Math.max(0.25, drag.startRatio + (event.clientX - drag.startX) / drag.total))
+    setSplitRatio(next)
+  }, [])
+
+  const endSplitResize = useCallback((event: React.PointerEvent<HTMLDivElement>): void => {
+    if (!splitDragRef.current) return
+    splitDragRef.current = null
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    try {
+      localStorage.setItem('hehymd:split-ratio', String(splitRatioRef.current))
+    } catch {
+      // 存不了就只保留本次会话
+    }
+  }, [])
+
+  /** 键盘也能调（可访问性）：左右方向键 ±5%，Shift ±10%；Home 回 50/50。 */
+  const resizeSplitByKeyboard = useCallback((event: React.KeyboardEvent<HTMLDivElement>): void => {
+    if (event.key === 'Home') {
+      event.preventDefault()
+      setSplitRatio(0.5)
+      try {
+        localStorage.setItem('hehymd:split-ratio', '0.5')
+      } catch {
+        // ignore
+      }
+      return
+    }
+    const step = event.shiftKey ? 0.1 : 0.05
+    const delta = event.key === 'ArrowLeft' ? -step : event.key === 'ArrowRight' ? step : 0
+    if (delta === 0) return
+    event.preventDefault()
+    const next = Math.min(0.75, Math.max(0.25, splitRatioRef.current + delta))
+    setSplitRatio(next)
+    try {
+      localStorage.setItem('hehymd:split-ratio', String(next))
+    } catch {
+      // ignore
+    }
+  }, [])
 
   // R7-6 双栏：可选同步滚动——按比例跟随（左滚 → 右；右滚 → 左），带程序化写回防抖标记。
   // 第一版：仅会话内开关（不持久化），不同步选区/光标。
@@ -3242,6 +3374,39 @@ export function App(): React.JSX.Element {
    * `isCellModeDisabledCommand()` 置灰（#W764 起用它替掉「guard 先退态、置灰是死代码」
    * 那条旧前提）。mac 原生菜单仍是主进程静态构建，响应式置灰要重建菜单／加 IPC，未做。
    */
+  /** R7-6 2.1.1：收掉字体输入弹窗并回话（null＝取消）。 */
+  const settleFontPrompt = useCallback(
+    (family: string | null): void => {
+      const pending = fontPrompt
+      setFontPrompt(null)
+      pending?.resolve(family)
+    },
+    [fontPrompt],
+  )
+
+  /**
+   * R7-6 2.1.1：字体改动分流——
+   * - 正文字体且正文有非空选区 → 只给选区包/换/清行内字体 span（不改整篇设置）；
+   * - 其余（无选区 / 代码字体）→ 改全局设置（整篇生效）。
+   * 选区字体落笔后回焦编辑器（选中文字保留），状态栏给一句回执。
+   */
+  const applyFontChange = useCallback(
+    (key: 'fontFamily' | 'codeFontFamily', value: string): void => {
+      const view = editorRef.current?.getView() ?? null
+      const range = view?.state.selection.main
+      if (key === 'fontFamily' && view !== null && range !== undefined && !range.empty) {
+        const changed = applyFontFamily(view, value)
+        if (changed) {
+          setStatus(value === '' ? '已清除选中文字的字体' : `已对选中文字应用字体：${value}`)
+          view.focus()
+        }
+        return
+      }
+      settingsStore.update({ editor: { [key]: value } })
+    },
+    [settingsStore],
+  )
+
   const runEditorCommand = useCallback(
     (name: string): void => {
       const view = editorRef.current?.getView() ?? null
@@ -5635,7 +5800,10 @@ export function App(): React.JSX.Element {
             ) : null}
           </aside>
         )}
-        <div className="app__body">
+        <div
+          className="app__body"
+          style={splitRightId !== null ? { flexGrow: 1 - splitRatio, flexBasis: 0 } : undefined}
+        >
           {/* M1-192 §4.3：侧栏收起后浮在正文左缘的叫回条。24px 热区吃满正文左内边距，
               芯片默认透明、悬停/键盘聚焦才显形；`aria-expanded="false"` 明说侧栏当前收起。 */}
           {settings.sidebar.collapsed ? (
@@ -5724,10 +5892,43 @@ export function App(): React.JSX.Element {
               （标签全关时快照可能残留 open，不能让面板浮在空态上）。 */}
           {activeId ? <FindPanel snapshot={findSnap} getView={getEditorView} /> : null}
         </div>
-        {/* R7-6 2.1.0 双栏对比（第一版）：右栏＝第二个编辑器 + 自己的标签头（可关闭/切换右栏文档）。
-            左栏标签条不再显示 splitRightId；右栏标签在右栏头部自己显示。 */}
+        {/* R7-6 2.1.1 双栏宽度：中间分隔条（可拖；双击/Home 回 50/50；方向键微调）。 */}
         {splitRightId !== null && splitRightTab ? (
-          <section className="app__split" aria-label="双栏对比（右栏）">
+          <div
+            className="app__split-resizer"
+            role="separator"
+            aria-orientation="vertical"
+            aria-label="调整双栏宽度"
+            aria-valuemin={25}
+            aria-valuemax={75}
+            aria-valuenow={Math.round(splitRatio * 100)}
+            tabIndex={0}
+            data-testid="split-resizer"
+            title="拖动调整左右宽度（双击恢复平分）"
+            onPointerDown={beginSplitResize}
+            onPointerMove={moveSplitResize}
+            onPointerUp={endSplitResize}
+            onPointerCancel={endSplitResize}
+            onDoubleClick={() => {
+              setSplitRatio(0.5)
+              try {
+                localStorage.setItem('hehymd:split-ratio', '0.5')
+              } catch {
+                // ignore
+              }
+            }}
+            onKeyDown={resizeSplitByKeyboard}
+          />
+        ) : null}
+        {/* R7-6 2.1.0 双栏对比（第一版）：右栏＝第二个编辑器 + 自己的标签头（可关闭/切换右栏文档）。
+            左栏标签条不再显示 splitRightId；右栏标签在右栏头部自己显示。
+            2.1.1：左右按「侧栏之外剩余宽度」比例平分（默认 50/50），中间分隔条可拖。 */}
+        {splitRightId !== null && splitRightTab ? (
+          <section
+            className="app__split"
+            aria-label="双栏对比（右栏）"
+            style={{ flexGrow: splitRatio, flexBasis: 0 }}
+          >
             <div className="app__split-head">
               {/* R7-6 双栏：右栏自己的文档选择器（右栏可切到任意已开标签；切到左栏当前标签时两栏互换）。 */}
               <select
@@ -6023,49 +6224,100 @@ export function App(): React.JSX.Element {
               />
               <span>光标所在行显示淡底色</span>
             </label>
-            {/* R7-6 2.1.0 字体：正文字体/代码字体（预设 + 自定义；空＝主题默认）。 */}
+            {/* R7-6 2.1.1 字体：下拉（预设 + 自定义…），替换 2.1.0 的 datalist（WebView2 只显示当前项）。
+                选中文字后改「正文字体」= 只对选区生效（行内 span）；无选区 = 整篇正文字体。
+                代码字体始终整篇（代码块）。 */}
             <label className="settings__row">
               <span>正文字体</span>
-              <input
-                type="text"
+              <select
                 data-testid="font-family"
-                list="font-family-presets"
-                placeholder="默认（如 Microsoft YaHei, PingFang SC）"
-                value={settings.editor.fontFamily}
-                onChange={(event) =>
-                  settingsStore.update({ editor: { fontFamily: event.currentTarget.value } })
+                value={
+                  bodyFontCustom
+                    ? CUSTOM_FONT_OPTION
+                    : fontSelectValue(settings.editor.fontFamily, BODY_FONT_PRESETS)
                 }
-              />
+                onChange={(event) => {
+                  const next = event.currentTarget.value
+                  if (next === CUSTOM_FONT_OPTION) {
+                    setBodyFontCustom(true)
+                    setBodyFontDraft(settings.editor.fontFamily)
+                    return
+                  }
+                  setBodyFontCustom(false)
+                  applyFontChange('fontFamily', next)
+                }}
+              >
+                {BODY_FONT_PRESETS.map((preset) => (
+                  <option key={preset.value} value={preset.value}>
+                    {preset.label}
+                  </option>
+                ))}
+                <option value={CUSTOM_FONT_OPTION}>自定义…</option>
+              </select>
             </label>
+            {bodyFontCustom ? (
+              <label className="settings__row">
+                <span>自定义</span>
+                <input
+                  type="text"
+                  data-testid="font-family-custom"
+                  placeholder="输入字体名（如 思源宋体、Source Han Serif SC）"
+                  value={bodyFontDraft}
+                  onChange={(event) => {
+                    const next = event.currentTarget.value
+                    setBodyFontDraft(next)
+                    applyFontChange('fontFamily', next)
+                  }}
+                />
+              </label>
+            ) : null}
             <label className="settings__row">
               <span>代码字体</span>
-              <input
-                type="text"
+              <select
                 data-testid="code-font-family"
-                list="code-font-family-presets"
-                placeholder="默认（如 Consolas, SF Mono）"
-                value={settings.editor.codeFontFamily}
-                onChange={(event) =>
-                  settingsStore.update({ editor: { codeFontFamily: event.currentTarget.value } })
+                value={
+                  codeFontCustom
+                    ? CUSTOM_FONT_OPTION
+                    : fontSelectValue(settings.editor.codeFontFamily, CODE_FONT_PRESETS)
                 }
-              />
+                onChange={(event) => {
+                  const next = event.currentTarget.value
+                  if (next === CUSTOM_FONT_OPTION) {
+                    setCodeFontCustom(true)
+                    setCodeFontDraft(settings.editor.codeFontFamily)
+                    return
+                  }
+                  setCodeFontCustom(false)
+                  applyFontChange('codeFontFamily', next)
+                }}
+              >
+                {CODE_FONT_PRESETS.map((preset) => (
+                  <option key={preset.value} value={preset.value}>
+                    {preset.label}
+                  </option>
+                ))}
+                <option value={CUSTOM_FONT_OPTION}>自定义…</option>
+              </select>
             </label>
-            <datalist id="font-family-presets">
-              <option value="Microsoft YaHei" />
-              <option value="SimSun" />
-              <option value="PingFang SC" />
-              <option value="Songti SC" />
-              <option value="Segoe UI" />
-              <option value="Helvetica Neue" />
-            </datalist>
-            <datalist id="code-font-family-presets">
-              <option value="Consolas" />
-              <option value="Cascadia Code" />
-              <option value="SF Mono" />
-              <option value="Menlo" />
-              <option value="JetBrains Mono" />
-              <option value="Courier New" />
-            </datalist>
+            {codeFontCustom ? (
+              <label className="settings__row">
+                <span>自定义</span>
+                <input
+                  type="text"
+                  data-testid="code-font-family-custom"
+                  placeholder="输入代码字体名（如 思源黑体、JetBrains Mono）"
+                  value={codeFontDraft}
+                  onChange={(event) => {
+                    const next = event.currentTarget.value
+                    setCodeFontDraft(next)
+                    applyFontChange('codeFontFamily', next)
+                  }}
+                />
+              </label>
+            ) : null}
+            <p className="settings__foot">
+              正文字体：选中文字后修改只作用于选中文字（右键「格式 → 字体」亦可）；未选中时修改整篇生效。
+            </p>
           </section>
 
           <section className="settings__group">
@@ -6196,6 +6448,12 @@ export function App(): React.JSX.Element {
         name={overwriteAsk?.name ?? null}
         onCancel={() => settleOverwrite(false)}
         onContinue={() => settleOverwrite(true)}
+      />
+      {/* R7-6 2.1.1：右键「格式 → 字体 → 自定义…」输入框。 */}
+      <FontPromptDialog
+        open={fontPrompt !== null}
+        onCancel={() => settleFontPrompt(null)}
+        onConfirm={(family) => settleFontPrompt(family)}
       />
       {/* R4-16（P4）：Ctrl+Shift+P 命令面板（全端挂载；命令与 AppMenuBar 同源 createAppMenuModel；
           执行统一走 handleAppMenuInvoke；关闭还焦点编辑器）。 */}
