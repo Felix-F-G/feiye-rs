@@ -134,6 +134,16 @@ async function ensureBlob(localSha) {
   if (blob.status !== 201) {
     throw new Error(`blob ${localSha.slice(0, 7)} failed: HTTP ${blob.status} ${JSON.stringify(blob.body).slice(0, 200)}`)
   }
+  // 2026-12-31 修：偶发 201 空体（blob.body undefined）→ 原 `blob.body.sha` TypeError。
+  // 201 空体时 blob 其实已落库：再 GET 一次取 sha（拿不到才重抛，让上层重试）。
+  if (blob.body === undefined || typeof blob.body.sha !== 'string') {
+    const confirmed = await api('GET', `/repos/${REPO}/git/blobs/${localSha}`)
+    if (confirmed.status !== 200 || confirmed.body === undefined || typeof confirmed.body.sha !== 'string') {
+      throw new Error(`blob ${localSha.slice(0, 7)} 201 空体且 GET 确认失败: HTTP ${confirmed.status}`)
+    }
+    remoteBlob.set(localSha, confirmed.body.sha)
+    return confirmed.body.sha
+  }
   remoteBlob.set(localSha, blob.body.sha)
   return blob.body.sha
 }
@@ -189,9 +199,10 @@ async function updateTree(baseTreeSha, prevEntries, nextEntries) {
   }
   if (tree.length === 0) return baseTreeSha
   const res = await api('POST', `/repos/${REPO}/git/trees`, { base_tree: baseTreeSha, tree })
-  if (res.status === 201) return res.body.sha
-  // Too large / timed out: fall back to a full recursive tree (safe, a bit slower).
-  if (res.status === 422) return createFullTree(nextEntries)
+  // 2026-12-31 修：GitHub 偶发 201 空体（res.body undefined）→ 原 `res.body.sha` TypeError 崩掉整段推送。
+  // 201 且 body 有 sha 才采信；201 空体/无 sha → 回退全量树（createFullTree，慢一点但安全）。
+  if (res.status === 201 && res.body !== undefined && typeof res.body.sha === 'string') return res.body.sha
+  if (res.status === 201 || res.status === 422) return createFullTree(nextEntries)
   throw new Error(`tree update failed: HTTP ${res.status} ${JSON.stringify(res.body).slice(0, 300)}`)
 }
 
