@@ -6255,14 +6255,15 @@ export function App(): React.JSX.Element {
                 <option value={CUSTOM_FONT_OPTION}>自定义…</option>
               </select>
             </label>
-            {bodyFontCustom ? (
+            {bodyFontCustom ||
+            fontSelectValue(settings.editor.fontFamily, BODY_FONT_PRESETS) === CUSTOM_FONT_OPTION ? (
               <label className="settings__row">
                 <span>自定义</span>
                 <input
                   type="text"
                   data-testid="font-family-custom"
                   placeholder="输入字体名（如 思源宋体、Source Han Serif SC）"
-                  value={bodyFontDraft}
+                  value={bodyFontCustom ? bodyFontDraft : settings.editor.fontFamily}
                   onChange={(event) => {
                     const next = event.currentTarget.value
                     setBodyFontDraft(next)
@@ -6299,14 +6300,15 @@ export function App(): React.JSX.Element {
                 <option value={CUSTOM_FONT_OPTION}>自定义…</option>
               </select>
             </label>
-            {codeFontCustom ? (
+            {codeFontCustom ||
+            fontSelectValue(settings.editor.codeFontFamily, CODE_FONT_PRESETS) === CUSTOM_FONT_OPTION ? (
               <label className="settings__row">
                 <span>自定义</span>
                 <input
                   type="text"
                   data-testid="code-font-family-custom"
                   placeholder="输入代码字体名（如 思源黑体、JetBrains Mono）"
-                  value={codeFontDraft}
+                  value={codeFontCustom ? codeFontDraft : settings.editor.codeFontFamily}
                   onChange={(event) => {
                     const next = event.currentTarget.value
                     setCodeFontDraft(next)
