@@ -11,7 +11,7 @@
 - **护眼模式**：设置面板开关（`data-eye-care`）→ themes 暖纸配色（亮/暗各一套：暖米底 `#f6f0df`、暖暗 `#1f1c15`）；导出 HTML/PDF 仍按亮/暗（不把 PDF 发黄）；首帧 boot 带出、重启记住。
 - **字体设置**：设置面板「正文字体 / 代码字体」（datalist 预设 + 自定义输入，CSS font-family 串）；写 `--md-font-family` / `--md-mono-font-family` 内联；Windows（Microsoft YaHei / SimSun / Consolas / Cascadia Code…）与 macOS（PingFang SC / Songti SC / SF Mono / Menlo…）；导出 HTML/PDF 同步（`ExportRequest.fonts`）。
 - **macOS 风格外观**：`ShellStyle` 增 `'mac'`（`data-style=mac`；`SHELL_METRICS.mac` 44/40/24/32；themes `STYLE_TOKENS.mac` + 交叉色：浅灰侧栏、白内容面、细边、小圆角、系统蓝）；`defaultStyleFor(platform)`：mac→mac、win→outlook（Windows 默认仍是平铺风 outlook，逐值不变）；设置「外观」三选项（平铺风/卡片风/mac 风格）；Rust `ShellStyle::Mac` 镜像。
-- **双栏对比（第一版）**：标签右键菜单「在右侧打开（双栏）」→ 右栏第二 `MarkdownEditor` + 标题头（`data-testid=split-close` × 退出）；左栏标签条过滤掉右栏标签；右栏标签被关自动退双栏；不做 diff 高亮/合并（第一版）。
+- **双栏对比（第一版）**：标签右键菜单「在右侧打开（双栏）」→ 右栏第二 `MarkdownEditor` + 右栏文档下拉选择器（`data-testid=split-doc-select`；切到左栏当前标签时两栏互换）+ 「同步滚动」勾选（按比例跟随，`data-testid=split-sync-scroll`）+ × 退出（`data-testid=split-close`）；左栏标签条过滤掉右栏标签；右栏标签被关自动退双栏；不做 diff 高亮/合并；右栏是单文档+下拉切换（不是完整多标签条）。
 - **表格格内逐字删除修复**：`table-edit.ts` auto-grow input 路径不再 `height:auto` 瞬塌（只按 `scrollHeight > clientHeight` 增高；删除零 DOM 高度写）。
 - **预检**：release notes 2.1.0 不含历史版本号/条目子串；`theme-audit.tokenColors` 只读主题 mode 段 + 默认 outlook 交叉段（不含护眼/mac 覆写段）；`SelfCheckPanel.test` 组数随护眼组更新为 7；Rust 测试期望补新字段。
 - 其余同 2.0.11：标签重命名 A+B、打印/PDF A 路线、表格多行编辑、mac 标签条让位、右键格式/菜单、录入跳动、安装包图标、桌面快捷方式勾选。

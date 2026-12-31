@@ -726,6 +726,8 @@ export function App(): React.JSX.Element {
    * 左右各自独立编辑/滚动）。不做 diff 高亮/合并。
    */
   const [splitRightId, setSplitRightId] = useState<string | null>(null)
+  /** R7-6 双栏：可选同步滚动（按比例跟随；第一版仅会话内，不持久化）。 */
+  const [splitSyncScroll, setSplitSyncScroll] = useState(false)
   const splitRightRef = useRef<string | null>(null)
   splitRightRef.current = splitRightId
   const splitEditorRef = useRef<MarkdownEditorHandle>(null)
@@ -1023,6 +1025,48 @@ export function App(): React.JSX.Element {
   useEffect(() => {
     if (splitRightId !== null && !tabOf(store.tabs, splitRightId)) setSplitRightId(null)
   }, [splitRightId, store.tabs])
+
+  // R7-6 双栏：可选同步滚动——按比例跟随（左滚 → 右；右滚 → 左），带程序化写回防抖标记。
+  // 第一版：仅会话内开关（不持久化），不同步选区/光标。
+  useEffect(() => {
+    if (splitRightId === null || !splitSyncScroll) return
+    let cancelled = false
+    let cleanup: (() => void) | null = null
+    const attach = (attempt: number): void => {
+      if (cancelled) return
+      const left = editorRef.current?.getView()?.scrollDOM
+      const right = splitEditorRef.current?.getView()?.scrollDOM
+      if (!left || !right) {
+        if (attempt < 20) window.setTimeout(() => attach(attempt + 1), 50)
+        return
+      }
+      let writing = 0
+      const follow = (from: HTMLElement, to: HTMLElement): void => {
+        if (Date.now() - writing < 40) return
+        const fromRange = from.scrollHeight - from.clientHeight
+        const toRange = to.scrollHeight - to.clientHeight
+        if (fromRange <= 0 || toRange <= 0) return
+        const ratio = from.scrollTop / fromRange
+        const next = Math.round(ratio * toRange)
+        if (Math.abs(to.scrollTop - next) < 1) return
+        writing = Date.now()
+        to.scrollTop = next
+      }
+      const onLeft = (): void => follow(left, right)
+      const onRight = (): void => follow(right, left)
+      left.addEventListener('scroll', onLeft, { passive: true })
+      right.addEventListener('scroll', onRight, { passive: true })
+      cleanup = () => {
+        left.removeEventListener('scroll', onLeft)
+        right.removeEventListener('scroll', onRight)
+      }
+    }
+    attach(0)
+    return () => {
+      cancelled = true
+      cleanup?.()
+    }
+  }, [splitRightId, splitSyncScroll, leftActiveId])
 
   // 主题（M0-8）：只切 <html data-theme>，不重算样式、不重建编辑器（M0-11 口径）
   useEffect(() => {
@@ -5685,9 +5729,37 @@ export function App(): React.JSX.Element {
         {splitRightId !== null && splitRightTab ? (
           <section className="app__split" aria-label="双栏对比（右栏）">
             <div className="app__split-head">
-              <span className="app__split-title" title={splitRightTab.pathHint ?? splitRightTab.name}>
-                {splitRightTab.name}
-              </span>
+              {/* R7-6 双栏：右栏自己的文档选择器（右栏可切到任意已开标签；切到左栏当前标签时两栏互换）。 */}
+              <select
+                className="app__split-title"
+                data-testid="split-doc-select"
+                aria-label="右栏文档"
+                title={splitRightTab.pathHint ?? splitRightTab.name}
+                value={splitRightId}
+                onChange={(event) => {
+                  const next = event.currentTarget.value
+                  if (next === splitRightId) return
+                  if (next === leftActiveId) {
+                    dispatch({ type: 'activate', id: splitRightId })
+                  }
+                  setSplitRightId(next)
+                }}
+              >
+                {store.tabs.tabs.map((tab) => (
+                  <option key={tab.id} value={tab.id}>
+                    {tab.name}
+                  </option>
+                ))}
+              </select>
+              <label className="app__split-sync" title="左右两栏按比例同步滚动">
+                <input
+                  type="checkbox"
+                  data-testid="split-sync-scroll"
+                  checked={splitSyncScroll}
+                  onChange={(event) => setSplitSyncScroll(event.currentTarget.checked)}
+                />
+                <span>同步滚动</span>
+              </label>
               <button
                 type="button"
                 className="app__split-close"
