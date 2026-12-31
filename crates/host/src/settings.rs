@@ -1393,7 +1393,7 @@ mod tests {
             .write_raw(r#"{"version":3,"theme":"dark","editor":{"fontSize":999}}"#)
             .unwrap();
         assert!(written.starts_with(r#"{"version":3,"style":"outlook","sidebar":{"width":300,"collapsed":false},"theme":"dark""#), "{written}");
-        assert!(written.contains(r#""editor":{"fontSize":24,"focusMode":false,"typewriterMode":false,"activeLineHighlight":true}"#), "{written}");
+        assert!(written.contains(r#""editor":{"fontSize":24,"focusMode":false,"typewriterMode":false,"activeLineHighlight":true,"fontFamily":"","codeFontFamily":""}"#), "{written}");
         let read = store.read_raw().unwrap();
         assert_eq!(read.problem, SettingsProblem::Ok);
         assert_eq!(read.raw.as_deref(), Some(written.as_str()));
