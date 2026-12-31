@@ -1,6 +1,6 @@
 # R7-3 macOS 标签条与窗口三按钮（红黄绿灯）重叠（2.0.10）
 
-**Status:** in-progress
+**Status:** done
 **Blocked by:** —（2.0.10 mac 真机）
 **写区:** apps/desktop/src/styles.css、apps/desktop/src/App.tsx、apps/desktop/src/App.mac-shell.test.tsx
 **Owner:** Lead
@@ -23,3 +23,4 @@
 - [ ] **V-2** 标签可点/切换/关闭/重命名正常；左侧空区可拖窗；窗口宽度变化不回归
 - [ ] **V-3** Windows 不回归（无 `tabs--mac-tauri`、标签条位置不变）；mac 浏览器腿不双倍让位
 - 2026-12-30 **2.0.11 已发**（Release id 503814941；run 71 `52722317032` 全绿；Win 8,447,750 B `06e42776…82c6`；mac dmg 11,115,026 B `80b6f4bc…e5aa` + zip 10,402,344 B `f2213d77…18c3`；test-docs 2,201 B `e166fd78…eaf9`）；2.0.10 未单独发版（其修复并入 2.0.11）；待锋哥 2.0.11 真机验（X-1..X-4）。
+- 2026-12-31 锋哥 2.0.11 真机回填：**X-3 对**（mac 红黄绿灯不被标签遮挡；V-1/V-2/V-3 通过）→ 本票 done。
