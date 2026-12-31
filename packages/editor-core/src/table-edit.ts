@@ -387,15 +387,22 @@ export function attachTableCellEditor(
   // focusTableCellEditor）。`enlargeOnly` 只在 input 事件里用。
   const autoGrow = (enlargeOnly = false): void => {
     if (!editor.isConnected) return
-    const prev = editor.getBoundingClientRect().height
-    editor.style.height = 'auto'
-    const next = editor.scrollHeight
-    if (!(next > 0)) return
-    if (enlargeOnly && prev > 0 && next < prev) {
-      editor.style.height = `${prev}px`
+    if (enlargeOnly) {
+      // R7-4d（2.0.12，X-1 真机：2.0.11 逐字删除仍跳）：**不能先 `height:'auto'` 再量**——
+      // 那一下会把 textarea 瞬时塌成单行（行高/表格高度瞬变）→ WebView2 滚动锚定/scrollTop
+      // 被往上带一行；即便随后把高度写回原值，scrollTop 也不会还原（每删一字跳一行）。
+      // 输入路径只在内容真的超出当前高度时增高（`scrollHeight > clientHeight`），
+      // 删除时 `scrollHeight ≤ clientHeight` → 零 DOM 高度写、零瞬变、零跳动。
+      const contentHeight = editor.scrollHeight
+      if (contentHeight > editor.clientHeight + 1) {
+        editor.style.height = `${contentHeight}px`
+      }
       return
     }
-    editor.style.height = `${next}px`
+    // 进入编辑 / 重进编辑面：一次性按内容定高（允许收缩，回到真实内容高度）。
+    editor.style.height = 'auto'
+    const next = editor.scrollHeight
+    if (next > 0) editor.style.height = `${next}px`
   }
   editor.addEventListener('input', () => autoGrow(true))
 
