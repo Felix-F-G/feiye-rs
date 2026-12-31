@@ -971,7 +971,9 @@ mod tests {
         assert_eq!(default_style_for("darwin"), ShellStyle::Mac);
         assert_eq!(default_style_for("win32"), ShellStyle::Outlook);
         assert_eq!(
-            default_settings_for(ShellStyle::Mac, "darwin").sidebar.width,
+            default_settings_for(ShellStyle::Mac, "darwin")
+                .sidebar
+                .width,
             240.0
         );
         assert_eq!(
