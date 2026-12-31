@@ -46,12 +46,38 @@ test.describe('R7-6 2.1.1：双栏宽度（平分 + 可拖 + 侧栏联动）', (
     await openSplit(page)
 
     // 1) 默认平分：两栏宽度近似相等（按侧栏之外的剩余宽度平分）。
+    // 失败时把量到的宽度/内联样式/容器信息带出来（读数带原因，下一轮不用猜）。
+    const probe = await page.evaluate(() => {
+      const pick = (sel: string) => {
+        const el = document.querySelector(sel)
+        if (!el) return null
+        const rect = el.getBoundingClientRect()
+        const style = getComputedStyle(el)
+        return {
+          sel,
+          width: Math.round(rect.width),
+          left: Math.round(rect.left),
+          flexGrow: style.flexGrow,
+          flexBasis: style.flexBasis,
+          display: style.display,
+        }
+      }
+      return {
+        viewport: window.innerWidth,
+        main: pick('.app__main'),
+        body: pick('.app__body'),
+        split: pick('.app__split'),
+        aside: pick('.app__sidebar'),
+        resizer: pick('.app__split-resizer'),
+        ratioStored: localStorage.getItem('hehymd:split-ratio'),
+      }
+    })
     await expect
       .poll(async () => {
         const { body, split } = await widths(page)
-        return Math.abs(body - split)
+        return Math.abs(body - split) < 8 ? 'ok' : JSON.stringify({ body, split, probe })
       })
-      .toBeLessThan(8)
+      .toBe('ok')
     const initial = await widths(page)
     expect(initial.body).toBeGreaterThan(300)
     expect(initial.split).toBeGreaterThan(300)
