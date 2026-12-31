@@ -65,8 +65,8 @@ use fye_host::search::{
     collect_search_files, scan_texts,
 };
 use fye_host::settings::{
-    DEFAULT_SHELL_STYLE, JsonFileSettings, LegacyMigration, SettingsProblem as HostSettingsProblem,
-    SettingsStore, USER_DATA_DIR_NAME, default_settings_for, migrate_legacy_user_data,
+    JsonFileSettings, LegacyMigration, SettingsProblem as HostSettingsProblem, SettingsStore,
+    USER_DATA_DIR_NAME, default_settings_for, default_style_for, migrate_legacy_user_data,
     serialize_settings,
 };
 use fye_host::startup::{StartupMark, StartupTimings};
@@ -314,7 +314,7 @@ pub fn settings_read() -> Result<SettingsReadResult, String> {
     }
     // R7-6 2.1.0：无数据目录回退也按平台默认外观（mac→mac 风格）。
     let platform = platform_name();
-    let defaults = default_settings_for(fye_host::settings::default_style_for(platform), platform);
+    let defaults = default_settings_for(default_style_for(platform), platform);
     Ok(SettingsReadResult {
         raw: Some(serialize_settings(&defaults)),
         problem: IpcSettingsProblem::Empty,
