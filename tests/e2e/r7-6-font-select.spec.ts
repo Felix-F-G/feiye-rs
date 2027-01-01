@@ -147,6 +147,46 @@ test.describe('R7-6 2.1.1：字体下拉（select + 自定义）与选区字体'
     expect(await page.evaluate(() => window.__mdstudioTest?.getMarkdown() ?? '')).toContain('第一段普通文本')
   })
 
+  test('表格格内选中文字（真路径：点格进编辑面 → 选中 → 设置里改正文字体）只改格内选中文字', async ({ page }) => {
+    await openApp(page)
+    await requireBridge(page)
+    await loadMarkdown(page, '第一段普通文本。\n\n| 甲一 bar | 乙二 |\n| --- | --- |\n| 丙三 | 丁四 |\n', 'font-cell.md')
+
+    // 真路径点格（同 m1-259/m1-283 口径）：点段落让表格脱离活动块（渲染态），再点表格第一格进编辑面。
+    await page.locator('.cm-line', { hasText: '第一段' }).click()
+    const cell = page.locator('.md-table__grid td, .md-table__grid th').filter({ hasText: '甲一' }).first()
+    await expect(cell).toBeVisible()
+    await cell.click()
+    const editorArea = page.locator('textarea.md-table-cell-editor')
+    await expect(editorArea).toBeVisible()
+    await expect(editorArea).toHaveValue('甲一 bar')
+    // 选格内前两个字「甲一」。
+    await editorArea.evaluate((el) => {
+      const area = el as HTMLTextAreaElement
+      area.focus()
+      area.setSelectionRange(0, 2)
+    })
+    const beforeDoc = await page.evaluate(() => window.__mdstudioTest?.getMarkdown() ?? '')
+
+    await page.getByTestId('open-settings').click()
+    await page.getByTestId('font-family').selectOption('Microsoft YaHei')
+    await expect
+      .poll(() => editorArea.inputValue())
+      .toBe(`<span style="font-family: 'Microsoft YaHei'">甲一</span> bar`)
+    // 正文 doc 未变；整篇设置未变。
+    expect(await page.evaluate(() => window.__mdstudioTest?.getMarkdown() ?? '')).toBe(beforeDoc)
+    expect(
+      await page.evaluate(() => document.documentElement.style.getPropertyValue('--md-font-family').trim()),
+    ).toBe('')
+    await page.getByRole('button', { name: '关闭设置' }).click()
+    // Enter 收尾 → 格文本写回 doc（带 span）；其余格不动。
+    await editorArea.press('Enter')
+    await expect
+      .poll(() => page.evaluate(() => window.__mdstudioTest?.getMarkdown() ?? ''))
+      .toContain(`<span style="font-family: 'Microsoft YaHei'">甲一</span> bar`)
+    expect(await page.evaluate(() => window.__mdstudioTest?.getMarkdown() ?? '')).toContain('丙三')
+  })
+
   test('右键「格式」子菜单里有「字体」（选区字体入口）', async ({ page }) => {
     await openApp(page)
     await requireBridge(page)

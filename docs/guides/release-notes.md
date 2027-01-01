@@ -2,6 +2,17 @@
 
 > 面向用户的版本变更记录，随版本累积（0.6.0 起记；更早版本的出包与验收账见对应票面与 `tests/manual/` 清单）。认包以 SHA-256 为准；构建产物在 `release/`（不进库），安装与便携运行说明见 [portable-guide.md](portable-guide.md)。
 
+## 2.1.2（2027-01-01）
+
+> 2.1.2 = 2.1.1 + **F-2 残留修复**（锋哥 2027-01-01 回填：表格外可以、表格内不行）：表格格内编辑面选中文字 → 设置「正文字体」/右键「格式 → 字体」只作用于格内选中文字（textarea 包 `<span style="font-family: '…'">`，Enter/点格外收尾写回格，其余格/正文/整篇设置不变）；表格档右键「格式 → 字体」也可用；格内无选区时改字体走整篇。认包以 SHA-256 为准；真机回填见 `tests/manual/2.1.2-acceptance.md`（G-1/G-2）。
+
+### 变更
+
+- **表格格内选区字体**：`inline-format.ts` 加 `applyFontFamilyToCell`（复用正文 `applyFontFamilyInText` + 落笔 `commitInlineResultToCell`；无选区不落笔）；`table-edit.ts` 加 `applyFontFamilyForActiveCell`；`context-menu.ts` 的表格档与格内档「格式」子菜单都挂「字体」（`applyFontToTable`：编辑面活着改 textarea；渲染态进命中格编辑面整格选中再包；「自定义…」同路）；`App.tsx` `applyFontChange` 先问 `applyFontFamilyForActiveCell` → 改了格内文字回焦格内编辑面并回执，否则正文选区，再否则整篇设置。
+- **测试**：`format-font.test`（格内包/换/清/无选区）、`context-menu.test`（表格档/格内档挂字体 + 快照）、`App.font-cell.test.tsx`（设置面板格内选区只改 textarea、doc/整篇设置不变；无选区整篇）、e2e `r7-6-font-select`（真点格→选中→改字体→Enter 写回）。
+- **回归**：字体下拉、正文选区字体、双栏宽度与拖拽、护眼模式、macOS 风格外观与 2.1.0/2.1.1 一致。
+- **预检**：`release-notes.test` 16 passed（当前条无历史版本号/条目子串）；全量 vitest 304 文件/4109 条通过；`pnpm typecheck` / `pnpm build:web` 绿。
+
 ## 2.1.1（2026-12-31）
 
 > 2.1.1 = 2.1.0 + **2.1.0 真机 E-2 / E-4 反馈修复**（锋哥 2026-12-31 回填）：① 字体下拉改 `<select>`（预设 + 自定义…）——修「设置一个字体后再次打开下拉只显示当前项、无法选别的」；② 选中文字后改「正文字体」只作用于选中文字（行内 `<span style="font-family: '…'">`，无选区时整篇生效）；右键「格式 → 字体」预设/自定义… 同入口；③ 双栏宽度：左右按「侧栏之外的剩余宽度」平分（默认 50/50），中间分隔条可拖（双击回平分、方向键微调），隐藏/显示左侧边栏时两栏自动联动；④ 回归 2.1.0 护眼/mac 风格。认包以 SHA-256 为准；真机回填见 `tests/manual/2.1.1-acceptance.md`（F-1..F-4）。

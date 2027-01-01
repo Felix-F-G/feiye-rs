@@ -4,7 +4,12 @@
  * 相邻/重叠 span 剥壳不改文字。
  */
 import { describe, expect, it } from 'vitest'
-import { applyFontFamilyInText, fontFamilySpanOpen, sanitizeFontFamilyName } from './inline-format'
+import {
+  applyFontFamilyInText,
+  applyFontFamilyToCell,
+  fontFamilySpanOpen,
+  sanitizeFontFamilyName,
+} from './inline-format'
 
 describe('R7-6 2.1.1 选区字体（行内 span）', () => {
   it('字族名净化：去掉 ;{}<> 引号反斜杠，压空白、限长；空/纯空白 → 空串', () => {
@@ -58,5 +63,42 @@ describe('R7-6 2.1.1 选区字体（行内 span）', () => {
     const cleared = applyFontFamilyInText(doc, 40, 42, '')
     expect(cleared.changed).toBe(true)
     expect(cleared.text).toBe('abcd')
+  })
+})
+
+describe('R7-6 2.1.2 表格格内选区字体（applyFontFamilyToCell）', () => {
+  function fakeCell(value: string, start: number, end: number) {
+    return {
+      value,
+      selectionStart: start,
+      selectionEnd: end,
+      ownerDocument: null,
+      setSelectionRange(s: number, e: number) {
+        this.selectionStart = s
+        this.selectionEnd = e
+      },
+      focus() {},
+    }
+  }
+
+  it('格内选中文字 → 只包选中部分；无选区不落笔；空串清除', () => {
+    const cell = fakeCell('苹果派', 0, 2)
+    expect(applyFontFamilyToCell(cell, 'Microsoft YaHei')).toBe(true)
+    expect(cell.value).toBe(`<span style="font-family: 'Microsoft YaHei'">苹果</span>派`)
+    // 选区落在「苹果」文字上（开标签之后）。
+    expect(cell.value.slice(cell.selectionStart!, cell.selectionEnd!)).toBe('苹果')
+    // 换字体＝替换，不叠层。
+    expect(applyFontFamilyToCell(cell, 'SimSun')).toBe(true)
+    expect(cell.value).toBe(`<span style="font-family: 'SimSun'">苹果</span>派`)
+    expect(cell.value).not.toContain('Microsoft YaHei')
+    // 清除（空串）→ 留下文字。
+    const start = cell.value.indexOf('苹果')
+    const cleared = fakeCell(cell.value, start, start + 2)
+    expect(applyFontFamilyToCell(cleared, '')).toBe(true)
+    expect(cleared.value).toBe('苹果派')
+    // 无选区 → 不落笔（格内无选区时由调用方回落整篇设置）。
+    const noSel = fakeCell('苹果派', 1, 1)
+    expect(applyFontFamilyToCell(noSel, 'SimSun')).toBe(false)
+    expect(noSel.value).toBe('苹果派')
   })
 })

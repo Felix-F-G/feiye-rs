@@ -20,7 +20,12 @@ import type { BlockInfo } from '@md-studio/markdown-core'
 import { locateTableCell, parseTableSource, performTableSurgery } from '@md-studio/markdown-core'
 import type { TableSurgery } from '@md-studio/markdown-core'
 import { applyFontFamily, commandByName, commandRegistry, type KeyOverrides } from './commands'
-import { CELL_INLINE_COMMANDS, applyInlineFormatToCell, isCellInlineCommand } from './inline-format'
+import {
+  CELL_INLINE_COMMANDS,
+  applyFontFamilyToCell,
+  applyInlineFormatToCell,
+  isCellInlineCommand,
+} from './inline-format'
 import { activeCellEditor, activeCellEditorWithSelection, enterTableCellEdit, focusTableCellEditor } from './table-edit'
 import { parseDocument, type SyntaxTree } from './scan'
 
@@ -714,15 +719,14 @@ function cellFormatMenu(overrides: KeyOverrides): MenuSubmenuSpec {
   const names = CELL_INLINE_COMMANDS.filter(
     (name) => name !== 'format.link' && name !== 'format.inlineMath',
   )
-  return {
-    kind: 'submenu',
-    id: 'format',
-    label: '格式',
-    items: names.flatMap((name) => {
-      const item = commandItem(name, overrides)
-      return item ? [item] : []
-    }) as (MenuItemSpec | MenuSeparatorSpec)[],
-  }
+  const items: (MenuItemSpec | MenuSeparatorSpec | MenuSubmenuSpec)[] = names.flatMap((name) => {
+    const item = commandItem(name, overrides)
+    return item ? [item] : []
+  })
+  // R7-6 2.1.1：格内档同样挂「字体」子菜单（选中文字 → 格式 → 字体 → 预设/自定义…），
+  // 执行面走 textarea（`applyFontFamilyToCell`），与正文同口径。
+  items.push(fontMenu())
+  return { kind: 'submenu', id: 'format', label: '格式', items }
 }
 
 function cellParagraphMenu(overrides: KeyOverrides): MenuSubmenuSpec {
@@ -841,7 +845,8 @@ export function buildContextMenu(hit: MenuHit, ctx: MenuContext): MenuSpec[] {
     // R7-1 修（2.0.3 F-1）：表格档（未进格内编辑态）原先只有表格手术 9 项；锋哥 2.0.2 真机
     // 右键表格内文字要用「格式→加粗/上标/下标/高亮」——表格档前挂通用「格式」子菜单（11 条，
     // 与正文右键同一模型），手术 9 项保留在后；格内编辑态仍走 cellMenu（12 条行内命令）。
-    return [formatMenu(overrides, false), { kind: 'separator' }, ...tableMenu(hit)]
+    // R7-6 2.1.1：表格档也挂「字体」（右键进命中格编辑面再包字体）；格内档 cellFormatMenu 同挂。
+    return [formatMenu(overrides, true), { kind: 'separator' }, ...tableMenu(hit)]
   }
   // #W343：围栏代码块内 → 收敛档，不走三子菜单全量（判定见 resolveMenuTargetAt）。
   if (hit.tier === 'generic' && hit.fencedCode) return fencedCodeMenu()
@@ -1107,13 +1112,32 @@ function runBuiltin(view: EditorView, builtin: MenuBuiltin, host: MenuHost, hit:
 }
 
 /**
+ * R7-6 2.1.1：表格档的字体落点——
+ * - 格内编辑面活着：只改 textarea 选区（用户选中的字）；
+ * - 渲染态表格（未进编辑）：进入命中格编辑面（整格选中）再包字体（表格档右键也有「字体」）。
+ * 返回是否真的改了（无编辑面/无格 → false，不落笔）。
+ */
+function applyFontToTable(view: EditorView, family: string, hit: Extract<MenuHit, { tier: 'table' }>): boolean {
+  let cell = activeCellEditor(view)
+  if (cell === null) {
+    // hit.row 是源码行（含分隔行），enterTableCellEdit 的 row 是渲染 tr 序（表头 0、体部从 1）。
+    const renderedRow = hit.row === 0 ? 0 : hit.row - 1
+    enterTableCellEdit(view, { from: hit.from, to: hit.to, row: renderedRow, col: hit.col })
+    focusTableCellEditor(view)
+    cell = activeCellEditor(view)
+  }
+  return cell ? applyFontFamilyToCell(cell, family) : false
+}
+
+/**
  * 执行一个菜单项。`hit` 是接线层闭包里的命中上下文——链接/图片档动作（打开、
  * 复制地址、剥壳……）从它取 url 与源码区间；R 项/N 项剪贴板不需要它。
  */
 export function executeMenuItem(view: EditorView, item: MenuItemSpec, host: MenuHost, hit?: MenuHit): boolean {
   if (item.disabled) return false
-  // R7-6 2.1.1：字体项——直接给选区包/换/清行内字体 span（不走命令表；命令表无字体项）。
+  // R7-6 2.1.1：字体项——表格档走格内编辑面（选中格内文字/整格），其余走正文选区（不走命令表）。
   if (item.fontFamily !== undefined) {
+    if (hit?.tier === 'table') return applyFontToTable(view, item.fontFamily, hit)
     const changed = applyFontFamily(view, item.fontFamily)
     if (changed) view.focus()
     return changed
@@ -1189,6 +1213,10 @@ export function contextMenuExtension({ host }: { host: MenuHost }): Extension {
           if (!ask) return
           void ask().then((family) => {
             if (family === null || family.trim() === '') return
+            if (hit.tier === 'table') {
+              applyFontToTable(view, family, hit)
+              return
+            }
             applyFontFamily(view, family)
             if (activeCellEditor(view) === null) view.focus()
           })

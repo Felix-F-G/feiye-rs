@@ -616,9 +616,29 @@ export function applyInlineFormatToCell(editor: CellEditorLike, name: string): b
   const to = editor.selectionEnd ?? from
   const result = inlineFormatInText(name, editor.value, from, to)
   if (!result || !result.changed) return false
-  // 落笔：先选中「要被替换的区间」，再让浏览器以 insertText 写一个新值——
-  // 这样进的是原生 undo 栈（Ctrl+Z 可逐步回退），而不是清空栈的整值赋值。
-  // execCommand 不存在（jsdom、部分内嵌浏览器）或抛错时退回整值赋值，功能语义一致。
+  return commitInlineResultToCell(editor, result)
+}
+
+/**
+ * R7-6 2.1.1：格内选区字体——把 `family` 包到 textarea 的选中文字上（空串＝清除）；
+ * 无选区返回 false（不插空 span：格内无选区时改字体应走「整篇设置」）。判定复用
+ * `applyFontFamilyInText`（与正文选区同一份）。
+ */
+export function applyFontFamilyToCell(editor: CellEditorLike, family: string): boolean {
+  const from = editor.selectionStart ?? editor.value.length
+  const to = editor.selectionEnd ?? from
+  if (from === to) return false
+  const result = applyFontFamilyInText(editor.value, from, to, family)
+  if (!result.changed) return false
+  return commitInlineResultToCell(editor, result)
+}
+
+/**
+ * 落笔：先选中「要被替换的区间」，再让浏览器以 insertText 写一个新值——
+ * 这样进的是原生 undo 栈（Ctrl+Z 可逐步回退），而不是清空栈的整值赋值。
+ * execCommand 不存在（jsdom、部分内嵌浏览器）或抛错时退回整值赋值，功能语义一致。
+ */
+function commitInlineResultToCell(editor: CellEditorLike, result: InlineFormatResult): boolean {
   const doc = editor.ownerDocument
   if (doc !== undefined && doc !== null && typeof doc.execCommand === 'function') {
     try {
@@ -636,3 +656,4 @@ export function applyInlineFormatToCell(editor: CellEditorLike, name: string): b
   editor.setSelectionRange(result.from, result.to)
   return true
 }
+

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, u
 import type { EditorState } from '@codemirror/state'
 import {
   applyFontFamily,
+  applyFontFamilyForActiveCell,
   applyInlineFormatForActiveCell,
   CELL_EDIT_KEEP_ATTR,
   commandByName,
@@ -3434,18 +3435,26 @@ export function App(): React.JSX.Element {
   const applyFontChange = useCallback(
     (key: 'fontFamily' | 'codeFontFamily', value: string): void => {
       const view = editorRef.current?.getView() ?? null
-      const range = view?.state.selection.main
-      if (key === 'fontFamily' && view !== null && range !== undefined && !range.empty) {
-        const changed = applyFontFamily(view, value)
-        if (changed) {
+      if (key === 'fontFamily' && view !== null) {
+        // R7-6 2.1.1 补：表格格内编辑面（选中文字）→ 只改选中格文字（textarea），不改整篇设置。
+        if (applyFontFamilyForActiveCell(view, value)) {
           setStatus(value === '' ? '已清除选中文字的字体' : `已对选中文字应用字体：${value}`)
-          view.focus()
+          focusCellEditor()
+          return
         }
-        return
+        const range = view.state.selection.main
+        if (!range.empty) {
+          const changed = applyFontFamily(view, value)
+          if (changed) {
+            setStatus(value === '' ? '已清除选中文字的字体' : `已对选中文字应用字体：${value}`)
+            view.focus()
+          }
+          return
+        }
       }
       settingsStore.update({ editor: { [key]: value } })
     },
-    [settingsStore],
+    [settingsStore, focusCellEditor],
   )
 
   const runEditorCommand = useCallback(

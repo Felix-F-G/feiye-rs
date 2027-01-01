@@ -71,7 +71,7 @@ export { flushActiveTableCellEdit } from './table-edit'
  * true ＝ 已就地改掉活跃格内编辑面（不要再走 CM6 命令）；false ＝ 无活跃编辑面或该命令
  * 不属行内层（走原路径，本函数不动 doc／焦点／textarea）。判定全在 `inline-format.ts`。
  */
-export { applyInlineFormatForActiveCell } from './table-edit'
+export { applyFontFamilyForActiveCell, applyInlineFormatForActiveCell } from './table-edit'
 
 /**
  * #W764：应用外框的「不算离开格子」标记名。渲染层把命令栏触发钮与它弹出的面板

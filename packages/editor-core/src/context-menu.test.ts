@@ -1742,7 +1742,7 @@ describe('R7-6 2.1.1：正文档「格式 → 字体」子菜单（选区字体�
     expect(fontItems.some((item) => item.fontFamily === 'PingFang SC' && item.label === '苹方')).toBe(true)
     expect(fontItems[fontItems.length - 1]).toMatchObject({ id: 'format.font.custom', label: '自定义…', fontCustom: true })
 
-    // 表格档（未进格内编辑）格式子菜单不挂「字体」。
+    // R7-6 2.1.2：表格档（未进格内编辑）与格内档同样挂「字体」——执行时进命中格编辑面再包字体。
     const tableItems = buildContextMenu(
       { tier: 'table', row: 0, col: 0, columns: 2, from: 0, to: 0 },
       { multiBlockSelection: false, runtime: 'electron' },
@@ -1754,7 +1754,20 @@ describe('R7-6 2.1.1：正文档「格式 → 字体」子菜单（选区字体�
     expect(tableFormat).toBeTruthy()
     expect(
       tableFormat!.items.some((item) => item.kind === 'submenu' && item.label === '字体'),
-    ).toBe(false)
+    ).toBe(true)
+    // 格内编辑档的格式子菜单同样挂「字体」。
+    const cellItems = buildContextMenu(
+      { tier: 'table', row: 0, col: 0, columns: 2, from: 0, to: 0, cellEditorOpen: true },
+      { multiBlockSelection: false, runtime: 'electron' },
+    )
+    const cellFormat = cellItems.find(
+      (item): item is Extract<MenuSpec, { kind: 'submenu' }> =>
+        item.kind === 'submenu' && item.label === '格式',
+    )
+    expect(cellFormat).toBeTruthy()
+    expect(
+      cellFormat!.items.some((item) => item.kind === 'submenu' && item.label === '字体'),
+    ).toBe(true)
     view.destroy()
   })
 

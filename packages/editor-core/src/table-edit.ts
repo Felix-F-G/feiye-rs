@@ -28,7 +28,12 @@ import { ViewPlugin, type EditorView } from '@codemirror/view'
 import { parseTableSource } from '@md-studio/markdown-core'
 import { commandRegistry } from './commands'
 import type { TableCellEditRef } from './decorations'
-import { CELL_INLINE_COMMANDS, applyInlineFormatToCell, isCellInlineCommand } from './inline-format'
+import {
+  CELL_INLINE_COMMANDS,
+  applyFontFamilyToCell,
+  applyInlineFormatToCell,
+  isCellInlineCommand,
+} from './inline-format'
 import { keyEventMatches } from './keymap'
 
 export type { TableCellEditRef }
@@ -681,6 +686,17 @@ export function applyInlineFormatForActiveCell(view: EditorView, name: string): 
   // 正好踩红线①③。副作用为零，编辑面与焦点原样保留。
   applyInlineFormatToCell(editor, name)
   return true
+}
+
+/**
+ * R7-6 2.1.1：格内选区字体（设置面板/右键「格式 → 字体」共用）。
+ * 编辑面活着且有非空选区 → 只改选中文字；无编辑面/无选区返回 false（调用方回落：
+ * 设置面板走整篇设置、右键项不落笔）。不提交、不退表格，与行内命令同口径。
+ */
+export function applyFontFamilyForActiveCell(view: EditorView, family: string): boolean {
+  const editor = activeCellEditor(view)
+  if (editor === null) return false
+  return applyFontFamilyToCell(editor, family)
 }
 
 /**
