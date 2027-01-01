@@ -8,7 +8,8 @@
 
 ### 变更
 
-- **表格格内选区字体**：`inline-format.ts` 加 `applyFontFamilyToCell`（复用正文 `applyFontFamilyInText` + 落笔 `commitInlineResultToCell`；无选区不落笔）；`table-edit.ts` 加 `applyFontFamilyForActiveCell`；`context-menu.ts` 的表格档与格内档「格式」子菜单都挂「字体」（`applyFontToTable`：编辑面活着改 textarea；渲染态进命中格编辑面整格选中再包；「自定义…」同路）；`App.tsx` `applyFontChange` 先问 `applyFontFamilyForActiveCell` → 改了格内文字回焦格内编辑面并回执，否则正文选区，再否则整篇设置。
+- **表格格内选区字体**：`inline-format.ts` 加 `applyFontFamilyToCell`（复用正文 `applyFontFamilyInText` + 落笔 `commitInlineResultToCell`；无选区不落笔）；`table-edit.ts` 加 `applyFontFamilyForActiveCell`；`context-menu.ts` 的表格档与格内档「格式」子菜单都挂「字体」（`applyFontToTable`：编辑面活着改 textarea；渲染态进命中格编辑面整格选中再包；「自定义…」同路）；`App.tsx` `applyFontChange` 先问 `applyFontFamilyForActiveCell` → 改了格内文字回执（保留格内选区、不抢焦点），否则正文选区，再否则整篇设置。
+  - **设置面板软 keep**：格内编辑态下点「设置」钮/设置面板控件不写回退态（`CELL_EDIT_SOFT_KEEP_ATTR`；不拦默认行为，select/input 可正常获焦开下拉；`refocus` 不抢设置面板焦点；`flushOnFocusOut` 放行）；点面板外/正文照旧写回收尾；命令栏格式面板仍是硬 keep。
 - **测试**：`format-font.test`（格内包/换/清/无选区）、`context-menu.test`（表格档/格内档挂字体 + 快照）、`App.font-cell.test.tsx`（设置面板格内选区只改 textarea、doc/整篇设置不变；无选区整篇）、e2e `r7-6-font-select`（真点格→选中→改字体→Enter 写回）。
 - **回归**：字体下拉、正文选区字体、双栏宽度与拖拽、护眼模式、macOS 风格外观与 2.1.0/2.1.1 一致。
 - **预检**：`release-notes.test` 16 passed（当前条无历史版本号/条目子串）；全量 vitest 304 文件/4109 条通过；`pnpm typecheck` / `pnpm build:web` 绿。
