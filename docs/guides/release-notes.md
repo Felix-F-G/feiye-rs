@@ -2,6 +2,16 @@
 
 > 面向用户的版本变更记录，随版本累积（0.6.0 起记；更早版本的出包与验收账见对应票面与 `tests/manual/` 清单）。认包以 SHA-256 为准；构建产物在 `release/`（不进库），安装与便携运行说明见 [portable-guide.md](portable-guide.md)。
 
+## 2.1.3（2027-01-01）
+
+> 2.1.3 = 2.1.2 + **R7-5 诊断探针**（不是修复版）：2.1.2 真机仍有**个别行**「逐字删除」跳动（大部分行已好）。本版在正文 Backspace/Delete 后采三拍读数（微任务后 / 双 rAF 后 / 180ms 后）：`|ΔscrollTop| ≥ 4px` 或折行数变化或行号变化（删换行合并）→ 记事件 `r7-5-jump` 到 `renderer.log` 与 `main.log`；**不记全文**（只带光标前后 ≤32 字片段用于定位行）＋行号/列/行高/折行数/块类型/光标行与可见首末行/scrollTop/scrollHeight/clientHeight/光标视口位置/Δ 三拍；平时零日志、不挡编辑。日志位置：`%APPDATA%\HEHYMD\logs\main.log`（mac `~/Library/Application Support/HEHYMD/logs`）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.1.3-acceptance.md`（H-1 诊断复现/H-2 回归）。
+
+### 变更
+
+- **诊断探针**：`apps/desktop/src/editor/scroll-jump-probe.ts`（`scrollJumpProbeExtension` 挂 `MarkdownEditor` 的 `extensionsOf`；`view.dom` keydown capture 采 before，微任务/双 rAF/180ms 采 after；`reportRendererDiagnostic` + `host.diag.reportMain` 双落盘；事件 `r7-5-jump`，`message` 紧凑 JSON，`extra` 6 键）；单测 `scroll-jump-probe.test.ts`（跳则记、不跳不记）。
+- **回归**：2.1.2 表格内选区字体、2.1.1 字体下拉/正文选区字体/双栏宽度与拖拽、护眼、mac 风格与 2.1.2 一致。
+- **预检**：`release-notes.test` 16 passed（当前条无历史版本号/条目子串）；全量 vitest 305 文件/4112 条通过；`pnpm typecheck` / `pnpm build:web` 绿。
+
 ## 2.1.2（2027-01-01）
 
 > 2.1.2 = 2.1.1 + **F-2 残留修复**（锋哥 2027-01-01 回填：表格外可以、表格内不行）：表格格内编辑面选中文字 → 设置「正文字体」/右键「格式 → 字体」只作用于格内选中文字（textarea 包 `<span style="font-family: '…'">`，Enter/点格外收尾写回格，其余格/正文/整篇设置不变）；表格档右键「格式 → 字体」也可用；格内无选区时改字体走整篇。认包以 SHA-256 为准；真机回填见 `tests/manual/2.1.2-acceptance.md`（G-1/G-2）。

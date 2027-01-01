@@ -36,6 +36,7 @@ import {
 } from '@md-studio/editor-core'
 import { DOCUMENT_DROP_OPEN } from '../shared/documents'
 import { healStuckComposition } from './composition-heal'
+import { scrollJumpProbeExtension } from './scroll-jump-probe'
 import { createDocumentSessions, type DocumentSessions } from './document-sessions'
 import { previewOptionsSignature, shouldReconfigurePreview } from './preview-reconfigure'
 import { logModeSwitchDone, logModeSwitchError, logModeSwitchStage } from '../services/mode-switch-diag'
@@ -556,6 +557,9 @@ export const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorPro
       // 关闭态 reconfigure 成共享空常量（ViewPlugin 整个卸载＝真零成本），开关只派发
       // setActiveLineHighlight effect，不重建 state。初值取挂载那一刻的设置（不传＝开）。
       activeLineHighlightExtension({ enabled: propsRef.current.activeLineHighlight !== false }),
+      // R7-5 诊断探针（2.1.3 诊断版）：正文逐字删除时「个别行」仍跳——只在检测到跳动/折行变化/
+      // 跨行合并时记 `r7-5-jump`（renderer.log + main.log）；平时零日志，绝不挡编辑。
+      scrollJumpProbeExtension(),
       // m1-288「粘贴为纯文本」：命令只 arm 一次性开关（不吞键），开关在置时本扩展在
       // `paste` 事件里取 `text/plain` 原文插入并 preventDefault。`plainTextPaste()` 内部
       // 已 `Prec.high`；这里仍排在 `pasteHtml()` 之前，让「先 plain 后 html」有双保险——
