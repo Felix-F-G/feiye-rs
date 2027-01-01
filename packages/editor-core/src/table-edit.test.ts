@@ -24,7 +24,7 @@ import { history, undo } from '@codemirror/commands'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 import { createPreviewExtension } from './preview'
 import { contextMenuExtension } from './context-menu'
-import { CELL_EDIT_KEEP_ATTR, flushActiveTableCellEdit, isCellEditActive, resolveTableEditField, setTableEdit, tableEditField, tableEditFieldSlot, TABLE_CELL_EDITOR_CLASS, writeBackTableCell } from './table-edit'
+import { CELL_EDIT_KEEP_ATTR, CELL_EDIT_SOFT_KEEP_ATTR, flushActiveTableCellEdit, isCellEditActive, resolveTableEditField, setTableEdit, tableEditField, tableEditFieldSlot, TABLE_CELL_EDITOR_CLASS, writeBackTableCell } from './table-edit'
 import type { WidgetDescriptor, WidgetRegistry } from './widget-api'
 
 // jsdom 没有布局：CM6 measure 走 `Range.getClientRects`，补空实现（find.test 同款）。
@@ -907,6 +907,41 @@ describe('#W764：格内编辑时应用外框的点击与焦点转移不算离�
     expect(editor.value).toBe('丙三改')
 
     // 焦点出到正文（标记外）：照旧写回并退态。
+    editor.dispatchEvent(
+      new FocusEvent('focusout', { bubbles: true, relatedTarget: view.contentDOM }),
+    )
+    expect(view.state.doc.toString()).toBe(DOC.replace('丙三', '丙三改'))
+    expect(view.state.field(tableEditField)).toBeNull()
+  })
+
+  test('R7-6 2.1.2 软 keep（设置面板）：不拦默认行为（select 可获焦开下拉）、不写回不退态；focusout 到软 keep 内不收尾', () => {
+    expect(CELL_EDIT_SOFT_KEEP_ATTR).toBe('data-cell-edit-soft-keep')
+    const view = makeView(DOC, tableRegistry())
+    const editor = enterCellWithText(view, '丙三改')
+    editor.setSelectionRange(1, 2)
+    const frame = document.createElement('div')
+    frame.setAttribute('data-cell-edit-soft-keep', '1')
+    const select = document.createElement('select')
+    frame.appendChild(select)
+    document.body.appendChild(frame)
+
+    // 软 keep：mousedown 不被 preventDefault（焦点可落到 select 上、原生下拉可开），但不写回。
+    const event = fireMouse(select, 'mousedown', { detail: 1, buttons: 1 })
+    expect(event.defaultPrevented).toBe(false)
+    expect(view.state.doc.toString()).toBe(DOC)
+    expect(view.state.field(tableEditField)).not.toBeNull()
+    expect(editor.selectionStart).toBe(1)
+
+    // focusout 到软 keep 内（点设置面板里的控件）：不写回、不退态、textarea 选区还在。
+    editor.dispatchEvent(new FocusEvent('focusout', { bubbles: true, relatedTarget: select }))
+    expect(view.state.doc.toString()).toBe(DOC)
+    expect(view.state.field(tableEditField)).not.toBeNull()
+    expect(editor.isConnected).toBe(true)
+    expect(editor.value).toBe('丙三改')
+    expect(editor.selectionStart).toBe(1)
+    expect(editor.selectionEnd).toBe(2)
+
+    // 焦点出到标记外（正文）：照旧写回并退态。
     editor.dispatchEvent(
       new FocusEvent('focusout', { bubbles: true, relatedTarget: view.contentDOM }),
     )
