@@ -71,6 +71,35 @@ export const CELL_EDIT_KEEP_ATTR = 'data-cell-edit-keep'
 const CELL_EDIT_KEEP_SELECTOR = `[${CELL_EDIT_KEEP_ATTR}]`
 
 /**
+ * R7-6 2.1.2：**软 keep**——不写回、不退格，但**不拦默认行为**（允许焦点落到里面的
+ * 原生控件：设置面板的 `<select>`/`<input>` 要能正常开下拉/输入）。命令栏格式面板那种
+ * 纯按钮面板用硬 keep（连焦点都不让走）；设置面板用软 keep。
+ */
+export const CELL_EDIT_SOFT_KEEP_ATTR = 'data-cell-edit-soft-keep'
+const CELL_EDIT_SOFT_KEEP_SELECTOR = `[${CELL_EDIT_SOFT_KEEP_ATTR}]`
+
+/**
+ * R7-6 2.1.2：焦点/事件点是否落在「应用外框」（带 keep 标记的控件或面板）里。
+ *
+ * 用于两道守卫：`refocus`/`refocusWhenConnected` 只夺回**编辑面自己**的焦点，不抢
+ * 应用外框（设置面板/框选菜单/命令栏格式面板）；`flushOnFocusOut` 只在焦点去往
+ * 应用外框**之外**时才收尾写回。判据：`relatedTarget`（focusout）或 `activeElement`
+ * （focus 守卫）本身或其任一祖先带 keep 属性。
+ */
+function inCellEditKeep(node: Element | null | undefined): boolean {
+  return (
+    node instanceof Element &&
+    (node.closest(CELL_EDIT_KEEP_SELECTOR) !== null ||
+      node.closest(CELL_EDIT_SOFT_KEEP_SELECTOR) !== null)
+  )
+}
+
+/** 文档任一元素带 keep 标记时＝焦点在应用外框内（focus 守卫用）。 */
+function activeElementInCellEditKeep(doc: Document): boolean {
+  return inCellEditKeep(doc.activeElement)
+}
+
+/**
  * 编辑态：进格置位、收尾清空。doc 一变（写回 / 撤销 / 外部改动）即失效——块内
  * 行位置可能整体位移，留着就是悬空坐标；同事务显式置位（写回+跳格一笔）优先。
  */
@@ -482,10 +511,11 @@ export function attachTableCellEditor(
   // 焦点对抗：activeElement 已是编辑面就不动。
   const refocusWhenConnected = (): void => {
     if (signal.aborted || !editor.isConnected) return
-    if (editor.ownerDocument.activeElement !== editor) {
-      editor.focus({ preventScroll: true })
-      editor.select()
-    }
+    if (editor.ownerDocument.activeElement === editor) return
+    // R7-6 2.1.2：焦点已在应用外框（设置面板等）里 ⇒ 不抢。
+    if (activeElementInCellEditKeep(editor.ownerDocument)) return
+    editor.focus({ preventScroll: true })
+    editor.select()
   }
   if (typeof editor.ownerDocument.defaultView?.requestAnimationFrame === 'function') {
     editor.ownerDocument.defaultView!.requestAnimationFrame(() => {
@@ -508,6 +538,8 @@ export function attachTableCellEditor(
   const refocus = (): void => {
     if (signal.aborted || !editor.isConnected) return
     if (editor.ownerDocument.activeElement === editor) return
+    // R7-6 2.1.2：焦点已在应用外框（设置面板等）里 ⇒ 不抢。
+    if (activeElementInCellEditKeep(editor.ownerDocument)) return
     tableEditDiagCounters[TABLE_EDIT_DIAG_TEARDOWN_REFOCUS]++
     editor.focus({ preventScroll: true })
     editor.select()
@@ -532,7 +564,7 @@ export function attachTableCellEditor(
     // 格子——不写回、不退态，用户选中的字与未提交内容都留着。标记外与 relatedTarget
     // 缺失（真离开窗口等）照旧写回，W594 老契约不松。
     const next = event.relatedTarget
-    if (next instanceof Element && next.closest(CELL_EDIT_KEEP_SELECTOR)) return
+    if (next instanceof Element && inCellEditKeep(next)) return
     if (editor.value === cellText) return
     commitTableCellEdit(view, editor.value)
   }
@@ -725,6 +757,9 @@ export function tableCellEditGuard(): Extension {
             if (activeCellEditor(view) !== null) event.preventDefault()
             return
           }
+          // R7-6 2.1.2：软 keep（设置面板）——不写回、不退格，但放行默认行为（select 能开下拉、
+          // input 能获焦）；焦点离开编辑面由 flushOnFocusOut 按软 keep 放行。
+          if (target?.closest(CELL_EDIT_SOFT_KEEP_SELECTOR)) return
           // tile 内（含编辑面）点击交回内建与手势链；tile 外才收尾。
           if (target?.closest('table.md-table__grid')) return
           const editor = view.contentDOM.querySelector(`textarea.${TABLE_CELL_EDITOR_CLASS}`)

@@ -5,6 +5,7 @@ import {
   applyFontFamilyForActiveCell,
   applyInlineFormatForActiveCell,
   CELL_EDIT_KEEP_ATTR,
+  CELL_EDIT_SOFT_KEEP_ATTR,
   commandByName,
   currentKeymapPlatform,
   flushActiveTableCellEdit,
@@ -5363,9 +5364,9 @@ export function App(): React.JSX.Element {
                     data-cmd-group-start={commandGroupStarts.has(def.id) ? 'true' : undefined}
                     title={def.title}
                     aria-expanded={def.ariaExpanded}
-                    // R7-6 2.1.2：设置钮进格内编辑态白名单——格内选中文字后点「设置」打开面板，
-                    // 格内编辑面与选区不被写回退出（与格式面板同款）；面板本身也带 keep。
-                    {...(def.id === 'open-settings' ? { [CELL_EDIT_KEEP_ATTR]: '1' } : {})}
+                    // R7-6 2.1.2：设置钮进「软 keep」——格内选中文字后点「设置」打开面板，
+                    // 格内编辑面与选区不被写回退出；但允许焦点落到设置面板里的 select/input。
+                    {...(def.id === 'open-settings' ? { [CELL_EDIT_SOFT_KEEP_ATTR]: '1' } : {})}
                     disabled={def.disabled}
                     onClick={def.onAction}
                   >
@@ -6143,7 +6144,7 @@ export function App(): React.JSX.Element {
           role="dialog"
           aria-label="设置"
           data-testid="settings-panel"
-          {...{ [CELL_EDIT_KEEP_ATTR]: '1' }}
+          {...{ [CELL_EDIT_SOFT_KEEP_ATTR]: '1' }}
         >
           <div className="settings__head">
             <span className="settings__title">设置</span>

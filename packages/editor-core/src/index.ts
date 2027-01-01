@@ -78,7 +78,7 @@ export { applyFontFamilyForActiveCell, applyInlineFormatForActiveCell } from './
  * 打上本属性（`dataset.cellEditKeep = '1'` 即可），格内编辑面就不会因点它而写回退态；
  * 标记外的点击/焦点转移照旧收尾（W594、M1-259 B④ 不变）。
  */
-export { CELL_EDIT_KEEP_ATTR } from './table-edit'
+export { CELL_EDIT_KEEP_ATTR, CELL_EDIT_SOFT_KEEP_ATTR } from './table-edit'
 
 /** #W382 拆卸链诊断计数（真机日志回传与出包门禁读口，名串在 table-edit.ts）。 */
 export {
