@@ -5,6 +5,7 @@
 ## 2.1.3（2027-01-01）
 
 > 2.1.3 = 2.1.2 + **R7-5 诊断探针**（不是修复版）：2.1.2 真机仍有**个别行**「逐字删除」跳动（大部分行已好）。本版在正文 Backspace/Delete 后采三拍读数（微任务后 / 双 rAF 后 / 180ms 后）：`|ΔscrollTop| ≥ 4px` 或折行数变化或行号变化（删换行合并）→ 记事件 `r7-5-jump` 到 `renderer.log` 与 `main.log`；**不记全文**（只带光标前后 ≤32 字片段用于定位行）＋行号/列/行高/折行数/块类型/光标行与可见首末行/scrollTop/scrollHeight/clientHeight/光标视口位置/Δ 三拍；平时零日志、不挡编辑。日志位置：`%APPDATA%\HEHYMD\logs\main.log`（mac `~/Library/Application Support/HEHYMD/logs`）。认包以 SHA-256 为准；真机回填见 `tests/manual/2.1.3-acceptance.md`（H-1 诊断复现/H-2 回归）。
+> 发布：Release id `506337748`、tag `v2.1.3`；**run 82 `53118064862`（`rewrite` @ `bf804a9`）全绿**：Windows exe **8,449,452 B** `58e1364e…7372`；macOS dmg **11,116,717 B** `bc7ab22f…aba2`；macOS zip **10,404,160 B** `976a8002…b18e`；test-docs **2,537 B** `f2befeef…77d4`。
 
 ### 变更
 
