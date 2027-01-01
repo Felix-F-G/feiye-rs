@@ -3439,7 +3439,7 @@ export function App(): React.JSX.Element {
         // R7-6 2.1.1 补：表格格内编辑面（选中文字）→ 只改选中格文字（textarea），不改整篇设置。
         if (applyFontFamilyForActiveCell(view, value)) {
           setStatus(value === '' ? '已清除选中文字的字体' : `已对选中文字应用字体：${value}`)
-          focusCellEditor()
+          // 不抢焦点/不 select() 整格：保留 textarea 里刚包好的选区（再改字体是替换而非整格）。
           return
         }
         const range = view.state.selection.main
@@ -5303,6 +5303,7 @@ export function App(): React.JSX.Element {
                     className="app__more-wrap"
                     key={def.id}
                     data-cmd-group-start={commandGroupStarts.has(def.id) ? 'true' : undefined}
+                    {...{ [CELL_EDIT_KEEP_ATTR]: '1' }}
                   >
                     <button
                       type="button"
@@ -5362,6 +5363,9 @@ export function App(): React.JSX.Element {
                     data-cmd-group-start={commandGroupStarts.has(def.id) ? 'true' : undefined}
                     title={def.title}
                     aria-expanded={def.ariaExpanded}
+                    // R7-6 2.1.2：设置钮进格内编辑态白名单——格内选中文字后点「设置」打开面板，
+                    // 格内编辑面与选区不被写回退出（与格式面板同款）；面板本身也带 keep。
+                    {...(def.id === 'open-settings' ? { [CELL_EDIT_KEEP_ATTR]: '1' } : {})}
                     disabled={def.disabled}
                     onClick={def.onAction}
                   >
@@ -6134,7 +6138,13 @@ export function App(): React.JSX.Element {
       ) : null}
 
       {settingsPanelOpen ? (
-        <div className="settings" role="dialog" aria-label="设置" data-testid="settings-panel">
+        <div
+          className="settings"
+          role="dialog"
+          aria-label="设置"
+          data-testid="settings-panel"
+          {...{ [CELL_EDIT_KEEP_ATTR]: '1' }}
+        >
           <div className="settings__head">
             <span className="settings__title">设置</span>
             <button
